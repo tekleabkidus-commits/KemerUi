@@ -481,7 +481,7 @@
 .cms .hero.image_only .banner > div:not(:has(.row)) {
     position: absolute;
 }
-.cms .hero[data-stacking="vertical"] .banner {
+.cms :is(.hero, .banner_slider)[data-stacking="vertical"] .banner {
     grid-template-columns: minmax(0, 1fr);
 }
 .cms .hero.image_overlay .banner:has(img) > div > div:first-child {
@@ -489,17 +489,35 @@
         0 1px 4px #000,
         0 0 2px #000;
 }
-.cms .hero .secondary {
+.cms :is(.hero, .banner_slider) .secondary {
     background: var(--surface);
     color: var(--primary);
     border: 1px solid currentColor;
 }
-.cms .hero .text {
+.cms :is(.hero, .banner_slider) .text {
     background: transparent;
     text-decoration: underline;
 }
-.cms .hero .banner :focus-visible {
+.cms :is(.hero, .banner_slider) .banner :focus-visible {
     outline: 3px solid var(--primary);
     box-shadow: 0 0 0 6px var(--surface);
     outline-offset: 0;
+}
+
+.cms .banner_slider [aria-roledescription="carousel"] > .row {
+    justify-content: center;
+    padding-block: 10px;
+}
+.cms .banner_slider [aria-roledescription="carousel"] button {
+    min-width: 44px;
+}
+.cms .banner_slider.full_bleed .banner > div {
+    padding-inline: var(--space);
+    padding-bottom: var(--space);
+}
+.cms .banner_slider .banner > div:has(> div:empty):not(:has(.row)) {
+    display: none;
+}
+.cms .banner_slider.split .banner:not(:has(h2, h3, h4, p, a)) {
+    grid-template-columns: 1fr;
 }

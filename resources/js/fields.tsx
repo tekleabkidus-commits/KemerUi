@@ -413,6 +413,10 @@ export function Fields({ fields, v, set, ctx }: Data) {
                 <label>
                     <input
                         type="checkbox"
+                        disabled={
+                            f.limits?.const !== undefined &&
+                            x === f.limits.const
+                        }
                         checked={x ?? f.default ?? false}
                         onChange={(e) => change(e.target.checked)}
                     />

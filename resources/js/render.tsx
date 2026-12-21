@@ -76,7 +76,7 @@ function Carousel({ items, render, c, t }: Data) {
     const [id, set] = useState(items[0]?.id || ""),
         [pause, stop] = useState(false),
         [hover, hovering] = useState(false),
-        start = useRef(0);
+        start = useRef<{ x: number; y: number } | null>(null);
     const i = Math.max(
         0,
         items.findIndex((x: Data) => x.id === id),
@@ -144,21 +144,60 @@ function Carousel({ items, render, c, t }: Data) {
             role="region"
             aria-label={t("Slideshow", "ተንሸራታች ምስሎች")}
             aria-roledescription="carousel"
-            onTouchStart={(e) => (start.current = e.touches[0].clientX)}
+            onTouchStart={(e) => {
+                const touch = e.touches[0];
+                start.current =
+                    e.touches.length === 1
+                        ? { x: touch.clientX, y: touch.clientY }
+                        : null;
+            }}
+            onTouchCancel={() => {
+                start.current = null;
+            }}
             onTouchEnd={(e) => {
-                let dx = start.current - e.changedTouches[0].clientX;
-                if (Math.abs(dx) > 40) go(Math.sign(dx));
+                const initial = start.current;
+                start.current = null;
+                if (!initial || e.touches.length) return;
+                const touch = e.changedTouches[0];
+                const dx = initial.x - touch.clientX;
+                const dy = initial.y - touch.clientY;
+                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy))
+                    go(Math.sign(dx));
             }}
             onKeyDown={(e) => {
-                if (e.key === "ArrowRight") go(1);
-                if (e.key === "ArrowLeft") go(-1);
+                if (
+                    !(e.target instanceof HTMLButtonElement) ||
+                    e.altKey ||
+                    e.ctrlKey ||
+                    e.metaKey
+                )
+                    return;
+                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    go(e.key === "ArrowRight" ? 1 : -1);
+                }
             }}
             onMouseEnter={() => hovering(true)}
             onMouseLeave={() => hovering(false)}
-            onFocus={() => stop(true)}
+            onFocus={(e) => {
+                // A pointer click must apply the action shown before the button gained focus.
+                if (
+                    !e.target.hasAttribute("data-playback") ||
+                    e.target.matches(":focus-visible")
+                )
+                    stop(true);
+            }}
         >
             <div
                 key={items[i].id}
+                role="group"
+                aria-label={
+                    t("Slide", "ተንሸራታች ምስል") +
+                    " " +
+                    (i + 1) +
+                    " / " +
+                    items.length
+                }
                 className={c.transition}
                 style={{ animationDuration: c.transition_ms + "ms" }}
             >
@@ -197,7 +236,7 @@ function Carousel({ items, render, c, t }: Data) {
                     ›
                 </button>
                 {c.autoplay && !reduced && items.length > 1 && (
-                    <button onClick={() => stop(!pause)}>
+                    <button data-playback onClick={() => stop(!pause)}>
                         {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
                     </button>
                 )}
@@ -537,6 +576,10 @@ function Block({ n, ctx }: Data) {
         (n.children || [])
             .filter((a: Data) => !ids || ids.includes(a.id))
             .map((a: Data) => <Block key={a.id} n={a} ctx={ctx} />);
+    const slides =
+        key === "banner_slider"
+            ? (c.slides || []).filter((x: Data) => shown(x, now))
+            : [];
     const banner = (x: Data) => (
         <div className="banner">
             {v !== "text_only" &&
@@ -581,6 +624,7 @@ function Block({ n, ctx }: Data) {
                 (x: Data) => l(x.question) && l(x.answer)?.children?.length,
             )) ||
         (key === "step_guide" && !c.steps?.length) ||
+        (key === "banner_slider" && !slides.length && !select) ||
         dismiss ||
         vis.enabled === false ||
         (vis.starts_at && Date.parse(vis.starts_at) > now) ||
@@ -627,16 +671,16 @@ function Block({ n, ctx }: Data) {
             case "hero":
                 return banner(c);
             case "banner_slider":
-                return (
-                    <Carousel
-                        items={(c.slides || []).filter((x: Data) =>
-                            shown(x, now),
-                        )}
-                        c={c}
-                        render={banner}
-                        t={t}
-                    />
-                );
+                if (!slides.length)
+                    return (
+                        <p role="status">
+                            {t(
+                                "No active slides. Add a slide or review campaign dates.",
+                                "ንቁ ስላይድ የለም። ስላይድ ያክሉ ወይም ቀናትን ያረጋግጡ።",
+                            )}
+                        </p>
+                    );
+                return <Carousel items={slides} c={c} render={banner} t={t} />;
             case "icon_navigation":
             case "promotion_collection":
             case "game_showcase":

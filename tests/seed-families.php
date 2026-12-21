@@ -84,6 +84,11 @@ if (($argv[1] ?? '') === 'rollback') {
 
     return;
 }
+if (($argv[1] ?? '') === 'slider') {
+    require __DIR__.'/seed-slider.php';
+
+    return;
+}
 if (($argv[1] ?? '') === 'hero') {
     require __DIR__.'/seed-hero.php';
 
