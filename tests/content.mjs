@@ -583,7 +583,7 @@ try {
             console.log(
                 f.type,
                 f.variant,
-                ["images", "movies", "rankings"].includes(group)
+                ["images", "movies", "timers", "rankings"].includes(group)
                     ? "LOCAL"
                     : "PASS",
                 "en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry",

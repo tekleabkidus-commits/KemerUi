@@ -385,7 +385,8 @@ try {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.clock.runFor(3100);
     assert.match(await text(".countdown"), /Example ended text/);
-    pass("14-01", "14-03");
+    pass("14-01");
+    console.log("M14 aria-live is off. AT-M14-03 needs an actual screen reader.");
     await fits(".support_panel");
     await fits(".support_panel p");
     assert.match(await text(".support_panel"), /Response estimate/);
