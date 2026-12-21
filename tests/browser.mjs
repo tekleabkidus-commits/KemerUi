@@ -1,3 +1,4 @@
+import { delivery } from "./delivery.mjs";
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -14,9 +15,10 @@ const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
 try {
-    const page = await browser.newPage({
+    const session = await browser.newContext({
         viewport: { width: 390, height: 844 },
     });
+    const page = await session.newPage();
     page.on("pageerror", (e) => console.error(e.message));
     page.on("response", async (r) => {
         if (r.status() >= 400 && r.status() !== 401)
@@ -87,6 +89,7 @@ try {
         .getByText("Open published content")
         .getAttribute("href");
     const snippet = await label("Automatic height").inputValue();
+    await delivery(page, snippet);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(direct);
     await page.getByRole("heading", { name: "A published heading" }).waitFor();
