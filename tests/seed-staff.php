@@ -19,8 +19,17 @@ if (! $app->environment('local') || getenv('KEMER_TEST_LOCAL') !== 'yes') {
     exit(2);
 }
 $users = json_decode(stream_get_contents(STDIN));
+$matrix = ($argv[1] ?? '') === 'matrix';
+if ($matrix && config('mail.default') !== 'array') {
+    throw new RuntimeException('Use the local array mailer only.');
+}
+if (($argv[1] ?? '') === 'expire-invite') {
+    abort_unless(Str::isUuid($users->brand) && preg_match('/^[0-9a-f-]{36}@example\.org$/D', $users->email), 400);
+    echo DB::table('invitations')->whereBrand($users->brand)->whereEmail($users->email)->whereStatus('pending')->update(['expires_at' => now()->subMinute()]);
+    exit;
+}
 $scopes = ($argv[1] ?? '') === 'scopes';
-$brand = DB::transaction(function () use ($users, $scopes) {
+$brand = DB::transaction(function () use ($users, $scopes, $matrix) {
     $account = array_pop($users);
     $owner = User::create(['name' => 'Browser QA', 'email' => $account->email, 'password' => $account->password]);
     $workspace = (string) Str::uuid();
@@ -29,7 +38,9 @@ $brand = DB::transaction(function () use ($users, $scopes) {
     $brand = (new Studio)->create(Request::create('/', 'POST', ['workspace' => $workspace, 'name' => 'Staff QA']))['id'];
     foreach ($users as $i => $staff) {
         $user = User::create(['email' => $staff->email, 'name' => 'QA Editor', 'password' => $staff->password]);
-        DB::table('members')->insert(['brand' => $brand, 'staff' => $user->id, 'role' => $scopes ? ($i === 1 ? 'Administrator' : 'Viewer') : ($i === 2 ? 'Publisher' : 'Editor')]);
+        DB::table('members')->insert(['brand' => $brand, 'staff' => $user->id, 'role' => $matrix
+            ? ['Viewer', 'Editor', 'Publisher', 'Administrator'][$i]
+            : ($scopes ? ($i === 1 ? 'Administrator' : 'Viewer') : ($i === 2 ? 'Publisher' : 'Editor'))]);
     }
 
     return $brand;
