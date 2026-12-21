@@ -1,3 +1,4 @@
+import { Overview } from "./overview";
 import { NewBrand } from "./new-brand";
 import { MediaMetadata } from "./media";
 import { PageCopy } from "./page-copy";
@@ -30,6 +31,7 @@ import { Select } from "./fields";
 import "./public.css";
 import "./studio.css";
 const icons: Data = {
+    overview: Layers,
     pages: Files,
     modules: Shapes,
     templates: PanelsTopLeft,
@@ -45,6 +47,7 @@ const icons: Data = {
     "audit-events": Shield,
 };
 const names: Data = {
+    overview: "Brand setup",
     settings: "Brand theme",
     footers: "Standard footers",
     members: "Staff & domains",
@@ -217,10 +220,10 @@ function Studio({ session: initialSession }: Data) {
         edit = admin || brand?.role === "Editor" || brand?.also_editor;
     const canEdit = ["settings", "destinations"].includes(kind) ? admin : edit;
     const reload = () => refresh((i) => i + 1);
-    const go = (k: string, b = brand) => {
+    const go = (k: string, b = brand, search = "") => {
         tab(k);
         choose(b);
-        query("");
+        query(search);
         rows([]);
         open(null);
         show(null);
@@ -241,7 +244,7 @@ function Studio({ session: initialSession }: Data) {
         }
     };
     useEffect(() => {
-        if (!brand || editor) return;
+        if (!brand || editor || kind === "overview") return;
         let live = true;
         async function load() {
             const keys = [
@@ -516,6 +519,13 @@ function Studio({ session: initialSession }: Data) {
                             "No assigned brands. Contact your workspace owner."
                         )}
                     </div>
+                ) : kind === "overview" ? (
+                    <Overview
+                        key={brand.id}
+                        base={base}
+                        admin={admin}
+                        go={go}
+                    />
                 ) : (
                     <>
                         <div className="heading">

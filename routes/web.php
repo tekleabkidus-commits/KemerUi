@@ -3,6 +3,7 @@
 use App\Api\Assets;
 use App\Api\Gateway;
 use App\BrandCopies;
+use App\BrandSetup;
 use App\Delivery;
 use App\Documents;
 use App\Inbox;
@@ -43,6 +44,7 @@ Route::prefix('api/v1')->group(function () {
             Route::post('brands/clone-review', [BrandCopies::class, 'review']);
             Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
                 Route::match(['get', 'put', 'delete', 'post'], 'ownership', [Ownership::class, 'change'])->middleware('throttle:10,1,ownership-');
+                Route::get('overview', [BrandSetup::class, 'overview']);
                 Route::get('members', [Studio::class, 'staff']);
                 Route::get('invitations', [Invitations::class, 'index']);
                 Route::post('invitations/{id}/renew', [Invitations::class, 'renew'])->whereUuid('id')->middleware('throttle:10,1,invitations-');

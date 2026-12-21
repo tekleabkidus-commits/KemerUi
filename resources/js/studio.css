@@ -492,3 +492,32 @@ pre {
     overflow-wrap: anywhere;
     max-width: min(28rem, 75vw);
 }
+.brand-overview {
+    overflow-wrap: anywhere;
+    max-width: 68rem;
+}
+.brand-overview .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 0.85rem;
+}
+.brand-overview .setup-grid > div,
+.brand-overview .draft-check {
+    padding: 1rem;
+    border: 1px solid #d8e0ee;
+    border-radius: 14px;
+    background: white;
+}
+.brand-overview h2,
+.brand-overview h3 {
+    font-size: 1.05rem;
+}
+.brand-overview .draft-check {
+    margin-block: 1rem;
+}
+.brand-overview details {
+    margin-block: 0.75rem;
+}
+.brand-overview .setup-issues {
+    color: #923721;
+}
