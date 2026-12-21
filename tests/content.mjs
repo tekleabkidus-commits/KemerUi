@@ -215,7 +215,7 @@ async function timing(f, locale, selector) {
     page.setDefaultTimeout(9000);
     page.on("pageerror", (e) => errors.push(e.message));
     const end = Date.parse(f.deadline || f.ends);
-    const initial = end - 120000;
+    const initial = end - 120000 - (f.variant === "dismissible" ? 3600000 : 0);
     await page.clock.install({ time: new Date(initial - 3000) });
     await page.clock.pauseAt(new Date(initial));
     const url = origin + "/embed/modules/" + f.id + "?locale=" + locale;
@@ -247,10 +247,11 @@ async function timing(f, locale, selector) {
         await block.locator("button").press("Enter");
         await block.waitFor({ state: "detached" });
         await page.reload();
-        await page.locator(".cms").waitFor();
+        await page.locator(".cms").waitFor({ state: "attached" });
         assert.equal(await block.count(), 0);
-        await page.evaluate(() => localStorage.clear());
-        await page.reload();
+        await page.clock.fastForward(3599000);
+        assert.equal(await block.count(), 0);
+        await page.clock.runFor(1000);
         await block.waitFor();
     }
     if (f.type === "image_gallery") {
