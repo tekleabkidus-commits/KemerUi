@@ -8,6 +8,7 @@ use App\Inbox;
 use App\Invitations;
 use App\Media;
 use App\Once;
+use App\PublicApi;
 use App\Publishing;
 use App\Scope;
 use App\SecondFactor;
@@ -82,7 +83,7 @@ Route::prefix('api/v1')->group(function () {
 Route::middleware(['auth', SecondFactor::class])->group(function () {
     Route::put('api/v1/brands/{brand}/media/uploads/{id}/bytes', [Assets::class, 'receive'])->whereUuid(['brand', 'id'])->middleware('throttle:20,1,upload-bytes-');
     foreach (config('management.operations') as $name => $op) {
-        if ($name === 'logout' || preg_match('/Connector|Placement/', $name)) {
+        if ($name === 'logout') {
             continue;
         }
         $route = Route::match([$op['method']], $op['path'], Gateway::class)->name('api.'.$name);
@@ -104,3 +105,10 @@ foreach (['p', 'embed/pages', 'embed/modules'] as $prefix) {
     Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web');
 }
 Route::post('public/v1/forms/{id}/submissions', [Inbox::class, 'submit'])->whereUuid('id')->withoutMiddleware('web')->middleware('throttle:8,1,public-v1-forms-{id}-submissions-');
+
+Route::withoutMiddleware('web')->prefix('public/v1')->group(function () {
+    Route::get('brands/{id}/manifest', [PublicApi::class, 'manifest'])->whereUuid('id');
+    Route::get('status/{id}', [PublicApi::class, 'status'])->whereUuid('id');
+    Route::get('placements/{id}/actions', [PublicApi::class, 'actions'])->whereUuid('id');
+    Route::post('events', [PublicApi::class, 'event'])->middleware('throttle:60,1,public-events-');
+});

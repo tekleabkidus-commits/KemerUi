@@ -10,3 +10,11 @@ Use /api/v1 for integrations. Routes, JSON input schemas, success statuses and m
 * Cursor tokens are scoped to list and actor. Lists order by stable IDs. Use the same Idempotency-Key for a retry, and a new key after changing input. The application retains operation receipts beyond the 24-hour minimum. Production should cache configuration after installing the contract and clear it before changing contract versions.
 
 See IMPLEMENTATION_STATUS.md for incomplete operations and test coverage. A declared route is not a guarantee of acceptance.
+
+### Delivery and external boundaries
+
+For media, POST media/uploads to obtain a 15 minute, session and brand scoped grant. PUT raw bytes to upload_url with the CSRF header, then POST media/uploads/{upload_id}/complete and poll the job. The upload ID is also the media ID. The private store receives only size and MIME checked bytes. The queue worker decodes the source and writes delivery variants. WebM is rejected with 415 until a compatible transcoding pipeline is qualified. MP4 requires H.264. Metadata edits supply defaults to newly selected media. Existing published uses remain pinned.
+
+GET public/v1/brands/{id}/manifest provides live route URLs and revision metadata. The URLs follow the release pointer. Internal object store paths are private. GET public/v1/status/{id} is polled every 30 seconds. Approved HTTPS frame origins are managed in Staff & domains. A placement specifies one origin, capability list and target. Set data-placement-id on the mount to restrict frame ancestors to the approved placement. Native adapter capabilities remain unverified. The active loader negotiates resizing only. Host action dispatch and native login, deposit and withdrawal remain disabled. The event endpoint defaults off and requires CMS_EVENTS_ENABLED and granted consent. No analytics vendor is installed.
+
+CMS_PROVIDER_ENDPOINTS is a comma-separated operations allowlist of exact HTTPS URLs. Connector configuration stores reference names only. It cannot perform network calls. Refresh returns 409 while disabled and 503 without an approved adapter. Provider::projection rejects malformed, oversized, unknown, duplicate or private fields from a normalized dataset before use. This does not verify vendor-specific parsing or freshness. No external adapter is registered.

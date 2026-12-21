@@ -109,6 +109,9 @@ class Gateway
 
     private function execute($op, $r, $b)
     {
+        if (preg_match('/Placement|Connector/', $op)) {
+            return (new Integrations)->handle($op, $r, $b);
+        }
         if (str_contains($op, 'Media')) {
             return (new Assets)->handle($op, $r, $b);
         }

@@ -6,12 +6,14 @@ use App\Activate;
 use App\Api\Gateway;
 use App\Models\User;
 use App\ProcessMedia;
+use App\Provider;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ManagementTest extends BrandCase
 {
@@ -153,5 +155,62 @@ class ManagementTest extends BrandCase
         $this->check($this->getJson("$url/$id/usage"), 'getMediaUsage');
         $this->actingAs($other)->getJson("$url/$id")->assertNotFound();
         $this->actingAs($this->owner)->postJson("$url/$id/archive", [], $this->key() + ['If-Match' => '"v2"'])->assertNoContent();
+    }
+
+    public function test_public_manifest_placement_and_tombstone()
+    {
+        $this->withoutVite();
+        $page = $this->check($this->postJson($this->base.'/pages', ['title' => 'One', 'slug' => 'one', 'document' => $this->doc()], $this->key()), 'createPage');
+        $id = $page['id'];
+        $path = $this->base.'/pages/'.$id;
+        $headers = ['If-Match' => $page['etag']];
+        $job = $this->postJson($path.'/publications', ['draft_version' => 1, 'base_release_id' => null], $headers + $this->key())->assertAccepted()->json('job_id');
+        (new Activate($job))->handle();
+        $manifest = '/public/v1/brands/'.$this->brand.'/manifest';
+        $release = $this->getJson($manifest)->assertOk()->assertJsonPath('pages.0.public_id', $id)->json('release_id');
+        $origin = 'https://host.example';
+        $input = ['target_kind' => 'page', 'target_public_id' => $id, 'name' => 'Local QA', 'exact_origin' => $origin, 'placement_key' => 'one', 'capabilities' => ['resize']];
+        $url = $this->base.'/placements';
+        $this->postJson($url, $input, $this->key())->assertUnprocessable();
+        $this->putJson($this->url.'/origins', ['origins' => [$origin]])->assertNoContent();
+        $placement = $this->check($this->postJson($url, $input, $this->key()), 'createPlacement');
+        $pid = $placement['id'];
+        $actions = "/public/v1/placements/$pid/actions?release_id=$release";
+        $this->getJson($actions, ['Origin' => 'https://wrong.example'])->assertForbidden();
+        $this->getJson($actions, ['Origin' => $origin])->assertOk()->assertJsonPath('exact_origin', $origin);
+        $this->get("/embed/pages/$id?placement_id=$pid")->assertOk();
+        $disable = ['reason' => 'Test withdrawal', 'fallback' => 'unavailable'];
+        $this->check($this->postJson("$url/$pid/disable", $disable, $this->key() + ['If-Match' => $placement['etag']]), 'disablePlacement');
+        $this->get("/embed/pages/$id?placement_id=$pid")->assertStatus(410);
+        $this->get("/p/$id")->assertOk();
+        $this->check($this->postJson("$path/disable", $disable, $headers + $this->key()), 'disablePage');
+        $this->getJson($manifest)->assertJsonCount(0, 'pages');
+        $this->getJson("/public/v1/status/$id")->assertJsonPath('state', 'disabled');
+        $this->get("/p/$id")->assertStatus(410);
+    }
+
+    public function test_provider_boundary_rejects_unsafe_input()
+    {
+        $data = json_decode(file_get_contents(base_path('contracts/examples/datasets/leaderboard_draft.json')))->content;
+        $data->records[0]->observed_at = now()->subHour()->toIso8601String();
+        $data->records[0]->private_id = 'not public';
+        $cases = ['{' => 422, str_repeat('x', 1048577) => 413, json_encode($data) => 422, '{"kind":"agents","records":[]}' => 422];
+        unset($data->records[0]->private_id);
+        $data->records[] = $data->records[0];
+        $cases[json_encode($data)] = 422;
+        foreach ($cases as $body => $code) {
+            try {
+                Provider::projection($body, 'leaderboard');
+                $this->fail('Unexpected source accepted');
+            } catch (HttpException $e) {
+                $this->assertSame($code, $e->getStatusCode());
+            }
+        }
+        $url = $this->base.'/connectors';
+        $input = ['name' => 'Boundary', 'adapter' => 'unconfigured', 'approved_endpoint' => 'https://provider.example/fixture', 'enabled' => false, 'refresh_seconds' => 60, 'max_stale_seconds' => 300, 'allowed_module_types' => ['leaderboard']];
+        $this->postJson($url, $input, $this->key())->assertUnprocessable();
+        config(['cms.provider_endpoints' => [$input['approved_endpoint']]]);
+        $c = $this->check($this->postJson($url, $input, $this->key()), 'createConnector');
+        $this->postJson($url.'/'.$c['id'].'/refresh',[],$this->key())->assertConflict();
     }
 }

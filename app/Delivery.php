@@ -34,6 +34,14 @@ class Delivery
         $snapshot->public_id = $id;
         $snapshot->origins = $frame ? array_merge([rtrim(config('app.url'), '/')], json_decode($b->origins)) : [];
 
+        if ($frame && $r->query('placement_id')) {
+            $placement = PublicApi::placement($r->query('placement_id'), $id);
+            $snapshot->origins = [$placement->exact_origin];
+            $snapshot->placement_id = $r->query('placement_id');
+
+            return $this->view($snapshot, $placement->exact_origin);
+        }
+
         return $this->view($snapshot, $frame ? "'self' ".implode(' ', json_decode($b->origins)) : "'none'");
     }
 

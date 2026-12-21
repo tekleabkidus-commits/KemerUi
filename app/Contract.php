@@ -34,6 +34,9 @@ class Contract
             'footers' => self::schema($strict ? 'footer' : 'page_draft', $doc),
             default => self::schema($strict ? 'page' : 'page_draft', $doc)
         };
+        if ($strict && $kind === 'datasets') {
+            Provider::records($doc);
+        }
         if (isset($doc->locales)) {
             abort_unless(in_array($doc->default_locale, $doc->locales), 422, 'Enable default locale.');
         }

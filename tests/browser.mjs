@@ -96,6 +96,24 @@ try {
             body: '<div style="width:320px">' + snippet + snippet + "</div>",
         }),
     );
+    await page.addInitScript(() => {
+        const handlers = new Set(),
+            add = window.addEventListener,
+            remove = window.removeEventListener;
+        window.activeListeners = () => handlers.size;
+        window.addEventListener = function (type, fn, ...rest) {
+            if (type === "message") handlers.add(fn);
+            return add.call(this, type, fn, ...rest);
+        };
+        window.removeEventListener = function (type, fn, ...rest) {
+            if (type === "message") handlers.delete(fn);
+            return remove.call(this, type, fn, ...rest);
+        };
+        add.call(window, "message", (event) => {
+            if (event.data?.type === "frame.resize")
+                window.lastResize = event.data;
+        });
+    });
     await page.goto("http://127.0.0.1:8000/host-test");
     await page.waitForFunction(
         () =>
@@ -105,6 +123,91 @@ try {
             ),
     );
     assert.equal(page.frames().length, 3);
+    assert.equal(await page.evaluate(() => activeListeners()), 2);
+    const before = await page
+        .locator("iframe")
+        .first()
+        .evaluate((f) => f.offsetHeight);
+    await page.frames()[1].evaluate(() => {
+        const img = new Image();
+        img.onload = () => document.getElementById("root").append(img);
+        img.src =
+            'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="270"/>';
+    });
+    await page.waitForFunction(
+        (h) => document.querySelector("iframe").offsetHeight > h + 200,
+        before,
+    );
+    const attacks = await page.evaluate(async () => {
+        const frames = [...document.querySelectorAll("iframe")];
+        const target = frames.find((f) =>
+            f.src.includes(lastResize.instance_id),
+        );
+        const state = () => [
+            location.href,
+            ...frames.map((f) => f.style.height),
+        ];
+        const previous = state();
+        const valid = {
+            ...lastResize,
+            sequence: 10000,
+            payload: { height: 9999 },
+        };
+        for (const [origin, source, data] of [
+            ["https://unapproved.example", target.contentWindow, valid],
+            [location.origin, window, valid],
+            [location.origin, target.contentWindow, { ...valid, version: 2 }],
+            [
+                location.origin,
+                target.contentWindow,
+                { ...valid, instance_id: "other" },
+            ],
+            [
+                location.origin,
+                target.contentWindow,
+                { ...valid, channel_id: "other" },
+            ],
+            [location.origin, target.contentWindow, { ...valid, sequence: 0 }],
+            [
+                location.origin,
+                target.contentWindow,
+                { ...valid, payload: { height: 55555 } },
+            ],
+            [
+                location.origin,
+                target.contentWindow,
+                {
+                    ...valid,
+                    type: "action.request",
+                    payload: { action_id: "unapproved" },
+                },
+            ],
+        ])
+            window.dispatchEvent(
+                new MessageEvent("message", { source, origin, data }),
+            );
+        await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+        return [previous, state()];
+    });
+    assert.deepEqual(...attacks);
+    console.log(
+        "T-EMB-04 PASS rejected wrong origin, source, version, instance, channel, replay, excessive height and unknown action",
+    );
+    await page.evaluate(
+        () =>
+            (document.querySelector("[data-modular-cms]").dataset.locale =
+                "am"),
+    );
+    await page.waitForFunction(
+        () =>
+            document.querySelector("iframe")?.contentDocument?.documentElement
+                .lang === "am",
+    );
+    await page.waitForFunction(
+        () => document.querySelector("iframe").style.height !== "400px",
+    );
     await page.evaluate(() => {
         const el = document.querySelector("[data-modular-cms]");
         el.remove();
@@ -116,6 +219,29 @@ try {
             [...document.querySelectorAll("iframe")].every(
                 (f) => f.style.height !== "400px",
             ),
+    );
+    assert.equal(await page.evaluate(() => activeListeners()), 2);
+    await page.evaluate(() =>
+        window[Symbol.for("modular-cms:" + location.origin)].destroy(),
+    );
+    assert.equal(await page.evaluate(() => activeListeners()), 0);
+    assert.equal(await page.locator("iframe").count(), 0);
+    assert.equal(await page.locator("[data-modular-cms] a:visible").count(), 2);
+    const nojs = await browser.newPage({ javaScriptEnabled: false });
+    await nojs.route("**/fallback", (r) =>
+        r.fulfill({
+            contentType: "text/html",
+            body: "<main>Host</main>" + snippet,
+        }),
+    );
+    await nojs.goto("http://127.0.0.1:8000/fallback");
+    assert.equal(await nojs.locator("main").innerText(), "Host");
+    assert.equal(await nojs.locator("a").getAttribute("href"), direct);
+    await nojs.locator("a").click();
+    assert.equal(nojs.url(), direct);
+    await nojs.close();
+    console.log(
+        "T-EMB-02 and T-EMB-08 PASS remount, teardown, fallback and host root preserved",
     );
     console.log(
         "PASS login, brand, draft, autosave, queue, standalone, 2 frames, resize and remount",
