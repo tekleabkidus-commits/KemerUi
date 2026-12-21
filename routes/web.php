@@ -19,6 +19,14 @@ Route::prefix('api/v1')->group(function(){
  Route::put('origins',[Studio::class,'origins']);
  Route::get('audit-events',function($brand){Scope::check($brand,'admin');return DB::table('audit')->whereBrand($brand)->latest('id')->limit(100)->get();});
  // brand routes
+Route::get('releases',[Publishing::class,'history']);
+ Route::get('jobs/{id}',[Publishing::class,'job'])->whereUuid('id');
+ Route::post('jobs/{id}/cancel',[Publishing::class,'cancel'])->whereUuid('id');
+ Route::post('releases/rollbacks',[Publishing::class,'rollback']);
+ Route::get('{kind}/{id}/impact',[Publishing::class,'impact'])->whereIn('kind',Documents::KINDS)->whereUuid('id');
+ Route::post('{kind}/{id}/previews',[Publishing::class,'preview'])->whereIn('kind',Documents::KINDS)->whereUuid('id');
+ Route::delete('previews/{grant}',[Publishing::class,'revoke'])->whereUuid('grant');
+ Route::post('{kind}/{id}/{action}',[Publishing::class,'submit'])->whereIn('kind',Documents::KINDS)->whereUuid('id')->whereIn('action',['archive','publications','rollbacks']);
 Route::get('{kind}',[Documents::class,'index'])->whereIn('kind',array_diff(Documents::KINDS,['destinations','settings']));
  Route::post('{kind}',[Documents::class,'write'])->whereIn('kind',Documents::KINDS);
  foreach(['{kind}/{id}/draft','{kind}/draft','{kind}'] as $path){
