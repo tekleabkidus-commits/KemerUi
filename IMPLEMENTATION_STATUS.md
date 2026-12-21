@@ -11,7 +11,7 @@
 
 ## 2. Current outcome
 
-**157 PASS, 4 BLOCKED and 14 NOT RUN** across 175 cases before the evidence review. **68 of 86 variants** qualify locally across 22 families. **45 IMPLEMENTED, 184 IN PROGRESS, 1 NOT STARTED and 2 BLOCKED** across 232 requirements. These measures have different scopes. See the [release evidence review](validation/RELEASE_REVIEW.md) for gaps and owners. No production approval.
+**158 PASS, 4 BLOCKED and 13 NOT RUN** across 175 cases. **68 of 86 variants** qualify locally across 22 families. **45 IMPLEMENTED, 184 IN PROGRESS, 1 NOT STARTED and 2 BLOCKED** across 232 requirements. These measures have different scopes. See the [release evidence review](validation/RELEASE_REVIEW.md) for gaps and owners. No production approval.
 
 This continuation measured and shortened publication and conversion row locks, rotated dispatch and outbox scans, required review of shared rejoin dependencies, tested service faults, isolated simultaneous placements and preserved ranking focus across manual republication. Studio supports page and template list pagination, language selection, keyboard group moves, draft comparison, indirect usage and explicit page restoration. All families remain required.
 

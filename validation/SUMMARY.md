@@ -1,4 +1,4 @@
-# Requirement inventory after 8b66c43
+# Requirement inventory after 6951d60
 
 | Domain | Implemented | In progress | Not started | Blocked | Total |
 |---|---:|---:|---:|---:|---:|
@@ -23,4 +23,4 @@
 | UX | 0 | 17 | 0 | 0 | 17 |
 | Total | 45 | 184 | 1 | 2 | 232 |
 
-Acceptance cases across 175 rows include 157 PASS, 4 BLOCKED and 14 NOT RUN. Partial requirement evidence does not qualify a family or release.
+Acceptance cases across 175 rows include 158 PASS, 4 BLOCKED and 13 NOT RUN. Partial requirement evidence does not qualify a family or release.

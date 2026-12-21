@@ -2,7 +2,9 @@
 
 Development only, 21 December 2026 UTC. The clean starting tree and public main matched `34d9edf65855c16dac5f43bebefd12ab084febda` ([prior Verify](https://github.com/tekleabkidus-commits/KemerUi/actions/runs/50857733678)). No newer commits or separate working edits were found. Public fast-forwards preserved the initial 153 passing cases, four blocked cases, 65 local layouts, historical results, [commit mapping](COMMIT_MAP.csv) and both lockfiles. Keep private history separate. For older evidence use public_copy_commit.
 
-**157 PASS, 4 BLOCKED, 14 NOT RUN** in 175 acceptance rows before the evidence review. **68 of 86 layouts qualify locally** across M01–M10, M13, M15–M24 and M27. M11, M12, M14, M25, M26 and M28 account for 18 outstanding layouts. Requirements across 232 rows comprise **45 implemented, 184 in progress, one not started and two blocked**. [Review package, findings and owners](RELEASE_REVIEW.md) · [requirements](Modular_CMS_Requirements.csv) · [domain totals](SUMMARY.md) · [cases](ACCEPTANCE_TESTS.csv) · [layouts](VARIANTS.csv). Release remains on hold.
+**158 PASS, 4 BLOCKED, 13 NOT RUN** in 175 acceptance rows. **68 of 86 layouts qualify locally** across M01–M10, M13, M15–M24 and M27. M11, M12, M14, M25, M26 and M28 account for 18 outstanding layouts. Requirements across 232 rows comprise **45 implemented, 184 in progress, one not started and two blocked**. [Review package, findings and owners](RELEASE_REVIEW.md) · [requirements](Modular_CMS_Requirements.csv) · [domain totals](SUMMARY.md) · [cases](ACCEPTANCE_TESTS.csv) · [layouts](VARIANTS.csv). Release remains on hold.
+
+The [T-RELEASE-01 inventory review](evidence/6951d60/review.txt) examined `6951d60ffd75d420e493f3309f23687d1f56cac9`. The log therefore shows the pre-review 157 passes and 14 outstanding cases. Checking the evidence package adds one passing case only. It grants no product, staging or release approval. The final push SHA and its own hosted run are reported separately. Confirm with `git ls-remote origin refs/heads/main` and the Verify run for that exact SHA.
 
 ## Current next three tasks
 

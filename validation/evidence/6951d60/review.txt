@@ -1,0 +1,14 @@
+Evidence bundle 6951d60ffd75d420e493f3309f23687d1f56cac9 on Debian 13 amd64
+Python 3.12.14
+Verified 232 requirements, 175 cases, 28 families and 86 catalogue variants
+Cases {'PASS': 157, 'NOT RUN': 14, 'BLOCKED': 4}
+Variants {'PASS': 68, 'NOT RUN': 18}
+ACCEPTANCE_TESTS 175 original identities and criteria match
+VARIANTS 86 original identities and criteria match
+Modular_CMS_Requirements 232 original identities and criteria match
+Acceptance {'PASS': 157, 'NOT RUN': 14, 'BLOCKED': 4}
+Layouts {'PASS': 68, 'NOT RUN': 18}
+Requirements {'IN PROGRESS': 184, 'IMPLEMENTED': 45, 'NOT STARTED': 1, 'BLOCKED': 2}
+Families 28 qualified locally 22 remaining M11,M12,M14,M25,M26,M28
+Earlier PASS and BLOCKED cases, qualified layouts, lockfiles and commit map unchanged.
+Linked report files present. Open cases and blocked or unstarted requirements accounted for. Release on hold.
