@@ -9,6 +9,10 @@ const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
 const suites = {
+    panels: ["underline", "pills", "vertical"],
+    comparison: ["table", "cards", "benefits"],
+    downloads: ["split", "compact", "qr"],
+    policy: ["compact", "full", "links"],
     images: ["grid", "masonry", "carousel"],
     movies: ["player", "split", "poster"],
     notices: ["static", "ticker", "dismissible"],
@@ -158,6 +162,90 @@ async function exercise(page, block, group, variant, am) {
         assert.equal(
             await links.getAttribute("href"),
             "https://demo.example/trail",
+        );
+    } else if (group === "panels") {
+        const tabs = block.getByRole("tab");
+        const list = block.getByRole("tablist");
+        assert.equal(await tabs.count(), 8);
+        assert.equal(
+            await block.locator("[role=tabpanel] .rich_text").count(),
+            8,
+        );
+        assert.equal(await list.getAttribute("aria-orientation"), "horizontal");
+        await tabs.nth(1).press("End");
+        assert.ok(
+            await tabs
+                .last()
+                .evaluate(
+                    (el) => el === document.activeElement && el.tabIndex === 0,
+                ),
+        );
+        assert.equal(
+            await tabs.last().getAttribute("aria-selected"),
+            variant === "pills" ? "true" : "false",
+        );
+        await page.keyboard.press("Space");
+        const panel = block.getByRole("tabpanel");
+        assert.equal(await panel.count(), 1);
+        assert.match(await panel.innerText(), am ? /ጉዞ 8/ : /Trail 8/);
+        await page.keyboard.press("Home");
+        await page.keyboard.press("Enter");
+        assert.match(await panel.innerText(), am ? /ጉዞ 1/ : /Trail 1/);
+        await page.setViewportSize({ width: 1440, height: 860 });
+        await block.page().locator(".tabs[data-band=desktop]").waitFor();
+        assert.equal(
+            await list.getAttribute("aria-orientation"),
+            variant === "vertical" ? "vertical" : "horizontal",
+        );
+        await tabs
+            .first()
+            .press(variant === "vertical" ? "ArrowDown" : "ArrowRight");
+        await page.keyboard.press("Enter");
+        assert.match(await panel.innerText(), am ? /ጉዞ 2/ : /Trail 2/);
+    } else if (group === "comparison") {
+        const tiles = block.locator(".tile");
+        assert.equal(await tiles.count(), 20);
+        assert.match(
+            await tiles.last().innerText(),
+            am ? /ምርጫ 2 · ዋጋ 20.2/ : /Option 2 · Value 20.2/,
+        );
+        assert.equal(await tiles.locator(".highlight").count(), 20);
+        if (variant !== "cards") {
+            await page.setViewportSize({ width: 1024, height: 860 });
+            await block.locator("table").waitFor();
+            assert.equal(await block.locator("th[scope=col]").count(), 5);
+            assert.equal(await block.locator("th[scope=row]").count(), 20);
+            assert.equal(await block.locator("td.highlight").count(), 20);
+            await block.locator("div[tabindex]").focus();
+        }
+    } else if (group === "downloads") {
+        assert.equal(
+            await links.getAttribute("href"),
+            "https://demo.example/map",
+        );
+        assert.match(await links.innerText(), /Android|አንድሮይድ/);
+        assert.match(await block.innerText(), /2.1/);
+        assert.match(await block.innerText(), am ? /እትም/ : /edition/);
+        assert.equal(
+            await block.locator("canvas").count(),
+            variant === "qr" ? 1 : 0,
+        );
+        await block.locator("img").evaluate((img) => img.decode());
+        await links.focus();
+        assert.ok(await links.evaluate((el) => el === document.activeElement));
+    } else if (group === "policy") {
+        assert.equal(await links.count(), 12);
+        assert.equal(
+            await links.last().getAttribute("href"),
+            "https://demo.example/policy_12",
+        );
+        assert.match(await block.innerText(), am ? /የዕድሜ/ : /age rules/);
+        assert.match(await block.innerText(), am ? /ምልክት/ : /marked paths/);
+        assert.match(await block.innerText(), /2026/);
+        await links.first().focus();
+        await page.keyboard.press("Tab");
+        assert.ok(
+            await links.nth(1).evaluate((el) => el === document.activeElement),
         );
     } else {
         const support = group === "support";

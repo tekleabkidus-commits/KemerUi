@@ -11,6 +11,10 @@ use Illuminate\Http\UploadedFile;
 
 $group = $argv[1];
 [$source, $variants] = match ($group) {
+    'panels' => ['M17_tabs', ['underline', 'pills', 'vertical']],
+    'comparison' => ['M18_comparison_table', ['table', 'cards', 'benefits']],
+    'downloads' => ['M19_app_download', ['split', 'compact', 'qr']],
+    'policy' => ['M20_legal', ['compact', 'full', 'links']],
     'images' => ['M11_image_gallery', ['grid', 'masonry', 'carousel']],
     'movies' => ['M12_video', ['player', 'split', 'poster']],
     'notices' => ['M13_announcement', ['static', 'ticker', 'dismissible']],
@@ -22,7 +26,36 @@ $text = fn ($en, $am) => (object) compact('en', 'am');
 $action = fn ($id) => (object) ['id' => $id, 'type' => 'open_url', 'payload' => (object) ['url' => "https://demo.example/$id"], 'target' => 'new_tab', 'label' => $text('Details', 'ዝርዝር')];
 $template = $load('modules/'.$source);
 $c = $template->content;
-if ($group === 'movies') {
+$body = function ($en, $am) use ($load, $copy) {
+    $body = $load('modules/M20_legal')->content->body;
+    $body->am = $copy($body->en);
+    $body->en->children[0]->children[0]->text = $en;
+    $body->am->children[0]->children[0]->text = $am;
+
+    return $body;
+};
+if ($group === 'panels') {
+    foreach ($c->tabs as $i => $tab) {
+        $tab->label = $text("Stop $i", "ማረፊያ $i");
+        $template->children[$i]->content->body = $body("Trail $i", "ጉዞ $i");
+    }
+} elseif ($group === 'comparison') {
+    $c->columns[0]->label->am = 'ዓይነት';
+    $c->rows[0]->label->am = 'መንገድ';
+    $c->rows[0]->cells[0]->am = 'ዋጋ';
+} elseif ($group === 'downloads') {
+    $c->title->am = 'ካርታ';
+    $c->platform_label->am = 'ያውርዱ';
+    $template->actions[0]->label->am = 'መረጃ';
+    $unlicensed = $copy($template);
+    $unlicensed->content->image = (object) ['kind' => 'image', 'asset_id' => $asset, 'decorative' => true];
+    $reject($unlicensed);
+    $req = Request::create('/', 'PATCH', ['rights' => 'Synthetic QA artwork']);
+    $req->headers->set('If-Match', '"v1"');
+    (new Media)->metadata($req, $brand, $asset);
+} elseif ($group === 'policy') {
+    $c->body = $body('First notice', 'የመጀመሪያ ማስታወቂያ');
+} elseif ($group === 'movies') {
     require __DIR__.'/seed-videos.php';
     $template = $copy($node);
     unset($template->content->description);
@@ -59,6 +92,10 @@ foreach ($variants as $variant) {
         $reject($minimal);
         $minimal->content->dismissible = true;
     }
+    if ($variant === 'qr') {
+        $reject($minimal);
+        $minimal->content->show_qr = true;
+    }
     Contract::check('modules', $minimal, $brand, true);
     $module = $save('modules', $minimal);
     $release($module);
@@ -78,7 +115,47 @@ foreach ($variants as $variant) {
     $full->visibility->expiry_behavior = 'hide';
     $c = $full->content;
     $label = $text('Trail updates', 'የጉዞ መረጃ');
-    if ($group === 'images') {
+    if ($group === 'panels') {
+        $c->heading = $label;
+        $c->activation = $variant === 'pills' ? 'automatic' : 'manual';
+        $c->tabs = $full->children = [];
+        foreach (range(1, 8) as $i) {
+            $child = $copy($template->children[0]);
+            $child->id = "view_$i";
+            $child->content->body = $body(str_repeat("Trail $i ", $i * 3), str_repeat("ጉዞ $i ", $i * 3));
+            $full->children[] = $child;
+            $c->tabs[] = (object) ['id' => "stop_$i", 'label' => $text("Stop $i", "ማረፊያ $i"), 'child_ids' => [$child->id]];
+        }
+        $c->initial_tab_id = 'stop_2';
+    } elseif ($group === 'comparison') {
+        $c->title = $label;
+        $c->footnote = $text('Estimates only', 'ግምታዊ ብቻ');
+        $c->columns = $c->rows = [];
+        foreach (range(1, 5) as $i) {
+            $c->columns[] = (object) ['id' => "plan_$i", 'label' => $text("Option $i", "ምርጫ $i"), 'highlight' => $i === 2];
+        }
+        foreach (range(1, 20) as $i) {
+            $c->rows[] = (object) ['id' => "row_$i", 'label' => $text("Route $i", "መንገድ $i"), 'cells' => array_map(fn ($j) => $text("Value $i.$j", "ዋጋ $i.$j"), range(1, 5))];
+        }
+    } elseif ($group === 'downloads') {
+        $c->title = $label;
+        $c->description = $text('Offline trail map', 'የጉዞ ካርታ');
+        $c->version_label = $text('Map 2.1', 'ካርታ 2.1');
+        $c->platform_label = $text('Download for Android', 'ለአንድሮይድ ያውርዱ');
+        $c->instructions = $body('Check the map edition.', 'የካርታውን እትም ያረጋግጡ።');
+        $c->image = $unlicensed->content->image;
+        $full->actions = [$action('map')];
+        $c->download_action = 'map';
+    } elseif ($group === 'policy') {
+        $c->title = $label;
+        $c->age_notice = $text('Check the local age rules.', 'የአካባቢውን የዕድሜ ደንብ ይመልከቱ።');
+        $c->effective_date_label = $text('Edition 2026', 'እትም 2026');
+        $c->body = $body('Use marked paths only.', 'ምልክት ያላቸውን መንገዶች ብቻ ይጠቀሙ።');
+        foreach (range(1, 12) as $i) {
+            $full->actions[] = $action("policy_$i");
+            $c->links[] = (object) ['id' => "notice_$i", 'action' => "policy_$i", 'label' => $text("Policy $i", "ደንብ $i")];
+        }
+    } elseif ($group === 'images') {
         $c->heading = $label;
         $c->lightbox = true;
         $c->desktop_columns = 6;
@@ -165,6 +242,34 @@ foreach ($variants as $variant) {
                 4 => $x->ended_text->en = str_repeat('x', 161),
                 5 => $x->title->am = ' ',
             },
+            'panels' => match ($i) {
+                1 => $x->tabs = [],
+                2 => $x->tabs[1]->child_ids = $x->tabs[0]->child_ids,
+                3 => $x->initial_tab_id = 'missing',
+                4 => $x->tabs[0]->label->en = str_repeat('x', 51),
+                5 => $x->tabs[0]->label->am = ' ',
+            },
+            'comparison' => match ($i) {
+                1 => $x->columns = [],
+                2 => $x->rows[0]->cells = [$text('Value', 'ዋጋ')],
+                3 => $x->columns[0]->id = $x->columns[1]->id,
+                4 => $x->rows[0]->label->en = str_repeat('x', 101),
+                5 => $x->rows[0]->cells[0]->am = ' ',
+            },
+            'downloads' => match ($i) {
+                1 => $x->platform_label->am = ' ',
+                2 => $x->description->en = str_repeat('x', 501),
+                3 => $x->instructions = $body('  ', 'መረጃ'),
+                4 => $x->version_label->en = str_repeat('x', 41),
+                5 => $x->title->am = ' ',
+            },
+            'policy' => match ($i) {
+                1 => $x->body = $body('  ', 'መረጃ'),
+                2 => $x->links[] = (object) (['id' => 'extra'] + (array) $x->links[0]),
+                3 => $x->links[1]->id = $x->links[0]->id,
+                4 => $x->age_notice->en = str_repeat('x', 81),
+                5 => $x->links[0]->label->am = ' ',
+            },
             default => match ($i) {
                 1 => $x->channels = [],
                 2 => $x->channels[] = (object) (['id' => 'extra'] + (array) $x->channels[0]),
@@ -190,6 +295,8 @@ foreach ($variants as $variant) {
     $wrong = $copy($full);
     match ($group) {
         'images' => $wrong->content->items[0]->image->alt->am = ' ',
+        'panels' => $wrong->content->tabs[0]->label->am = ' ',
+        'comparison' => $wrong->content->rows[0]->cells[0]->am = ' ',
         'movies' => $wrong->content->captions->am = $asset,
         default => $wrong->actions = [],
     };

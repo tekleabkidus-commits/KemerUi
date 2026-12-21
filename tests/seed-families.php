@@ -74,7 +74,7 @@ $reject = function ($n, $strict = true) use ($brand) {
     throw new RuntimeException('Invalid '.$n->type_key.' accepted');
 };
 $out = [];
-if (in_array($argv[1] ?? '', ['images', 'movies', 'notices', 'timers', 'support', 'social'], true)) {
+if (in_array($argv[1] ?? '', ['images', 'movies', 'notices', 'timers', 'support', 'social', 'panels', 'comparison', 'downloads', 'policy'], true)) {
     require __DIR__.'/seed-content.php';
 
     return;

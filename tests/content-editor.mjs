@@ -55,6 +55,10 @@ try {
         countdown: ["card", "digits", "inline"],
         support_panel: ["compact", "large_card", "channel_grid"],
         social_strip: ["chips", "single_strip", "cards"],
+        tabs: ["pills", "underline", "vertical"],
+        comparison_table: ["table", "benefits", "cards"],
+        app_download: ["compact", "split", "qr"],
+        legal: ["links", "compact", "full"],
     };
     for (const [type, layouts] of Object.entries(choices)) {
         const section = p.locator(".canvas ." + type);
@@ -95,6 +99,24 @@ try {
             await track.selectOption(id);
             await inspector.getByLabel(/Loop/).check();
         }
+        if (type === "tabs")
+            await inspector
+                .getByLabel(/^Initial tab id/)
+                .selectOption({ index: 2 });
+        if (type === "comparison_table") {
+            await inspector
+                .getByRole("button", { name: "Move up", exact: true })
+                .nth(1)
+                .click();
+            await inspector.getByLabel("Alternative · en").fill("Five miles");
+        }
+        if (type === "app_download")
+            await inspector.getByLabel(/^Platform label/).fill("Offline guide");
+        if (type === "legal")
+            await inspector
+                .locator(".rich-body textarea")
+                .first()
+                .fill("Always use marked paths.");
         if (type === "announcement")
             await inspector.getByLabel(/Persistence hours/).fill("3");
         if (type === "countdown")
@@ -133,6 +155,18 @@ try {
     assert.equal(clock.content.show_days, false);
     assert.equal(help.content.heading.en, "Ask a guide");
     assert.equal(social.content.heading.en, "Route news");
+    const [tabs, table, download, legal] = (await draft(p)).slice(6);
+    assert.equal(tabs.content.initial_tab_id, tabs.content.tabs[1].id);
+    assert.equal(table.content.columns[0].id, "alt");
+    assert.deepEqual(table.content.rows[0].cells, [
+        { en: "Five miles", am: "አራት ማይል" },
+        { en: "Example cell" },
+    ]);
+    assert.equal(download.content.show_qr, true);
+    assert.equal(
+        legal.content.body.en.children[0].children[0].text,
+        "Always use marked paths.",
+    );
     await p.reload();
     await button(p, "Open").click();
     for (const [type, layouts] of Object.entries(choices))
@@ -152,6 +186,15 @@ try {
     assert.ok(
         await copy.locator("video").evaluate((el) => el.paused && el.loop),
     );
+    assert.match(
+        await copy.locator(".comparison_table").innerText(),
+        /Alternative · Five miles/,
+    );
+    assert.match(
+        await copy.locator(".legal").innerText(),
+        /Always use marked paths/,
+    );
+    assert.equal(await copy.locator(".app_download canvas").count(), 1);
     await copy.goto(origin + "/p/" + id);
     await copy.locator(".image_gallery.grid").waitFor();
     assert.equal(
@@ -160,7 +203,7 @@ try {
     );
     assert.equal(await copy.locator(".announcement button").count(), 0);
     console.log(
-        "PASS draft reload and private snapshot matched all six chosen layouts. Localized image text and caption edits kept the other language. Live page retained previous settings.",
+        "PASS draft reload and private snapshot matched all ten chosen layouts. Localized image text and caption edits kept the other language. Live page retained previous settings.",
     );
 } finally {
     await browser.close();

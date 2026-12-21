@@ -84,7 +84,15 @@ if (in_array($argv[1] ?? '', ['published', 'core', 'content'], true)) {
         $social = $load('modules/M16_social_strip');
         $social->content->heading = (object) ['en' => 'Trail news'];
         $social->content->channels[0]->service = 'website';
-        $page->nodes = [$gallery, $node, $load('modules/M13_announcement'), $timer, $load('modules/M15_support_panel'), $social];
+        $panels = $load('modules/M17_tabs');
+        $panels->content->heading = (object) ['en' => 'Stops'];
+        $table = $load('modules/M18_comparison_table');
+        $table->content->title = (object) ['en' => 'Distances'];
+        $table->content->columns[] = (object) ['id' => 'alt', 'label' => (object) ['en' => 'Alternative'], 'highlight' => true];
+        $table->content->rows[0]->cells[] = (object) ['en' => 'Four miles', 'am' => 'አራት ማይል'];
+        $legal = $load('modules/M20_legal');
+        $legal->content->title = (object) ['en' => 'Safety rules'];
+        $page->nodes = [$gallery, $node, $load('modules/M13_announcement'), $timer, $load('modules/M15_support_panel'), $social, $panels, $table, $load('modules/M19_app_download'), $legal];
     }
     if ($argv[1] === 'core') {
         $payment = $load('modules/M07_payment_actions');
