@@ -15,6 +15,9 @@ $group = $argv[1];
     'comparison' => ['M18_comparison_table', ['table', 'cards', 'benefits']],
     'downloads' => ['M19_app_download', ['split', 'compact', 'qr']],
     'policy' => ['M20_legal', ['compact', 'full', 'links']],
+    'locations' => ['M25_location_directory', ['cards', 'list']],
+    'contacts' => ['M26_form', ['stacked', 'two_column', 'compact']],
+    'sticky' => ['M28_sticky_actions', ['bottom', 'top', 'floating']],
     'manual-editor' => ['M23_statistics', []],
     'rankings' => ['M21_leaderboard', ['table', 'podium', 'cards']],
     'results' => ['M22_results_feed', ['list', 'cards', 'table']],
@@ -46,14 +49,14 @@ if ($group === 'manual-editor') {
     $actor = App\Models\User::create(['email' => $editor->email, 'name' => 'QA Editor', 'password' => $editor->password]);
     Illuminate\Support\Facades\DB::table('members')->insert(['brand' => $brand, 'staff' => $actor->id, 'role' => 'Editor']);
     $page = $load('page_shared_bindings');
-    $page->nodes = array_map($manual, ['rankings', 'results', 'metrics', 'agents', 'popups']);
+    $page->nodes = array_map($manual, ['rankings', 'results', 'metrics', 'agents', 'popups', 'locations', 'contacts', 'sticky']);
     $entry = $save('pages', $page);
     $release($entry);
     echo json_encode(['id' => $entry->id, 'brand' => $brand]);
 
     return;
 }
-$advanced = in_array($group, ['rankings', 'results', 'metrics', 'agents', 'popups'], true);
+$advanced = in_array($group, ['rankings', 'results', 'metrics', 'agents', 'locations', 'contacts', 'sticky', 'popups'], true);
 if ($advanced) {
     require __DIR__.'/seed-manual.php';
     $template = $manual($group);
@@ -140,7 +143,25 @@ foreach ($variants as $variant) {
     $label = $text('Trail updates', 'የጉዞ መረጃ');
     if ($advanced) {
         $full->content = $manualFull($group, $c, $variant);
-        if ($group === 'popups') {
+        if ($group === 'locations') {
+            $c->locations = [];
+            foreach (range(1, 6) as $j) {
+                $c->locations[] = (object) ['id' => "site_$j", 'name' => $text("Camp $j", "ጣቢያ $j"),
+                    'address' => $text("Trail road $j", "የጉዞ መንገድ $j"), 'hours' => $text('09:00–16:00', '09:00–16:00'),
+                    'latitude' => 9.0, 'longitude' => 38.7, 'directions_action' => "route_$j"];
+                $full->actions[] = $action("route_$j");
+            }
+        } elseif ($group === 'sticky') {
+            $c->items = $full->actions = [];
+            $c->offset_px = 8;
+            foreach (range(1, 5) as $j) {
+                $c->items[] = (object) ['id' => "link_$j", 'label' => $text("Stop $j", "ማረፊያ $j"), 'action' => "link_$j"];
+                $full->actions[] = $action("link_$j");
+            }
+        } elseif ($group === 'contacts') {
+            $c->submit_label = $text('Send feedback', 'አስተያየት ላክ');
+            $c->success_message = $text('Feedback received', 'ተቀብለናል');
+        } elseif ($group === 'popups') {
             $full->actions = [$action('help')];
         }
     } elseif ($group === 'panels') {
@@ -242,7 +263,7 @@ foreach ($variants as $variant) {
         $bad = $copy($full);
         $x = $bad->content;
         match ($group) {
-            'rankings', 'results', 'agents', 'metrics', 'popups' => $invalidate($group, $x, $i),
+            'rankings', 'results', 'agents', 'metrics', 'locations', 'contacts', 'sticky', 'popups' => $invalidate($group, $x, $i),
             'images' => match ($i) {
                 1 => $x->items = [],
                 2 => $x->items[] = (object) (['id' => 'extra'] + (array) $x->items[0]),
@@ -317,7 +338,11 @@ foreach ($variants as $variant) {
     $page->nodes = [$copy($full), Documents::rekey($copy($full))];
     $page->nodes[1]->style = (object) [];
     $independent = $save('pages', $page);
-    $release($independent);
+    if ($group !== 'sticky') {
+        $release($independent);
+    } else {
+        $release($independent, 'failed');
+    }
     array_shift($page->nodes);
     $independent = $save('pages', $page, $independent);
     $release($independent);
@@ -326,6 +351,8 @@ foreach ($variants as $variant) {
         'images' => $wrong->content->items[0]->image->alt->am = ' ',
         'panels' => $wrong->content->tabs[0]->label->am = ' ',
         'comparison' => $wrong->content->rows[0]->cells[0]->am = ' ',
+        'locations' => $wrong->content->locations[0]->address->am = ' ',
+        'contacts' => $wrong->content->fields[0]->required = true,
         'rankings', 'results', 'agents' => $wrong->content->title->am = ' ',
         'metrics' => $wrong->content->metrics[0]->label->am = ' ',
         'movies' => $wrong->content->captions->am = $asset,

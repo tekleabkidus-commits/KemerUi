@@ -25,6 +25,9 @@ const server = spawn(
 );
 let origin;
 const suites = {
+    locations: ["cards", "list"],
+    sticky: ["bottom", "top", "floating"],
+    contacts: ["stacked", "two_column", "compact"],
     rankings: ["table", "podium", "cards"],
     results: ["list", "cards", "table"],
     agents: ["cards", "list", "featured"],
@@ -67,7 +70,50 @@ const widthCheck = async (block, width) => {
 };
 async function exercise(page, block, group, variant, am) {
     const links = block.locator("a");
-    if (group === "images") {
+    if (group === "locations") {
+        assert.equal(await block.locator("address").count(), 6);
+        assert.equal(await links.count(), 6);
+        assert.match(await links.last().innerText(), am ? /ጣቢያ 6/ : /Camp 6/);
+        const search = block.getByRole("textbox");
+        await search.fill(am ? "መንገድ 4" : "road 4");
+        assert.equal(
+            await links.getAttribute("href"),
+            "https://demo.example/route_4",
+        );
+        await search.fill("absent");
+        assert.equal(await links.count(), 0);
+        await block
+            .getByRole("button", { name: am ? "አጽዳ" : "Reset" })
+            .press("Enter");
+        assert.equal(await links.count(), 6);
+    } else if (group === "sticky") {
+        assert.equal(await links.count(), 5);
+        await links.first().focus();
+        for (let i = 0; i < 5; i++) {
+            if (i) await page.keyboard.press("Tab");
+            assert.ok(
+                await links
+                    .nth(i)
+                    .evaluate((el) => el === document.activeElement),
+            );
+            assert.equal(
+                await links.nth(i).getAttribute("href"),
+                "https://demo.example/link_" + (i + 1),
+            );
+        }
+    } else if (group === "contacts") {
+        await block.getByRole("textbox").fill("Synthetic");
+        await block.getByRole("combobox").selectOption("general");
+        await block.getByRole("checkbox").check();
+        assert.equal(
+            await block.getByRole("button").innerText(),
+            am ? "አስተያየት ላክ" : "Send feedback",
+        );
+        assert.equal(
+            await block.getByRole("textbox").inputValue(),
+            "Synthetic",
+        );
+    } else if (group === "images") {
         const thumbs = block.locator(".thumbnail");
         const photo = thumbs.first().locator("img");
         await photo.evaluate((img) => img.decode());
@@ -583,7 +629,14 @@ try {
             console.log(
                 f.type,
                 f.variant,
-                ["images", "movies", "timers", "rankings"].includes(group)
+                [
+                    "images",
+                    "movies",
+                    "timers",
+                    "locations",
+                    "contacts",
+                    "sticky",
+                ].includes(group)
                     ? "LOCAL"
                     : "PASS",
                 "en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry",

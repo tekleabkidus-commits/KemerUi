@@ -7,11 +7,9 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
     const prefix = useId();
     const formRef = useRef<HTMLFormElement>(null);
     const [invalid, mark] = useState<string[]>([]);
+    const summary = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        if (progress === "failed")
-            formRef.current
-                ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-                ?.focus();
+        if (progress === "failed") summary.current?.focus();
     }, [progress]);
     if (!binding)
         return <p>{t("Publish and bind a form definition", "ቅጹ አይገኝም")}</p>;
@@ -95,12 +93,45 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                 }
             }}
         >
+            {invalid.length > 0 && (
+                <div
+                    ref={summary}
+                    tabIndex={-1}
+                    role="group"
+                    aria-label={t("Review your answers", "መልሶችዎን ይከልሱ")}
+                >
+                    <strong>{t("Review your answers", "መልሶችዎን ይከልሱ")}</strong>
+                    <ul>
+                        {definition.fields.map(
+                            (f: Data, i: number) =>
+                                invalid.includes(f.key) && (
+                                    <li key={f.key}>
+                                        <a
+                                            href={"#" + prefix + "-field-" + i}
+                                            onClick={(event) => {
+                                                event.preventDefault();
+                                                (
+                                                    formRef.current?.elements.namedItem(
+                                                        f.key,
+                                                    ) as HTMLElement
+                                                )?.focus();
+                                            }}
+                                        >
+                                            {l(c.fields?.[i]?.label || f.label)}
+                                        </a>
+                                    </li>
+                                ),
+                        )}
+                    </ul>
+                </div>
+            )}
             {definition.fields.map((f: Data, i: number) => {
                 const wrong = invalid.includes(f.key);
                 const errorId = prefix + "-invalid-" + i;
                 const p = {
                     "aria-invalid": wrong || undefined,
                     "aria-describedby": wrong ? errorId : undefined,
+                    id: prefix + "-field-" + i,
                     name: f.key,
                     required: f.required,
                     disabled: preview || progress === "pending",

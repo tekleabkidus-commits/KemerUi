@@ -111,6 +111,10 @@ try {
     );
     const invalid = page.locator("[aria-invalid=true]");
     await invalid.waitFor();
+    const summary = page.getByRole("group", { name: "Review your answers" });
+    assert.ok(await summary.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
     assert.deepEqual(
         await invalid.evaluate((el) => [
             el.name,
@@ -121,7 +125,7 @@ try {
         ["topic", true, "Review this answer."],
     );
     console.log(
-        "M26 keyboard: rejected option retained focus and referenced a visible field error. Assistive technology pending.",
+        "M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.",
     );
     console.log(
         "AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message",

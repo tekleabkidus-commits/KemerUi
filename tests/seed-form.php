@@ -18,6 +18,13 @@ $node->content->submit_label->am = 'ላክ';
 $node->content->success_message->am = 'ተቀብለናል';
 $node->actions = $load('modules/M26_form')->actions;
 $node->actions[0]->id = $node->content->privacy_action;
+if (($group ?? null) === 'contacts') {
+    $node->content->title->am = 'አስተያየት';
+    $node->content->fields[0]->label->am = 'መልዕክት';
+    $node->actions[0]->label->am = 'ግላዊነት';
+
+    return;
+}
 $page = $load('page_shared_bindings');
 $page->nodes = [$node];
 $page->locales = ['en', 'am'];

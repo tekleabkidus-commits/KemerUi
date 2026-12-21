@@ -299,11 +299,11 @@ class Resolver
                     $nodes[$i] = $n = clone $n;
                     $this->dataset($n, $data);
                 }
-                if (! $this->preview) {
+                if (! $this->preview || isset($this->entries[$c->form_definition_id ?? ''])) {
                     if (isset($c->form_definition_id)) {
                         $form = $this->dependency($c->form_definition_id, 'form-definitions');
                         abort_if($form->document->privacy_action_id !== $c->privacy_action, 422, 'Privacy destination mismatch.');
-                        abort_unless(config('cms.forms'), 422, 'Enable forms after privacy review.');
+                        abort_unless($this->preview || config('cms.forms'), 422, 'Enable forms after privacy review.');
                         abort_if(count($c->fields) !== count($form->document->fields), 422, 'Form fields changed.');
                         foreach ($form->document->fields as $j => $field) {
                             $f = $c->fields[$j];
@@ -367,6 +367,16 @@ class Resolver
             }
         }
 
+        if ($kind === 'pages' && ! $this->preview) {
+            $bars = [];
+            Contract::visit($d->nodes, function ($node) use (&$bars) {
+                if (($node->type_key ?? null) === 'sticky_actions' && ($node->visibility->enabled ?? true)) {
+                    $edge = $node->variant === 'top' ? 'top' : 'bottom';
+                    abort_if(isset($bars[$edge]), 422, 'Only one sticky bar per edge.');
+                    $bars[$edge] = true;
+                }
+            });
+        }
         if (in_array($kind, ['pages', 'modules'])) {
             foreach ($this->targets as $action) {
                 abort_unless(self::nodeAvailable($action, $d, $footer), 422, 'Missing, disabled, ambiguous or incompatible target node: '.$action->payload->node_id);

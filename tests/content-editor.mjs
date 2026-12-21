@@ -21,7 +21,7 @@ const { id, brand } = JSON.parse(
         },
     ),
 );
-const origin = "http://127.0.0.1:8000";
+const origin = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
 const base = "/api/v1/studio/brands/" + brand + "/pages";
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -64,6 +64,9 @@ try {
               results_feed: ["table", "list", "cards"],
               statistics: ["large", "tiles", "strip"],
               agent_directory: ["list", "cards", "featured"],
+              location_directory: ["list", "cards", "map_list"],
+              form: ["two_column", "stacked", "compact"],
+              sticky_actions: ["floating", "bottom", "top"],
               popup: ["bottom_sheet", "modal", "side_drawer"],
           }
         : {
@@ -80,7 +83,9 @@ try {
           };
     for (const [type, layouts] of Object.entries(choices)) {
         const section = p.locator(".canvas ." + type);
-        if (type === "popup") {
+        if (type === "sticky_actions")
+            await section.locator("a").first().click();
+        else if (type === "popup") {
             await section.locator(":scope > button").click();
             await p.keyboard.press("Escape");
         } else
@@ -127,6 +132,18 @@ try {
             await track.selectOption(id);
             await inspector.getByLabel(/Loop/).check();
         }
+        if (type === "sticky_actions")
+            await inspector.getByLabel(/Offset px/).fill("12");
+        if (type === "location_directory")
+            await inspector
+                .getByLabel(/Address/)
+                .first()
+                .fill("New trail road");
+        if (type === "form")
+            await inspector
+                .getByLabel(/Submit label/)
+                .first()
+                .fill("Send feedback");
         if (type === "leaderboard")
             await inspector.getByLabel(/Max rows/).fill("4");
         if (type === "results_feed")
@@ -183,6 +200,10 @@ try {
         assert.equal(stats.content.animate, true);
         assert.equal(directory.content.page_size, 3);
         assert.equal(popup.content.frequency_hours, 2);
+        const [places, form, bar] = (await draft(p)).slice(5);
+        assert.equal(places.content.locations[0].address.en, "New trail road");
+        assert.equal(form.content.submit_label.en, "Send feedback");
+        assert.equal(bar.content.offset_px, 12);
     } else {
         const [images, video, notice, clock, help, social] = await draft(p);
         assert.equal(images.content.desktop_columns, 4);
@@ -227,6 +248,20 @@ try {
     for (const [type, layouts] of Object.entries(choices))
         await copy.locator(".cms ." + type + "." + layouts.at(-1)).waitFor();
     if (manual) {
+        assert.match(
+            await copy.locator(".location_directory").innerText(),
+            /Map unavailable/,
+        );
+        assert.equal(
+            await copy.locator("address").innerText(),
+            "New trail road",
+        );
+        assert.ok(
+            await copy
+                .getByRole("button", { name: "Send feedback" })
+                .isDisabled(),
+        );
+        assert.equal(await copy.locator(".sticky_actions a").count(), 1);
         assert.equal(await copy.locator(".leaderboard .tile").count(), 4);
         const payload = await copy.locator("#data").textContent();
         assert.ok(payload.includes("Walker 1") && !payload.includes("W***1"));

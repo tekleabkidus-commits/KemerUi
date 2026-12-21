@@ -212,7 +212,9 @@ class Contract
                     }
                     $labels = match ($type) {
                         'countdown' => [$c->title, $c->ended_text],
-                        'video', 'leaderboard', 'results_feed', 'agent_directory', 'location_directory' => [$c->title],
+                        'video', 'leaderboard', 'results_feed', 'agent_directory' => [$c->title],
+                        'location_directory' => [$c->title, ...array_column($c->locations, 'name'), ...array_column($c->locations, 'address')],
+                        'form' => [$c->title, $c->submit_label, $c->success_message, ...array_column($c->fields, 'label')],
                         'statistics' => [...array_column($c->metrics, 'label'), ...array_column($c->metrics, 'source_label')],
                         'tabs' => array_column($c->tabs, 'label'),
                         'comparison_table' => [...array_column($c->columns, 'label'), ...array_column($c->rows, 'label')],

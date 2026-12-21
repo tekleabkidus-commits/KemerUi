@@ -1911,7 +1911,14 @@ function Block({ n, ctx }: Data) {
                                                     {l(x.address)}
                                                 </address>
                                                 <p>{l(x.hours)}</p>
-                                                {link(x.directions_action)}
+                                                {x.directions_action &&
+                                                    link(
+                                                        x.directions_action,
+                                                        t(
+                                                            "Directions to ",
+                                                            "አቅጣጫ ",
+                                                        ) + l(x.name),
+                                                    )}
                                             </>
                                         )}
                                         {x.observed_at &&
