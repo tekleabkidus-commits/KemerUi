@@ -15,7 +15,25 @@ class Media
 
         return DB::table('media')->whereBrand($brand)->where('state', '<>', 'archived')->latest()->get()->each(function ($m) {
             $m->variants = json_decode($m->variants);
+            $m->metadata = json_decode($m->metadata);
         });
+    }
+
+    public static function inspect($path, $name, $bytes)
+    {
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+
+        $mime = mime_content_type($path);
+        $valid = match ($ext) {
+            'svg' => $bytes <= 262144 && $mime === 'image/svg+xml',
+            'vtt' => $bytes <= 1048576 && in_array($mime, ['text/plain', 'text/vtt']),
+            'mp4' => $mime === 'video/mp4',
+            'png','webp','avif','jpg','jpeg' => $bytes <= 10485760 && $mime === 'image/'.($ext === 'jpg' ? 'jpeg' : $ext) && ($dim = @getimagesize($path)) && $dim[0] * $dim[1] <= 40000000,
+            default => false
+        };
+        abort_unless($valid, 422, 'Check file format, size and dimensions.');
+
+        return $mime;
     }
 
     public function upload(Request $r, $brand)
@@ -23,17 +41,8 @@ class Media
         Scope::check($brand, 'edit');
         $r->validate(['file' => 'required|file|max:102400']);
         $f = $r->file('file');
-        $ext = strtolower($f->getClientOriginalExtension());
         $bytes = $f->getSize();
-        $mime = mime_content_type($f->path());
-        $valid = match ($ext) {
-            'svg' => $bytes <= 262144 && $mime === 'image/svg+xml',
-            'vtt' => $bytes <= 1048576 && in_array($mime, ['text/plain', 'text/vtt']),
-            'mp4' => $mime === 'video/mp4',
-            'png','webp','avif','jpg','jpeg' => $bytes <= 10485760 && $mime === 'image/'.($ext === 'jpg' ? 'jpeg' : $ext) && ($dim = @getimagesize($f->path())) && $dim[0] * $dim[1] <= 40000000,
-            default => false
-        };
-        abort_unless($valid, 422, 'Check file format, size and dimensions.');
+        $mime = self::inspect($f->path(), $f->getClientOriginalName(), $bytes);
         $id = (string) Str::uuid();
         abort_unless(Storage::putFileAs('originals', $f, $id), 503);
         DB::table('media')->insert(compact('id', 'brand', 'mime', 'bytes') + ['state' => 'processing', 'name' => $f->getClientOriginalName()]);

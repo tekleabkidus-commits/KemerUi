@@ -55,6 +55,6 @@ class Inbox
         $saved = DB::table('submissions')->whereForm($id)->whereRequestKey($key)->first();
         abort_if(json_decode(decrypt($saved->body, false)) != $body, 409, 'Duplicate key with changed fields.');
 
-        return response()->json(['submission_id' => $key, 'status' => 'accepted'], 202);
+        return response()->json(['receipt_id' => $saved->id, 'received_at' => date(DATE_ATOM, strtotime($saved->created_at)), 'status' => 'accepted'], 202);
     }
 }

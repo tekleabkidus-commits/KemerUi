@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Activate;
 use App\Api\Gateway;
 use App\Models\User;
+use App\ProcessMedia;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -120,8 +122,36 @@ class ManagementTest extends BrandCase
         $this->getJson($j['status_url'])->assertJsonPath('state', 'succeeded');
         $p = $this->base.'/modules';
         $m = $this->check($this->postJson($p, ['name' => 'FAQ', 'document' => $this->doc()], $this->key()), 'createModule');
-        $this->check($this->getJson($p.'/'.$m['id'].'/draft'),'getModuleDraft');
-        $this->check($this->getJson($p.'/'.$m['id'].'/impact'),'getModuleImpact');
-        $this->check($this->getJson($this->base.'/audit-events'),'listAuditEvents');
+        $this->check($this->getJson($p.'/'.$m['id'].'/draft'), 'getModuleDraft');
+        $this->check($this->getJson($p.'/'.$m['id'].'/impact'), 'getModuleImpact');
+        $this->check($this->getJson($this->base.'/audit-events'), 'listAuditEvents');
+    }
+
+    public function test_grant_size_processing_and_brand_boundaries()
+    {
+        $url = $this->base.'/media';
+        $file = UploadedFile::fake()->image('img.png', 800, 500);
+        $bytes = file_get_contents($file->path());
+        $size = strlen($bytes);
+        $g = $this->check($this->postJson($url.'/uploads', ['filename' => 'img.png', 'size_bytes' => $size, 'usage' => 'image', 'content_type' => 'image/png'], $this->key()), 'createMediaUpload');
+        $id = $g['upload_id'];
+        $put = fn ($data) => $this->call('PUT', $g['upload_url'], [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json'], $data);
+        $other = User::factory()->create();
+        $this->actingAs($other);
+        $put($bytes)->assertNotFound();
+        $this->actingAs($this->owner);
+        $put('bad')->assertUnprocessable();
+        $put($bytes)->assertNoContent();
+        $put($bytes)->assertConflict();
+        $job = $this->check($this->postJson("$url/uploads/$id/complete", ['uploaded_size_bytes' => $size], $this->key()), 'completeMediaUpload');
+        (new ProcessMedia($id))->handle();
+        $this->getJson($job['status_url'])->assertJsonPath('state', 'succeeded');
+        $this->check($this->getJson($url), 'listMedia');
+        $m = $this->check($this->getJson("$url/$id"), 'getMedia');
+        $this->assertCount(3, $m['variants']);
+        $this->check($this->patchJson("$url/$id", ['focal_point' => ['x' => 0.2, 'y' => 0.3]], ['If-Match' => $m['etag']]), 'updateMedia');
+        $this->check($this->getJson("$url/$id/usage"), 'getMediaUsage');
+        $this->actingAs($other)->getJson("$url/$id")->assertNotFound();
+        $this->actingAs($this->owner)->postJson("$url/$id/archive", [], $this->key() + ['If-Match' => '"v2"'])->assertNoContent();
     }
 }

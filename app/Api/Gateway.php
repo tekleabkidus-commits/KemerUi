@@ -109,6 +109,12 @@ class Gateway
 
     private function execute($op, $r, $b)
     {
+        if (str_contains($op, 'Media')) {
+            return (new Assets)->handle($op, $r, $b);
+        }
+        if ($op === 'getJob' && ($asset = DB::table('media')->whereBrand($b)->whereId($r->route('jobId'))->first())) {
+            return Assets::job($asset);
+        }
         $actor = auth()->id();
         $studio = new Studio;
         $brands = Scope::brands($actor);
@@ -172,7 +178,7 @@ class Gateway
         return ['id' => $b->id, 'public_id' => $b->id, 'name' => $b->name, 'slug' => $b->slug ?? $b->id, 'version' => $b->version, 'etag' => '"v'.$b->version.'"', 'default_locale' => $settings->default_locale, 'locales' => $settings->locales, 'default_footer_id' => $settings->default_footer_id, 'live_release_id' => $b->live, 'status' => 'active'];
     }
 
-    private function member($m,$b)
+    private function member($m, $b)
     {
         return ['user_id' => (string) $m->staff, 'display_name' => $m->name, 'role' => strtolower($m->role), 'brand_ids' => [$b], 'status' => $m->suspended ? 'suspended' : 'active', 'version' => $m->version, 'etag' => '"v'.$m->version.'"'];
     }

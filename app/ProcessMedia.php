@@ -32,7 +32,8 @@ class ProcessMedia implements ShouldQueue
                     throw new \Exception('Unsupported video');
                 }
                 (new Process(['ffmpeg', '-v', 'error', ...$args, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-f', 'mp4', $src.'.0']))->mustRun();
-                $list = [['file' => 0, 'type' => 'video/mp4']];
+                $stream = collect($info->streams)->firstWhere('codec_type', 'video');
+                $list = [['file' => 0, 'type' => 'video/mp4', 'width' => $stream->width, 'height' => $stream->height]];
             } elseif ($ext === 'vtt') {
                 $raw = str_replace("\r", '', file_get_contents($src));
                 if (! str_starts_with($raw, "WEBVTT\n\n") || str_contains($raw, '<') || ! mb_check_encoding($raw, 'UTF-8')) {
@@ -57,6 +58,7 @@ class ProcessMedia implements ShouldQueue
             foreach ($list as &$v) {
                 $v['type'] ??= 'image/webp';
                 $file = $v['file'];
+                $v['size_bytes'] = filesize($src.'.'.$file);
                 if (! Storage::put("variants/$id/$file", fopen($src.'.'.$file, 'rb'))) {
                     throw new \Exception('Storage error');
                 }

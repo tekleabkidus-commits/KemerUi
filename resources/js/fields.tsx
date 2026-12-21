@@ -219,7 +219,19 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                           : k === "video_asset"
                                             ? "video"
                                             : "image",
-                                      decorative: true,
+                                      ...(k === "video_asset"
+                                          ? {}
+                                          : (() => {
+                                                const meta = media.find(
+                                                    (m: Data) => m.id === id,
+                                                )?.metadata;
+                                                return {
+                                                    decorative: !meta?.alt,
+                                                    alt: meta?.alt,
+                                                    focal_point:
+                                                        meta?.focal_point,
+                                                };
+                                            })()),
                                   })
                                 : change(undefined),
                     )}

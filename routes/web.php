@@ -1,5 +1,6 @@
 <?php
 
+use App\Api\Assets;
 use App\Api\Gateway;
 use App\Delivery;
 use App\Documents;
@@ -79,8 +80,9 @@ Route::prefix('api/v1')->group(function () {
     });
 });
 Route::middleware(['auth', SecondFactor::class])->group(function () {
+    Route::put('api/v1/brands/{brand}/media/uploads/{id}/bytes', [Assets::class, 'receive'])->whereUuid(['brand', 'id'])->middleware('throttle:20,1,upload-bytes-');
     foreach (config('management.operations') as $name => $op) {
-        if ($name === 'logout' || preg_match('/Media|Connector|Placement/', $name)) {
+        if ($name === 'logout' || preg_match('/Connector|Placement/', $name)) {
             continue;
         }
         $route = Route::match([$op['method']], $op['path'], Gateway::class)->name('api.'.$name);

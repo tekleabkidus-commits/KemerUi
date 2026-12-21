@@ -28,6 +28,18 @@ Schedule::call(function () {
         Cache::put('released:'.$id, true, 3600);
         DB::table('outbox')->whereRelease($id)->update(['delivered_at' => now()]);
     }
+    foreach (DB::table('upload_grants')->where('expires', '<', now())->limit(100)->get() as $grant) {
+        DB::transaction(function () use ($grant) {
+            $row = DB::table('upload_grants')->whereId($grant->id)->lockForUpdate()->first();
+            if (! $row) {
+                return;
+            }
+            if (! $row->completed) {
+                Storage::delete('originals/'.$row->id);
+            }
+            DB::table('upload_grants')->whereId($row->id)->delete();
+        });
+    }
     DB::table('previews')->where('expires', '<', now())->delete();
     DB::table('submissions')->where('expires', '<', now())->delete();
 })->everyMinute();
