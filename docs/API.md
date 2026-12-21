@@ -56,3 +56,9 @@ An enrolled, verified staff session can POST `/api/v1/mfa/replacement` with the 
 ### Invitation renewal
 
 Studio POST `brands/{brand}/invitations/{id}/renew` with a fresh Idempotency-Key and no body replaces one pending or expired invitation for another 48 hours. The server takes the recipient, role and inbox access from the original record. The same authority checks as creation apply. A replay with an unchanged key and request returns the issued ID without sending again. Accepted, revoked and replaced links cannot be renewed. A conflicting request returns 409. The previous pending link is revoked in the same database transaction. The mail transport is external to that transaction. Check delivery and invitation history before retrying after an outage.
+
+### Page rollback review
+
+Studio GET `brands/{brand}/pages/{id}/revisions` returns one retained release per distinct page revision. New page manifest entries contain private `bindings` listing the names, resource IDs, versions and revision IDs captured from the build, including selected, following and explicitly pinned dependencies and the brand settings and destination context where present. Media IDs are separate. A page using built-in theme defaults has no settings revision. Historical entries without the new metadata display a warning and the dependency IDs that were recorded. Rolling back reuses the exact stored page artifact. The rollback worker checks that a retained page file exists before switching. Brand rollback checks all retained entries. Restore missing files from backup before retrying. Object existence does not verify media integrity.
+
+Restart queue workers during the upgrade. Readers accept releases written before bindings were added. The private manifest is not a public embed response. The selected release still travels as release_id on the existing rollback route.

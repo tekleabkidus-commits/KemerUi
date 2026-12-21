@@ -37,6 +37,7 @@ class Activate implements ShouldQueue
                     abort_if($b->live !== $c->base, 409, 'Brand release changed.');
                     $entries = Resolver::manifest($brand, $c->source);
                     foreach ($entries as $e) {
+                        abort_unless(Storage::exists($e->artifact), 503, 'A retained artifact is unavailable.');
                         $this->campaign($e);
                     }
                 } else {
@@ -58,6 +59,7 @@ class Activate implements ShouldQueue
                     } elseif ($c->action === 'rollbacks') {
                         $past = Resolver::manifest($brand, $c->source);
                         abort_unless(isset($past[$id]), 422, 'Page absent from selected release.');
+                        abort_unless(Storage::exists($past[$id]->artifact), 503, 'The retained page artifact is unavailable.');
                         $entries[$id] = $past[$id];
                         $entries[$id]->pinned = true;
                         $this->campaign($entries[$id]);
@@ -73,7 +75,11 @@ class Activate implements ShouldQueue
                         }
                         foreach ($scope as $key => $_) {
                             $e = $entries[$key];
-                            $artifact = (new Resolver($brand, $entries))->build($e);
+                            $resolver = new Resolver($brand, $entries);
+                            $artifact = $resolver->build($e);
+                            if ($e->kind === 'pages') {
+                                $e->bindings = $resolver->bindings();
+                            }
                             $e->deps = (object) $artifact->deps;
                             $e->media_ids = array_keys($artifact->media);
                             $e->artifact = "artifacts/$brand/$release/$key.json";

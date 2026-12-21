@@ -160,6 +160,41 @@ const logout = () =>
     api("session", "DELETE")
         .then(() => (location.href = "/"))
         .catch(alert);
+function PinnedVersions({ entry }: Data) {
+    return (
+        <div className="pinned-versions">
+            <strong>Page revision {entry.revision}</strong>
+            <p>
+                Restoring this page freezes its published content and the
+                resources below. Other pages keep their current versions.
+            </p>
+            {!entry.bindings && (
+                <p>
+                    This historical release lacks a full theme and destination
+                    inventory. Review the retained artifact before restoring.
+                </p>
+            )}
+            <ul>
+                {entry.bindings?.map((v: Data) => (
+                    <li key={v.revision}>
+                        {label(v.kind)} · {v.name} · v{v.version} · {v.revision}
+                    </li>
+                ))}
+                {!entry.bindings &&
+                    Object.entries<string>(entry.deps || {}).map(
+                        ([id, revision]) => (
+                            <li key={id}>
+                                {id} · {revision}
+                            </li>
+                        ),
+                    )}
+                {entry.media_ids?.map((id: string) => (
+                    <li key={id}>Media · {id}</li>
+                ))}
+            </ul>
+        </div>
+    );
+}
 function Studio({ session: initialSession }: Data) {
     const [session, setSession] = useState(initialSession);
     const parts = location.pathname.split("/");
@@ -278,6 +313,7 @@ function Studio({ session: initialSession }: Data) {
         item: Data,
         action = "publications",
         release_id?: string,
+        restore?: Data,
     ) {
         const path = base + item.kind + "/" + item.id;
         try {
@@ -285,7 +321,7 @@ function Studio({ session: initialSession }: Data) {
             if (review.requested_version !== item.version)
                 throw Error("Draft changed. Reload before reviewing.");
             if (editor) open(item);
-            show({ item, path, action, release_id, review });
+            show({ item, path, action, release_id, review, restore });
         } catch (e) {
             alert(e);
         }
@@ -1157,6 +1193,12 @@ function Studio({ session: initialSession }: Data) {
                                               live.version
                                             : "Draft"}
                                     </span>
+                                    {live?.pinned && (
+                                        <details>
+                                            <summary>Pinned revisions</summary>
+                                            <PinnedVersions entry={live} />
+                                        </details>
+                                    )}
                                     {live &&
                                         ["modules", "pages"].includes(kind) && (
                                             <button
@@ -1228,7 +1270,28 @@ function Studio({ session: initialSession }: Data) {
                                         <>
                                             <button
                                                 onClick={() =>
-                                                    show({ rollback: x })
+                                                    api(
+                                                        base +
+                                                            "pages/" +
+                                                            x.id +
+                                                            "/revisions",
+                                                    )
+                                                        .then((versions) =>
+                                                            show({
+                                                                rollback: x,
+                                                                restoreOptions:
+                                                                    versions.filter(
+                                                                        (
+                                                                            v: Data,
+                                                                        ) =>
+                                                                            v
+                                                                                .entry
+                                                                                .revision !==
+                                                                            live.revision,
+                                                                    ),
+                                                            }),
+                                                        )
+                                                        .catch(alert)
                                                 }
                                             >
                                                 Rollback
@@ -1291,11 +1354,15 @@ function Studio({ session: initialSession }: Data) {
                         >
                             <h2>
                                 {dialog.item.name} · v
-                                {dialog.review.requested_version}
+                                {dialog.restore?.version ??
+                                    dialog.review.requested_version}
                             </h2>
                             <p>
                                 {brand.name} · {dialog.action}
                             </p>
+                            {dialog.restore && (
+                                <PinnedVersions entry={dialog.restore} />
+                            )}
                             <p>Affected resources</p>
                             <ul>
                                 {dialog.review.affected.map(
@@ -1315,10 +1382,15 @@ function Studio({ session: initialSession }: Data) {
                                 </pre>
                             </details>
                             <details>
-                                <summary>Draft</summary>
+                                <summary>
+                                    {dialog.restore
+                                        ? "Page to restore"
+                                        : "Draft"}
+                                </summary>
                                 <pre>
                                     {JSON.stringify(
-                                        dialog.item.document,
+                                        dialog.restore?.document ??
+                                            dialog.item.document,
                                         null,
                                         2,
                                     )}
@@ -1525,18 +1597,24 @@ function Studio({ session: initialSession }: Data) {
                                 shared updates will skip the page until you
                                 rejoin.
                             </p>
-                            {history.releases.map((h: Data) => (
+                            {dialog.restoreOptions.length === 0 && (
+                                <p>No previous page revisions.</p>
+                            )}
+                            {dialog.restoreOptions.map((h: Data) => (
                                 <button
-                                    key={h.id}
+                                    key={h.entry.revision}
                                     onClick={() =>
                                         review(
                                             dialog.rollback,
                                             "rollbacks",
-                                            h.id,
+                                            h.release,
+                                            h.entry,
                                         )
                                     }
                                 >
-                                    {h.created_at} · {h.id}
+                                    v{h.entry.version} ·{" "}
+                                    {new Date(h.at).toLocaleString()} ·{" "}
+                                    {h.entry.revision}
                                 </button>
                             ))}
                         </>

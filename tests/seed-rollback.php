@@ -1,0 +1,72 @@
+<?php
+
+// Called only from the local guarded family fixture bootstrap.
+use App\Delivery;
+use App\Documents;
+use App\Publishing;
+use App\Resolver;
+use Illuminate\Support\Facades\DB;
+
+$owner->forceFill(['password' => trim(stream_get_contents(STDIN))])->save();
+$footer = $load('standard_footer_publish_input');
+$footer->nodes[0]->content->heading->en = 'Original terms';
+$f = $save('footers', $footer, null, 'Terms');
+$release($f);
+$settings = Documents::find($brand, 'settings');
+$settings->document->locales = ['en'];
+$settings->document->default_footer_id = $f->id;
+$release($save('settings', $settings->document, $settings, 'Theme'));
+$module = $load('modules/M09_faq');
+$module->content->items[0]->question->en = 'Original question';
+$m = $save('modules', $module, null, 'Common question');
+$release($m);
+$page = $load('page_shared_bindings');
+$page->footer = (object) ['mode' => 'brand_default'];
+$promo = $load('modules/M04_promotion_collection');
+$offer = $promo->content->items[0];
+$offer->title->en = 'Retired offer';
+$offer->starts_at = now()->subDays(2)->toAtomString();
+$offer->ends_at = now()->subDay()->toAtomString();
+$active = $copy($offer);
+$active->id = 'current';
+$active->title->en = 'Available offer';
+unset($active->starts_at,$active->ends_at);
+$promo->content->items[] = $active;
+$page->nodes = [$page->nodes[0], $promo];
+$page->nodes[0]->shared_module_id = $m->id;
+$one = $save('pages', $page, null, 'First follower');
+$release($one);
+$two = $save('pages', $page, null, 'Second follower');
+$release($two);
+$local = $copy($page);
+$local->nodes[0] = $copy($module);
+$third = $save('pages', $local, null, 'Independent');
+$release($third);
+$live = fn () => DB::table('brands')->find($brand)->live;
+$before = Resolver::manifest($brand, $live());
+$oldPage = $before[$one->id];
+$module->content->items[0]->question->en = 'Revised question';
+$m = $save('modules', $module, $m, 'Common question');
+$impact = (new Publishing)->impact($brand, 'modules', $m->id);
+$expected = ['Common question', 'First follower', 'Second follower'];
+sort($impact['affected']);
+ensureFixture($impact['affected'] === $expected, 'Unexpected shared impact');
+ensureFixture(Delivery::live($one->id)[1]->document->nodes[0]->content->items[0]->question->en === 'Original question', 'Draft leak');
+$dirty = $copy($page);
+$dirty->nodes[1]->content->items[1]->title->en = 'Confidential edit';
+$save('pages', $dirty, $two, 'Second follower');
+$release($m);
+$after = Resolver::manifest($brand, $live());
+foreach ([$one, $two] as $doc) {
+    ensureFixture($before[$doc->id]->revision !== $after[$doc->id]->revision && $after[$doc->id]->deps->{$m->id} === $after[$m->id]->revision, 'Follower missed shared revision');
+    $snapshot = Delivery::live($doc->id)[1];
+    ensureFixture($snapshot->document->nodes[0]->content->items[0]->question->en === 'Revised question', 'Missing new question');
+    ensureFixture($snapshot->document->nodes[1]->content->items[1]->title->en === 'Available offer', 'Unrelated edit released');
+}
+ensureFixture($before[$third->id] == $after[$third->id], 'Independent copy was republished');
+ensureFixture(Delivery::live($third->id)[1]->document->nodes[0]->content->items[0]->question->en === 'Original question', 'Independent copy followed');
+$footer->nodes[0]->content->heading->en = 'New terms';
+$release($save('footers', $footer, $f, 'Terms'));
+$latest = Resolver::manifest($brand, $live());
+ensureFixture($latest[$one->id]->deps->{$f->id} === $latest[$f->id]->revision, 'Footer update failed');
+echo json_encode(['email' => $owner->email, 'brand' => $brand, 'one' => $one->id, 'two' => $two->id, 'original' => $oldPage->revision, 'bindings' => $oldPage->bindings, 'other' => $latest[$two->id]->revision], JSON_THROW_ON_ERROR);

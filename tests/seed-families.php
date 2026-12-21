@@ -40,8 +40,10 @@ $asset = (new Media)->upload(Request::create('/', 'POST', [], [], ['file' => Upl
 (new ProcessMedia($asset))->handle();
 $load = fn ($file) => json_decode(file_get_contents(base_path("contracts/examples/$file.json")));
 $copy = fn ($doc) => json_decode(json_encode($doc));
-$save = function ($kind, $doc, $last = null) use ($brand) {
-    $r = Request::create('/', $last ? 'PUT' : 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['name' => 'Family QA', 'document' => $doc], JSON_THROW_ON_ERROR));
+$save = function ($kind, $doc, $last = null, $name = 'Family QA') use ($brand) {
+    // Materialize schema defaults before comparing the saved representation.
+    Contract::check($kind, $doc, $brand);
+    $r = Request::create('/', $last ? 'PUT' : 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['name' => $name, 'document' => $doc], JSON_THROW_ON_ERROR));
     if ($last) {
         $r->headers->set('If-Match', $last->etag);
     }
@@ -72,6 +74,11 @@ $reject = function ($n, $strict = true) use ($brand) {
     throw new RuntimeException('Invalid '.$n->type_key.' accepted');
 };
 $out = [];
+if (($argv[1] ?? '') === 'rollback') {
+    require __DIR__.'/seed-rollback.php';
+
+    return;
+}
 if (($argv[1] ?? '') === 'hero') {
     require __DIR__.'/seed-hero.php';
 

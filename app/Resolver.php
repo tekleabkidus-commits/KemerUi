@@ -9,6 +9,26 @@ class Resolver
 {
     private array $deps = [];
 
+    private array $frozen = [];
+
+    // Keep these editorial details in the private manifest only.
+    public function bindings()
+    {
+        $bindings = $this->frozen;
+        foreach ($this->entries as $id => $e) {
+            if (isset($this->deps[$id]) || in_array($e->kind, ['settings', 'destinations'])) {
+                $bindings[$e->revision] = self::binding($e);
+            }
+        }
+
+        return array_values($bindings);
+    }
+
+    private static function binding($e)
+    {
+        return ['id' => $e->id, 'kind' => $e->kind, 'name' => $e->name, 'revision' => $e->revision, 'version' => $e->version];
+    }
+
     private array $media = [];
 
     private array $datasets = [];
@@ -163,6 +183,10 @@ class Resolver
                     }
                     $node = $resolver->expand([$e->document], $locales, $level, [...$path, $id], $tabs)[0];
                     $node->actions = array_values(array_replace($resolver->used, array_column($node->actions ?? [], null, 'id')));
+                    $this->frozen[$e->revision] = self::binding($e);
+                    foreach ($resolver->bindings() as $binding) {
+                        $this->frozen[$binding['revision']] = $binding;
+                    }
                     $this->count += $resolver->count;
                     $this->media += $resolver->media;
                     $this->datasets += $resolver->datasets;

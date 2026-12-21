@@ -488,3 +488,7 @@ pre {
 .brand-review button {
     margin: 0.2rem 0.5rem 0.2rem 0;
 }
+.pinned-versions {
+    overflow-wrap: anywhere;
+    max-width: min(28rem, 75vw);
+}
