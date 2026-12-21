@@ -670,6 +670,57 @@ try {
     await render(noContent);
     assert.equal(await loc(".step_guide,.faq").count(), 0);
     console.log("M08 and M09 hide empty sections");
+    {
+        const source = module(3),
+            target = module(27);
+        source.actions[0] = {
+            ...source.actions[0],
+            type: "open_dialog",
+            target: "embed",
+            payload: { node_id: target.id },
+        };
+        target.visibility = {
+            enabled: true,
+            devices: ["mobile"],
+            locales: ["am"],
+            ends_at: new Date(
+                (await page.evaluate(() => Date.now())) + 8500,
+            ).toISOString(),
+            expiry_behavior: "message",
+        };
+        await page.setViewportSize({ width: 320, height: 800 });
+        const localButton = loc(".icon_navigation button");
+        const control = (state) =>
+            loc(".icon_navigation button:" + state).waitFor();
+        await render([source, target]);
+        await control("disabled");
+        await render([source, target], {}, "am");
+        await control("enabled");
+        await localButton.focus();
+        await key("Enter");
+        await loc(".popup dialog[open]").waitFor();
+        await key("Escape");
+        await page.clock.runFor(100);
+        await focus(".icon_navigation button");
+        await page.setViewportSize({ width: 1024, height: 800 });
+        await page.clock.runFor(150);
+        await control("disabled");
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.clock.runFor(150);
+        await control("enabled");
+        await page.clock.fastForward(9000);
+        await control("disabled");
+        source.actions[0].type = "scroll_to";
+        target.visibility = { enabled: true };
+        await render([source, target]);
+        await control("enabled");
+        await localButton.focus();
+        await key("Enter");
+        await focus(".popup");
+        console.log(
+            "B01 local destination PASS language, breakpoint, expiry, scroll and dialog focus",
+        );
+    }
     console.log("Module interaction checks completed in Chromium");
 } finally {
     await browser.close();

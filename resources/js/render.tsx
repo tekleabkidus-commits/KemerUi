@@ -266,6 +266,7 @@ export function Page({ snapshot, lang, selected, select }: Data) {
         ...style(d.settings?.theme_overrides),
     };
     const ctx = {
+        root,
         snapshot,
         lang: locale,
         selected,
@@ -325,6 +326,57 @@ function Faq({ items, variant, initial, l, rich, level }: Data) {
     });
 }
 
+// Inspect only this renderer instance. Conditional content, hidden tabs and
+// expiry messages can all remove an otherwise valid publication target.
+function LocalTarget({ root, action, treatment, unavailable, children }: Data) {
+    const [ready, setReady] = useState(false);
+    const id = action.payload.node_id;
+    const modal = action.type === "open_dialog";
+    function resolve() {
+        const nodes = root.current?.querySelectorAll(
+            "section[data-band]#" + CSS.escape(id),
+        );
+        if (nodes?.length !== 1 || !nodes[0].getClientRects().length)
+            return null;
+        return modal
+            ? nodes[0].querySelector(":scope.popup > dialog")
+            : nodes[0];
+    }
+    useEffect(() => {
+        const update = () => setReady(!!resolve());
+        const observer = new MutationObserver(update);
+        observer.observe(root.current, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ["hidden", "id", "class", "data-band"],
+        });
+        update();
+        return () => observer.disconnect();
+    }, [root, id, modal]);
+    return (
+        <button
+            type="button"
+            className={treatment}
+            disabled={!ready}
+            aria-haspopup={modal ? "dialog" : undefined}
+            onClick={() => {
+                const node = resolve();
+                if (!node) return setReady(false);
+                if (modal) {
+                    if (!node.open) node.showModal();
+                } else {
+                    node.focus({ preventScroll: true });
+                    node.scrollIntoView({ block: "start" });
+                }
+            }}
+        >
+            {children}
+            {!ready && " · " + unavailable}
+        </button>
+    );
+}
+
 function Block({ n, ctx }: Data) {
     const { snapshot: s, lang, now, select, selected, band, fallback } = ctx;
     const [active, set] = useState(""),
@@ -372,21 +424,16 @@ function Block({ n, ctx }: Data) {
                 a.payload.page_public_id +
                 "?locale=" +
                 (a.payload.locale || lang);
-        if (a?.type === "scroll_to") href = "#" + a.payload.node_id;
-        if (a?.type === "open_dialog")
+        if (a?.type === "scroll_to" || a?.type === "open_dialog")
             return (
-                <button
-                    type="button"
-                    className={treatment}
-                    onClick={() =>
-                        document
-                            .getElementById(a.payload.node_id)
-                            ?.querySelector("dialog")
-                            ?.showModal()
-                    }
+                <LocalTarget
+                    root={ctx.root}
+                    action={a}
+                    treatment={treatment}
+                    unavailable={t("Unavailable", "አይገኝም")}
                 >
                     {title || l(a.label)}
-                </button>
+                </LocalTarget>
             );
         if (a?.type === "download") {
             const { asset_id, variant_id } = a.payload;
@@ -1675,7 +1722,12 @@ function Popup({
                 aria-label={trigger}
                 className={variant}
                 ref={dialog}
-                onClose={() => button.current?.focus()}
+                onClose={() => {
+                    // Native dialogs restore the initiating button, including
+                    // an external destination. Use the manual trigger only as a fallback.
+                    if (document.activeElement === document.body)
+                        button.current?.focus();
+                }}
             >
                 <button onClick={() => dialog.current?.close()}>
                     × {close}

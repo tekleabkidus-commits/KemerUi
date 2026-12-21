@@ -153,13 +153,21 @@ class Resolver
         return ($page->settings->delivery->$mode ?? true) && (! $locale || in_array($locale, $page->locales, true));
     }
 
-    public static function nodeAvailable(object $action, object $document, ?object $footer = null): bool
+    public static function nodeAvailable(object $action, object $document, ?object $footer = null, ?int $at = null, ?string $locale = null, ?string $band = null): bool
     {
         $matches = [];
-        $walk = function ($nodes, $enabled = true) use (&$walk, $action, &$matches) {
+        $walk = function ($nodes, $enabled = true) use (&$walk, $action, &$matches, $at, $locale, $band) {
             foreach ($nodes as $node) {
                 $visible = $enabled && ($node->visibility->enabled ?? true);
-                if ($node->id === $action->payload->node_id) {
+                if ($at !== null) {
+                    $v = $node->visibility ?? null;
+                    $visible = $visible && (! isset($v->starts_at) || strtotime($v->starts_at) <= $at)
+                        && (! isset($v->ends_at) || strtotime($v->ends_at) > $at)
+                        && (! isset($v->locales) || in_array($locale, $v->locales, true))
+                        && (! isset($v->devices) || in_array($band, $v->devices, true))
+                        && ($node->responsive->$band->visible ?? true);
+                }
+                if (($node->id ?? null) === $action->payload->node_id) {
                     $matches[] = $visible && ($action->type !== 'open_dialog' || ($node->type_key ?? '') === 'popup');
                 }
                 $walk($node->children ?? [], $visible);

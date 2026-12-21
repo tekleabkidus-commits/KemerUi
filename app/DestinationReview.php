@@ -11,12 +11,13 @@ class DestinationReview
 {
     // Match the resolver's local action precedence. A matching string in a
     // label, or an unused inline action, is not a dependency.
-    private function keys(object $doc): array
+    private function keys(object $doc, array $datasets = []): array
     {
         $keys = [];
-        $scan = function ($node) use (&$keys) {
+        $scan = function ($node) use (&$keys, $datasets) {
             $local = array_column($node->actions ?? [], null, 'id');
-            Contract::visit($node->content ?? $node, function ($value) use ($local, &$keys) {
+            $dataset = $datasets[$node->content->dataset_id ?? ''] ?? null;
+            Contract::visit([$node->content ?? $node, $dataset], function ($value) use ($local, &$keys) {
                 foreach ($value as $field => $id) {
                     if (! is_string($id) || ! Resolver::actionField($field)) {
                         continue;
@@ -43,13 +44,88 @@ class DestinationReview
         return array_keys($keys);
     }
 
+    // Traverse the unpublished follow graph without rewriting stored documents.
+    // Frozen pins keep their historical registry. They do not follow this draft.
+    private function expand(array $nodes, array $modules, int &$remaining, int $depth = 1, array $path = []): array
+    {
+        foreach ($nodes as $i => $node) {
+            abort_if($depth > 3, 422, 'Review nested draft module depth.');
+            if ($node->kind === 'shared_module') {
+                $id = $node->shared_module_id;
+                if ($node->mode === 'pinned' || ! isset($modules[$id])) {
+                    continue;
+                }
+                abort_if(isset($path[$id]), 422, 'Review a circular draft module reference.');
+                $child = $this->expand([$modules[$id]], $modules, $remaining, $depth, $path + [$id => true])[0];
+                $child->id = $node->id;
+                $nodes[$i] = $child;
+                continue;
+            }
+            if (isset($node->type_key)) {
+                abort_if(--$remaining < 0, 422, 'Review draft module count.');
+            }
+            $nodes[$i] = clone $node;
+            if (isset($node->children)) {
+                $nodes[$i]->children = $this->expand($node->children, $modules, $remaining, $depth + 1, $path);
+            }
+        }
+
+        return $nodes;
+    }
+
     private function sources(string $brand, ?string $release): iterable
     {
         $drafts = DB::table('documents')->whereBrand($brand)->whereArchived(false)
-            ->whereNotIn('kind', ['destinations', 'settings'])->orderBy('id')->cursor();
+            ->orderBy('id')->get(['id', 'kind', 'name', 'document']);
+        $byKind = [];
+        $aliases = [];
+        $defaultFooter = null;
         foreach ($drafts as $row) {
-            $doc = json_decode($row->document);
-            yield [$row, 'draft', $this->keys($doc), $doc, null];
+            $row->document = json_decode($row->document);
+            $byKind[$row->kind][$row->id] = $row->document;
+            if ($row->kind === 'settings') {
+                $defaultFooter = $row->document->default_footer_id ?? null;
+            }
+            if ($row->kind === 'destinations') {
+                foreach ($row->document->actions as $action) {
+                    if ($action->type === 'brand_destination') {
+                        $aliases[$action->id] = $action->payload->destination_key;
+                    }
+                }
+            }
+        }
+        foreach ($drafts as $row) {
+            if (in_array($row->kind, ['settings', 'destinations'])) {
+                continue;
+            }
+            $doc = clone $row->document;
+            $direct = $this->keys($doc);
+            $footer = null;
+            $remaining = 100;
+            if (isset($doc->nodes)) {
+                $doc->nodes = $this->expand($doc->nodes, $byKind['modules'] ?? [], $remaining);
+            } elseif ($row->kind === 'modules') {
+                $doc = $this->expand([$doc], $byKind['modules'] ?? [], $remaining)[0];
+            }
+            $keys = $this->keys($doc, $byKind['datasets'] ?? []);
+            if ($row->kind === 'pages') {
+                $footerId = match ($doc->footer->mode ?? 'none') {
+                    'selected' => $doc->footer->footer_id ?? null,
+                    'brand_default' => $defaultFooter,
+                    default => null,
+                };
+                if (isset($byKind['footers'][$footerId])) {
+                    $footer = clone $byKind['footers'][$footerId];
+                    $footer->nodes = $this->expand($footer->nodes, $byKind['modules'] ?? [], $remaining);
+                    $keys = array_merge($keys, $this->keys($footer, $byKind['datasets'] ?? []));
+                }
+            }
+            foreach ($keys as $key) {
+                if (isset($aliases[$key])) {
+                    $keys[] = $aliases[$key];
+                }
+            }
+            yield [$row, 'draft', array_unique($keys), $doc, $footer, $direct];
         }
         foreach (Resolver::manifest($brand, $release) as $entry) {
             if (! in_array($entry->kind, ['modules', 'pages', 'footers'])) {
@@ -57,7 +133,7 @@ class DestinationReview
             }
             $snapshot = json_decode(Storage::get($entry->artifact) ?? 'null');
             abort_unless(isset($snapshot->actions), 503, 'Live consumer inventory unavailable.');
-            yield [$entry, $entry->pinned ? 'pinned' : 'live', array_column($snapshot->actions, 'id'), $snapshot->document, $snapshot->footer ?? null];
+            yield [$entry, $entry->pinned ? 'pinned' : 'live', array_column($snapshot->actions, 'id'), $snapshot->document, $snapshot->footer ?? null, null];
         }
     }
 
@@ -65,9 +141,9 @@ class DestinationReview
     {
         $b = Scope::check($brand);
         $uses = [];
-        foreach ($this->sources($brand, $b->live) as [$row, $state, $keys]) {
+        foreach ($this->sources($brand, $b->live) as [$row, $state, $keys, , , $direct]) {
             foreach ($keys as $key) {
-                $uses[$key][] = ['id' => $row->id, 'kind' => $row->kind, 'name' => $row->name, 'state' => $state];
+                $uses[$key][] = ['id' => $row->id, 'kind' => $row->kind, 'name' => $row->name, 'state' => $state, 'indirect' => $direct !== null && ! in_array($key, $direct, true)];
             }
         }
 
@@ -110,24 +186,33 @@ class DestinationReview
 
         if (in_array($action->type, ['scroll_to', 'open_dialog'])) {
             $checked = 0;
+            $at = now()->getTimestamp();
             $issues = [];
             foreach ($this->sources($brand, $b->live) as [$row, $state, $keys, $doc, $footer]) {
                 if (! in_array($action->id, $keys, true) || ! in_array($row->kind, ['pages', 'modules'])) {
                     continue;
                 }
                 $checked++;
-                if (! Resolver::nodeAvailable($action, $doc, $footer)) {
-                    $issues[] = "$state · $row->name ($row->id)";
+                $hidden = [];
+                foreach ($doc->locales ?? ['en', 'am'] as $locale) {
+                    foreach (['mobile', 'tablet', 'desktop'] as $band) {
+                        if (! Resolver::nodeAvailable($action, $doc, $footer, $at, $locale, $band)) {
+                            $hidden[] = "$locale/$band";
+                        }
+                    }
+                }
+                if ($hidden) {
+                    $issues[] = "$state · $row->name ($row->id) ".implode(', ', $hidden);
                 }
             }
             if (! $checked) {
-                return ['state' => 'context required', 'detail' => 'No direct page or module consumers to check.'];
+                return ['state' => 'context required', 'detail' => 'No page or module consumers to check.'];
             }
             if ($issues) {
-                return ['state' => 'review required', 'detail' => 'Check for missing, disabled, duplicate or incompatible nodes in '.implode(', ', $issues).'. Drafts exclude linked content.'];
+                return ['state' => 'review required', 'detail' => 'Missing, hidden or incompatible targets now in '.implode(' · ', $issues).'.'];
             }
 
-            return ['state' => 'target found', 'detail' => "Matched $checked direct page or module contexts. Verify visibility at the intended time and screen width."];
+            return ['state' => 'target found', 'detail' => "Matched $checked page or module contexts across current languages and screen sizes. Check dynamic tabs in preview."];
         }
 
         return match ($action->type) {

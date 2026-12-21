@@ -118,6 +118,64 @@ class DestinationReviewTest extends BrandCase
         $this->assertSame('published', $this->release($path)['status']);
         [, $snapshot] = \App\Delivery::live(basename($path));
         $this->assertSame(['privacy_policy', 'support'], array_column($snapshot->actions, 'id'));
-        $this->getJson("$url/consumers")->assertOk()->assertJsonCount(2, 'uses.privacy_policy')->assertJsonPath('uses.support.0.state', 'live');
+        $this->getJson("$url/consumers")->assertOk()->assertJsonCount(2, 'uses.privacy_policy')->assertJsonPath('uses.support.0.indirect', true)->assertJsonPath('uses.support.1.state', 'live');
+    }
+
+    public function test_followed_content_and_selected_and_default_footers_have_indirect_consumers()
+    {
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $node = $load('modules/M03_icon_navigation');
+        $node->actions = [];
+        $node->content->items[0]->action = 'hours';
+        $id = basename($this->make('modules', $node));
+        $page = $load('page_shared_bindings');
+        $follow = $page->nodes[0];
+        $follow->shared_module_id = $id;
+        $footer = $load('standard_footer_publish_input');
+        $footer->nodes = [$follow];
+        $fid = basename($this->make('footers', $footer));
+        $settings = $this->getJson($this->url.'/settings/draft')->json();
+        $settings['document']['default_footer_id'] = $fid;
+        $this->putJson($this->url.'/settings/draft', $settings, ['If-Match' => '"v1"'])->assertOk();
+        $page->nodes = [$load('modules/M27_popup')];
+        $page->footer = (object) ['mode' => 'selected', 'footer_id' => $fid];
+        $selected = basename($this->make('pages', $page));
+        $page->footer = (object) ['mode' => 'brand_default'];
+        $default = basename($this->make('pages', $page));
+        $page->footer = (object) ['mode' => 'none'];
+        $this->make('pages', $page);
+        $uses = $this->getJson($this->url.'/destinations/consumers')->assertOk()->json('uses.hours');
+        $this->assertCount(4, $uses);
+        $this->assertEqualsCanonicalizing([$fid, $default, $selected], array_column(array_filter($uses, fn ($row) => $row['indirect']), 'id'));
+        $this->assertSame('shared_occurrence_1', $this->getJson($this->url.'/footers/'.$fid.'/draft')->json('document.nodes.0.id'));
+    }
+
+    public function test_dry_run_checks_active_time_and_each_target_language_and_breakpoint()
+    {
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $node = $load('modules/M03_icon_navigation');
+        $node->actions = [];
+        $node->content->items[0]->action = 'guide';
+        $page = $load('page_shared_bindings');
+        $page->locales = ['en', 'am'];
+        $popup = $load('modules/M27_popup');
+        $popup->visibility->starts_at = now()->addHour()->toAtomString();
+        $popup->visibility->ends_at = now()->addHours(2)->toAtomString();
+        $popup->visibility->devices = ['mobile', 'tablet'];
+        $popup->visibility->locales = ['am'];
+        $popup->responsive->tablet = (object) ['visible' => false];
+        $page->nodes = [$node, $popup];
+        $this->make('pages', $page);
+        $action = ['type' => 'open_dialog', 'id' => 'guide', 'target' => 'embed', 'label' => ['en' => 'Guide'], 'payload' => ['node_id' => 'node_m27']];
+        $check = fn () => $this->postJson($this->url.'/destinations/check', $action)->assertOk()->assertJsonPath('state', 'review required')->json('detail');
+        $this->assertStringContainsString('am/mobile', $check());
+        $this->travel(90)->minutes();
+        $detail = $check();
+        $this->assertStringNotContainsString('am/mobile', $detail);
+        foreach (['en/mobile', 'am/tablet', 'am/desktop'] as $hidden) {
+            $this->assertStringContainsString($hidden, $detail);
+        }
+        $this->travel(31)->minutes();
+        $this->assertStringContainsString('am/mobile', $check());
     }
 }

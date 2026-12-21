@@ -1,0 +1,22 @@
+# Development support matrix
+
+Recorded on 2026-12-21. These are observed development combinations and proposed verification targets. EXT-11 requires engineering owner approval of the dependency support window, deployment images and supported browser versions before release.
+
+| Area | Verified combination | Still required |
+|---|---|---|
+| Local tooling | Debian 13 amd64, PHP 8.4.27, Composer 2.11.4, Laravel 13.48.0, Node 24.22.3 and the checked-in lockfiles | Recheck upstream security support dates, patch versions and deployment extensions before each release. The Composer minimum alone does not establish a tested PHP version. |
+| Local services | PostgreSQL 17.12, Redis 7.4.12, Predis, private local disk, FFmpeg 7.1.5, queue and scheduler | Verify the proposed production database, TLS, private object store, isolated processors, mail, queue supervision, expiry, outbox delivery and restore in staging. |
+| Hosted Verify | GitHub Actions Ubuntu runner, PHP 8.4, Node 24, PostgreSQL 17, FFmpeg and Playwright Chromium. [Baseline run](https://github.com/tekleabkidus-commits/KemerUi/actions/runs/50836008155) | Recheck the exact candidate SHA. This job uses test drivers for queues and storage. Verify the real services separately. |
+| Browser | Local Chromium 156 on Linux in English and Amharic at 320, 360, 390, 430, 768, 1024 and 1440 CSS pixels | Propose current and previous stable Chrome, Edge, Firefox and Safari, physical Android Chrome and iOS Safari, and the actual embedding WebViews. Record exact builds and operating systems before signoff. |
+| Accessibility | Focus, keyboard, reflow, enlarged text and reduced-motion checks in selected Chromium scenarios | Complete T-A11Y-01 through 03, including NVDA, VoiceOver and TalkBack journeys on the approved combinations. |
+| External services | Local checks are non-destructive. No automatic contact with external destinations. | Secure sessions, approved senders, host CSP, exact origins, provider contracts and adapters. Keep live refreshConnector, T-DATA-01/02 and T-EMB-06/07 blocked. |
+
+## Release review
+
+1. Engineering records versions from the actual candidate, checks supported lifetimes and proposes upgrades where support expires before the planned maintenance window. Keep both lockfiles and verify the build, platform requirements, database migrations and previous renderer compatibility.
+2. Operations verifies the [service and recovery procedures](OPERATIONS.md) and records real SMTP delivery, last-owner identity verification, monitored restart and restore evidence. The local mail driver and test identities do not satisfy this review.
+3. QA records each device and assistive technology result independently from the catalogue. Product and integration owners approve rights, copy and destinations. Require separate authorization for deployment.
+
+## Reusable cloud configuration
+
+The environment draft was saved with an install script and a startup guide. On 2026-12-21 the draft was revision 2 and both fields matched the saved contents. The instance source and latest published version were still the draft's original base. No separate user review or settings save was observed and the changed draft had not been published. A new task from the published revision must verify startup, the matching retained key, database and queue before claiming reproducibility. A passing hosted build does not verify cloud settings.

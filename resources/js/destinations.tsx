@@ -56,9 +56,10 @@ export function Destinations({ actions, set, ctx }: Data) {
             <details>
                 <summary>Where destinations are used</summary>
                 <p>
-                    Direct draft references and current release actions,
-                    including pinned pages. Refresh the list after editing a
-                    consumer.
+                    Draft references include followed modules, datasets,
+                    registry aliases and footers. Current release actions are
+                    listed, including pinned pages. Refresh the list after
+                    editing a consumer.
                 </p>
                 {ctx.inventory ? (
                     Object.entries<Data[]>(ctx.inventory.uses).map(
@@ -73,8 +74,11 @@ export function Destinations({ actions, set, ctx }: Data) {
                                 <ul>
                                     {rows.map((row) => (
                                         <li key={row.state + row.id}>
-                                            {row.state} · {row.kind} ·{" "}
-                                            {row.name} · {row.id}
+                                            {row.state}
+                                            {row.indirect
+                                                ? " (indirect)"
+                                                : ""}{" "}
+                                            · {row.kind} · {row.name} · {row.id}
                                         </li>
                                     ))}
                                 </ul>
