@@ -213,4 +213,50 @@ class DestinationReviewTest extends BrandCase
         $this->getJson("$url/consumers")->assertOk()->assertJsonCount(2, 'retained.support')
             ->assertJsonPath('retained.support.1.revision', $snapshot->revision);
     }
+
+    public function test_a_legacy_page_follows_a_tab_module_with_two_pins_to_the_same_release()
+    {
+        Storage::fake();
+        $url = $this->url.'/destinations';
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $actions = $load('brand_destinations_draft')->actions;
+        $registry = $this->putJson($url, ['document' => compact('actions')], ['If-Match' => '"v1"'])->assertOk()->json('id');
+        $this->release("$url/$registry");
+        $tabs = $load('modules/M17_tabs');
+        $page = $load('page_shared_bindings');
+        $ids = [];
+        foreach ([0, 1] as $i) {
+            $node = $load('modules/M03_icon_navigation');
+            $node->content->items[0]->label->am = 'ድጋፍ';
+            $node->content->items[0]->action = 'support';
+            $node->actions = [];
+            $path = $this->make('modules', $node);
+            $ids[] = basename($path);
+            $release = $this->release($path)['release'];
+        }
+        foreach ($tabs->children as $i => $child) {
+            $pin = clone $page->nodes[1];
+            $pin->id = $child->id;
+            $pin->shared_module_id = $ids[$i];
+            $pin->revision_id = $release;
+            $tabs->children[$i] = $pin;
+            $tabs->content->tabs[$i]->label->am = 'ድጋፍ';
+        }
+        $container = $this->make('modules', $tabs);
+        $this->assertSame('published', $this->release($container)['status']);
+        $page->nodes = [$page->nodes[0]];
+        $page->nodes[0]->shared_module_id = basename($container);
+        $path = $this->make('pages', $page);
+        $id = basename($path);
+        $live = $this->release($path)['release'];
+        $manifest = \App\Resolver::manifest($this->brand, $live);
+        unset($manifest[$id]->bindings);
+        \Illuminate\Support\Facades\DB::table('releases')->whereId($live)->update(['manifest' => json_encode($manifest)]);
+        $inventory = $this->getJson("$url/consumers")->assertOk()->assertDontSee('demo.example')->json('retained.support');
+        foreach (['draft', 'live'] as $state) {
+            $this->assertEqualsCanonicalizing($ids, collect($inventory)->where('id', $id)->where('state', $state)->pluck('module')->all());
+        }
+        Storage::put($manifest[$id]->artifact, '{}');
+        $this->getJson("$url/consumers")->assertStatus(503);
+    }
 }

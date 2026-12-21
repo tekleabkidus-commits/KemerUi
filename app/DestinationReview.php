@@ -131,7 +131,7 @@ class DestinationReview
             if (! in_array($entry->kind, ['modules', 'pages', 'footers'])) {
                 continue;
             }
-            $snapshot = json_decode(Storage::get($entry->artifact) ?? 'null');
+            $snapshot = ReleaseAudit::read($entry);
             abort_unless(isset($snapshot->actions), 503, 'Live consumer inventory unavailable.');
             yield [$entry, $entry->pinned ? 'pinned' : 'live', array_column($snapshot->actions, 'id'), $snapshot->document, $snapshot->footer ?? null, null];
         }
@@ -139,22 +139,38 @@ class DestinationReview
 
     // A historical registry entry may have the same key but a different URL.
     // Return identifiers separately so it never inflates the impact of a draft edit.
-    private function pins($row, $state, $doc, $footer): array
+    private function pins(string $brand, $row, $state, $doc, $footer): array
     {
         $pins = [];
-        Contract::visit($state === 'draft' ? [$doc, $footer] : $row->document, function ($node) use (&$pins) {
+        $scan = function ($node) use (&$pins) {
             if (($node->kind ?? null) === 'shared_module' && $node->mode === 'pinned') {
-                $pins[$node->revision_id] = $node->shared_module_id;
+                // Multiple modules can refer to the same legacy release ID.
+                $pins[$node->shared_module_id.':'.$node->revision_id] = [$node->shared_module_id, $node->revision_id];
             }
-        });
-        // Resolved pages also retain pins inherited through footers or modules.
+        };
+        Contract::visit($state === 'draft' ? [$doc, $footer] : $row->document, $scan);
         foreach ($row->bindings ?? [] as $binding) {
             if ($binding->kind === 'modules' && ($row->deps->{$binding->id} ?? null) !== $binding->revision) {
-                $pins[$binding->revision] = $binding->id;
+                $pins[$binding->id.':'.$binding->revision] = [$binding->id, $binding->revision];
+            }
+        }
+        if ($state !== 'draft' && ! isset($row->bindings) && (array) ($row->deps ?? [])) {
+            // Pre-binding snapshots expand away shared_module references.
+            // Inspect dependencies from the publication that built this exact
+            // revision, never from a newer registry or unpublished drafts.
+            $manifest = DB::table('releases')->whereBrand($brand)
+                ->whereRaw("manifest -> ? ->> 'revision' = ?", [$row->id, $row->revision])
+                ->oldest()->orderBy('id')->value('manifest');
+            $entries = (array) json_decode($manifest ?? '{}');
+            foreach ($row->deps as $id => $revision) {
+                $source = $entries[$id] ?? null;
+                if (($source->revision ?? null) === $revision && in_array($source->kind, ['footers', 'modules'])) {
+                    Contract::visit($source->document, $scan);
+                }
             }
         }
 
-        return $pins;
+        return array_values($pins);
     }
 
     public function consumers(string $brand)
@@ -166,15 +182,23 @@ class DestinationReview
             foreach ($keys as $key) {
                 $uses[$key][] = $consumer + ['indirect' => $direct !== null && ! in_array($key, $direct, true)];
             }
-            foreach ($this->pins($row, $state, $doc, $footer) as $revision => $id) {
+            $pending = $this->pins($brand, $row, $state, $doc, $footer);
+            $seen = [];
+            while ($pending) {
+                [$id, $revision] = array_pop($pending);
+                if (isset($seen[$id][$revision])) {
+                    continue;
+                }
+                $seen[$id][$revision] = true;
                 if (! isset($cache[$id][$revision])) {
                     $release = Resolver::pinnedRelease($brand, $id, $revision);
                     $source = Resolver::manifest($brand, $release)[$id];
-                    $snapshot = json_decode(Storage::get($source->artifact) ?? 'null');
+                    $snapshot = ReleaseAudit::read($source);
                     abort_unless(isset($snapshot->actions), 503, 'Pinned consumer inventory unavailable.');
-                    $cache[$id][$revision] = [$source->revision, array_column($snapshot->actions, 'id')];
+                    $cache[$id][$revision] = [$source->revision, array_column($snapshot->actions, 'id'), $this->pins($brand, $source, 'pinned', null, null)];
                 }
-                [$actual, $references] = $cache[$id][$revision];
+                [$actual, $references, $nested] = $cache[$id][$revision];
+                array_push($pending, ...$nested);
                 foreach ($references as $key) {
                     $retained[$key][$state.':'.$row->id.':'.$actual] = $consumer + ['module' => $id, 'revision' => $actual];
                 }
