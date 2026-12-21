@@ -1586,6 +1586,8 @@ async function start() {
         );
     if (location.pathname === "/admin/enroll" && !status.enrolled)
         return root.render(<Access mode="setup" />);
+    if (location.pathname === "/admin/replace-authenticator" && status.enrolled)
+        return root.render(<Access mode="replace" />);
     if (location.pathname === "/admin/profile")
         return root.render(<Access mode="profile" />);
     const session = await api("session");

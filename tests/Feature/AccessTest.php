@@ -40,6 +40,45 @@ class AccessTest extends BrandCase
         $this->getJson('/api/v1/profile')->assertOk()->assertJsonPath('remaining', 7);
     }
 
+    public function test_factor_replacement_is_bound_to_existing_credentials_and_requires_a_working_new_factor()
+    {
+        $password = Str::random(25);
+        $old = TOTP::generate();
+        $spare = Str::random(24);
+        $backup = Str::random(24);
+        $this->owner->forceFill(['password' => $password, 'mfa_secret' => $old->getSecret(), 'mfa_recovery' => [hash('sha256', $spare), hash('sha256', $backup)]])->save();
+        $path = '/api/v1/mfa/replacement';
+        $login = ['email' => $this->owner->email, 'password' => $password];
+        $this->postJson('/api/v1/session', $login)->assertOk();
+        $request = ['password' => $password, 'code' => $spare];
+        $this->postJson($path, $request)->assertForbidden();
+        $this->postJson('/api/v1/mfa/verify', ['code' => $old->at(now()->timestamp)])->assertOk();
+        $this->postJson($path, ['password' => 'wrong'] + $request)->assertForbidden();
+        $this->postJson($path, ['code' => 'invalid'] + $request)->assertUnprocessable();
+        $secret = $this->postJson($path, $request)->assertOk()->json('secret');
+        $this->assertNotSame($secret, $old->getSecret());
+        $this->postJson($path, $request)->assertUnprocessable();
+        $this->putJson($path, ['code' => 'wrong'])->assertUnprocessable();
+        $this->assertSame($old->getSecret(), $this->owner->fresh()->mfa_secret);
+        $this->travel(11)->minutes();
+        $this->putJson($path, ['code' => TOTP::createFromSecret($secret)->at(now()->timestamp)])->assertUnprocessable();
+        $secret = $this->postJson($path, ['password' => $password, 'code' => $old->at(now()->timestamp)])->assertOk()->json('secret');
+        $new = TOTP::createFromSecret($secret);
+        $confirm = ['code' => $new->at(now()->timestamp)];
+        DB::table('sessions')->insert(['id' => Str::random(40), 'payload' => 'other', 'last_activity' => now()->timestamp, 'user_id' => $this->owner->id]);
+        $codes = $this->putJson($path, $confirm)->assertOk()->assertJsonCount(8, 'recovery_codes')->json('recovery_codes');
+        $this->assertDatabaseMissing('sessions', ['payload' => 'other']);
+        $this->assertSame($secret, $this->owner->fresh()->mfa_secret);
+        $this->assertDatabaseHas('audit', ['event' => 'mfa.replaced', 'actor' => $this->owner->id]);
+        $this->putJson($path, $confirm)->assertUnprocessable();
+        $this->postJson('/api/v1/session', $login)->assertOk();
+        $this->postJson('/api/v1/mfa/verify', ['code' => $backup])->assertUnprocessable();
+        $this->postJson('/api/v1/mfa/verify', $confirm)->assertUnprocessable();
+        $this->travel(31)->seconds();
+        $this->postJson('/api/v1/mfa/verify', ['code' => $new->at(now()->timestamp)])->assertOk();
+        $this->postJson('/api/v1/mfa/verify', ['code' => $codes[0]])->assertOk();
+    }
+
     private function invite($email)
     {
         Notification::fake();

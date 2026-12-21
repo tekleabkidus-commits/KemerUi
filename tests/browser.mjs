@@ -50,6 +50,7 @@ try {
     await button("Verify");
     await page.getByText("Save your recovery codes").waitFor();
     assert.equal(await page.locator("code").count(), 8);
+    const recoveryCode = await page.locator("code").first().innerText();
     await page.getByRole("link", { name: "Continue to studio" }).click();
     console.log(
         "Owner sign-in, authenticator setup and eight recovery codes passed",
@@ -299,6 +300,33 @@ try {
         );
     console.log(
         "B01 PASS mobile owner reviewed and copied two pages and two footers, reset optional links, remapped default and verified no public release",
+    );
+    await page.goto("http://127.0.0.1:8000/admin/profile");
+    await page.getByRole("link", { name: "Replace authenticator" }).click();
+    await label("Current password").fill(password);
+    await label("Authenticator or recovery code").fill(recoveryCode);
+    await button("Confirm identity");
+    const replacement = await page.locator("code").innerText();
+    assert.notEqual(secret, replacement);
+    const confirmation = execFileSync(
+        "php",
+        [
+            "-r",
+            'require "vendor/autoload.php"; echo OTPHP\\TOTP::createFromSecret(trim(stream_get_contents(STDIN)))->now();',
+        ],
+        { input: replacement, encoding: "utf8" },
+    );
+    await label("Authenticator code").fill(confirmation);
+    await button("Verify");
+    await page.getByText("Save your recovery codes").waitFor();
+    assert.equal(await page.locator("code").count(), 8);
+    assert.ok(
+        !(await page.locator("code").allTextContents()).includes(recoveryCode),
+    );
+    await page.getByRole("link", { name: "Continue to studio" }).click();
+    await button("New brand");
+    console.log(
+        "B01 PASS mobile owner replaced authenticator with password and recovery code, verified new key and received eight new codes",
     );
 } finally {
     await browser.close();

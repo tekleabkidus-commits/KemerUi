@@ -33,6 +33,7 @@ Route::prefix('api/v1')->group(function () {
         Route::post('mfa/verify', [SecondFactor::class, 'verify'])->middleware('throttle:6,1,mfa-verify-');
     });
     Route::middleware(['auth', SecondFactor::class])->group(function () {
+        Route::match(['post', 'put'], 'mfa/replacement', [SecondFactor::class, 'replace'])->middleware('throttle:6,1,mfa-replacement-');
         Route::match(['get', 'patch'], 'profile', [SecondFactor::class, 'profile']);
         Route::delete('sessions/{id}', [SecondFactor::class, 'revoke']);
         Route::prefix('studio')->group(function () {

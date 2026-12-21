@@ -16,7 +16,7 @@ class Studio
         $data['email'] = strtolower($data['email']);
         abort_unless(Auth::attempt($data), 422, 'Check your email and password.');
         $r->session()->regenerate(true);
-        $r->session()->forget(['second_factor', 'enrollment']);
+        $r->session()->forget(['second_factor', 'enrollment', 'replacement']);
         $r->session()->put('password_until', now()->addMinutes(5)->timestamp);
 
         return ['ok' => true];

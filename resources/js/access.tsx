@@ -5,13 +5,14 @@ import QRCode from "qrcode";
 export function Access({
     mode,
 }: {
-    mode: "invite" | "setup" | "challenge" | "profile";
+    mode: "invite" | "setup" | "challenge" | "profile" | "replace";
 }) {
     const [message, say] = useState(""),
         [setup, set] = useState<Data>(),
         [codes, save] = useState<string[]>([]),
         [profile, load] = useState<Data>();
     const invite = mode === "invite",
+        replacing = mode === "replace",
         configuring = mode === "setup";
     const reload = () =>
         api("profile")
@@ -46,7 +47,15 @@ export function Access({
                 });
                 location.replace("/admin");
             } else {
-                const result = await api("mfa/verify", "POST", fields);
+                if (replacing && !setup) {
+                    const result = await api("mfa/replacement", "POST", fields);
+                    set({ ...result, qr: await QRCode.toDataURL(result.uri) });
+                    say("");
+                    return;
+                }
+                const result = replacing
+                    ? await api("mfa/replacement", "PUT", fields)
+                    : await api("mfa/verify", "POST", fields);
                 if (result.recovery_codes.length) {
                     save(result.recovery_codes);
                     set(undefined);
@@ -67,9 +76,11 @@ export function Access({
                           ? "My account"
                           : codes.length
                             ? "Save your recovery codes"
-                            : configuring
-                              ? "Set up an authenticator"
-                              : "Verify your sign in"}
+                            : replacing
+                              ? "Replace your authenticator"
+                              : configuring
+                                ? "Set up an authenticator"
+                                : "Verify your sign in"}
                 </h1>
                 {invite ? (
                     <>
@@ -159,7 +170,10 @@ export function Access({
                             {profile.enrolled ? (
                                 <p>
                                     Authenticator enabled · {profile.remaining}{" "}
-                                    recovery codes left
+                                    recovery codes left <br />
+                                    <a href="/admin/replace-authenticator">
+                                        Replace authenticator
+                                    </a>
                                 </p>
                             ) : (
                                 <a href="/admin/enroll">Add an authenticator</a>
@@ -222,6 +236,34 @@ export function Access({
                             </>
                         ) : (
                             <>
+                                {replacing && !setup && (
+                                    <>
+                                        <p>
+                                            Confirm your password and a fresh
+                                            code. Your current authenticator
+                                            stays active until you verify the
+                                            replacement. A recovery code used
+                                            here is consumed immediately.
+                                        </p>
+                                        <label>
+                                            Current password
+                                            <input
+                                                name="password"
+                                                type="password"
+                                                autoComplete="current-password"
+                                                required
+                                            />
+                                        </label>
+                                    </>
+                                )}
+                                {replacing && setup && (
+                                    <p>
+                                        Scan the new key and confirm it within
+                                        ten minutes. Verification signs out
+                                        other devices and replaces all old
+                                        recovery codes.
+                                    </p>
+                                )}
                                 {setup && (
                                     <>
                                         <img
@@ -242,14 +284,19 @@ export function Access({
                                         ? "Authenticator code"
                                         : "Authenticator or recovery code"}
                                     <input
+                                        key={setup ? "new" : "current"}
                                         name="code"
                                         autoComplete="one-time-code"
                                         required
                                         maxLength={64}
                                     />
                                 </label>
-                                <button>Verify</button>
-                                {setup && (
+                                <button>
+                                    {replacing && !setup
+                                        ? "Confirm identity"
+                                        : "Verify"}
+                                </button>
+                                {setup && !replacing && (
                                     <button type="button" onClick={begin}>
                                         Restart setup
                                     </button>
@@ -262,6 +309,7 @@ export function Access({
                 {!invite &&
                     !codes.length &&
                     (mode === "profile" ||
+                    replacing ||
                     location.pathname === "/admin/enroll" ? (
                         <a href="/admin">Back to studio</a>
                     ) : (
