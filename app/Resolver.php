@@ -4,6 +4,7 @@ namespace App;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
 
 class Resolver
 {
@@ -182,6 +183,18 @@ class Resolver
         return $matches === [true];
     }
 
+    // A second projection needs its own artifact key. Rebuilding the same
+    // ordered composition must keep that key stable even as scores change.
+    private function projectionKey(string $source): string
+    {
+        $position = 1;
+        do {
+            $key = Uuid::uuid5($this->brand, 'projection/'.$source.'/'.$position++)->toString();
+        } while (isset($this->datasets[$key]) || isset($this->entries[$key]));
+
+        return $key;
+    }
+
     private function dataset($node, $data)
     {
         $c = $node->content;
@@ -209,7 +222,7 @@ class Resolver
         // Only rewrite the expanded artifact binding. The authoring ID stays intact.
         if (isset($this->datasets[$id]) && $this->datasets[$id] != $data) {
             $node->content = clone $c;
-            $node->content->dataset_id = $id = (string) Str::uuid();
+            $node->content->dataset_id = $id = $this->projectionKey($id);
         }
         $this->datasets[$id] = $data;
     }
@@ -255,7 +268,7 @@ class Resolver
                     foreach ($resolver->datasets as $source => $data) {
                         $binding = $source;
                         if (isset($this->datasets[$source]) && $this->datasets[$source] != $data) {
-                            $binding = (string) Str::uuid();
+                            $binding = $this->projectionKey($source);
                             Contract::visit($node, function ($child) use ($source, $binding) {
                                 if (($child->content->dataset_id ?? null) === $source) {
                                     $child->content = clone $child->content;

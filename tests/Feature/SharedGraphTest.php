@@ -117,6 +117,11 @@ class SharedGraphTest extends BrandCase
             foreach ($snapshot->document->nodes as $i => $item) {
                 $this->assertSame($scores[$i], $snapshot->datasets->{$item->content->dataset_id}->records[0]->score);
             }
+            $bindings = fn ($s) => array_map(fn ($node) => $node->content->dataset_id, $s->document->nodes);
+            $keys = $bindings($snapshot);
+            $this->assertCount(2, array_unique($keys));
+            $this->assertSame('published', $this->release($path)['status']);
+            $this->assertSame($keys, $bindings(\App\Delivery::live(basename($path))[1]));
             $page->nodes = array_reverse($page->nodes);
         }
     }
