@@ -28,3 +28,12 @@ jobs:
       - run: cp .env.example .env && composer install -n && php artisan key:generate
       - run: npm ci && npm run build && npm test
       - run: php vendor/bin/phpunit
+      - name: Verify acceptance register and catalogue coverage
+        run: python3 scripts/check-registers.py
+      - name: Install the project's Chromium build
+        run: npx playwright install --with-deps chromium
+      - name: Check responsive fixtures and keyboard interactions
+        run: |
+          export CHROMIUM="$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')"
+          node tests/behaviors.mjs
+          node tests/responsive.mjs
