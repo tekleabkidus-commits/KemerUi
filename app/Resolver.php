@@ -1,0 +1,125 @@
+<?php
+namespace App;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class Resolver {
+ private array $deps=[], $media=[], $datasets=[], $forms=[], $actions=[], $used=[];
+ private int $count=0;
+ public function __construct(private string $brand,private array $entries,private bool $preview=false){}
+ public static function manifest($brand,$release):array{
+ if(!$release)return [];
+ abort_unless(Str::isUuid($release),422,'Invalid release.');
+ $json=DB::table('releases')->whereBrand($brand)->whereId($release)->value('manifest');
+ abort_unless($json,422,'Unknown release.');
+ return (array)json_decode($json);
+ }
+ public static function entry($doc){
+ return (object)['id'=>$doc->id,'kind'=>$doc->kind,'name'=>$doc->name,'version'=>$doc->version,'revision'=>(string)Str::uuid(),'document'=>$doc->document,'deps'=>[],'pinned'=>false];
+ }
+ private function dependency($id,$kind){
+ $entry=$this->entries[$id]??null;
+ abort_unless($entry&&$entry->kind===$kind,422,"Publish the selected $kind first.");
+ $this->deps[$id]=$entry->revision;
+ return $entry;
+ }
+ private function asset($id){
+ if(isset($this->media[$id]))return;
+ Contract::reference($this->brand,'media',$id);
+ $this->media[$id]=json_decode(DB::table('media')->whereId($id)->whereBrand($this->brand)->value('variants'));
+ }
+ private function inspect($o,$locales,$actions){
+ if(isset($o->asset_id))$this->asset($o->asset_id);
+ foreach($o->captions??[] as $id)$this->asset($id);
+ if($this->preview)return;
+ if(isset($o->en)||isset($o->am))foreach($locales as $locale)abort_unless(isset($o->$locale)&&$o->$locale!=='',422,"Missing translation ($locale).");
+ foreach($o as $k=>$id){
+ if(!is_string($id)||!preg_match('/(^action$|_action$|_action_id$|^action_ref$)/',$k)||$k==='expiry_action')continue;
+ $a=$actions[$id]??null;
+ abort_unless($a&&$a->type==='open_url'&&str_starts_with($a->payload->url??'','https://'),422,"Resolve destination: $id");
+ if(isset($this->actions[$id]))$this->used[$id]=$a;
+ }
+ }
+ private function expand($nodes,$locales,$level=1,$path=[],$tabs=false){
+ foreach($nodes as $i=>$n){
+ abort_if($level>3,422,'Expanded depth exceeded.');
+ if($n->kind==='shared_module'){
+ $id=$n->shared_module_id;
+ abort_if(in_array($id,$path),422,'Shared module cycle.');
+ if($n->mode==='pinned'){
+ $past=self::manifest($this->brand,$n->revision_id);
+ $e=$past[$id]??null;
+ abort_unless($e&&$e->kind==='modules',422,'Invalid pinned module revision.');
+ $resolver=new self($this->brand,$past,$this->preview);
+ $resolver->actions=$this->actions;
+ foreach($past as $x)if($x->kind==='destinations')$resolver->actions=array_column($x->document->actions,null,'id');
+ $node=$resolver->expand([$e->document],$locales,$level,[...$path,$id],$tabs)[0];
+ $node->actions=array_values(array_replace($resolver->used,array_column($node->actions??[],null,'id')));
+ $this->count+=$resolver->count;
+ $this->media+=$resolver->media;
+ $this->datasets+=$resolver->datasets;
+ $this->forms+=$resolver->forms;
+ }else{
+ $e=$this->dependency($id,'modules');
+ $node=$this->expand([clone $e->document],$locales,$level,[...$path,$id],$tabs)[0];
+ }
+ $node->id=$n->id;$nodes[$i]=$node;
+ abort_if($this->count>100,422,'Expanded module limit exceeded.');
+ continue;
+ }
+ $n=clone $n;$nodes[$i]=$n;
+ $type=$n->type_key??'';
+ if($type){
+ abort_if(++$this->count>100,422,'Expanded module limit exceeded.');
+ abort_if($tabs&&in_array($type,['tabs','popup','sticky_actions']),422,'Invalid tab child.');
+ $a=array_column($n->actions??[],null,'id')+$this->actions;
+ $c=$n->content;
+ Contract::visit($c,fn($o)=>$this->inspect($o,$locales,$a));
+ if(!$this->preview){
+ abort_if(($n->data_source->mode??'')==='connector'||($c->scope??'')==='host'||($c->source_kind??'')==='provider'||isset($c->map_provider_id),422,'External integration is not configured.');
+ if(isset($c->dataset_id)){
+ $data=$this->dependency($c->dataset_id,'datasets')->document;
+ abort_if($data->kind!==(['leaderboard'=>'leaderboard','results_feed'=>'results','agent_directory'=>'agents'][$type]??null),422,'Dataset type mismatch.');
+ Contract::visit($data,fn($o)=>$this->inspect($o,$locales,$a));
+ $this->datasets[$c->dataset_id]=$data;
+ }
+ if(isset($c->form_definition_id)){
+ $form=$this->dependency($c->form_definition_id,'form-definitions');
+ abort_if($form->document->privacy_action_id!==$c->privacy_action,422,'Privacy destination mismatch.');
+ $this->forms[$form->id]=(object)['revision'=>$form->revision,'document'=>$form->document];
+ }
+ }
+ }
+ if(isset($n->children))$n->children=$this->expand($n->children,$locales,$level+1,$path,$tabs||$type==='tabs');
+ }
+ return $nodes;
+ }
+ public function build($entry){
+ $kind=$entry->kind;$d=clone $entry->document;
+ Contract::check($kind,$d,$this->brand,!$this->preview);
+ $settings=null;
+ foreach($this->entries as $e){
+ if($e->kind==='settings')$settings=$e->document;
+ if($e->kind==='destinations')$this->actions=array_column($e->document->actions,null,'id');
+ }
+ if(!$settings)$settings=(object)['locales'=>['en','am'],'default_locale'=>'en','default_footer_id'=>null];
+ if($kind==='settings'&&$d->default_footer_id)$this->dependency($d->default_footer_id,'footers');
+ $footer=null;
+ if(in_array($kind,['pages','modules','footers'])){
+ $locales=$d->locales??$settings->locales;
+ abort_if(array_diff($locales,$settings->locales),422,'Enable these languages on the brand.');
+ if($d->settings->locale_fallback->enabled??false)$locales=[$d->default_locale];
+ if($kind==='modules')$d=$this->expand([$d],$locales,1,[$entry->id])[0];
+ else {
+ $d->nodes=$this->expand($d->nodes,$locales,1,[$entry->id]);
+ if($kind==='pages'&&$d->footer->mode!=='none'){
+ $fid=$d->footer->mode==='selected'?$d->footer->footer_id:$settings->default_footer_id;
+ abort_unless($fid,422,'Publish a brand default footer or select another footer mode.');
+ $footer=clone $this->dependency($fid,'footers')->document;
+ $footer->nodes=$this->expand($footer->nodes,$locales);
+ }
+ }
+ }
+ return (object)['document'=>$d,'settings'=>$settings,'footer'=>$footer,'actions'=>array_values($this->preview?$this->actions:$this->used),'media'=>$this->media,'datasets'=>$this->datasets,'forms'=>$this->forms,'revision'=>$entry->revision,'deps'=>$this->deps,'renderer_version'=>'kemer-1'];
+ }
+}
