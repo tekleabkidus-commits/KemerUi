@@ -1621,6 +1621,18 @@ function Studio({ session: initialSession }: Data) {
                                     </p>
                                 ),
                             )}
+                            <h3>Indirect draft uses</h3>
+                            <p>
+                                Shared modules, pins and footers. Replacement
+                                edits only the direct references above.
+                            </p>
+                            {Object.values(dialog.usage.indirect).map(
+                                (d: any, i) => (
+                                    <p key={i}>
+                                        {d.kind} · {d.name} v{d.version}
+                                    </p>
+                                ),
+                            )}
                             <h3>Published uses</h3>
                             <p>{dialog.usage.live.join(", ") || "None"}</p>
                             {edit && (
@@ -1636,7 +1648,7 @@ function Studio({ session: initialSession }: Data) {
                                         if (
                                             replacement &&
                                             confirm(
-                                                "Update all listed drafts? Live releases will keep their existing files.",
+                                                "Update direct draft uses? Live releases will keep their existing files.",
                                             )
                                         )
                                             attempt(() =>

@@ -138,6 +138,60 @@ class Media
         $ref->asset_id = $new;
     }
 
+    // Report prospective draft consumers separately. These rows must never
+    // become write targets when replacing direct references.
+    public static function indirect(string $brand, string $asset, array $direct): array
+    {
+        $docs = DB::table('documents')->whereBrand($brand)->whereArchived(false)
+            ->whereIn('kind', ['pages', 'modules', 'templates', 'footers', 'settings'])
+            ->orderBy('id')->get()->keyBy('id');
+        $default = json_decode($docs->firstWhere('kind', 'settings')->document ?? '{}')->default_footer_id ?? null;
+        $edges = $pins = $indirect = [];
+        $found = array_fill_keys($direct, true);
+        foreach ($docs as $doc) {
+            $body = json_decode($doc->document);
+            $mode = $body->footer->mode ?? 'none';
+            $footer = $mode === 'brand_default' ? $default : ($body->footer->footer_id ?? null);
+            if ($footer) {
+                $edges[$footer][] = $doc->id;
+            }
+            Contract::visit($body, function ($node) use ($brand, $asset, $doc, &$edges, &$found, &$pins) {
+                if (($node->kind ?? null) !== 'shared_module') {
+                    return;
+                }
+                $module = $node->shared_module_id;
+                if ($node->mode !== 'pinned') {
+                    $edges[$module][] = $doc->id;
+
+                    return;
+                }
+                $key = $module.':'.$node->revision_id;
+                if (! isset($pins[$key])) {
+                    $release = Resolver::pinnedRelease($brand, $module, $node->revision_id);
+                    $pins[$key] = Resolver::manifest($brand, $release)[$module]->media_ids ?? [];
+                }
+                if (in_array($asset, $pins[$key], true)) {
+                    $found[$doc->id] = true;
+                }
+            });
+        }
+        $queue = array_keys($found);
+        for ($i = 0; $i < count($queue); $i++) {
+            foreach ($edges[$queue[$i]] ?? [] as $consumer) {
+                if (! isset($found[$consumer])) {
+                    $found[$consumer] = true;
+                    $queue[] = $consumer;
+                }
+            }
+        }
+        foreach (array_diff($queue, $direct) as $id) {
+            $doc = $docs[$id];
+            $indirect[$id] = ['name' => $doc->name, 'kind' => $doc->kind, 'version' => $doc->version];
+        }
+
+        return $indirect;
+    }
+
     public function usage(Request $r, $brand, $id)
     {
         $b = Scope::check($brand, $r->isMethod('get') ? 'read' : 'edit');
@@ -155,9 +209,10 @@ class Media
                     $live[] = $e->name;
                 }
             }
-            $token = hash('sha256', json_encode([$id, $drafts, $b->live]));
+            $indirect = self::indirect($brand, $id, array_keys($drafts));
+            $token = hash('sha256', json_encode([$id, $drafts, $indirect, $b->live]));
             if ($r->isMethod('get')) {
-                return compact('drafts', 'live', 'token');
+                return compact('drafts', 'indirect', 'live', 'token');
             }
             abort_if($r->token !== $token, 409, 'Usage changed. Review again.');
             $new = $r->validate(['replacement' => 'required|uuid'])['replacement'];

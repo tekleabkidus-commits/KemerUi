@@ -109,6 +109,9 @@ class Assets
         if ($op === 'getMediaUsage') {
             $ref = fn ($d) => ['id' => $d->id, 'kind' => rtrim($d->kind, 's'), 'title' => $d->name];
             $drafts = DB::table('documents')->whereBrand($b)->whereRaw('document::text like ?', ["%$id%"])->get()->map($ref)->all();
+            foreach (Media::indirect($b, $id, array_column($drafts, 'id')) as $consumer => $draft) {
+                $drafts[] = ['id' => $consumer, 'kind' => rtrim($draft['kind'], 's'), 'title' => $draft['name']];
+            }
             $live = Scope::check($b)->live;
             $versions = $current = [];
             foreach (DB::table('releases')->whereBrand($b)->whereRaw('manifest::text like ?', ["%$id%"])->cursor() as $release) {

@@ -176,4 +176,35 @@ class MediaPipelineTest extends BrandCase
         $this->get('/p/'.basename($p))->assertOk()->assertSee($id)->assertDontSee($failed);
         $this->assertSame($bytes, $this->get('/media/'.$id.'/320')->assertOk()->streamedContent());
     }
+
+    public function test_indirect_media_consumers_through_footer_and_pin_are_not_rewritten()
+    {
+        $asset = $this->upload(UploadedFile::fake()->image('first.png', 800, 400));
+        $other = $this->upload(UploadedFile::fake()->image('new.png', 800, 400));
+        $hero = $this->hero($asset)->nodes[0];
+        $hero->content->headline->am = 'ርዕስ';
+        $hero->content->image->alt->am = 'ምስል';
+        $module = $this->make('modules', $hero);
+        $release = $this->release($module)['release'];
+        $ref = (object) ['kind' => 'shared_module', 'id' => 'linked', 'shared_module_id' => basename($module), 'mode' => 'follow'];
+        $footer = json_decode(file_get_contents(base_path('contracts/examples/standard_footer_publish_input.json')));
+        $footer->nodes = [$ref];
+        $foot = $this->make('footers', $footer);
+        $page = $this->hero($other);
+        $page->footer = (object) ['mode' => 'selected', 'footer_id' => basename($foot)];
+        $follower = $this->make('pages', $page);
+        $ref->mode = 'pinned';
+        $ref->revision_id = $release;
+        $page->footer = (object) ['mode' => 'none'];
+        $page->nodes = [$ref];
+        $pin = $this->make('pages', $page);
+        $url = $this->media."/$asset/usage";
+        $review = $this->getJson($url)->assertOk()->assertJsonCount(1, 'drafts')->assertJsonCount(3, 'indirect')->json();
+        $this->getJson("/api/v1/brands/$this->brand/media/$asset/usage")->assertOk()->assertJsonCount(4, 'draft_references');
+        $this->postJson($url, ['token' => $review['token'], 'replacement' => $other])->assertNoContent();
+        foreach ([$foot, $follower, $pin] as $path) {
+            $this->getJson($path.'/draft')->assertJsonPath('version', 1);
+        }
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'indirect')->assertJsonPath('indirect.'.basename($pin).'.version', 1);
+    }
 }
