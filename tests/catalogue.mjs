@@ -6,7 +6,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 import {Page} from '../resources/js/render.tsx'
 import {modules} from '../resources/js/model.ts'
 const folder='contracts/examples/modules/'
-for(const m of modules.slice(0,20))test(m.id+' '+m.type_key,()=>{
+for(const m of modules.slice(0,26))test(m.id+' '+m.type_key,()=>{
  const n=JSON.parse(fs.readFileSync(folder+m.id+'_'+m.type_key+'.json'))
  for(const {key} of m.variants){
  n.variant=key

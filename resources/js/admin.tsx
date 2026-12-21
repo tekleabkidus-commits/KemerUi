@@ -132,6 +132,6 @@ function Embed({item,origin}:Data){
  const url=origin+'/embed/'+item.kind+'/'+item.id+'?locale='+lang
  const direct=page?origin+'/p/'+item.id+'?locale='+lang:url
  const code='<div data-modular-cms data-'+(page?'page':'module')+'-id="'+item.id+'" data-locale="'+lang+'"><a href="'+direct+'">Open '+(page?'page':'module')+'</a></div>\n<script defer src="'+origin+'/embed/v1/loader.js"></script>'
- return <><h2>Embed {item.name}</h2><Select title="Language" value={lang} items={['en','am']} onChange={set}/><a href={direct} target="_blank" rel="noopener">Open published content</a><label>Automatic height<textarea readOnly rows={6} value={code}/></label><label>Plain iframe<textarea readOnly value={'<iframe title="Content" width="100%" height="600" src="'+url+'"></iframe>'}/></label><p>Allow the host origin under Staff & domains. Install the script once.</p></>
+ return <><h2>Embed {item.name}</h2><Select title="Language" value={lang} items={['en','am']} onChange={set}/><a href={direct} target="_blank" rel="noopener">Open published content</a><label>Automatic height<textarea aria-label="Automatic height" readOnly rows={6} value={code}/></label><label>Plain iframe<textarea readOnly value={'<iframe title="Content" width="100%" height="600" src="'+url+'"></iframe>'}/></label><p>Allow the host origin under Staff & domains. Install the script once.</p></>
 }
 api('session').then(session=>createRoot(document.getElementById('root')!).render(<Studio session={session}/>)).catch(()=>createRoot(document.getElementById('root')!).render(<Login/>))

@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef} from 'react'
 import {api,label,copy,node,modules,type Data} from './model'
-import {Fields,Json,Select,Style} from './fields'
+import {Records,Fields,Json,Select,Style} from './fields'
 import {Page} from './render'
 import {ChevronUp,ChevronDown,Trash2,Copy,Undo2,Redo2} from 'lucide-react'
 export function Editor({initial,ctx,close,release}:Data){
@@ -74,6 +74,7 @@ export function Editor({initial,ctx,close,release}:Data){
  {n.layout&&<Fields fields={['height','gap','columns','padding'].map(key=>({key,type:'integer'}))} v={n.layout} set={(layout:Data)=>replace({...n,layout})} ctx={fx}/>}
  <Json value={n} set={replace} title="Advanced module fields"/>
  </>:<>
+ {(kind==="datasets"||kind==="form-definitions")&&<Records v={d} set={save} ctx={fx}/>}
  {d.settings&&<><Fields fields={[{key:'title',type:'localized_string'},{key:'max_width',type:'integer'}]} v={d.settings} set={(settings:Data)=>save({...d,settings})} ctx={fx}/>
  <label><input type="checkbox" checked={d.locales.includes('am')} onChange={e=>save({...d,locales:e.target.checked?['en','am']:['en']})}/>Enable Amharic</label>
  <label><input type="checkbox" checked={!!d.settings.locale_fallback?.enabled} onChange={e=>save({...d,settings:{...d.settings,locale_fallback:{enabled:e.target.checked,fallback_locale:d.default_locale}}})}/>Allow fallback to default language</label>

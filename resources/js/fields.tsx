@@ -44,7 +44,7 @@ export function Fields({fields,v,set,ctx}:Data){
  </fieldset>
  }else if(t==='action_ref'||k==='privacy_action_id')control=pick(actions.map((a:Data)=>({id:a.id,name:a.id})))
  else if(t==='dataset_ref')control=pick(ctx.datasets)
- else if(k==='form_definition_id')control=pick(ctx.forms)
+ else if(k==='form_definition_id')control=pick(ctx.forms,x,(id:string)=>{const d=ctx.forms.find((a:Data)=>a.id===id)?.document;if(d)set({...v,form_definition_id:id,privacy_action:d.privacy_action_id,success_message:d.success_message,fields:d.fields.map((a:Data)=>({key:a.key,label:a.label,input_type:a.input_type,required:a.required,options:a.options.map((o:Data)=>o.label)}))})})
  else if(t==='enum')control=pick(f.limits.values)
  else if(t==='boolean')control=<label><input type="checkbox" checked={!!x} onChange={e=>change(e.target.checked)}/>{title}</label>
  else if(t==='locale_asset_map')control=pick(media.filter((m:Data)=>m.state==='ready'&&m.name.endsWith('.vtt')),x?.[lang],(id:string)=>change({...x,[lang]:id}))
@@ -64,4 +64,16 @@ export function Style({v,set,ctx}:Data){
  const fields=responsive?[{key:'columns',type:'integer'},{key:'visible',type:'boolean'},enumField('stacking',['auto','horizontal','vertical']),enumField('alignment',['start','center','end','stretch']),enumField('image_ratio',['1:1','16:9','4:5','9:16','auto'])]:[...['background_color','text_color','accent_color','border_color'].map(key=>({key,type:'color'})),enumField('font_size',[12,14,16,20,24,30,38,48]),enumField('font_weight',[400,500,600,700,800]),enumField('radius',['none','small','medium','large','pill']),enumField('density',['compact','regular','spacious']),{key:'max_width',type:'integer'},{key:'min_height',type:'integer'}]
  return <details><summary>Appearance & spacing</summary>{ctx.node&&<select aria-label="Breakpoint" value={band} onChange={e=>select(e.target.value)}>{['style','mobile','tablet','desktop'].map(b=><option key={b}>{b}</option>)}</select>}<small>Empty values inherit from the page and brand.</small>
  <Fields fields={[...fields,enumField('gap',gap),enumField('padding',gap)]} v={(responsive?v.responsive?.[band]:v.style)||{}} set={(next:Data)=>{for(let k of ['gap','padding','font_size','font_weight'])if(next[k]!=null)next[k]=+next[k];set(responsive?{...v,responsive:{...v.responsive,[band]:next}}:{...v,style:next})}} ctx={ctx}/></details>
+}
+export function Records({v,set,ctx}:Data){
+ const f=(key:string,type='string',extra:Data={})=>({key,type,required:true,...extra})
+ const text=(key:string)=>f(key,'localized_string')
+ const records:Data={
+ leaderboard:[f('rank','integer'),f('public_alias'),f('score','decimal_string')],
+ results:[f('public_alias'),text('event_label'),f('event_at','timestamp'),{key:'amount',type:'decimal_string'},{key:'currency',type:'currency_code'}],
+ agents:[text('display_name'),text('region'),f('payment_method_keys','string_array'),f('contact_action_id','action_ref'),enumField('availability',['available','unavailable','unknown'])]
+ }
+ const fields=v.records?[f('records','array',{item_fields:[f('id'),...records[v.kind],f('observed_at','timestamp')]})]:[
+ f('fields','array',{item_fields:[f('key'),enumField('input_type',['text','email','textarea','select','checkbox']),text('label'),f('required','boolean',{default:false}),{key:'max_length',type:'integer'},f('options','array',{default:[],item_fields:[f('key'),text('label')]})]}),text('success_message'),f('privacy_action_id','action_ref'),f('retention_days','integer')]
+ return <><Fields {...{v,set,ctx,fields}}/>{v.consent&&<Fields fields={[text('label')]} v={v.consent} ctx={ctx} set={(consent:Data)=>set({...v,consent})}/>}</>
 }

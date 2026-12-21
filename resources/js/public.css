@@ -43,3 +43,8 @@
 .cms .vertical [role=tablist]{flex-direction:column}
 .cms table{width:100%;border-collapse:collapse}.cms :is(th,td){padding:10px;text-align:left;border-bottom:1px solid var(--line)}
 .cms .links .row a{background:none;color:inherit;text-decoration:underline}
+.cms input:not([type=checkbox]),.cms textarea,.cms select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:8px}
+.cms label{display:block;margin:12px 0}
+.cms .podium .tile:first-child,.cms .featured .tile:first-child{background:var(--alt);font-size:1.25em}
+.cms .large h3{font-size:2em}.cms .table .collection{grid-template-columns:1fr}.cms .table .tile,.cms .strip .collection{display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}
+@container(min-width:768px){.cms .two_column form{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}}

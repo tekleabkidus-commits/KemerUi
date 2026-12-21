@@ -1,3 +1,4 @@
+import {Contact} from './form'
 import {useState,useRef,useEffect,type CSSProperties,type ReactNode} from 'react'
 import type {Data} from './model'
 import QRCode from 'qrcode'
@@ -30,6 +31,7 @@ export function Page({snapshot,lang,selected,select}:Data){
 function Block({n,ctx}:Data){
  const {snapshot:s,lang,now,select,selected,band,fallback}=ctx
  const [active,set]=useState(''),[dismiss,hide]=useState(false)
+ const [limit,more]=useState(n.content?.page_size||1000)
  const dialog=useRef<HTMLDialogElement>(null)
  const v=n.variant,c=n.content||{},r=n.responsive?.[band]||{},vis=n.visibility||{},key=n.type_key||n.kind
  const t=(en:string,am:string)=>lang==='am'?am:en
@@ -109,6 +111,24 @@ function Block({n,ctx}:Data){
  case 'comparison_table':return <>{heading(c.title)}{v==='cards'||band==='mobile'?collection(c.rows||[],x=><><strong>{l(x.label)}</strong>{x.cells?.map((cell:any,i:number)=><p key={i}>{l(c.columns?.[i]?.label)} · {l(cell)}</p>)}</>):<div style={{overflow:'auto'}} tabIndex={0}><table><thead><tr><td/>{c.columns?.map((a:Data)=><th key={a.id} scope="col">{l(a.label)}</th>)}</tr></thead><tbody>{c.rows?.map((a:Data)=><tr key={a.id}><th scope="row">{l(a.label)}</th>{a.cells?.map((cell:Data,i:number)=><td key={i}>{l(cell)}</td>)}</tr>)}</tbody></table></div>}{l(c.footnote)}</>
  case 'app_download':return <>{heading(c.title)}{image(c.image)}<p>{l(c.description)}</p>{link(c.download_action,l(c.platform_label))}{c.show_qr&&<Qr url={find(c.download_action)?.payload?.url}/>}{l(c.version_label)}{rich(l(c.instructions))}</>
  case 'legal':return <>{heading(c.title)}{rich(l(c.body))}{l(c.age_notice)} {l(c.effective_date_label)}{buttons(c.links)}</>
+case 'leaderboard':case 'results_feed':case 'statistics':case 'agent_directory':case 'location_directory':{
+ const records:Data[]=[...(s.datasets?.[c.dataset_id]?.records||c.locations||c.metrics||[])]
+ if(key==='leaderboard')records.sort((a,b)=>a.rank-b.rank||a.id.localeCompare(b.id))
+ const search=c.search_enabled||!!c.filters?.length
+ const filtered=records.filter(x=>!search||[l(x.display_name),l(x.name),l(x.region),l(x.address),x.payment_method_keys?.join(' ')].join(' ').toLowerCase().includes(active.toLowerCase()))
+ const rows=filtered.slice(0,c.max_rows||c.max_items||limit)
+ return <>{heading(c.title)}{search&&<label>{t('Search','ፈልግ')}<input value={active} onChange={e=>set(e.target.value)}/><button onClick={()=>set('')}>{t('Reset','አጽዳ')}</button></label>}
+ {!rows.length?<p>{t('No records available','መረጃ አልተገኘም')}</p>:collection(rows,x=>{
+ const stale=now-Date.parse(x.observed_at)>(n.data_source?.max_stale_seconds??300)*1000
+ return <>{key==='leaderboard'&&<><strong>{x.rank}. {x.public_alias}</strong>{c.show_score&&<p>{l(c.score_label)} {x.score}</p>}</>}
+ {key==='results_feed'&&<><strong>{l(x.event_label)}</strong>{c.identity_display==='approved_alias'&&<p>{x.public_alias}</p>}{c.show_amount&&<p>{x.amount} {x.currency}</p>}{c.show_event_time&&<time>{x.event_at}</time>}</>}
+ {key==='statistics'&&<>{l(x.label)}<h3>{x.manual_value??'—'} {l(x.unit)}</h3>{l(x.source_label)}</>}
+ {key==='agent_directory'&&<><strong>{l(x.display_name)}</strong><p>{l(x.region)}</p>{c.show_payment_methods&&x.payment_method_keys.join(', ')}{c.show_availability&&<p>{stale?'unknown':x.availability}</p>}{link(x.contact_action_id)}</>}
+ {key==='location_directory'&&<><strong>{l(x.name)}</strong><address>{l(x.address)}</address><p>{l(x.hours)}</p>{link(x.directions_action)}</>}
+ {x.observed_at&&(c.show_updated!==false||stale)&&<small>{stale?t('Stale','የቆየ'):''} {x.observed_at}</small>}</>
+ })}
+ {c.page_size&&filtered.length>limit&&<button onClick={()=>more(limit+c.page_size)}>{t('More','ተጨማሪ')}</button>}</>}
+ case 'form':return <>{heading(c.title)}<Contact binding={s.forms?.[c.form_definition_id]} c={c} t={t} l={l} privacy={link(c.privacy_action)} preview={!s.public_id}/></>
 // additional families
  }
  }

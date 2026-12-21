@@ -19,6 +19,7 @@ Route::prefix('api/v1')->group(function(){
  Route::put('origins',[Studio::class,'origins']);
  Route::get('audit-events',function($brand){Scope::check($brand,'admin');return DB::table('audit')->whereBrand($brand)->latest('id')->limit(100)->get();});
  // brand routes
+Route::get('submissions',[Inbox::class,'index']);
 Route::get('releases',[Publishing::class,'history']);
  Route::get('jobs/{id}',[Publishing::class,'job'])->whereUuid('id');
  Route::post('jobs/{id}/cancel',[Publishing::class,'cancel'])->whereUuid('id');
@@ -41,3 +42,4 @@ Route::get('destinations',fn($brand)=>(new Documents)->read($brand,'destinations
 Route::get("media/{id}/{file}",[Media::class,"file"])->whereUuid("id")->whereNumber("file");
 Route::get('preview/{grant}',[Delivery::class,'preview'])->whereUuid('grant')->middleware('auth');
 foreach(['p','embed/pages','embed/modules'] as $prefix)Route::get($prefix.'/{id}',[Delivery::class,'show'])->whereUuid('id')->withoutMiddleware('web');
+Route::post('public/v1/forms/{id}/submissions',[Inbox::class,'submit'])->whereUuid('id')->withoutMiddleware('web')->middleware('throttle:8,1');

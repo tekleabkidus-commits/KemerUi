@@ -15,6 +15,33 @@ protected function release($path,$extra=[],$action='publications'){
  $this->postJson($url,['different'=>1],$key)->assertConflict();
  return $this->getJson($this->url.'/jobs/'.$id)->assertOk()->json();
 }
+public function test_form_and_inbox(){
+ Storage::fake();config(['cms.forms'=>true]);
+ $doc=json_decode(file_get_contents(base_path('contracts/examples/forms/definition_draft.json')))->document;
+ $f=$this->make('form-definitions',$doc);
+ $this->assertEquals('published',$this->release($f)['status']);
+ $url='/public/v1/forms/'.basename($f).'/submissions';
+ $body=json_decode(file_get_contents(base_path('contracts/examples/forms/submission.json')),true);
+ $body['form_revision_id']=$this->getJson($this->url.'/releases')->json('entries.'.basename($f).'.revision');
+ $headers=['Idempotency-Key'=>$body['submission_id']];
+ $this->postJson($url,['consent'=>false]+$body,$headers)->assertUnprocessable();
+ $this->postJson($url,$body,$headers)->assertStatus(202);
+ $this->postJson($url,$body,$headers)->assertStatus(202);
+ $this->assertDatabaseCount('submissions',1);
+ $this->getJson($this->url.'/submissions')->assertJsonCount(1);
+ $other=\App\Models\User::factory()->create();
+ $this->postJson($this->url.'/invitations',['email'=>$other->email,'role'=>'Editor'])->assertOk();
+ $this->actingAs($other)->getJson($this->url.'/submissions')->assertForbidden();
+ $this->postJson($f.'/publications')->assertForbidden();
+}
+public function test_manual_dataset(){
+ Storage::fake();
+ foreach(['agents','leaderboard','results'] as $kind){
+ $d=json_decode(file_get_contents(base_path("contracts/examples/datasets/{$kind}_draft.json")))->content;
+ $path=$this->make('datasets',$d);
+ $this->assertEquals('published',$this->release($path)['status']);
+ }
+}
 public function test_atomic_footer(){
  Storage::fake();
  $footer=json_decode(file_get_contents(base_path('contracts/examples/standard_footer_publish_input.json')));

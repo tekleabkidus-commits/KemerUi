@@ -86,7 +86,13 @@ class Resolver {
  if(isset($c->form_definition_id)){
  $form=$this->dependency($c->form_definition_id,'form-definitions');
  abort_if($form->document->privacy_action_id!==$c->privacy_action,422,'Privacy destination mismatch.');
- $this->forms[$form->id]=(object)['revision'=>$form->revision,'document'=>$form->document];
+ abort_unless(config('cms.forms'),422,'Enable forms after privacy review.');
+ abort_if(count($c->fields)!==count($form->document->fields),422,'Form fields changed.');
+ foreach($form->document->fields as $j=>$field){
+ $f=$c->fields[$j];
+ abort_if($field->key!==$f->key||$field->input_type!==$f->input_type||$field->required!==$f->required||count($field->options)!==count($f->options),422,'Rebind the form definition.');
+ }
+$this->forms[$form->id]=(object)['revision'=>$form->revision,'document'=>$form->document];
  }
  }
  }
