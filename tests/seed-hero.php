@@ -9,7 +9,25 @@ use App\ProcessMedia;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 
-$mobile = (new Media)->upload(Request::create('/', 'POST', [], [], ['file' => UploadedFile::fake()->image('mobile.png', 360, 540)]), $brand)['id'];
+$loadProfile = ($argv[2] ?? '') === 'load';
+if ($loadProfile) {
+    // Deterministic high-detail synthetic source exercises real transcoding,
+    // responsive selection, transfer and decoding without customer artwork.
+    $image = imagecreatetruecolor(720, 1080);
+    $pattern = new Random\Randomizer(new Random\Engine\Mt19937(209));
+    for ($y = 0; $y < 1080; $y++) {
+        for ($x = 0; $x < 720; $x++) {
+            $shade = $pattern->getInt(0, 126);
+            imagesetpixel($image, $x, $y, (($shade + intdiv($x, 6)) << 16) | (($shade + intdiv($y, 9)) << 8) | $shade);
+        }
+    }
+    ob_start();
+    imagepng($image);
+    $file = UploadedFile::fake()->createWithContent('mobile.png', ob_get_clean());
+} else {
+    $file = UploadedFile::fake()->image('mobile.png', 360, 540);
+}
+$mobile = (new Media)->upload(Request::create('/', 'POST', [], [], ['file' => $file]), $brand)['id'];
 (new ProcessMedia($mobile))->handle();
 $template = $load('modules/M01_hero');
 unset($template->content->image->variant_id);
@@ -32,6 +50,10 @@ foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only
     $module = $save('modules', $minimal);
     $release($module);
     $page = $load('page_shared_bindings');
+    if ($loadProfile) {
+        $page->locales = ['en', 'am'];
+        $page->settings->locale_fallback->enabled = true;
+    }
     $page->nodes = [$page->nodes[0]];
     $page->nodes[0]->shared_module_id = $module->id;
     $linked = $save('pages', $page);
