@@ -1,6 +1,7 @@
 <?php
 
 use App\ApiHeaders;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(ApiHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Two actors can pass the slug preflight before either transaction
+        // commits. Translate only the known document constraint, after rollback.
+        $exceptions->render(function (UniqueConstraintViolationException $e, Request $request) {
+            if ($request->is('api/*') && str_contains($e->errorInfo[2] ?? '', '"documents_brand_kind_slug_key"')) {
+                return response()->json(['message' => 'Slug already taken.'], 409);
+            }
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );

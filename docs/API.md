@@ -97,3 +97,9 @@ POST `brands/{brand}/destinations/check` accepts one Action from an owner or sco
 Authenticated scope denials record actor, method, route template or operation and outcome. Out-of-scope 404 events have no brand association. No submitted parameters, secrets or URLs are recorded. These records are separate from service availability diagnostics.
 
 On media completion a missing or incomplete stored original after receipt returns 503. Restore the verified original and retry with the same body and key before the grant expires. After expiry obtain a fresh grant. A completed request replays the receipt. A failed conversion uses the existing studio retry after correcting the processor or storage fault.
+
+### Concurrent requests and redelivery
+
+Document slug collisions return 409 even when two actors pass the initial availability check together. Choose a different slug for a new request. On 412 reload the current draft and ETag and reconcile the losing edit. Retry an interrupted create, completion or publication with its original key and body. Poll the returned status URL before changing input.
+
+Run `KEMER_TEST_LOCAL=yes bash tests/queue-drill.sh` with the local runtime and Docker. It uses two disposable containers with random loopback ports and a separate private directory in .runtime. It leaves existing service containers and application keys in place. Two PHP processes send management requests through the HTTP kernel with synthetic verified sessions. PostgreSQL confirms both sessions are waiting for locks. Worker exits test actual Redis reservation expiry and recovery after a new worker starts. The six-second retry interval is for this drill only. Production requires a retry interval longer than the worker timeout. Broker outages, stalled dispatch before reservation and orphaned object cleanup require separate testing.
