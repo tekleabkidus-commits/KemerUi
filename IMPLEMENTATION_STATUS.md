@@ -4,9 +4,10 @@
 
 | Field | Observed value |
 |---|---|
-| Last updated | 2026-12-21 UTC, continuation from 96dd2bb |
+| Last updated | 2026-12-21 UTC, preservation check after c85923b |
 | Repository | tekleabkidus-commits/KemerUi at /workspace/KemerUi |
-| Branch and base | work, clean on arrival at 96dd2bb. Original implementation 80de43d. No AGENTS.md found. |
+| Branch and base | Local work was clean at c85923b08261dd6c9def89b745d526bf7cbb6389. No newer work was present. Original implementation 80de43d and prior handoff 96dd2bb remain in the private history. No AGENTS.md found. |
+| GitHub target | origin/main on tekleabkidus-commits/KemerUi. Preflight remote HEAD was 2f34c7315c31d559cf00092fcff591e08b73b121. See section 11 for equivalent commits and recovery. |
 | Code candidate | dc6bd5e application, 3325208 role matrix, f961416 archive, 01947a9 CI. See section 11 for history. |
 | Specification | Modular_CMS_Codex_Documentation.zip v1.0. Chapters in docs/specs, prompts in docs/MILESTONE_PROMPTS.md, supplied contracts and examples in contracts |
 | Current milestone | B00–B11 have local work. B00 lacks hosted CI and support qualification. B01 is the first incomplete product gate |
@@ -19,7 +20,7 @@ Staff can create brands, upload media, edit and persist drafts, publish a versio
 
 ## 3. Authorization and environment actions
 
-Local coding, tests, local commits, Docker services and synthetic data are authorized. No GitHub push, communications, account provisioning, paid infrastructure or deployment was performed. No further authorization needed for local fixes. Do not infer authorization to deploy. The test mailer retains no sent mail.
+Local coding, tests, local commits, Docker services and synthetic data are authorized. The owner authorized a fast-forward GitHub handoff to the configured branch and private recovery files. The preservation pass changes registers, traceability checks and documentation only. It grants no deployment authorization. The test mailer retains no sent mail.
 
 ## 4. Milestone status
 
@@ -103,7 +104,17 @@ Migrations 000003–000009 add staff MFA and invitations, API receipts, metadata
 
 ## 11. Continuation record
 
-Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait, 59aeebb first evidence, c121b8d staff and retries, 50b5f9d pins and footer isolation, 8376135 copies, dd2dadc delivery, 4465c89 media and diagnostics, 1296085 interim evidence, c09d55b live authority and worker contention, 3ea3c24 projection and module changes, c5fc211 width fixture and 55e5b6d expanded evidence tooling. The 341678d evidence checkpoint was followed by 454322f reviewed brand copies, 48f3220 MFA replacement, 0ab5fcb invitation renewal, d298156 five hero layouts, d3b4334 editor journeys, 5c79b80 rollback inventory and 9adad87 large-type checks. Checkpoint 1f888fc preceded 6203112 setup overview, 05d416a localization, b13d64e receipt handling, 9bd4d0b active form policy and 01947a9 CI definition. Checkpoint 5e8bfa0 was followed by 022c54e scoped links and suspension checks. Checkpoint d46f03a precedes f961416 brand lifecycle, 3325208 permission journeys and dc6bd5e M02. The handoff is the evidence commit immediately after dc6bd5e. Use git log -39 --oneline and git status -sb before editing. Never reset later work. In /workspace/KemerUi run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
+### Preserve and resume this implementation
+
+Start with `git status -sb`, `git log -5 --oneline` and `python3 scripts/check-registers.py`. Use the existing checkout with its newer changes intact. GitHub is public. The private branch keeps the original committer addresses. The GitHub copy uses the repository owner's GitHub no-reply identity for the 53 local commits following the common initial commit. The public equivalent of c85923b is e9fe8e336767479cb226bf9a24ba91c6f126ff16. Both histories have the same application trees. The preservation commit follows that checkpoint on each history. Use the remote main branch as the basis for subsequent GitHub work. Keep the original work history private.
+
+[Commit map](validation/COMMIT_MAP.csv) lists each original SHA, the corresponding public copy and the identical Git tree. Historical register IDs and evidence paths refer to the original execution. The added public_copy_commit column resolves those IDs in the public copy. A missing execution stays N/A. Existing passes retain their actual test commits. M01 and shared width references now point to the latest recorded dc6bd5e reruns. The inventory check found 124 passed, four blocked and 47 incomplete cases, with 14 fully qualified variants and 72 still partial. No new product acceptance was inferred from a backup.
+
+[Recovery instructions](docs/RECOVERY.md) cover the Git bundle, source ZIP, fresh database setup and the separate encrypted development snapshot. Confirm the remote SHA against the handoff receipt before resuming. If the remote has advanced, inspect it and retain newer work.
+
+### Implementation history and next three tasks
+
+Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait, 59aeebb first evidence, c121b8d staff and retries, 50b5f9d pins and footer isolation, 8376135 copies, dd2dadc delivery, 4465c89 media and diagnostics, 1296085 interim evidence, c09d55b live authority and worker contention, 3ea3c24 projection and module changes, c5fc211 width fixture and 55e5b6d expanded evidence tooling. The 341678d evidence checkpoint was followed by 454322f reviewed brand copies, 48f3220 MFA replacement, 0ab5fcb invitation renewal, d298156 five hero layouts, d3b4334 editor journeys, 5c79b80 rollback inventory and 9adad87 large-type checks. Checkpoint 1f888fc preceded 6203112 setup overview, 05d416a localization, b13d64e receipt handling, 9bd4d0b active form policy and 01947a9 CI definition. Checkpoint 5e8bfa0 was followed by 022c54e scoped links and suspension checks. Checkpoint d46f03a precedes f961416 brand lifecycle, 3325208 permission journeys and dc6bd5e M02. Original evidence checkpoint c85923b follows dc6bd5e. Use git log -39 --oneline and git status -sb before editing. Never reset later work. From the repository root run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
 
 1. B00 awaits hosted CI and support qualification. B01 remains the first incomplete product milestone. The new-brand wizard copies independent draft pages, modules, footers, templates and private media using a versioned inventory. Renewals and verified device replacement have local tests. Setup now shows language paths, domain configuration, missing destinations, provider requirements and draft validation. The mobile checks now cover a Viewer, scoped Administrator, unrelated account, two Editors, Publisher and Owner across separate test runs. A direct inaccessible link shows a neutral access message. The five-role checks include direct invitation and destination writes across two workspaces, expiry, renewal and revocation. Owner-only reviewed brand archive and restoration as inactive drafts have local coverage. Next complete B01 by preserving typed non-URL actions in the destination editor, distinguishing internal page, approved host and unavailable actions, listing consumers, testing the destination safely, and auditing denied privileged changes without exposing secrets. Last-owner emergency identity recovery and live email require the responsible operators.
 2. Finish API conformance for remaining success and failure schemas, media recovery and reviewed shared releases. Verify response schemas for every operation. Implement provider transports only after documented agreements.

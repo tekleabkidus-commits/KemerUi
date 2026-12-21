@@ -27,6 +27,23 @@ requirements = load_rows(
 variants = load_rows(
     "VARIANTS.csv", lambda row: (row["family"], row["variant"]), 86
 )
+# The original cloud commits and their public equivalents have identical file
+# trees. The CSV keeps original evidence IDs usable in either checkout or a ZIP.
+with (ROOT / "validation/COMMIT_MAP.csv").open() as source:
+    history = list(csv.DictReader(source))
+for pair in history:
+    assert all(re.fullmatch("[0-9a-f]{40}", value) for value in pair.values())
+for column in ("original_commit", "public_copy_commit"):
+    assert len({row[column] for row in history}) == len(history)
+for rows, field in [(cases, "tested_commit"), (variants, "checked_at")]:
+    for key, row in rows.items():
+        original = row[field]
+        matches = [p for p in history if p["original_commit"].startswith(original)]
+        assert len(matches) <= 1, (key, "ambiguous commit", original)
+        # Later checks on the public branch can record the same ID in both fields.
+        expected_copy = matches[0]["public_copy_commit"] if matches else original
+        assert row["public_copy_commit"] == expected_copy, (key, original)
+
 catalogue = json.loads((ROOT / "contracts/module_catalogue.json").read_text())["modules"]
 expected = {
     (module["id"], layout["key"])

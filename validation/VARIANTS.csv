@@ -1,87 +1,87 @@
-﻿family,type_key,variant,implementation,acceptance,checked_at,variant_evidence,family_cases_passed,family_cases_outstanding
-M01,hero,image_overlay,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
-M01,hero,image_left,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
-M01,hero,image_right,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
-M01,hero,image_only,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
-M01,hero,text_only,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
-M02,banner_slider,full_bleed,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/slider.txt and family acceptance rows, local QA-003",AT-M02-01; AT-M02-02; AT-M02-03; T-M02,
-M02,banner_slider,rounded,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/slider.txt and family acceptance rows, local QA-003",AT-M02-01; AT-M02-02; AT-M02-03; T-M02,
-M02,banner_slider,split,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/slider.txt and family acceptance rows, local QA-003",AT-M02-01; AT-M02-02; AT-M02-03; T-M02,
-M03,icon_navigation,rail,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M03-01; AT-M03-02; AT-M03-03,T-M03
-M03,icon_navigation,grid,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M03-01; AT-M03-02; AT-M03-03,T-M03
-M03,icon_navigation,pill,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M03-01; AT-M03-02; AT-M03-03,T-M03
-M04,promotion_collection,cards_grid,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M04-01; AT-M04-02; AT-M04-03,T-M04
-M04,promotion_collection,cards_carousel,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M04-01; AT-M04-02; AT-M04-03,T-M04
-M04,promotion_collection,compact_list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M04-01; AT-M04-02; AT-M04-03,T-M04
-M05,tournament_showcase,prize_hero,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05
-M05,tournament_showcase,compact_card,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05
-M05,tournament_showcase,tier_list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05
-M06,game_showcase,art_grid,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06
-M06,game_showcase,horizontal_rail,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06
-M06,game_showcase,provider_logos,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06
-M07,payment_actions,two_buttons,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07
-M07,payment_actions,stacked,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07
-M07,payment_actions,compact_strip,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07
-M08,step_guide,vertical,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M08-01; AT-M08-02; AT-M08-03; T-M08,
-M08,step_guide,cards,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M08-01; AT-M08-02; AT-M08-03; T-M08,
-M08,step_guide,compact,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M08-01; AT-M08-02; AT-M08-03; T-M08,
-M09,faq,single_open,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M09-01; AT-M09-02; AT-M09-03; T-M09,
-M09,faq,multiple_open,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M09-01; AT-M09-02; AT-M09-03; T-M09,
-M09,faq,grouped,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M09-01; AT-M09-02; AT-M09-03; T-M09,
-M10,rich_text,plain,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M10-02,AT-M10-01; AT-M10-03; T-M10
-M10,rich_text,callout,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M10-02,AT-M10-01; AT-M10-03; T-M10
-M10,rich_text,split,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M10-02,AT-M10-01; AT-M10-03; T-M10
-M11,image_gallery,grid,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M11-01,AT-M11-02; AT-M11-03; T-M11
-M11,image_gallery,masonry,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M11-01,AT-M11-02; AT-M11-03; T-M11
-M11,image_gallery,carousel,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M11-01,AT-M11-02; AT-M11-03; T-M11
-M12,video,player,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M12-01; AT-M12-02; AT-M12-03; T-M12
-M12,video,split,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M12-01; AT-M12-02; AT-M12-03; T-M12
-M12,video,poster,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M12-01; AT-M12-02; AT-M12-03; T-M12
-M13,announcement,static,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M13-01; AT-M13-02; AT-M13-03,T-M13
-M13,announcement,ticker,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M13-01; AT-M13-02; AT-M13-03,T-M13
-M13,announcement,dismissible,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M13-01; AT-M13-02; AT-M13-03,T-M13
-M14,countdown,digits,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M14-01; AT-M14-02; AT-M14-03,T-M14
-M14,countdown,inline,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M14-01; AT-M14-02; AT-M14-03,T-M14
-M14,countdown,card,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M14-01; AT-M14-02; AT-M14-03,T-M14
-M15,support_panel,large_card,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M15-02; AT-M15-03,AT-M15-01; T-M15
-M15,support_panel,compact,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M15-02; AT-M15-03,AT-M15-01; T-M15
-M15,support_panel,channel_grid,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M15-02; AT-M15-03,AT-M15-01; T-M15
-M16,social_strip,single_strip,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M16-01; AT-M16-02; AT-M16-03,T-M16
-M16,social_strip,chips,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M16-01; AT-M16-02; AT-M16-03,T-M16
-M16,social_strip,cards,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M16-01; AT-M16-02; AT-M16-03,T-M16
-M17,tabs,underline,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M17-01; AT-M17-02; AT-M17-03,T-M17
-M17,tabs,pills,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M17-01; AT-M17-02; AT-M17-03,T-M17
-M17,tabs,vertical,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M17-01; AT-M17-02; AT-M17-03,T-M17
-M18,comparison_table,table,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M18-01; AT-M18-02; AT-M18-03,T-M18
-M18,comparison_table,cards,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M18-01; AT-M18-02; AT-M18-03,T-M18
-M18,comparison_table,benefits,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M18-01; AT-M18-02; AT-M18-03,T-M18
-M19,app_download,split,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M19-01; AT-M19-02; AT-M19-03,T-M19
-M19,app_download,compact,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M19-01; AT-M19-02; AT-M19-03,T-M19
-M19,app_download,qr,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M19-01; AT-M19-02; AT-M19-03,T-M19
-M20,legal,compact,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M20-01; AT-M20-02; AT-M20-03,T-M20
-M20,legal,full,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M20-01; AT-M20-02; AT-M20-03,T-M20
-M20,legal,links,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M20-01; AT-M20-02; AT-M20-03,T-M20
-M21,leaderboard,table,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M21-01; AT-M21-02,AT-M21-03; T-M21
-M21,leaderboard,podium,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M21-01; AT-M21-02,AT-M21-03; T-M21
-M21,leaderboard,cards,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M21-01; AT-M21-02,AT-M21-03; T-M21
-M22,results_feed,list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M22-01; AT-M22-02; AT-M22-03,T-M22
-M22,results_feed,cards,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M22-01; AT-M22-02; AT-M22-03,T-M22
-M22,results_feed,table,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M22-01; AT-M22-02; AT-M22-03,T-M22
-M23,statistics,tiles,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M23-01; AT-M23-02; AT-M23-03,T-M23
-M23,statistics,strip,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M23-01; AT-M23-02; AT-M23-03,T-M23
-M23,statistics,large,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M23-01; AT-M23-02; AT-M23-03,T-M23
-M24,agent_directory,cards,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M24-01; AT-M24-02; AT-M24-03,T-M24
-M24,agent_directory,list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M24-01; AT-M24-02; AT-M24-03,T-M24
-M24,agent_directory,featured,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M24-01; AT-M24-02; AT-M24-03,T-M24
-M25,location_directory,cards,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25
-M25,location_directory,list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25
-M25,location_directory,map_list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25
-M26,form,stacked,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26
-M26,form,two_column,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26
-M26,form,compact,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26
-M27,popup,modal,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27
-M27,popup,bottom_sheet,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27
-M27,popup,side_drawer,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27
-M28,sticky_actions,bottom,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M28-01; AT-M28-02; AT-M28-03; T-M28
-M28,sticky_actions,top,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M28-01; AT-M28-02; AT-M28-03; T-M28
-M28,sticky_actions,floating,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M28-01; AT-M28-02; AT-M28-03; T-M28
+﻿family,type_key,variant,implementation,acceptance,checked_at,variant_evidence,family_cases_passed,family_cases_outstanding,public_copy_commit
+M01,hero,image_overlay,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M01,hero,image_left,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M01,hero,image_right,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M01,hero,image_only,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M01,hero,text_only,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M02,banner_slider,full_bleed,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/slider.txt and family acceptance rows, local QA-003",AT-M02-01; AT-M02-02; AT-M02-03; T-M02,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M02,banner_slider,rounded,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/slider.txt and family acceptance rows, local QA-003",AT-M02-01; AT-M02-02; AT-M02-03; T-M02,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M02,banner_slider,split,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/slider.txt and family acceptance rows, local QA-003",AT-M02-01; AT-M02-02; AT-M02-03; T-M02,,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M03,icon_navigation,rail,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M03-01; AT-M03-02; AT-M03-03,T-M03,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M03,icon_navigation,grid,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M03-01; AT-M03-02; AT-M03-03,T-M03,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M03,icon_navigation,pill,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M03-01; AT-M03-02; AT-M03-03,T-M03,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M04,promotion_collection,cards_grid,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M04-01; AT-M04-02; AT-M04-03,T-M04,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M04,promotion_collection,cards_carousel,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M04-01; AT-M04-02; AT-M04-03,T-M04,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M04,promotion_collection,compact_list,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M04-01; AT-M04-02; AT-M04-03,T-M04,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M05,tournament_showcase,prize_hero,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M05,tournament_showcase,compact_card,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M05,tournament_showcase,tier_list,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M06,game_showcase,art_grid,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M06,game_showcase,horizontal_rail,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M06,game_showcase,provider_logos,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M07,payment_actions,two_buttons,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M07,payment_actions,stacked,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M07,payment_actions,compact_strip,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M08,step_guide,vertical,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M08-01; AT-M08-02; AT-M08-03; T-M08,,cc32fba08ef68a1612d68dd3be9273d2cd8c1e29
+M08,step_guide,cards,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M08-01; AT-M08-02; AT-M08-03; T-M08,,cc32fba08ef68a1612d68dd3be9273d2cd8c1e29
+M08,step_guide,compact,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M08-01; AT-M08-02; AT-M08-03; T-M08,,cc32fba08ef68a1612d68dd3be9273d2cd8c1e29
+M09,faq,single_open,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M09-01; AT-M09-02; AT-M09-03; T-M09,,cc32fba08ef68a1612d68dd3be9273d2cd8c1e29
+M09,faq,multiple_open,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M09-01; AT-M09-02; AT-M09-03; T-M09,,cc32fba08ef68a1612d68dd3be9273d2cd8c1e29
+M09,faq,grouped,IMPLEMENTED,PASS,3ea3c24,"validation/evidence/3ea3c24/families.txt and family acceptance rows, local QA-003",AT-M09-01; AT-M09-02; AT-M09-03; T-M09,,cc32fba08ef68a1612d68dd3be9273d2cd8c1e29
+M10,rich_text,plain,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M10-02,AT-M10-01; AT-M10-03; T-M10,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M10,rich_text,callout,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M10-02,AT-M10-01; AT-M10-03; T-M10,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M10,rich_text,split,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M10-02,AT-M10-01; AT-M10-03; T-M10,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M11,image_gallery,grid,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M11-01,AT-M11-02; AT-M11-03; T-M11,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M11,image_gallery,masonry,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M11-01,AT-M11-02; AT-M11-03; T-M11,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M11,image_gallery,carousel,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M11-01,AT-M11-02; AT-M11-03; T-M11,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M12,video,player,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),,AT-M12-01; AT-M12-02; AT-M12-03; T-M12,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M12,video,split,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),,AT-M12-01; AT-M12-02; AT-M12-03; T-M12,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M12,video,poster,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),,AT-M12-01; AT-M12-02; AT-M12-03; T-M12,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M13,announcement,static,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M13-01; AT-M13-02; AT-M13-03,T-M13,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M13,announcement,ticker,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M13-01; AT-M13-02; AT-M13-03,T-M13,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M13,announcement,dismissible,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M13-01; AT-M13-02; AT-M13-03,T-M13,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M14,countdown,digits,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M14-01; AT-M14-02; AT-M14-03,T-M14,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M14,countdown,inline,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M14-01; AT-M14-02; AT-M14-03,T-M14,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M14,countdown,card,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M14-01; AT-M14-02; AT-M14-03,T-M14,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M15,support_panel,large_card,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M15-02; AT-M15-03,AT-M15-01; T-M15,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M15,support_panel,compact,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M15-02; AT-M15-03,AT-M15-01; T-M15,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M15,support_panel,channel_grid,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M15-02; AT-M15-03,AT-M15-01; T-M15,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M16,social_strip,single_strip,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M16-01; AT-M16-02; AT-M16-03,T-M16,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M16,social_strip,chips,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M16-01; AT-M16-02; AT-M16-03,T-M16,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M16,social_strip,cards,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M16-01; AT-M16-02; AT-M16-03,T-M16,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M17,tabs,underline,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M17-01; AT-M17-02; AT-M17-03,T-M17,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M17,tabs,pills,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M17-01; AT-M17-02; AT-M17-03,T-M17,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M17,tabs,vertical,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M17-01; AT-M17-02; AT-M17-03,T-M17,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M18,comparison_table,table,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M18-01; AT-M18-02; AT-M18-03,T-M18,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M18,comparison_table,cards,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M18-01; AT-M18-02; AT-M18-03,T-M18,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M18,comparison_table,benefits,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M18-01; AT-M18-02; AT-M18-03,T-M18,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M19,app_download,split,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M19-01; AT-M19-02; AT-M19-03,T-M19,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M19,app_download,compact,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M19-01; AT-M19-02; AT-M19-03,T-M19,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M19,app_download,qr,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M19-01; AT-M19-02; AT-M19-03,T-M19,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M20,legal,compact,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M20-01; AT-M20-02; AT-M20-03,T-M20,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M20,legal,full,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M20-01; AT-M20-02; AT-M20-03,T-M20,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M20,legal,links,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M20-01; AT-M20-02; AT-M20-03,T-M20,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M21,leaderboard,table,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M21-01; AT-M21-02,AT-M21-03; T-M21,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M21,leaderboard,podium,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M21-01; AT-M21-02,AT-M21-03; T-M21,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M21,leaderboard,cards,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M21-01; AT-M21-02,AT-M21-03; T-M21,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M22,results_feed,list,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M22-01; AT-M22-02; AT-M22-03,T-M22,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M22,results_feed,cards,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M22-01; AT-M22-02; AT-M22-03,T-M22,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M22,results_feed,table,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M22-01; AT-M22-02; AT-M22-03,T-M22,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M23,statistics,tiles,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M23-01; AT-M23-02; AT-M23-03,T-M23,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M23,statistics,strip,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M23-01; AT-M23-02; AT-M23-03,T-M23,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M23,statistics,large,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M23-01; AT-M23-02; AT-M23-03,T-M23,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M24,agent_directory,cards,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M24-01; AT-M24-02; AT-M24-03,T-M24,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M24,agent_directory,list,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M24-01; AT-M24-02; AT-M24-03,T-M24,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M24,agent_directory,featured,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M24-01; AT-M24-02; AT-M24-03,T-M24,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M25,location_directory,cards,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M25,location_directory,list,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M25,location_directory,map_list,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M26,form,stacked,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26,627d2636d110a4d5960e3e1a38e57b3def774d45
+M26,form,two_column,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26,627d2636d110a4d5960e3e1a38e57b3def774d45
+M26,form,compact,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26,627d2636d110a4d5960e3e1a38e57b3def774d45
+M27,popup,modal,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M27,popup,bottom_sheet,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M27,popup,side_drawer,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M28,sticky_actions,bottom,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),,AT-M28-01; AT-M28-02; AT-M28-03; T-M28,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M28,sticky_actions,top,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),,AT-M28-01; AT-M28-02; AT-M28-03; T-M28,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M28,sticky_actions,floating,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),,AT-M28-01; AT-M28-02; AT-M28-03; T-M28,08f79f99d8927960e7ecb3f84822ec5fbbf657df
