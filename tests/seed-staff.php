@@ -45,7 +45,7 @@ $brand = DB::transaction(function () use ($users, $scopes, $matrix) {
 
     return $brand;
 });
-if (in_array($argv[1] ?? '', ['published', 'core'], true)) {
+if (in_array($argv[1] ?? '', ['published', 'core', 'content'], true)) {
     Queue::fake();
     $load = fn ($file) => json_decode(file_get_contents(base_path("contracts/examples/$file.json")));
     $page = $load('page_shared_bindings');
@@ -55,6 +55,37 @@ if (in_array($argv[1] ?? '', ['published', 'core'], true)) {
     $hero->actions = $load('modules/M03_icon_navigation')->actions;
     $hero->content->buttons = [(object) ['id' => 'first', 'action' => $hero->actions[0]->id, 'treatment' => 'primary', 'label' => (object) ['en' => 'Published link']]];
     $page->nodes = [$hero];
+    if ($argv[1] === 'content') {
+        abort_unless(config('filesystems.default') === 'local', 400);
+        $copy = fn ($doc) => json_decode(json_encode($doc));
+        $reject = function ($doc) use ($brand) {
+            try {
+                App\Contract::check('modules', $doc, $brand, true);
+            } catch (Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                if ($e->getStatusCode() === 422) {
+                    return;
+                }
+                throw $e;
+            }
+            throw new RuntimeException('Invalid video accepted');
+        };
+        $file = Illuminate\Http\UploadedFile::fake()->image('context.png', 480, 270);
+        $asset = (new App\Media)->upload(Request::create('/', 'POST', [], [], ['file' => $file]), $brand)['id'];
+        (new App\ProcessMedia($asset))->handle();
+        $req = Request::create('/', 'PATCH', ['rights' => 'Synthetic QA artwork']);
+        $req->headers->set('If-Match', '"v1"');
+        (new App\Media)->metadata($req, $brand, $asset);
+        require __DIR__.'/seed-videos.php';
+        $gallery = $load('modules/M11_image_gallery');
+        $gallery->content->heading = (object) ['en' => 'Trail views'];
+        $gallery->content->items[0]->image = (object) ['kind' => 'image', 'asset_id' => $asset, 'alt' => (object) ['en' => 'View', 'am' => 'እይታ']];
+        $timer = $load('modules/M14_countdown');
+        $timer->content->ends_at = now()->addDays(2)->toISOString();
+        $social = $load('modules/M16_social_strip');
+        $social->content->heading = (object) ['en' => 'Trail news'];
+        $social->content->channels[0]->service = 'website';
+        $page->nodes = [$gallery, $node, $load('modules/M13_announcement'), $timer, $load('modules/M15_support_panel'), $social];
+    }
     if ($argv[1] === 'core') {
         $payment = $load('modules/M07_payment_actions');
         $payment->content->heading = (object) ['en' => 'Payment options'];

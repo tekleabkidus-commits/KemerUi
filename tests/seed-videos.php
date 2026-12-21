@@ -43,6 +43,9 @@ foreach (['poster', 'captions', 'video_asset', 'provider'] as $field) {
     }
     $reject($bad);
 }
+if ($argv[1] !== 'videos') {
+    return;
+}
 foreach (['player', 'split', 'poster'] as $variant) {
     $node->variant = $variant;
     $entry = $save('modules', $node);

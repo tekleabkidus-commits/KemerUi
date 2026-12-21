@@ -1,0 +1,167 @@
+import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+if (process.env.KEMER_TEST_LOCAL !== "yes")
+    throw Error("Use a disposable database");
+const users = Array.from({ length: 2 }, () => ({
+    email: randomUUID() + "@example.org",
+    password: randomUUID(),
+}));
+const { id, brand } = JSON.parse(
+    execFileSync("php", ["tests/seed-staff.php", "content"], {
+        input: JSON.stringify(users),
+        encoding: "utf8",
+    }),
+);
+const origin = "http://127.0.0.1:8000";
+const base = "/api/v1/studio/brands/" + brand + "/pages";
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+const button = (p, name) =>
+    p.getByRole("button", { name, exact: true }).first();
+async function login(actor) {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await p.goto(origin + "/admin");
+    await p.getByLabel("Email address").fill(actor.email);
+    await p.getByLabel("Password", { exact: true }).fill(actor.password);
+    await button(p, "Sign in").press("Enter");
+    await button(p, "Open").press("Enter");
+    await p.locator(".canvas .image_gallery").first().waitFor();
+    return p;
+}
+const saved = (p) => p.getByText("Draft · Saved", { exact: true }).waitFor();
+const read = async (p, path) =>
+    p.evaluate(async (url) => {
+        const r = await fetch(url, { headers: { Accept: "application/json" } });
+        if (!r.ok) throw Error("Read " + r.status);
+        return r.json();
+    }, path);
+const draft = async (p) =>
+    (await read(p, base + "/" + id + "/draft")).document.nodes;
+try {
+    const p = await login(users[0]);
+    p.setDefaultTimeout(10000);
+    const inspector = p.locator(".inspector");
+    const select = inspector.getByRole("combobox", {
+        name: "Variant",
+        exact: true,
+    });
+    const choices = {
+        image_gallery: ["carousel", "grid", "masonry"],
+        video: ["poster", "player", "split"],
+        announcement: ["ticker", "static", "dismissible"],
+        countdown: ["card", "digits", "inline"],
+        support_panel: ["compact", "large_card", "channel_grid"],
+        social_strip: ["chips", "single_strip", "cards"],
+    };
+    for (const [type, layouts] of Object.entries(choices)) {
+        const section = p.locator(".canvas ." + type);
+        await section
+            .locator(type === "announcement" ? "p" : "h2")
+            .first()
+            .click();
+        for (const variant of layouts) {
+            await select.selectOption(variant);
+            await p.locator(".canvas ." + type + "." + variant).waitFor();
+        }
+        if (type === "image_gallery") {
+            await inspector.getByLabel(/Lightbox/).check();
+            await inspector.getByLabel(/Desktop columns/).fill("4");
+            await inspector
+                .getByLabel(/Alt text/)
+                .first()
+                .fill("");
+            await saved(p);
+            assert.deepEqual((await draft(p))[0].content.items[0].image.alt, {
+                am: "እይታ",
+            });
+            await inspector
+                .getByLabel(/Alt text/)
+                .first()
+                .fill("North ridge");
+        }
+        if (type === "video") {
+            const track = inspector.getByLabel(/Captions/);
+            const id = await track.inputValue();
+            assert.ok(id);
+            await track.selectOption("");
+            await saved(p);
+            assert.deepEqual(
+                Object.keys((await draft(p))[1].content.captions),
+                ["am"],
+            );
+            await track.selectOption(id);
+            await inspector.getByLabel(/Loop/).check();
+        }
+        if (type === "announcement")
+            await inspector.getByLabel(/Persistence hours/).fill("3");
+        if (type === "countdown")
+            await inspector.getByLabel(/Show days/).uncheck();
+        if (type === "support_panel" || type === "social_strip") {
+            await inspector
+                .getByLabel(/^Heading/)
+                .first()
+                .fill(type === "support_panel" ? "Ask a guide" : "Route news");
+        }
+        await saved(p);
+        const item = (await draft(p)).find((n) => n.type_key === type);
+        assert.equal(item.variant, layouts.at(-1));
+        console.log(
+            type,
+            "Studio selected",
+            layouts.join(", "),
+            "and read back",
+            item.variant,
+        );
+    }
+    const [images, video, notice, clock, help, social] = await draft(p);
+    assert.equal(images.content.desktop_columns, 4);
+    assert.equal(images.content.lightbox, true);
+    assert.deepEqual(images.content.items[0].image.alt, {
+        am: "እይታ",
+        en: "North ridge",
+    });
+    assert.ok(
+        video.content.loop &&
+            video.content.captions.am &&
+            video.content.captions.en,
+    );
+    assert.equal(notice.content.dismissible, true);
+    assert.equal(notice.content.persistence_hours, 3);
+    assert.equal(clock.content.show_days, false);
+    assert.equal(help.content.heading.en, "Ask a guide");
+    assert.equal(social.content.heading.en, "Route news");
+    await p.reload();
+    await button(p, "Open").click();
+    for (const [type, layouts] of Object.entries(choices))
+        await p.locator(".canvas ." + type + "." + layouts.at(-1)).waitFor();
+    await button(p, "Preview").click();
+    const preview = await p
+        .getByRole("link", { name: /Open private snapshot/ })
+        .getAttribute("href");
+    const copy = p;
+    await copy.goto(new URL(preview, origin).href);
+    for (const [type, layouts] of Object.entries(choices))
+        await copy.locator(".cms ." + type + "." + layouts.at(-1)).waitFor();
+    assert.equal(
+        await copy.locator(".image_gallery .thumbnail img").getAttribute("alt"),
+        "North ridge",
+    );
+    assert.ok(
+        await copy.locator("video").evaluate((el) => el.paused && el.loop),
+    );
+    await copy.goto(origin + "/p/" + id);
+    await copy.locator(".image_gallery.grid").waitFor();
+    assert.equal(
+        await copy.locator(".image_gallery img").getAttribute("alt"),
+        "View",
+    );
+    assert.equal(await copy.locator(".announcement button").count(), 0);
+    console.log(
+        "PASS draft reload and private snapshot matched all six chosen layouts. Localized image text and caption edits kept the other language. Live page retained previous settings.",
+    );
+} finally {
+    await browser.close();
+}
