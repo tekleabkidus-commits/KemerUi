@@ -497,6 +497,20 @@ function Block({ n, ctx }: Data) {
         return (
             <img
                 loading="lazy"
+                onError={
+                    key === "promotion_collection"
+                        ? (e) => {
+                              e.currentTarget.hidden = true;
+                          }
+                        : undefined
+                }
+                onLoad={
+                    key === "promotion_collection"
+                        ? (e) => {
+                              e.currentTarget.hidden = false;
+                          }
+                        : undefined
+                }
                 src={sample ? "/sample-landscape.svg" : src(o)}
                 width={variants[0].width}
                 height={variants[0].height}
@@ -636,7 +650,9 @@ function Block({ n, ctx }: Data) {
                   ? c.mobile_columns || 1
                   : c.desktop_columns || 3);
     if (
-        (key === "icon_navigation" && !items.length && !select) ||
+        (["icon_navigation", "promotion_collection"].includes(key) &&
+            !items.length &&
+            !select) ||
         (key === "faq" &&
             !c.items?.some(
                 (x: Data) => l(x.question) && l(x.answer)?.children?.length,
@@ -733,6 +749,51 @@ function Block({ n, ctx }: Data) {
                     </nav>
                 );
             case "promotion_collection":
+                if (!items.length)
+                    return (
+                        <p role="status">
+                            No active promotions. Review item dates.
+                        </p>
+                    );
+                return (
+                    <>
+                        {heading(c.heading)}
+                        {collection(items, (x) => (
+                            <article
+                                className="promotion"
+                                data-promotion={x.id}
+                            >
+                                {image(x.image)}
+                                <div>
+                                    {l(x.badge) && <small>{l(x.badge)}</small>}
+                                    {l(x.summary) && <p>{l(x.summary)}</p>}
+                                    {x.ends_at && (
+                                        <p>
+                                            {t("Ends", "ያበቃል")}{" "}
+                                            <time dateTime={x.ends_at}>
+                                                {new Date(
+                                                    x.ends_at,
+                                                ).toLocaleString(
+                                                    lang === "am"
+                                                        ? "am-ET"
+                                                        : "en-GB",
+                                                    {
+                                                        dateStyle: "medium",
+                                                        timeStyle: "short",
+                                                        timeZone: "UTC",
+                                                    },
+                                                )}{" "}
+                                                UTC
+                                            </time>
+                                        </p>
+                                    )}
+                                    {link(x.action, l(x.title), "soft")}
+                                </div>
+                            </article>
+                        ))}
+                        {link(c.show_all_action)}
+                    </>
+                );
             case "game_showcase":
                 return (
                     <>

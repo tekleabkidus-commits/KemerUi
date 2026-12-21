@@ -540,9 +540,42 @@
 }
 .cms .icon_navigation.pill :is(a, button) {
     flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 8px;
     padding-inline: 14px;
-    border-radius: 999px;
+    border-radius: 2em;
+}
+.cms .icon_navigation.pill :is(a, button) > span:nth-child(2) {
+    flex: 1 1 7em;
 }
 .cms .icon_navigation.grid .collection {
     gap: min(var(--gap), 2cqi);
+}
+.cms .icon_navigation .symbol,
+.cms .icon_navigation .symbol img {
+    max-width: 100%;
+}
+.cms .icon_navigation .symbol img {
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+.cms .promotion_collection .promotion {
+    display: grid;
+    gap: var(--gap);
+    align-items: center;
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+.cms .promotion_collection .promotion img {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+.cms .promotion_collection .promotion img[hidden] {
+    display: none;
+}
+@container (min-width: 600px) {
+    .cms .compact_list .promotion:has(img:not([hidden])) {
+        grid-template-columns: minmax(100px, 32%) 1fr;
+    }
 }

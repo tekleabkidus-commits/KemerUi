@@ -72,6 +72,17 @@ class Contract
                 if ($kind === 'footers' && in_array($type, ['popup', 'sticky_actions', 'form'])) {
                     abort(422, 'Invalid footer component.');
                 }
+                if ($strict && $type === 'promotion_collection') {
+                    foreach ($n->content->items as $item) {
+                        foreach ($item->title as $title) {
+                            abort_if(trim($title) === '', 422, 'Provide a visible promotion title.');
+                        }
+                        if (isset($item->image)) {
+                            $image = $item->image;
+                            abort_unless($image->kind === 'image' && Str::isUuid($image->asset_id) && DB::table('media')->whereBrand($brand)->whereId($image->asset_id)->whereState('ready')->where('mime', 'like', 'image/%')->exists(), 422, 'Choose a ready promotion image.');
+                        }
+                    }
+                }
                 if ($strict && $type === 'icon_navigation') {
                     $icons = json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true);
                     foreach ($n->content->items as $item) {
