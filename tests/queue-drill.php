@@ -280,11 +280,33 @@ $interrupt($newUpload);
 verify($single(202, ...$newUpload)['job_id'] === $otherAsset && Queue::size() === 0, 'Unexpected queue work before recovery.');
 verify(DB::table('operations')->find($pending)->status === 'queued' && DB::table('media')->find($otherAsset)->state === 'processing', 'Lost pending work.');
 verify($process('marker')->run() === 77 && DB::table('outbox')->whereNull('delivered_at')->count() === 2, 'Notification was acknowledged too early.');
+// Make both leases due and route just the reconciler to a bound,
+// non-listening loopback port. The real Redis client gets connection
+// refused without draining or interrupting any other worker or service.
+$expireLeases = function () use ($pending, $otherAsset) {
+    DB::table('operations')->whereId($pending)->update(['next_dispatch_at' => now()->subSecond()]);
+    DB::table('media')->whereId($otherAsset)->update(['next_dispatch_at' => now()->subSecond()]);
+};
+$expireLeases();
+$port = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND);
+verify((bool) $port, 'Cannot reserve the offline Redis endpoint.');
+try {
+    $offline = new Process([PHP_BINARY, 'artisan', 'cms:reconcile'], base_path(), [
+        'REDIS_PORT' => explode(':', stream_socket_get_name($port, false))[1],
+        'LOG_CHANNEL' => 'stderr',
+    ], timeout: 20);
+    verify($offline->run() === 1 && str_contains($offline->getErrorOutput(), 'Connection refused'), 'Redis outage not reported.');
+    verify(json_decode($offline->getOutput(), true) === ['dispatched' => 0, 'skipped' => 0, 'marked' => 0, 'failed' => 4], 'Partial success on offline broker.');
+} finally {
+    fclose($port);
+}
+verify(Queue::size() === 0 && DB::table('outbox')->whereNull('delivered_at')->count() === 2
+    && Delivery::live($id)[0]->live === $brandRow->live, 'Broker failure changed the live release or acknowledged an event.');
+echo "Redis refusal PASS two dispatches and two cache markers failed visibly, no queue entries or acknowledgements, live pointer preserved.\n";
 $firstRun = DispatchRecovery::run();
 verify($firstRun['marked'] === 2 && $firstRun['dispatched'] === 0 && Cache::get('released:'.$release), 'Notification retry or lease failed.');
-// Simulate elapsed lease time without sleeping through the scheduler interval.
-DB::table('operations')->whereId($pending)->update(['next_dispatch_at' => now()->subSecond()]);
-DB::table('media')->whereId($otherAsset)->update(['next_dispatch_at' => now()->subSecond()]);
+// The failed pushes consumed leases. Simulate the next eligible scan.
+$expireLeases();
 verify($app->make(Kernel::class)->call('cms:reconcile') === 0 && Queue::size() === 2, 'Missing publication or media dispatch.');
 verify(DispatchRecovery::run()['dispatched'] === 0 && Queue::size() === 2, 'Redundant scheduler dispatch.');
 $process('worker')->mustRun();
