@@ -1,0 +1,15 @@
+
+> browser
+> node tests/browser.mjs
+
+Owner sign-in, authenticator setup and eight recovery codes passed
+PUB-A06 PASS dropped reply, request replay and status recovery returned the single committed release
+T-FOOT-01 PASS one default footer, one selected footer, zero when disabled on the same published page
+T-EMB-01 T-FOOT-03 PASS three mounts, three requests, three independent IDs and measured heights, host footer intact
+AT-M09-01 AT-M17-03 PASS keyboard FAQ and tab activation changed the isolated frame heights
+T-EMB-05 PASS accordion, tabs, locale, font readiness and delayed image resize settled after 11 messages
+T-EMB-04 PASS rejected wrong origin, source, version, instance, channel, replay, excessive height and unknown action
+T-EMB-02 and T-EMB-08 PASS remount, teardown, fallback and host root preserved
+PASS login, brand, draft, autosave, queue, standalone, 2 frames, resize and remount
+B01 PASS mobile owner reviewed and copied two pages and two footers, reset optional links, remapped default and verified no public release
+B01 PASS mobile owner replaced authenticator with password and recovery code, verified new key and received eight new codes

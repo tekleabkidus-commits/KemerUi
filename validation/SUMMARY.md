@@ -1,4 +1,4 @@
-# Requirement inventory at 3ea3c24
+# Requirement inventory after 5c79b80
 
 | Domain | Implemented | In progress | Not started | Blocked | Total |
 |---|---:|---:|---:|---:|---:|
@@ -12,7 +12,7 @@
 | FOOT | 3 | 7 | 0 | 0 | 10 |
 | LOC | 0 | 6 | 0 | 0 | 6 |
 | MED | 0 | 8 | 0 | 0 | 8 |
-| MOD | 2 | 33 | 0 | 0 | 35 |
+| MOD | 3 | 32 | 0 | 0 | 35 |
 | OPS | 0 | 10 | 1 | 1 | 12 |
 | PROD | 2 | 18 | 0 | 0 | 20 |
 | PUB | 6 | 9 | 0 | 0 | 15 |
@@ -21,6 +21,6 @@
 | SEC | 0 | 15 | 0 | 0 | 15 |
 | USR | 0 | 15 | 0 | 0 | 15 |
 | UX | 0 | 17 | 0 | 0 | 17 |
-| Total | 24 | 204 | 2 | 2 | 232 |
+| Total | 25 | 203 | 2 | 2 | 232 |
 
-Acceptance cases across 175 rows include 109 PASS, 4 BLOCKED and 62 NOT RUN. Partial requirement evidence does not qualify a family or release.
+Acceptance cases across 175 rows include 118 PASS, 4 BLOCKED and 53 NOT RUN. Partial requirement evidence does not qualify a family or release.

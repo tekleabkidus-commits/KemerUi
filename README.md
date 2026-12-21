@@ -61,6 +61,9 @@ node tests/behaviors.mjs
 node tests/responsive.mjs
 KEMER_TEST_LOCAL=yes php tests/concurrency.php
 KEMER_TEST_LOCAL=yes node tests/families.mjs
+KEMER_TEST_LOCAL=yes KEMER_SCREENSHOT=/tmp/large-am.png node tests/hero.mjs
+KEMER_TEST_LOCAL=yes node tests/editor.mjs
+KEMER_TEST_LOCAL=yes node tests/rollback.mjs
 KEMER_TEST_LOCAL=yes node tests/evidence.mjs
 KEMER_TEST_LOCAL=yes npm run browser
 KEMER_TEST_LOCAL=yes node tests/staff.mjs

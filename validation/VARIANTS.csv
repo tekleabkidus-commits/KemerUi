@@ -1,9 +1,9 @@
 ﻿family,type_key,variant,implementation,acceptance,checked_at,variant_evidence,family_cases_passed,family_cases_outstanding
-M01,hero,image_overlay,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M01-01; AT-M01-02; AT-M01-03,T-M01
-M01,hero,image_left,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M01-01; AT-M01-02; AT-M01-03,T-M01
-M01,hero,image_right,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M01-01; AT-M01-02; AT-M01-03,T-M01
-M01,hero,image_only,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M01-01; AT-M01-02; AT-M01-03,T-M01
-M01,hero,text_only,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M01-01; AT-M01-02; AT-M01-03,T-M01
+M01,hero,image_overlay,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
+M01,hero,image_left,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
+M01,hero,image_right,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
+M01,hero,image_only,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
+M01,hero,text_only,IMPLEMENTED,PASS,d298156,"validation/evidence/d298156/hero.txt and family acceptance rows, local QA-003",AT-M01-01; AT-M01-02; AT-M01-03; T-M01,
 M02,banner_slider,full_bleed,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M02-01; AT-M02-02; AT-M02-03,T-M02
 M02,banner_slider,rounded,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M02-01; AT-M02-02; AT-M02-03,T-M02
 M02,banner_slider,split,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M02-01; AT-M02-02; AT-M02-03,T-M02

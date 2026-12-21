@@ -1,0 +1,7 @@
+Fixture checks passed for minimum, maximum counts, oversize and invalid inputs, duplicate and delete, linked releases, rejected publication and style reset.
+step_guide vertical PASS published standalone, linked and independent, two languages, seven widths and keyboard
+step_guide cards PASS published standalone, linked and independent, two languages, seven widths and keyboard
+step_guide compact PASS published standalone, linked and independent, two languages, seven widths and keyboard
+faq single_open PASS published standalone, linked and independent, two languages, seven widths and keyboard
+faq multiple_open PASS published standalone, linked and independent, two languages, seven widths and keyboard
+faq grouped PASS published standalone, linked and independent, two languages, seven widths and keyboard

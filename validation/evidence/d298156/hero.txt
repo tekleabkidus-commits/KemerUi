@@ -1,0 +1,6 @@
+Five minimal and full publications, 60 invalid field cases, required artwork, persisted edits, follower updates, copies, deletion, style reset and five rejected unresolved publications checked.
+hero image_overlay PASS linked page and independent copy, embed, en/am, seven widths, heading and link focus, layout, artwork and overflow
+hero image_left PASS linked page and independent copy, embed, en/am, seven widths, heading and link focus, layout, artwork and overflow
+hero image_right PASS linked page and independent copy, embed, en/am, seven widths, heading and link focus, layout, artwork and overflow
+hero image_only PASS linked page and independent copy, embed, en/am, seven widths, heading and link focus, layout, artwork and overflow
+hero text_only PASS linked page and independent copy, embed, en/am, seven widths, heading and link focus, layout, artwork and overflow

@@ -2,6 +2,30 @@
 
 The work branch matched the supplied handoff. Original specification text, the 232 requirement IDs and all 175 test IDs were compared to the attachment. No later changes existed when this run began. The original 12 passes were reviewed against their test methods and the suites were rerun. The initial checkpoint rerun had 22 tests and 637 PHP assertions, 28 render passes and two successful locale width runs. The previous record of 619 assertions is historical.
 
+## Candidate 5c79b80 and checks through 9adad87
+
+The local environment remained PHP 8.4.27, PostgreSQL 17.12, Redis 7, private local files, Node 24 and Chromium 156. The tests seeded synthetic accounts and data. The application changed after 3ea3c24. Previous passes remain historical results at their recorded commits. This continuation focused re-verification on authentication, administration, hero layouts, shared releases and rollback. No external service, real mailbox, staging, production, physical-device or assistive technology acceptance is implied.
+
+| Procedure | Observed result |
+|---|---|
+| php vendor/bin/phpunit --colors=never | [54 tests and 2,585 assertions on d298156](evidence/d298156/phpunit.txt), [56 tests and 2,663 assertions on 5c79b80](evidence/5c79b80/phpunit.txt). AccessTest includes fresh-factor replacement, invitation privilege and renewal checks. BrandCopyTest covers isolation, new IDs, private storage rollback, owner scope, stale reviews and replay. SharedGraphTest covers cycle, depth and size limits and missing artifact rollback on both paths. |
+| php artisan cms:check and php artisan cms:integrations | [Database, queue, cache and storage passed](evidence/5c79b80/services.txt). [Unconfigured services](evidence/5c79b80/integrations.txt) remain unverified. |
+| npm run build and npm test | [TypeScript and Vite passed with directive warnings](evidence/5c79b80/build.txt), [28 rendering smoke tests passed](evidence/5c79b80/render.txt). |
+| node tests/behaviors.mjs and node tests/responsive.mjs | [Focused behavior groups](evidence/5c79b80/behaviors.txt), [86 layout wrappers at seven widths in both locales](evidence/5c79b80/widths.txt). Existing limitations on screen-reader and integration cases still apply. |
+| KEMER_TEST_LOCAL=yes npm run browser | [Owner enrollment, release, mixed embeds, private mobile brand copy and MFA replacement on d298156](evidence/d298156/lifecycle.txt). The 390 px copy preserved two pages, two footers and the default mapping, with no public release. |
+| KEMER_TEST_LOCAL=yes node tests/staff.mjs | [Editor publication rejection, conflicts, offline recovery and publisher revocation](evidence/d298156/staff.txt). |
+| KEMER_TEST_LOCAL=yes node tests/editor.mjs | [Two staff sessions, concurrent button edits, keyboard-only add, reorder and private preview, duplication, undo and redo](evidence/d3b4334/editor.txt). The live page kept the published link and original identity. |
+| KEMER_TEST_LOCAL=yes node tests/rollback.mjs | [Following pages, independent copy, expired offer and page rollback in Chromium](evidence/5c79b80/rollback.txt). The test uses the local queue for the rollback. The initial fixture releases invoke the activation handler directly. |
+| KEMER_TEST_LOCAL=yes php tests/concurrency.php | [Real lock contention and worker exit, followed by replay](evidence/5c79b80/concurrency.txt). |
+| KEMER_TEST_LOCAL=yes KEMER_SCREENSHOT=/tmp/large-am.png node tests/hero.mjs | [Original five published hero variants](evidence/d298156/hero.txt) and [rerun including large text](evidence/9adad87/hero.txt). Reviewed the [320 px Amharic screenshot](evidence/9adad87/large-am.png). The test doubles authored font size from 20 to 40 px. This is a text scaling check and does not certify browser zoom or WCAG. |
+| KEMER_TEST_LOCAL=yes node tests/families.mjs | [Three step guides and three FAQ layouts rechecked](evidence/9adad87/families.txt). |
+
+### Corrections during verification
+
+The initial brand-copy test referred to the wrong table for placements. Corrected it to integrations. Added an explicit mobile viewport reset before the wizard. The first hero fixture selected a size outside the schema and omitted defaults used in round-trip comparison. Chose a valid 20 px size and normalized defaults. Limited the variant selector to the inspector and the login readiness check to the first hero when multiple instances exist. The first rollback journey timed out waiting for the page list during concurrent browser work. The isolated rerun passed with a 60-second wait limit. Only successful full reruns count. The original 12 passes, the 109-pass checkpoint and this register are successive measurements of the same 175 cases.
+
+Newly demonstrated full cases are T-M01, T-LOC-02, T-DRAFT-03, UX-A01, UX-A02, T-SHARE-01, T-SHARE-02, T-PUB-06 and T-PUB-09. The brand-copy and authenticator checks add coverage without adding new acceptance IDs. T-DATA-01, T-DATA-02, T-EMB-06 and T-EMB-07 are still BLOCKED as detailed in the external prerequisites below.
+
 ## Candidate 3ea3c24
 
 Application code at 3ea3c24, responsive fixture correction at c5fc211, additional verification scripts at 55e5b6d. All evidence below used this same application build. Environment was local PHP 8.4.27, Laravel 13, PostgreSQL 17.12, Redis 7, private local Flysystem, Node 24.22.3 and Chromium 156.0.8078.79. Source data was synthetic. No staging, live vendor, mailbox or hosted CI tests were performed.
