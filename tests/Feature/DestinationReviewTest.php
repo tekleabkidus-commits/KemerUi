@@ -58,6 +58,12 @@ class DestinationReviewTest extends BrandCase
         $check = $this->url.'/destinations/check';
         $action = ['type' => 'download', 'label' => ['en' => 'Download'], 'id' => 'download', 'payload' => ['asset_id' => $id, 'variant_id' => $id.'_'.$file]];
         $this->postJson($check, $action)->assertOk()->assertJsonPath('state', 'ready');
+        $this->putJson($this->url.'/destinations', ['document' => ['actions' => [$action]]], ['If-Match' => '"v1"'])->assertOk();
+        $replacement = $this->postJson($this->url.'/media/uploads', ['file' => UploadedFile::fake()->image('new.png', 900, 480)])->assertOk()->json('id');
+        $usage = $this->url."/media/$id/usage";
+        $token = $this->getJson($usage)->assertOk()->json('token');
+        $this->postJson($usage, compact('token', 'replacement'))->assertNoContent();
+        $this->getJson($this->url.'/destinations')->assertJsonPath('document.actions.0.payload.variant_id', $replacement.'_'.$file);
         Storage::delete("variants/$id/$file");
         $this->postJson($check, $action)->assertOk()->assertJsonPath('state', 'unavailable');
         $action['payload']['variant_id'] = 'different';

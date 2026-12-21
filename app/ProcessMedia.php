@@ -24,7 +24,17 @@ class ProcessMedia implements ShouldQueue
         $src = tempnam(sys_get_temp_dir(), 'media');
         $step = 'retrieve original';
         try {
-            file_put_contents($src, Storage::readStream("originals/$id"));
+            $stream = Storage::readStream("originals/$id");
+            if (! is_resource($stream)) {
+                throw new \RuntimeException('Original unavailable.');
+            }
+            try {
+                if (file_put_contents($src, $stream) !== $m->bytes) {
+                    throw new \RuntimeException('Incomplete original.');
+                }
+            } finally {
+                fclose($stream);
+            }
             $ext = strtolower(pathinfo($m->name, PATHINFO_EXTENSION));
             $step = 'validate and decode';
             if ($ext === 'mp4') {

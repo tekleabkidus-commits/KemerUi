@@ -50,6 +50,30 @@ class MediaPipelineTest extends BrandCase
         return json_decode(Storage::get($e->artifact));
     }
 
+    public function test_missing_original_fails_then_recovers_once_through_the_editor()
+    {
+        Queue::fake();
+        $id = $this->upload(UploadedFile::fake()->image('retry.png', 600, 360));
+        $status = '/api/v1/brands/'.$this->brand.'/jobs/'.$id;
+        Storage::move("originals/$id", "isolated/$id");
+        try {
+            (new ProcessMedia($id))->handle();
+            $this->fail('Expected original retrieval to fail.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Original unavailable.', $e->getMessage());
+        }
+        $this->getJson($status)->assertOk()->assertJsonPath('state', 'failed');
+        $this->assertDatabaseHas('media', ['id' => $id, 'failed_step' => 'retrieve original']);
+        Storage::move("isolated/$id", "originals/$id");
+        $this->postJson($this->media."/$id/retry")->assertNoContent();
+        $this->postJson($this->media."/$id/retry")->assertConflict();
+        $this->getJson($status)->assertJsonPath('state', 'building');
+        (new ProcessMedia($id))->handle();
+        $this->getJson($status)->assertJsonPath('state', 'succeeded');
+        $this->assertDatabaseHas('media', ['id' => $id, 'state' => 'ready', 'failed_step' => null]);
+        $this->get("/media/$id/320")->assertOk();
+    }
+
     public function test_linked_drafts_and_crops_preserve_live_releases()
     {
         $id = $this->upload(UploadedFile::fake()->image('first.png', 900, 480));

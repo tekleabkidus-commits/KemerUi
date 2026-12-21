@@ -119,7 +119,10 @@ class PageCopies
                         return ! $url || in_array(hash('sha256', $url), $retain, true);
                     }));
                 }
-                foreach (['asset_id', 'page_public_id', 'dataset_id', 'form_definition_id'] as $field) {
+                if (isset($o->asset_id)) {
+                    Media::replaceReference($o, $map[$o->asset_id]);
+                }
+                foreach (['page_public_id', 'dataset_id', 'form_definition_id'] as $field) {
                     if (isset($o->$field)) {
                         $o->$field = $map[$o->$field];
                     }
@@ -128,9 +131,6 @@ class PageCopies
                     foreach ($o->captions as $key => $id) {
                         $o->captions->$key = $map[$id];
                     }
-                }
-                if (isset($o->asset_id)) {
-                    unset($o->variant_id);
                 }
             });
         }

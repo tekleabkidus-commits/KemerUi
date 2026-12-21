@@ -126,6 +126,18 @@ class Media
         });
     }
 
+    public static function replaceReference(object $ref, string $new): void
+    {
+        // A download must keep its explicitly selected rendition. Ordinary
+        // responsive media picks from the new asset's available variants.
+        if (isset($ref->variant_id) && ! isset($ref->kind) && str_starts_with($ref->variant_id, $ref->asset_id.'_')) {
+            $ref->variant_id = $new.substr($ref->variant_id, strlen($ref->asset_id));
+        } else {
+            unset($ref->variant_id);
+        }
+        $ref->asset_id = $new;
+    }
+
     public function usage(Request $r, $brand, $id)
     {
         $b = Scope::check($brand, $r->isMethod('get') ? 'read' : 'edit');
@@ -154,8 +166,7 @@ class Media
                 $value = json_decode($doc->document);
                 Contract::visit($value, function ($o) use ($id, $new) {
                     if (($o->asset_id ?? null) === $id) {
-                        $o->asset_id = $new;
-                        unset($o->variant_id);
+                        self::replaceReference($o, $new);
                     }
                     if (isset($o->captions)) {
                         foreach ($o->captions as $k => $ref) {
