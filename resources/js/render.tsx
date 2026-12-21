@@ -1,6 +1,6 @@
 import {useState,useRef,useEffect,type CSSProperties,type ReactNode} from 'react'
 import type {Data} from './model'
-import './public.css'
+import QRCode from 'qrcode'
 const icons:Data={star:'★',arrow:'→',home:'⌂',help:'?',phone:'☎',mail:'✉',heart:'♥',shield:'◈',gift:'✦',check:'✓'}
 const shown=(x:Data,now:number)=>(!x.starts_at||Date.parse(x.starts_at)<=now)&&(!x.ends_at||Date.parse(x.ends_at)>now)
 function style(v:Data={}):CSSProperties{
@@ -85,8 +85,37 @@ function Block({n,ctx}:Data){
  case 'step_guide':return <>{heading(c.title)}{l(c.intro)}<ol>{c.steps?.map((x:Data)=><li key={x.id}><h3>{l(x.title)}</h3>{image(x.image)}{rich(l(x.body))}{link(x.action)}</li>)}</ol>{buttons(c.buttons)}</>
  case 'faq':return <>{heading(c.heading)}{items.map((x:Data)=><details key={x.id} name={v==='single_open'?n.id:undefined} open={c.initially_open_ids?.includes(x.id)||undefined}><summary>{v==='grouped'&&l(x.group)} {l(x.question)}</summary>{rich(l(x.answer))}</details>)}</>
  case 'rich_text':return <>{icon(c)}{heading(c.heading)}{rich(l(c.body))}</>
- // additional families
+ case 'image_gallery':return <>{heading(c.heading)}{collection(items,x=><>{c.lightbox?<button aria-label={l(x.image?.alt)||t('Enlarge','አጉላ')} onClick={()=>{set(x.id);dialog.current?.showModal()}}>{image(x.image)}</button>:image(x.image)}{l(x.caption)}</>)}<dialog ref={dialog}><button onClick={()=>dialog.current?.close()}>× {t('Close','ዝጋ')}</button>{image(items.find((x:Data)=>x.id===active)?.image)}</dialog></>
+ case 'video':return <>{heading(c.title)}{src(c.video_asset)?<video controls playsInline loop={c.loop} preload="metadata" poster={src(c.poster)} src={src(c.video_asset)}>{Object.entries(c.captions||{}).map(([code,id])=><track key={code} srcLang={code} kind="captions" src={'/media/'+id+'/0'} default={code===lang}/>)}</video>:<>{image(c.poster)}<p>{t('Video unavailable','ቪዲዮ አይገኝም')}</p></>}{l(c.description)}</>
+ case 'announcement':{
+ if(!select)try{if(Number(localStorage.getItem(storageKey))>now)return null}catch{}
+ return <>{c.messages?.map((x:Data)=><p key={x.id}>{x.action?link(x.action,l(x.text)):l(x.text)}</p>)}{c.dismissible&&<button onClick={()=>{hide(true);if(!select)try{localStorage.setItem(storageKey,String(now+c.persistence_hours*3600000))}catch{}}}>{t('Dismiss','ዝጋ')}</button>}</>}
+ case 'countdown':{
+ if(!c.ends_at||Date.parse(c.starts_at)>now)return null
+ let left=Math.ceil((Date.parse(c.ends_at)-now)/1000)
+ if(left<=0)return c.expiry_action==='hide'?null:l(c.ended_text)
+ let parts=[Math.floor(left/3600),Math.floor(left/60)%60,left%60]
+ if(c.show_days){parts[0]%=24;parts.unshift(Math.floor(left/86400))}
+ return <>{heading(c.title)}<time dateTime={c.ends_at}>{parts.map(x=>String(x).padStart(2,'0')).join(' : ')}</time>{link(c.action)}</>}
+ case 'support_panel':case 'social_strip':return <>{heading(c.heading)}{l(c.description)}{collection(c.channels||[],x=><>{icon(x)}{link(x.action,l(x.label))}<p>{l(x.hours)||l(x.benefit)}</p></>)}{l(c.response_note)}</>
+ case 'tabs':{
+ const tab=active||c.initial_tab_id||c.tabs?.[0]?.id
+ return <>{heading(c.heading)}<div role="tablist" className="row">{c.tabs?.map((x:Data,i:number)=><button role="tab" key={x.id} id={n.id+'-'+i} aria-controls={n.id+'-panel-'+i} aria-selected={tab===x.id} tabIndex={tab===x.id?0:-1} onClick={()=>set(x.id)} onKeyDown={e=>{
+ if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Home','End'].includes(e.key))return
+ e.preventDefault()
+ const count=c.tabs.length,j=e.key==='Home'?0:e.key==='End'?count-1:(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+count)%count
+ document.getElementById(n.id+'-'+j)?.focus();if(c.activation!=='manual')set(c.tabs[j].id)
+ }}>{l(x.label)}</button>)}</div>{c.tabs?.map((x:Data,i:number)=><div key={x.id} role="tabpanel" hidden={tab!==x.id} id={n.id+'-panel-'+i} aria-labelledby={n.id+'-'+i}>{children(x.child_ids)}</div>)}</>}
+ case 'comparison_table':return <>{heading(c.title)}{v==='cards'||band==='mobile'?collection(c.rows||[],x=><><strong>{l(x.label)}</strong>{x.cells?.map((cell:any,i:number)=><p key={i}>{l(c.columns?.[i]?.label)} · {l(cell)}</p>)}</>):<div style={{overflow:'auto'}} tabIndex={0}><table><thead><tr><td/>{c.columns?.map((a:Data)=><th key={a.id} scope="col">{l(a.label)}</th>)}</tr></thead><tbody>{c.rows?.map((a:Data)=><tr key={a.id}><th scope="row">{l(a.label)}</th>{a.cells?.map((cell:Data,i:number)=><td key={i}>{l(cell)}</td>)}</tr>)}</tbody></table></div>}{l(c.footnote)}</>
+ case 'app_download':return <>{heading(c.title)}{image(c.image)}<p>{l(c.description)}</p>{link(c.download_action,l(c.platform_label))}{c.show_qr&&<Qr url={find(c.download_action)?.payload?.url}/>}{l(c.version_label)}{rich(l(c.instructions))}</>
+ case 'legal':return <>{heading(c.title)}{rich(l(c.body))}{l(c.age_notice)} {l(c.effective_date_label)}{buttons(c.links)}</>
+// additional families
  }
  }
  return <section id={n.id} tabIndex={-1} className={[key,v,n.id===selected?'chosen':''].join(' ')} style={{...style(n.layout),...style({...n.style,...r}),'--columns':columns} as CSSProperties} onClick={e=>{if(select){e.stopPropagation();select(n.id)}}}>{content()}</section>
+}
+function Qr({url}:Data){
+ const canvas=useRef<HTMLCanvasElement>(null)
+ useEffect(()=>{if(url&&canvas.current)QRCode.toCanvas(canvas.current,url,{width:162})},[url])
+ return url?<canvas ref={canvas} aria-label="QR" style={{maxWidth:'100%'}}/>:null
 }

@@ -30,3 +30,16 @@
 @container(max-width:767px){.cms .columns>.structure,.cms .row>.structure{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.cms .fade{animation:fade .4s ease}.cms .slide{animation:slide .4s ease}}
 @keyframes fade{from{opacity:.2}}@keyframes slide{from{transform:translateX(10px)}}
+.cms dialog{border:0;border-radius:18px;max-width:min(90%,760px);max-height:90%;overflow:auto}
+.cms dialog::backdrop{background:#132042a6}
+.cms .masonry .collection{columns:var(--columns);display:block}.cms .masonry .tile{break-inside:avoid}
+.cms .ticker{display:flex;gap:16px;overflow:auto}
+.cms .ticker p{flex:none;max-width:95%}
+.cms .digits time{font-size:clamp(1rem,6cqw,3rem);font-variant-numeric:tabular-nums}
+.cms .inline h2{display:inline;font-size:1em;margin-right:10px}
+.cms .card,.cms .large_card,.cms .benefits{background:var(--alt);border-radius:18px}
+.cms .single_strip .collection{display:flex;flex-wrap:wrap}.cms .chips a,.cms .pills button{border-radius:36px}
+.cms .underline button{border-bottom:3px solid currentColor;border-radius:0}
+.cms .vertical [role=tablist]{flex-direction:column}
+.cms table{width:100%;border-collapse:collapse}.cms :is(th,td){padding:10px;text-align:left;border-bottom:1px solid var(--line)}
+.cms .links .row a{background:none;color:inherit;text-decoration:underline}
