@@ -1721,22 +1721,31 @@ function Block({ n, ctx }: Data) {
                     staleAt(row)
                         ? t("unknown", "ያልታወቀ")
                         : row.availability || t("unknown", "ያልታወቀ");
-                const filtered = records.filter(
-                    (x) =>
-                        !search ||
-                        [
-                            l(x.display_name),
-                            l(x.name),
-                            l(x.region),
-                            l(x.address),
-                            c.show_payment_methods &&
-                                x.payment_method_keys?.join(" "),
-                            c.show_availability && available(x),
-                        ]
-                            .join(" ")
-                            .toLowerCase()
-                            .includes(active.toLowerCase()),
-                );
+                const criteria: Data = {
+                    name: (x: Data) => l(x.display_name),
+                    region: (x: Data) => l(x.region),
+                    payment_method: (x: Data) =>
+                        c.show_payment_methods
+                            ? x.payment_method_keys?.join(" ")
+                            : "",
+                    availability: (x: Data) =>
+                        c.show_availability ? available(x) : "",
+                };
+                const filtered = records.filter((x) => {
+                    if (!search || !active.trim()) return true;
+                    const values =
+                        key === "agent_directory"
+                            ? c.filters.map((field: string) =>
+                                  Object.hasOwn(criteria, field)
+                                      ? criteria[field](x)
+                                      : "",
+                              )
+                            : [l(x.name), l(x.region), l(x.address)];
+                    return values
+                        .join(" ")
+                        .toLocaleLowerCase(lang)
+                        .includes(active.trim().toLocaleLowerCase(lang));
+                });
                 const rows = filtered.slice(
                     0,
                     c.max_rows || c.max_items || limit,
@@ -1777,6 +1786,12 @@ function Block({ n, ctx }: Data) {
                                     {t("Reset", "አጽዳ")}
                                 </button>
                             </label>
+                        )}
+                        {key === "agent_directory" && (
+                            <p className="result-count">
+                                {t("Showing", "በማሳየት ላይ")} {rows.length} /{" "}
+                                {filtered.length}
+                            </p>
                         )}
                         {!rows.length ? (
                             <p>
@@ -1828,7 +1843,13 @@ function Block({ n, ctx }: Data) {
                                         {key === "statistics" && (
                                             <>
                                                 {l(x.label)}
-                                                <h3>
+                                                <h3
+                                                    className={
+                                                        c.animate
+                                                            ? "metric-enter"
+                                                            : undefined
+                                                    }
+                                                >
                                                     {x.manual_value ??
                                                         t(
                                                             "Unknown",
@@ -1852,7 +1873,11 @@ function Block({ n, ctx }: Data) {
                                                 {c.show_availability && (
                                                     <p>{available(x)}</p>
                                                 )}
-                                                {link(x.contact_action_id)}
+                                                {link(
+                                                    x.contact_action_id,
+                                                    t("Contact ", "ያነጋግሩ ") +
+                                                        l(x.display_name),
+                                                )}
                                             </>
                                         )}
                                         {key === "location_directory" && (

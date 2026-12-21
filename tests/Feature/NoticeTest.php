@@ -38,4 +38,28 @@ class NoticeTest extends BrandCase
         $job = $this->release($path, ['reason' => 'Mobile has a separate reviewed notice.']);
         $this->assertSame('published', $job['status']);
     }
+
+    public function test_unapproved_map_and_host_adapters_cannot_replace_a_working_directory()
+    {
+        $load = fn ($file) => json_decode(file_get_contents(base_path("contracts/examples/$file.json")));
+        $page = $load('page_shared_bindings');
+        $page->nodes = [$load('modules/M25_location_directory')];
+        $path = $this->make('pages', $page);
+        $live = $this->release($path)['release'];
+        $page->nodes[0]->variant = 'map_list';
+        $page->nodes[0]->content->map_provider_id = 'not-approved';
+        $page->nodes[0]->content->locations[0]->latitude = 9.0;
+        $page->nodes[0]->content->locations[0]->longitude = 38.7;
+        foreach ([$page->nodes[0], $load('modules/M27_popup'), $load('modules/M28_sticky_actions')] as $node) {
+            if ($node->type_key !== 'location_directory') {
+                $node->content->scope = 'host';
+            }
+            $page->nodes = [$node];
+            $bad = $this->make('pages', $page);
+            $job = $this->release($bad);
+            $this->assertSame('failed', $job['status']);
+            $this->assertStringContainsString('External integration', $job['reason']);
+            $this->assertSame($live, DB::table('brands')->whereId($this->brand)->value('live'));
+        }
+    }
 }

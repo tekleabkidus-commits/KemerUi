@@ -212,7 +212,8 @@ class Contract
                     }
                     $labels = match ($type) {
                         'countdown' => [$c->title, $c->ended_text],
-                        'video' => [$c->title],
+                        'video', 'leaderboard', 'results_feed', 'agent_directory', 'location_directory' => [$c->title],
+                        'statistics' => [...array_column($c->metrics, 'label'), ...array_column($c->metrics, 'source_label')],
                         'tabs' => array_column($c->tabs, 'label'),
                         'comparison_table' => [...array_column($c->columns, 'label'), ...array_column($c->rows, 'label')],
                         'app_download' => [$c->title, $c->platform_label],
@@ -296,6 +297,14 @@ class Contract
                     }
                     if ($type === 'app_download' && $n->variant === 'qr') {
                         abort_unless($c->show_qr, 422, 'Enable QR.');
+                    }
+                    if (in_array($type, ['leaderboard', 'results_feed', 'agent_directory'], true)) {
+                        abort_unless(isset($c->dataset_id) || ($n->data_source->mode ?? null) === 'connector', 422, 'Select a manual dataset.');
+                    }
+                    if ($type === 'statistics' && ($n->data_source->mode ?? 'manual') === 'manual') {
+                        foreach ($c->metrics as $metric) {
+                            abort_unless(isset($metric->manual_value, $metric->observed_at) && strtotime($metric->observed_at) <= now()->timestamp, 422, 'Record a value and its actual observation time.');
+                        }
                     }
                     if ($type === 'leaderboard' && isset($c->period_starts_at,$c->period_ends_at)) {
                         abort_if(strtotime($c->period_starts_at) >= strtotime($c->period_ends_at), 422, 'Ranking period must end after it starts.');
