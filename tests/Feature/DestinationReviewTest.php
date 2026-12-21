@@ -69,4 +69,55 @@ class DestinationReviewTest extends BrandCase
         $action['payload']['variant_id'] = 'different';
         $this->postJson($check, $action)->assertUnprocessable();
     }
+
+    public function test_consumer_context_checks_and_release_validation_keep_the_last_usable_dialog()
+    {
+        Storage::fake();
+        $url = $this->url.'/destinations';
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $action = ['type' => 'open_dialog', 'id' => 'support', 'target' => 'embed', 'label' => ['en' => 'Help'], 'payload' => ['node_id' => 'node_m27']];
+        $this->postJson("$url/check", $action)->assertOk()->assertJsonPath('state', 'context required');
+        $save = fn ($a, $version) => $this->putJson($url, ['document' => ['actions' => [$a]]], ['If-Match' => '"v'.$version.'"'])->assertOk()->json('id');
+        $id = $save($action, 1);
+        $this->assertSame('published', $this->release("$url/$id")['status']);
+        $page = $load('page_shared_bindings');
+        $node = $load('modules/M03_icon_navigation');
+        $node->actions = [];
+        $node->content->items[0]->action = 'support';
+        $page->nodes = [$node, $load('modules/M27_popup')];
+        $path = $this->make('pages', $page);
+        $this->assertSame('published', $this->release($path)['status']);
+        $this->postJson("$url/check", $action)->assertOk()->assertJsonPath('state', 'target found');
+        $action['payload']['node_id'] = 'node_m03';
+        $this->postJson("$url/check", ['type' => 'scroll_to'] + $action)->assertOk()->assertJsonPath('state', 'target found');
+        $this->postJson("$url/check", $action)->assertOk()->assertJsonPath('state', 'review required');
+        $action['payload']['node_id'] = 'missing';
+        $this->postJson("$url/check", $action)->assertOk()->assertJsonPath('state', 'review required');
+        $save($action, 2);
+        $this->assertSame('failed', $this->release("$url/$id")['status']);
+        [, $snapshot] = \App\Delivery::live(basename($path));
+        $this->assertSame('node_m27', $snapshot->actions[0]->payload->node_id);
+    }
+
+    public function test_registry_alias_keeps_both_keys_in_publication_and_usage()
+    {
+        Storage::fake();
+        $url = $this->url.'/destinations';
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $actions = $load('brand_destinations_draft')->actions;
+        $actions[0]->type = 'brand_destination';
+        $actions[0]->payload = (object) ['destination_key' => 'support'];
+        $id = $this->putJson($url, ['document' => compact('actions')], ['If-Match' => '"v1"'])->assertOk()->json('id');
+        $this->assertSame('published', $this->release("$url/$id")['status']);
+        $page = $load('page_shared_bindings');
+        $node = $load('modules/M03_icon_navigation');
+        $node->actions = [];
+        $node->content->items[0]->action = 'privacy_policy';
+        $page->nodes = [$node];
+        $path = $this->make('pages', $page);
+        $this->assertSame('published', $this->release($path)['status']);
+        [, $snapshot] = \App\Delivery::live(basename($path));
+        $this->assertSame(['privacy_policy', 'support'], array_column($snapshot->actions, 'id'));
+        $this->getJson("$url/consumers")->assertOk()->assertJsonCount(2, 'uses.privacy_policy')->assertJsonPath('uses.support.0.state', 'live');
+    }
 }

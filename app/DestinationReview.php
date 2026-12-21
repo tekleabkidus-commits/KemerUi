@@ -43,25 +43,31 @@ class DestinationReview
         return array_keys($keys);
     }
 
-    public function consumers(string $brand)
+    private function sources(string $brand, ?string $release): iterable
     {
-        $b = Scope::check($brand);
-        $uses = [];
         $drafts = DB::table('documents')->whereBrand($brand)->whereArchived(false)
             ->whereNotIn('kind', ['destinations', 'settings'])->orderBy('id')->cursor();
         foreach ($drafts as $row) {
-            foreach ($this->keys(json_decode($row->document)) as $key) {
-                $uses[$key][] = ['id' => $row->id, 'kind' => $row->kind, 'name' => $row->name, 'state' => 'draft'];
-            }
+            $doc = json_decode($row->document);
+            yield [$row, 'draft', $this->keys($doc), $doc, null];
         }
-        foreach (Resolver::manifest($brand, $b->live) as $entry) {
+        foreach (Resolver::manifest($brand, $release) as $entry) {
             if (! in_array($entry->kind, ['modules', 'pages', 'footers'])) {
                 continue;
             }
             $snapshot = json_decode(Storage::get($entry->artifact) ?? 'null');
             abort_unless(isset($snapshot->actions), 503, 'Live consumer inventory unavailable.');
-            foreach ($snapshot->actions as $action) {
-                $uses[$action->id][] = ['id' => $entry->id, 'kind' => $entry->kind, 'name' => $entry->name, 'state' => $entry->pinned ? 'pinned' : 'live'];
+            yield [$entry, $entry->pinned ? 'pinned' : 'live', array_column($snapshot->actions, 'id'), $snapshot->document, $snapshot->footer ?? null];
+        }
+    }
+
+    public function consumers(string $brand)
+    {
+        $b = Scope::check($brand);
+        $uses = [];
+        foreach ($this->sources($brand, $b->live) as [$row, $state, $keys]) {
+            foreach ($keys as $key) {
+                $uses[$key][] = ['id' => $row->id, 'kind' => $row->kind, 'name' => $row->name, 'state' => $state];
             }
         }
 
@@ -70,7 +76,7 @@ class DestinationReview
 
     public function check(Request $request, string $brand)
     {
-        Scope::check($brand, 'admin');
+        $b = Scope::check($brand, 'admin');
         abort_if(strlen($request->getContent()) > 16000, 413);
         $action = json_decode($request->getContent());
         Contract::check('destinations', (object) ['actions' => [$action]], $brand);
@@ -89,8 +95,7 @@ class DestinationReview
                 return ['state' => 'unavailable', 'detail' => 'Page is unpublished, disabled, expired or unavailable.'];
             }
             $mode = ($action->target ?? '') === 'embed' ? 'embed' : 'standalone';
-            $page = $snapshot->document;
-            if (! ($page->settings->delivery->$mode ?? true) || (isset($p->locale) && ! in_array($p->locale, $page->locales))) {
+            if (! Resolver::pageAvailable($action, $snapshot->document)) {
                 return ['state' => 'unavailable', 'detail' => 'Requested delivery mode or language is unavailable.'];
             }
 
@@ -103,9 +108,30 @@ class DestinationReview
             return $exists ? ['state' => 'ready', 'detail' => 'Ready variant exists in storage.'] : ['state' => 'unavailable', 'detail' => 'Variant file missing.'];
         }
 
+        if (in_array($action->type, ['scroll_to', 'open_dialog'])) {
+            $checked = 0;
+            $issues = [];
+            foreach ($this->sources($brand, $b->live) as [$row, $state, $keys, $doc, $footer]) {
+                if (! in_array($action->id, $keys, true) || ! in_array($row->kind, ['pages', 'modules'])) {
+                    continue;
+                }
+                $checked++;
+                if (! Resolver::nodeAvailable($action, $doc, $footer)) {
+                    $issues[] = "$state · $row->name ($row->id)";
+                }
+            }
+            if (! $checked) {
+                return ['state' => 'context required', 'detail' => 'No direct page or module consumers to check.'];
+            }
+            if ($issues) {
+                return ['state' => 'review required', 'detail' => 'Check for missing, disabled, duplicate or incompatible nodes in '.implode(', ', $issues).'. Drafts exclude linked content.'];
+            }
+
+            return ['state' => 'target found', 'detail' => "Matched $checked direct page or module contexts. Verify visibility at the intended time and screen width."];
+        }
+
         return match ($action->type) {
             'open_url', 'telegram' => ['state' => 'format only', 'detail' => 'Valid external address format. Reachability and approval are unverified.'],
-            'scroll_to', 'open_dialog' => ['state' => 'context required', 'detail' => 'Verify the target node in each consuming page.'],
             default => ['state' => 'unavailable', 'detail' => 'Use a concrete destination instead of another registry key.'],
         };
     }

@@ -50,8 +50,8 @@ export function Destinations({ actions, set, ctx }: Data) {
     return (
         <>
             <p>
-                Save named actions here. Review and publish brand settings to
-                update live destinations.
+                Save named actions here, then review the destination release
+                before publishing it.
             </p>
             <details>
                 <summary>Where destinations are used</summary>

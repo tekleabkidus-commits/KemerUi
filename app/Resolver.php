@@ -39,6 +39,8 @@ class Resolver
 
     private array $used = [];
 
+    private array $targets = [];
+
     private int $count = 0;
 
     public function __construct(private string $brand, private array $entries, private bool $preview = false) {}
@@ -116,6 +118,11 @@ class Resolver
                 continue;
             }
             $a = $actions[$id] ?? null;
+            // A registry alias and its concrete target are both needed by the
+            // renderer. An inline action with the same key shadows the alias.
+            if ($a && ($this->actions[$id] ?? null) === $a) {
+                $this->used[$id] = $a;
+            }
             if (($a->type ?? null) === 'brand_destination') {
                 $dest = $a->payload->destination_key;
                 $a = $this->actions[$dest] ?? null;
@@ -126,15 +133,42 @@ class Resolver
             abort_unless($a && in_array($a->type, ['open_url', 'open_page', 'telegram', 'scroll_to', 'open_dialog', 'download']), 422, "Resolve destination: $id");
             abort_if(($a->target ?? '') === 'host', 422, 'No approved host adapter.');
             if ($a->type === 'open_page') {
-                $this->dependency($a->payload->page_public_id, 'pages');
+                $page = $this->dependency($a->payload->page_public_id, 'pages')->document;
+                abort_unless(self::pageAvailable($a, $page), 422, "Unavailable page delivery mode or locale: $id");
             }
             if ($a->type === 'download') {
                 $this->asset($a->payload->asset_id);
             }
-            if (isset($this->actions[$id]) && $this->actions[$id] === $a) {
-                $this->used[$id] = $this->actions[$id];
+            if (in_array($a->type, ['scroll_to', 'open_dialog'])) {
+                $this->targets[$a->type.'.'.$a->payload->node_id] = $a;
             }
         }
+    }
+
+    public static function pageAvailable(object $action, object $page): bool
+    {
+        $mode = ($action->target ?? '') === 'embed' ? 'embed' : 'standalone';
+        $locale = $action->payload->locale ?? null;
+
+        return ($page->settings->delivery->$mode ?? true) && (! $locale || in_array($locale, $page->locales, true));
+    }
+
+    public static function nodeAvailable(object $action, object $document, ?object $footer = null): bool
+    {
+        $matches = [];
+        $walk = function ($nodes, $enabled = true) use (&$walk, $action, &$matches) {
+            foreach ($nodes as $node) {
+                $visible = $enabled && ($node->visibility->enabled ?? true);
+                if ($node->id === $action->payload->node_id) {
+                    $matches[] = $visible && ($action->type !== 'open_dialog' || ($node->type_key ?? '') === 'popup');
+                }
+                $walk($node->children ?? [], $visible);
+            }
+        };
+        $walk($document->nodes ?? [$document]);
+        $walk($footer->nodes ?? []);
+
+        return $matches === [true];
     }
 
     private function dataset($node, $data)
@@ -188,7 +222,17 @@ class Resolver
                         }
                     }
                     $node = $resolver->expand([$e->document], $locales, $level, [...$path, $id], $tabs)[0];
-                    $node->actions = array_values(array_replace($resolver->used, array_column($node->actions ?? [], null, 'id')));
+                    $this->targets += $resolver->targets;
+                    // Resolve aliases against the frozen registry, never against
+                    // the brand's current destination with the same name.
+                    $local = array_replace($resolver->used, array_column($node->actions ?? [], null, 'id'));
+                    foreach ($local as $key => $action) {
+                        if ($action->type === 'brand_destination' && isset($resolver->used[$action->payload->destination_key])) {
+                            $local[$key] = clone $resolver->used[$action->payload->destination_key];
+                            $local[$key]->id = $key;
+                        }
+                    }
+                    $node->actions = array_values($local);
                     $this->frozen[$e->revision] = self::binding($e);
                     foreach ($resolver->bindings() as $binding) {
                         $this->frozen[$binding['revision']] = $binding;
@@ -291,6 +335,12 @@ class Resolver
                     $footer = clone $this->dependency($fid, 'footers')->document;
                     $footer->nodes = $this->expand($footer->nodes, $locales);
                 }
+            }
+        }
+
+        if (in_array($kind, ['pages', 'modules'])) {
+            foreach ($this->targets as $action) {
+                abort_unless(self::nodeAvailable($action, $d, $footer), 422, 'Missing, disabled, ambiguous or incompatible target node: '.$action->payload->node_id);
             }
         }
 
