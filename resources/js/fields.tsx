@@ -1,3 +1,4 @@
+import { MediaChoices } from "./media";
 import { label, defaults, type Data } from "./model";
 import { useState } from "react";
 export function Select({ value, items, onChange, title }: Data) {
@@ -202,16 +203,12 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                 key ? { source: "bundled", key } : undefined,
                             ),
                         )}
-                    {pick(
-                        media.filter(
-                            (m: Data) =>
-                                m.state === "ready" &&
-                                (k === "video_asset"
-                                    ? m.mime === "video/mp4"
-                                    : m.mime.startsWith("image/")),
-                        ),
-                        ref?.asset_id,
-                        (id: string) =>
+                    <MediaChoices
+                        ctx={ctx}
+                        title={title}
+                        video={k === "video_asset"}
+                        value={ref?.asset_id}
+                        onChange={(id: string) =>
                             id
                                 ? apply({
                                       asset_id: id,
@@ -234,8 +231,9 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                                 };
                                             })()),
                                   })
-                                : change(undefined),
-                    )}
+                                : change(undefined)
+                        }
+                    />
                     {ref && ref.kind !== "video" && (
                         <>
                             <label>
@@ -271,6 +269,7 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                 >
                                     {[
                                         "auto",
+                                        "original",
                                         "1:1",
                                         "16:9",
                                         "21:9",

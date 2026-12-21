@@ -13,7 +13,10 @@ class Media
     {
         Scope::check($brand);
 
-        return DB::table('media')->whereBrand($brand)->where('state', '<>', 'archived')->latest()->get()->each(function ($m) {
+        return DB::table('media')->select('media.*')->selectSub(
+            DB::table('documents')->selectRaw('count(*)')->whereColumn('documents.brand', 'media.brand')->whereArchived(false)
+                ->whereRaw("documents.document::text like '%' || media.id::text || '%'"), 'usage_count'
+        )->whereBrand($brand)->where('state', '<>', 'archived')->latest()->get()->each(function ($m) {
             $m->variants = json_decode($m->variants);
             $m->metadata = json_decode($m->metadata);
         });
@@ -45,7 +48,7 @@ class Media
         $mime = self::inspect($f->path(), $f->getClientOriginalName(), $bytes);
         $id = (string) Str::uuid();
         abort_unless(Storage::putFileAs('originals', $f, $id), 503);
-        DB::table('media')->insert(compact('id', 'brand', 'mime', 'bytes') + ['state' => 'processing', 'name' => $f->getClientOriginalName()]);
+        DB::table('media')->insert(compact('id', 'brand', 'mime', 'bytes') + ['state' => 'processing', 'uploader' => auth()->id(), 'name' => $f->getClientOriginalName()]);
         Scope::audit($brand, 'upload', $id);
         ProcessMedia::dispatch($id);
 
@@ -66,6 +69,61 @@ class Media
         Scope::audit($brand, 'media state', $id);
 
         return response()->noContent();
+    }
+
+    public function metadata(Request $r, $brand, $id)
+    {
+        Scope::check($brand, 'edit');
+        $data = $r->validate([
+            'tags' => 'sometimes|array|max:20', 'tags.*' => 'string|max:40|distinct',
+            'rights' => 'sometimes|nullable|string|max:1000', 'folder' => 'sometimes|nullable|string|max:120',
+            'focal_point' => 'sometimes|array:x,y', 'focal_point.x' => 'required_with:focal_point|numeric|between:0,1', 'focal_point.y' => 'required_with:focal_point|numeric|between:0,1',
+            'alt' => 'sometimes|array:en,am', 'alt.*' => 'string|max:250',
+            'replacement_scope' => 'sometimes|in:this_asset_metadata,linked_uses',
+        ]);
+        $linked = ($data['replacement_scope'] ?? null) === 'linked_uses';
+        unset($data['replacement_scope']);
+        abort_unless($r->hasHeader('If-Match'), 428);
+
+        return DB::transaction(function () use ($r, $brand, $id, $data, $linked) {
+            $q = DB::table('media')->whereBrand($brand)->whereId($id)->whereState('ready');
+            $m = (clone $q)->lockForUpdate()->firstOrFail();
+            abort_unless($r->header('If-Match') === '"v'.$m->version.'"', 412, 'Asset changed. Reload and review.');
+            $fields = array_intersect_key($data, array_flip(['alt', 'focal_point']));
+            if ($fields) {
+                abort_unless(str_starts_with($m->mime, 'image/'), 422, 'Only images have alt text and focal points.');
+            }
+            $q->update(['metadata' => json_encode($data + (array) json_decode($m->metadata)), 'version' => $m->version + 1]);
+            if ($linked && $fields) {
+                $drafts = DB::table('documents')->whereBrand($brand)->whereArchived(false)->whereRaw('document::text like ?', ["%$id%"])->orderBy('id')->lockForUpdate()->get();
+                foreach ($drafts as $row) {
+                    $doc = json_decode($row->document);
+                    Contract::visit($doc, function ($usage) use ($id, $fields) {
+                        if (($usage->asset_id ?? null) !== $id || ! in_array($usage->kind ?? null, ['icon', 'image'])) {
+                            return;
+                        }
+                        if (isset($fields['focal_point'])) {
+                            $usage->focal_point = (object) $fields['focal_point'];
+                        }
+                        if (isset($fields['alt']) && ! ($usage->decorative ?? false)) {
+                            $usage->alt = (object) ($fields['alt'] + (array) ($usage->alt ?? []));
+                        }
+                    });
+                    if ($doc == json_decode($row->document)) {
+                        continue;
+                    }
+                    if (in_array($row->kind, ['settings', 'destinations'])) {
+                        Scope::check($brand, 'admin');
+                    }
+                    Contract::check($row->kind, $doc, $brand);
+                    DB::table('documents')->whereId($row->id)->update(['version' => $row->version + 1, 'document' => json_encode($doc), 'updated_at' => now()]);
+                    Scope::audit($brand, 'media.linked', $row->id, $row->version + 1);
+                }
+            }
+            Scope::audit($brand, 'media.metadata', $id, $m->version + 1);
+
+            return $q->firstOrFail();
+        });
     }
 
     public function usage(Request $r, $brand, $id)
@@ -109,6 +167,9 @@ class Media
                 });
                 if ($value == json_decode($doc->document)) {
                     continue;
+                }
+                if (in_array($doc->kind, ['settings', 'destinations'])) {
+                    Scope::check($brand, 'admin');
                 }
                 Contract::check($doc->kind, $value, $brand);
                 DB::table('documents')->whereId($doc->id)->update(['version' => $doc->version + 1, 'document' => json_encode($value), 'updated_at' => now()]);

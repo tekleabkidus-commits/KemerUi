@@ -93,7 +93,7 @@ class Assets
             $grant = $this->grant($b, $id);
             $input = json_decode($grant->input);
             abort_unless($grant->received && $input->size_bytes === $r->uploaded_size_bytes && Storage::size("originals/$id") === $input->size_bytes, 422, 'Check uploaded bytes.');
-            DB::table('media')->insert(['id' => $id, 'brand' => $b, 'name' => $input->filename, 'mime' => $input->content_type, 'bytes' => $input->size_bytes, 'metadata' => json_encode(['usage' => $input->usage]), 'state' => 'processing']);
+            DB::table('media')->insert(['id' => $id, 'brand' => $b, 'name' => $input->filename, 'uploader' => auth()->id(), 'mime' => $input->content_type, 'bytes' => $input->size_bytes, 'metadata' => json_encode(['usage' => $input->usage]), 'state' => 'processing']);
             DB::table('upload_grants')->whereId($id)->update(['completed' => true]);
             Scope::audit($b, 'upload', $id);
             ProcessMedia::dispatch($id)->afterCommit();
@@ -129,13 +129,7 @@ class Assets
         if ($op === 'archiveMedia') {
             return (new Media)->change($r, $b, $id);
         }
-        abort_if($r->replacement_scope === 'linked_uses', 422, 'Use the studio usage review before replacing linked assets.');
-        $data = $r->only('alt', 'tags', 'focal_point') + (array) json_decode($m->metadata);
-        if (! (clone $q)->whereVersion($m->version)->update(['metadata' => json_encode($data), 'version' => $m->version + 1])) {
-            abort(412);
-        }
-        Scope::audit($b,'media.metadata',$id,$m->version + 1);
 
-        return $this->view($q->firstOrFail());
+        return $this->view((new Media)->metadata($r, $b, $id));
     }
 }

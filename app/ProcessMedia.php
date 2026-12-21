@@ -22,9 +22,11 @@ class ProcessMedia implements ShouldQueue
             return;
         }
         $src = tempnam(sys_get_temp_dir(), 'media');
+        $step = 'retrieve original';
         try {
             file_put_contents($src, Storage::readStream("originals/$id"));
             $ext = strtolower(pathinfo($m->name, PATHINFO_EXTENSION));
+            $step = 'validate and decode';
             if ($ext === 'mp4') {
                 $args = ['-protocol_whitelist', 'file', '-f', 'mov', '-i', $src];
                 $info = json_decode((new Process(['ffprobe', '-v', 'error', ...$args, '-show_streams', '-show_format', '-of', 'json']))->mustRun()->getOutput());
@@ -55,6 +57,7 @@ class ProcessMedia implements ShouldQueue
                 $process = new Process(['node', base_path('scripts/variants.mjs'), $src, $ext]);
                 $list = json_decode($process->mustRun()->getOutput(), true, flags: JSON_THROW_ON_ERROR);
             }
+            $step = 'write variants';
             foreach ($list as &$v) {
                 $v['type'] ??= 'image/webp';
                 $file = $v['file'];
@@ -63,9 +66,10 @@ class ProcessMedia implements ShouldQueue
                     throw new \Exception('Storage error');
                 }
             }
-            $q->update(['state' => 'ready', 'variants' => json_encode($list)]);
+            $last = last($list);
+            $q->update(['state' => 'ready', 'failed_step' => null, 'width' => $last['source_width'] ?? $last['width'] ?? null, 'height' => $last['source_height'] ?? $last['height'] ?? null, 'variants' => json_encode($list)]);
         } catch (\Throwable $e) {
-            $q->update(['state' => 'failed']);
+            $q->update(['state' => 'failed', 'failed_step' => $step]);
             throw $e;
         } finally {
             foreach (glob($src.'*') as $path) {

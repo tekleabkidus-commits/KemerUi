@@ -66,3 +66,31 @@ Artisan::command('cms:check', function () {
 
     return 1;
 });
+
+Artisan::command('cms:integrations {--strict}', function () {
+    // Read-only preflight. Never print credentials, origins, account IDs or connection strings.
+    $mailer = config('mail.default');
+    $disk = config('filesystems.default');
+    $endpoints = config('cms.provider_endpoints', []);
+    $invalid = array_filter($endpoints, fn ($url) => ! filter_var($url, FILTER_VALIDATE_URL)
+        || parse_url($url, PHP_URL_SCHEME) !== 'https'
+        || parse_url($url, PHP_URL_USER) !== null
+        || parse_url($url, PHP_URL_FRAGMENT) !== null);
+    $approved = DB::table('brands')->whereRaw('jsonb_array_length(origins::jsonb)>0')->count();
+    $checks = [
+        'HTTPS and secure sessions' => str_starts_with(config('app.url'), 'https://') && config('session.secure') && ! config('app.debug'),
+        'SMTP and sender' => $mailer === 'smtp' && config('mail.mailers.smtp.host') && config('mail.mailers.smtp.port')
+            && filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL) && ! str_ends_with(config('mail.from.address'), '@example.com'),
+        'Private S3 configuration' => $disk === 's3' && config('filesystems.disks.s3.bucket') && config('filesystems.disks.s3.region')
+            && config('filesystems.disks.s3.visibility', 'private') === 'private',
+        'Brand host allowlist' => $approved > 0,
+        'Provider URL allowlist' => count($endpoints) > 0 && ! $invalid,
+    ];
+    foreach ($checks as $label => $present) {
+        $this->line($label.'  '.($present ? 'configured, unverified' : 'missing or development only'));
+    }
+    $this->line('Approved vendor transport and native host adapters  unavailable');
+    $this->line('No external requests made. Run the staging verification procedures separately.');
+
+    return $this->option('strict') && in_array(false, $checks, true) ? 1 : 0;
+})->purpose('Check integration configuration without exposing values or contacting external services');

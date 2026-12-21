@@ -75,6 +75,7 @@ Route::prefix('api/v1')->group(function () {
                     Route::get($path, [Documents::class, 'read'])->whereIn('kind', Documents::KINDS);
                     Route::put($path, [Documents::class, 'write'])->whereIn('kind', Documents::KINDS);
                 }
+                Route::patch('media/{id}', [Media::class, 'metadata'])->whereUuid('id');
                 Route::get('media', [Media::class, 'index']);
                 Route::post('media/uploads', [Media::class, 'upload']);
                 Route::post('media/{id}/{action}', [Media::class, 'change'])->whereUuid('id')->whereIn('action', ['retry', 'archive']);

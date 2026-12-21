@@ -10,6 +10,18 @@ if (ext === "svg") {
     if (svg.width * svg.height > 4000000) throw Error("SVG too large");
     data = svg.render().asPng();
 }
+// libvips can decode the first APNG frame without reporting the animation.
+if (ext === "png") {
+    for (
+        let offset = 8;
+        offset + 12 <= data.length;
+        offset += 12 + data.readUInt32BE(offset)
+    ) {
+        const chunk = data.toString("ascii", offset + 4, offset + 8);
+        if (chunk === "acTL") throw Error("Animated PNG is unsupported");
+        if (chunk === "IDAT") break;
+    }
+}
 const image = sharp(data, { limitInputPixels: 40000000, failOn: "error" });
 const { format, pages, width, height, orientation } = await image.metadata();
 if (
@@ -31,7 +43,13 @@ for (const w of [320, 640, 960, 1440, 1920]) {
         .resize({ width: w, withoutEnlargement: true })
         .webp({ quality: 86 })
         .toFile(src + "." + w);
-    out.push({ file: w, width: info.width, height: info.height });
+    out.push({
+        file: w,
+        source_width: max,
+        source_height: orientation >= 5 ? width : height,
+        width: info.width,
+        height: info.height,
+    });
     if (w >= max) break;
 }
 console.log(JSON.stringify(out));

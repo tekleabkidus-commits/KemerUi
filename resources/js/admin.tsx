@@ -1,3 +1,4 @@
+import { MediaMetadata } from "./media";
 import { PageCopy } from "./page-copy";
 import { Access } from "./access";
 import { useState, useEffect, type FormEvent } from "react";
@@ -366,7 +367,15 @@ function Studio({ session }: Data) {
         "form-definitions",
     ].includes(kind);
     const filtered = list.filter((x) =>
-        JSON.stringify([x.name, x.email, x.slug, x.event, x.id])
+        JSON.stringify([
+            x.name,
+            x.email,
+            x.slug,
+            x.event,
+            x.id,
+            x.metadata?.folder,
+            x.metadata?.tags,
+        ])
             .toLowerCase()
             .includes(q.toLowerCase()),
     );
@@ -763,7 +772,21 @@ function Studio({ session }: Data) {
                                                 />
                                             )}
                                         <strong>{x.name}</strong>
-                                        {x.state} ·{" "}
+                                        {x.state}{" "}
+                                        {x.state === "failed" && x.failed_step}{" "}
+                                        · {Math.ceil(x.bytes / 1024)} KiB ·{" "}
+                                        {x.usage_count} drafts ·{" "}
+                                        {x.metadata.folder}{" "}
+                                        {x.metadata.tags?.join(", ")}
+                                        {edit && x.state === "ready" && (
+                                            <button
+                                                onClick={() =>
+                                                    show({ metadata: x, path })
+                                                }
+                                            >
+                                                Edit details
+                                            </button>
+                                        )}
                                         {x.variants
                                             .map((v: Data) => v.width)
                                             .join(" / ")}{" "}
@@ -1340,6 +1363,13 @@ function Studio({ session }: Data) {
                                 />
                             )}
                         </>
+                    )}
+                    {dialog.metadata && (
+                        <MediaMetadata
+                            asset={dialog.metadata}
+                            path={dialog.path}
+                            save={attempt}
+                        />
                     )}
                     {dialog.brand && <NewBrand session={session} />}
                     {dialog.copy && kind === "pages" && (

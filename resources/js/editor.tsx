@@ -153,8 +153,11 @@ export function Editor({ initial, ctx, close, release }: Data) {
             b.splice(i, 0, t.n);
             return b;
         });
+    const [media, setMedia] = useState(ctx.media);
     const fx = {
         ...ctx,
+        media,
+        setMedia,
         lang,
         node: n,
         all,
@@ -173,9 +176,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
         document: page,
         settings: ctx.settings,
         actions: ctx.actions,
-        media: Object.fromEntries(
-            ctx.media.map((v: Data) => [v.id, v.variants]),
-        ),
+        media: Object.fromEntries(media.map((v: Data) => [v.id, v.variants])),
         datasets: Object.fromEntries(
             ctx.datasets.map((v: Data) => [v.id, v.document]),
         ),
