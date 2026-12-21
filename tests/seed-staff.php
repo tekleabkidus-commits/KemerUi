@@ -16,14 +16,15 @@ if (! $app->environment('local') || getenv('KEMER_TEST_LOCAL') !== 'yes') {
 }
 $users = json_decode(stream_get_contents(STDIN));
 echo DB::transaction(function () use ($users) {
-    $owner = User::create(['name' => 'Browser QA', 'email' => Str::uuid().'@example.org', 'password' => Str::random(40)]);
+    $account = array_pop($users);
+    $owner = User::create(['name' => 'Browser QA', 'email' => $account->email, 'password' => $account->password]);
     $workspace = (string) Str::uuid();
     DB::table('workspaces')->insert(['id' => $workspace, 'name' => 'Browser tests', 'owner' => $owner->id]);
     auth()->setUser($owner);
     $brand = (new Studio)->create(Request::create('/', 'POST', ['workspace' => $workspace, 'name' => 'Staff QA']))['id'];
-    foreach ($users as $staff) {
+    foreach ($users as $i => $staff) {
         $user = User::create(['email' => $staff->email, 'name' => 'QA Editor', 'password' => $staff->password]);
-        DB::table('members')->insert(['brand' => $brand, 'staff' => $user->id, 'role' => 'Editor']);
+        DB::table('members')->insert(['brand' => $brand, 'staff' => $user->id, 'role' => $i === 2 ? 'Publisher' : 'Editor']);
     }
 
     return $brand;

@@ -124,10 +124,13 @@ export async function api(
     );
     const data = await r.json().catch(() => null);
     if (!r.ok)
-        throw Error(
-            r.status === 419
-                ? "Session expired. Reload to sign in."
-                : data?.message || "Request failed (" + r.status + ")",
+        throw Object.assign(
+            Error(
+                r.status === 419
+                    ? "Session expired. Reload to sign in."
+                    : data?.message || "Request failed (" + r.status + ")",
+            ),
+            { status: r.status },
         );
     return data;
 }

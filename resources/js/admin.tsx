@@ -208,7 +208,8 @@ function NewBrand({ session }: Data) {
         </form>
     );
 }
-function Studio({ session }: Data) {
+function Studio({ session: initialSession }: Data) {
+    const [session, setSession] = useState(initialSession);
     const parts = location.pathname.split("/");
     const [brand, choose] = useState<Data>(
         session.brands.find((b: Data) => b.id === parts[3]) ||
@@ -337,6 +338,73 @@ function Studio({ session }: Data) {
             alert(e);
         }
     }
+    const [revoked, deny] = useState(false);
+    useEffect(() => {
+        if (!brand) return;
+        let active = true,
+            waiting = false;
+        const refreshRoles = async () => {
+            if (document.hidden || waiting || !navigator.onLine) return;
+            waiting = true;
+            try {
+                const next = await api("session");
+                if (!active) return;
+                const replacement = next.brands.find(
+                    (x: Data) => x.id === brand.id,
+                );
+                if (!replacement || next.user.id !== session.user.id) {
+                    deny(true);
+                    return;
+                }
+                const permissions = (b: Data) =>
+                    [b.role, b.also_editor, b.integration_access, b.inbox].join(
+                        "/",
+                    );
+                if (permissions(replacement) !== permissions(brand)) {
+                    setSession(next);
+                    show(null);
+                    if (
+                        [
+                            "members",
+                            "submissions",
+                            "audit-events",
+                            "settings",
+                            "destinations",
+                        ].includes(kind)
+                    ) {
+                        go("pages", replacement);
+                    } else {
+                        choose(replacement);
+                        reload();
+                    }
+                }
+            } catch (e) {
+                if (active && [401, 403, 419].includes((e as Data).status))
+                    deny(true);
+            } finally {
+                waiting = false;
+            }
+        };
+        const timer = window.setInterval(refreshRoles, 10000);
+        document.addEventListener("visibilitychange", refreshRoles);
+        window.addEventListener("focus", refreshRoles);
+        return () => {
+            active = false;
+            clearInterval(timer);
+            window.removeEventListener("focus", refreshRoles);
+            document.removeEventListener("visibilitychange", refreshRoles);
+        };
+    }, [brand, kind, session.user.id]);
+    if (revoked)
+        return (
+            <main className="studio">
+                <p role="alert">
+                    Your access has changed.{" "}
+                    <a href="/admin">Check access and sign in again</a>
+                </p>
+            </main>
+        );
+
     if (editor && !dialog)
         return (
             <Editor
