@@ -18,7 +18,7 @@ console.log(
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
-const origin = "http://127.0.0.1:8000";
+const origin = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
 try {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
     p.setDefaultTimeout(60000);

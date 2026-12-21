@@ -45,7 +45,7 @@ $brand = DB::transaction(function () use ($users, $scopes, $matrix) {
 
     return $brand;
 });
-if (in_array($argv[1] ?? '', ['published', 'core', 'content'], true)) {
+if (in_array($argv[1] ?? '', ['published', 'core', 'content', 'keyboard'], true)) {
     Queue::fake();
     $load = fn ($file) => json_decode(file_get_contents(base_path("contracts/examples/$file.json")));
     $page = $load('page_shared_bindings');
@@ -55,6 +55,10 @@ if (in_array($argv[1] ?? '', ['published', 'core', 'content'], true)) {
     $hero->actions = $load('modules/M03_icon_navigation')->actions;
     $hero->content->buttons = [(object) ['id' => 'first', 'action' => $hero->actions[0]->id, 'treatment' => 'primary', 'label' => (object) ['en' => 'Published link']]];
     $page->nodes = [$hero];
+    if ($argv[1] === 'keyboard') {
+        $page->nodes[] = $load('modules/M09_faq');
+        $page->nodes[] = (object) ['kind' => 'group', 'id' => 'group_1', 'layout' => (object) [], 'children' => [$load('modules/M10_rich_text')]];
+    }
     if ($argv[1] === 'content') {
         abort_unless(config('filesystems.default') === 'local', 400);
         $copy = fn ($doc) => json_decode(json_encode($doc));

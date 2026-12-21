@@ -14,7 +14,7 @@ const { id, brand } = JSON.parse(
         encoding: "utf8",
     }),
 );
-const origin = "http://127.0.0.1:8000";
+const origin = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
 const base = "/api/v1/studio/brands/" + brand + "/pages";
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -149,6 +149,12 @@ try {
     await cta(b).fill("Other editor");
     assert.equal((await conflict).status(), 412);
     assert.equal(await cta(b).inputValue(), "Other editor");
+    await b.getByText(/Compare with server draft/).press("Enter");
+    const diff = await b
+        .locator("details:has(summary:text('Compare with server draft')) pre")
+        .allTextContents();
+    assert.match(diff[0], /Other editor/);
+    assert.match(diff[1], /First editor/);
     await button(b, "Save independent copy").press("Enter");
     await b.getByText("Keyboard QA copy", { exact: false }).first().waitFor();
     const copy = (await read(a, base)).find((x) => x.id !== id);

@@ -25,6 +25,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
             window.removeEventListener("online", sync);
         };
     }, []);
+    const [conflict, compare] = useState<Data | null>(null);
     const [grant, review] = useState<Data | null>(null);
     const [item, change] = useState<Data>(initial),
         [lang, language] = useState<string>(ctx.preferences.language || "en"),
@@ -90,6 +91,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     again((i) => i + 1);
                 }
             } catch (e) {
+                if ((e as Data)?.status === 412) {
+                    const latest = await api(path + "/draft").catch(() => null);
+                    if (latest) compare(latest);
+                }
                 state(
                     navigator.onLine
                         ? "Error: " +
@@ -155,6 +160,30 @@ export function Editor({ initial, ctx, close, release }: Data) {
             b.splice(i, 0, t.n);
             return b;
         });
+    // Move in one undoable edit. Tab child ownership is maintained by
+    // the tab editor, never implicitly changed by a group move.
+    const parentNode = (id: string) => all.find((t) => t.n.id === id)?.n;
+    const height = (node: Data): number =>
+        1 + Math.max(0, ...(node.children || []).map(height));
+    const insideSelection = (node: Data): boolean =>
+        node === n || (node.children || []).some(insideSelection);
+    const destinations =
+        n && !single && parentNode(target!.parent)?.type_key !== "tabs"
+            ? all.filter(
+                  (t) =>
+                      t.n.kind === "group" &&
+                      t.n.id !== target!.parent &&
+                      !insideSelection(t.n) &&
+                      t.depth + 1 + height(n) <= 3 &&
+                      parentNode(t.parent)?.type_key !== "tabs",
+              )
+            : [];
+    const relocate = (destination: string) => {
+        const rest = patch(nodes, target!.parent, (a) =>
+            a.filter((v) => v !== n),
+        );
+        save({ ...d, nodes: patch(rest, destination, (a) => [...a, n]) });
+    };
     const [media, setMedia] = useState(ctx.media);
     const fx = {
         ...ctx,
@@ -209,6 +238,41 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 </small>
                 {status.startsWith("Error") && (
                     <>
+                        {conflict && (
+                            <details>
+                                <summary>
+                                    Compare with server draft v
+                                    {conflict.version}
+                                </summary>
+                                <h3>Local edits</h3>
+                                <pre>{JSON.stringify(d, null, 2)}</pre>
+                                <h3>Server draft</h3>
+                                <pre>
+                                    {JSON.stringify(conflict.document, null, 2)}
+                                </pre>
+                                <button
+                                    onClick={() => {
+                                        if (
+                                            !confirm(
+                                                "Replace local edits with this server version?",
+                                            )
+                                        )
+                                            return;
+                                        undo.current = [];
+                                        redo.current = [];
+                                        saved.current = current.current =
+                                            conflict;
+                                        change(conflict);
+                                        state("Saved");
+                                        compare(null);
+                                        select("");
+                                        review(null);
+                                    }}
+                                >
+                                    Use server version
+                                </button>
+                            </details>
+                        )}
                         <button
                             disabled={offline}
                             onClick={() => again((i) => i + 1)}
@@ -495,6 +559,27 @@ export function Editor({ initial, ctx, close, release }: Data) {
                         <TranslationReview document={d} />
                         {n && (!single || target?.parent) && (
                             <>
+                                {target?.parent &&
+                                    !single &&
+                                    parentNode(target.parent)?.type_key !==
+                                        "tabs" && (
+                                        <button onClick={() => relocate("")}>
+                                            Move to top level
+                                        </button>
+                                    )}
+                                {destinations.map((t) => (
+                                    <button
+                                        key={t.n.id}
+                                        onClick={() => relocate(t.n.id)}
+                                    >
+                                        Move to group{" "}
+                                        {all
+                                            .filter(
+                                                (row) => row.n.kind === "group",
+                                            )
+                                            .indexOf(t) + 1}
+                                    </button>
+                                ))}
                                 <button
                                     title="Duplicate"
                                     onClick={() => {
