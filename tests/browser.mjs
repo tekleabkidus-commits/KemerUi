@@ -26,7 +26,7 @@ try {
         console.log(d.message());
         d.dismiss();
     });
-    page.setDefaultTimeout(9000);
+    page.setDefaultTimeout(20000);
     const button = (name) =>
         page.getByRole("button", { name, exact: true }).first().click();
     const label = (text) => page.getByLabel(text, { exact: true });

@@ -8,6 +8,7 @@ use App\Inbox;
 use App\Invitations;
 use App\Media;
 use App\Once;
+use App\Ownership;
 use App\PublicApi;
 use App\Publishing;
 use App\Scope;
@@ -37,17 +38,15 @@ Route::prefix('api/v1')->group(function () {
             Route::get('brands', fn () => Scope::brands(auth()->id())->get());
             Route::post('brands', [Studio::class, 'create']);
             Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
+                Route::match(['get', 'put', 'delete', 'post'], 'ownership', [Ownership::class, 'change'])->middleware('throttle:10,1,ownership-');
                 Route::get('members', [Studio::class, 'staff']);
                 Route::get('invitations', [Invitations::class, 'index']);
                 Route::delete('invitations/{id}', [Invitations::class, 'revoke'])->whereUuid('id');
                 Route::post('invitations', [Invitations::class, 'invite'])->middleware('throttle:10,1,invitations-');
                 Route::match(['get', 'patch', 'delete'], 'members/{staff}', [Studio::class, 'staff'])->whereNumber('staff');
                 Route::put('origins', [Studio::class, 'origins']);
-                Route::get('audit-events', function ($brand) {
-                    Scope::check($brand, 'admin');
-
-                    return DB::table('audit')->whereBrand($brand)->latest('id')->limit(100)->get();
-                });
+                Route::get('audit-events', [Studio::class, 'audit']);
+                Route::get('audit-events/export', [Studio::class, 'audit'])->middleware('throttle:10,1,audit-export-');
                 // brand routes
                 Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
                 Route::get('{kind}/{id}/revisions', [Publishing::class, 'versions'])->whereUuid('id')->whereIn('kind', Documents::KINDS);

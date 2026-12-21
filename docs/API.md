@@ -18,3 +18,9 @@ For media, POST media/uploads to obtain a 15 minute, session and brand scoped gr
 GET public/v1/brands/{id}/manifest provides live route URLs and revision metadata. The URLs follow the release pointer. Internal object store paths are private. GET public/v1/status/{id} is polled every 30 seconds. Approved HTTPS frame origins are managed in Staff & domains. A placement specifies one origin, capability list and target. Set data-placement-id on the mount to restrict frame ancestors to the approved placement. Native adapter capabilities remain unverified. The active loader negotiates resizing only. Host action dispatch and native login, deposit and withdrawal remain disabled. The event endpoint defaults off and requires CMS_EVENTS_ENABLED and granted consent. No analytics vendor is installed.
 
 CMS_PROVIDER_ENDPOINTS is a comma-separated operations allowlist of exact HTTPS URLs. Connector configuration stores reference names only. It cannot perform network calls. Refresh returns 409 while disabled and 503 without an approved adapter. Provider::projection rejects malformed, oversized, unknown, duplicate or private fields from a normalized dataset before use. This does not verify vendor-specific parsing or freshness. No external adapter is registered.
+
+### Staff and pagination extensions
+
+Studio GET /brands/{brand}/ownership shows an unexpired workspace transfer offer only to its participants. PUT accepts recipient and password. DELETE cancels the offer. POST accepts with the recipient's password. Staff editing supports also_editor for Publishers and integration_access for Administrators. These internal extensions leave the single-role OpenAPI membership representation intact.
+
+Pagination keys follow each operation's response schema. Template, dataset and form-definition lists and their histories use page_info. Other lists use page. Both expose next_cursor and has_more.

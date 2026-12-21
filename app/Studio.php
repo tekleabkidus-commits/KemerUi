@@ -106,7 +106,7 @@ class Studio
         if ($staff) {
             $q->whereStaff($staff);
         }
-        $read = fn () => (clone $q)->join('users', 'users.id', 'staff')->orderBy('staff')->get(['email', 'staff', 'role', 'inbox', 'name', 'suspended', 'version']);
+        $read = fn () => (clone $q)->join('users', 'users.id', 'staff')->orderBy('staff')->get(['email', 'staff', 'role', 'inbox', 'name', 'suspended', 'also_editor', 'integration_access', 'version']);
         if ($r->isMethod('get')) {
             return $staff ? $read()->firstOrFail() : $read();
         }
@@ -114,19 +114,24 @@ class Studio
 
         return DB::transaction(function () use ($r, $q, $read, $brand, $staff, $b) {
             $m = (clone $q)->lockForUpdate()->firstOrFail();
-            $data = $r->validate(['role' => 'sometimes|string', 'status' => 'sometimes|in:active,suspended', 'brand_ids' => 'sometimes|array|size:1', 'inbox' => 'sometimes|boolean']);
+            $data = $r->validate(['role' => 'sometimes|string', 'status' => 'sometimes|in:active,suspended', 'brand_ids' => 'sometimes|array|size:1', 'inbox' => 'sometimes|boolean', 'also_editor' => 'sometimes|boolean', 'integration_access' => 'sometimes|boolean']);
             if (isset($data['brand_ids'])) {
                 abort_if($data['brand_ids'] !== [$brand], 403);
             }
             $role = ucfirst(strtolower($data['role'] ?? $m->role));
             $inbox = $data['inbox'] ?? $m->inbox;
-            abort_if($b->role !== 'Owner' && ($m->role === 'Administrator' || $role === 'Administrator' || $m->inbox || $inbox), 403);
+            $also_editor = $role === 'Publisher' && ($data['also_editor'] ?? $m->also_editor);
+            $integration_access = $role === 'Administrator' && ($data['integration_access'] ?? $m->integration_access);
+            abort_if($b->role !== 'Owner' && ($integration_access || $m->role === 'Administrator' || $role === 'Administrator' || $m->inbox || $inbox), 403);
             abort_unless(in_array($role, ['Administrator', 'Publisher', 'Editor', 'Viewer']), 422, 'Invalid role.');
             if ($r->isMethod('patch') || $r->hasHeader('If-Match')) {
                 abort_unless($r->hasHeader('If-Match'), 428);
                 if ($r->header('If-Match') !== '"v'.$m->version.'"') {
                     return response()->json(['current_version' => $m->version, 'current_etag' => '"v'.$m->version.'"', 'message' => 'Staff access changed. Reload and review.'], 412);
                 }
+            }
+            if ($r->isMethod('delete') || $role !== 'Administrator' || ($data['status'] ?? null) === 'suspended') {
+                DB::table('ownership_offers')->whereBrand($brand)->whereRecipient($staff)->delete();
             }
             if ($r->isMethod('delete')) {
                 $q->delete();
@@ -139,16 +144,47 @@ class Studio
             if ($suspended || $role !== 'Administrator') {
                 DB::table('invitations')->whereBrand($brand)->whereActor($staff)->whereStatus('pending')->update(['status' => 'revoked']);
             }
-            $q->update(compact('role', 'inbox', 'suspended') + ['version' => $m->version + 1]);
+            $q->update(compact('role', 'inbox', 'suspended', 'also_editor', 'integration_access') + ['version' => $m->version + 1]);
             Scope::audit($brand, $suspended ? 'suspend' : 'assign '.$role, $staff, $m->version + 1);
 
             return $read()->first();
         });
     }
 
+    public function audit(Request $r, $brand)
+    {
+        $b = Scope::check($brand);
+        $q = DB::table('audit')->whereBrand($brand);
+        if (! in_array($b->role, ['Owner', 'Administrator'])) {
+            if ($b->role === 'Publisher') {
+                $q->where(fn ($q) => $q->where('event', 'like', '% base=%')->orWhere('event', 'cancel')->orWhere('actor', auth()->id()));
+            } elseif ($b->role === 'Editor') {
+                $q->whereActor(auth()->id());
+            } else {
+                abort(403);
+            }
+        }
+        $r->validate(['event' => 'sometimes|string|max:80', 'before' => 'sometimes|integer|min:1']);
+        if ($r->filled('event')) {
+            $q->where('event', $r->input('event'));
+        }
+        if ($r->filled('before')) {
+            $q->where('id', '<', $r->integer('before'));
+        }
+        $events = $q->latest('id')->limit(100)->get();
+        if ($r->is('*/export')) {
+            Scope::check($brand, 'admin');
+            Scope::audit($brand, 'audit.export', $brand);
+
+            return response()->json($events)->header('Content-Disposition', 'attachment; filename="audit.json"');
+        }
+
+        return $events;
+    }
+
     public function origins(Request $r, $brand)
     {
-        Scope::check($brand, 'admin');
+        Scope::check($brand, 'integration');
         $r->validate(['origins' => 'present|array|max:20', 'origins.*' => ['string', 'regex:~^https://[a-z0-9.-]+(:[0-9]+)?$~D']]);
         DB::table('brands')->whereId($brand)->update(['origins' => json_encode($r->origins)]);
         Scope::audit($brand, 'origins', $brand);

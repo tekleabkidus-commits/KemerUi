@@ -103,4 +103,52 @@ class AccessTest extends BrandCase
         $this->actingAs($member)->getJson($this->url.'/pages')->assertOk();
         $this->postJson($this->url.'/invitations')->assertForbidden();
     }
+
+    public function test_transfer_needs_mfa_password_active_membership_and_acceptance()
+    {
+        $admin = User::factory()->create();
+        $this->assign($admin, 'Administrator');
+        $path = $this->url.'/ownership';
+        $password = Str::random(40);
+        $this->owner->forceFill(compact('password'))->save();
+        $admin->forceFill(compact('password'))->save();
+        $body = ['password' => $password, 'recipient' => $admin->id];
+        $this->actingAs($admin)->putJson($path, $body)->assertForbidden();
+        $this->actingAs($this->owner)->putJson($path, $body)->assertConflict();
+        $admin->mfa_secret = TOTP::generate()->getSecret();
+        $admin->save();
+        $this->putJson($path, ['password' => 'incorrect'] + $body)->assertForbidden();
+        $this->putJson($path, $body)->assertNoContent();
+        $this->actingAs($admin)->getJson($path)->assertJsonPath('recipient', $admin->id);
+        $this->assertDatabaseHas('workspaces', ['owner' => $this->owner->id]);
+        $this->travel(25)->hours();
+        $this->postJson($path, compact('password'))->assertForbidden();
+        $this->actingAs($this->owner)->putJson($path, $body)->assertNoContent();
+        $this->deleteJson($path)->assertNoContent();
+        $this->actingAs($admin)->postJson($path, compact('password'))->assertForbidden();
+        $this->actingAs($this->owner)->putJson($path, $body)->assertNoContent();
+        $this->actingAs($admin)->postJson($path, compact('password'))->assertNoContent();
+        $this->getJson('/api/v1/session')->assertJsonPath('role', 'owner');
+        $this->actingAs($this->owner)->getJson($this->url.'/members')->assertNotFound();
+        $this->assertDatabaseHas('workspaces', ['owner' => $admin->id]);
+    }
+
+    public function test_combined_permission_and_integration_opt_in()
+    {
+        $publisher = User::factory()->create();
+        $admin = User::factory()->create();
+        $this->assign($publisher, 'Publisher');
+        $this->assign($admin, 'Administrator');
+        $this->actingAs($publisher)->postJson($this->url.'/pages', [])->assertForbidden();
+        $this->actingAs($admin)->putJson($this->url.'/origins', ['origins' => []])->assertForbidden();
+        $this->getJson('/api/v1/brands/'.$this->brand.'/connectors')->assertForbidden();
+        $match = ['If-Match' => '"v1"'];
+        $this->actingAs($this->owner)->patchJson($this->url.'/members/'.$publisher->id, ['also_editor' => true], $match)->assertOk();
+        $this->patchJson($this->url.'/members/'.$admin->id, ['integration_access' => true], $match)->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/brands/'.$this->brand.'/connectors')->assertOk();
+        $this->actingAs($publisher)->getJson('/api/v1/session')->assertJsonFragment(['permissions' => ['release.publish', 'draft.edit']]);
+        $doc = json_decode(file_get_contents(base_path('contracts/examples/page_incomplete_draft.json')));
+        $this->postJson($this->url.'/pages', ['document' => $doc, 'name' => 'Both'])->assertOk();
+        $this->putJson($this->url.'/origins', ['origins' => []])->assertForbidden();
+    }
 }

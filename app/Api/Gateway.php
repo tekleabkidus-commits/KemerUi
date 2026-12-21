@@ -32,7 +32,8 @@ class Gateway
         $brand = $r->route('brandId');
         $ability = match (true) {
             in_array($operation, ['getSubmission', 'listSubmissions']) => 'inbox',
-            preg_match('/Member|Invitation|Audit|Connector|Placement/', $operation) === 1 => 'admin',
+            preg_match('/Connector|Placement/', $operation) === 1 => 'integration',
+            preg_match('/Member|Invitation|Audit/', $operation) === 1 => 'admin',
             str_starts_with($operation, 'get'), str_starts_with($operation, 'list'), $operation === 'createPagePreview', $operation === 'revokePreview' => 'read',
             preg_match('/^publish|^rollback|^cancel|^disable|^archivePage|^createSchedule|^createTemplateVersion/', $operation) === 1 => 'publish',
             in_array($operation, ['updateBrand', 'putDestinations', 'replaceBrandSettingsDraft']) => 'admin',
@@ -132,7 +133,14 @@ class Gateway
                     'Owner','Administrator' => ['draft.edit', 'release.publish', 'brand.manage'],'Editor' => ['draft.edit'],'Publisher' => ['release.publish'],default => []
                 };
 
-                return ['user_id' => (string) $actor, 'display_name' => $r->user()->name, 'workspace_id' => $workspace, 'role' => strtolower($role), 'brand_ids' => $brands->where('b.workspace', $workspace)->get()->where('role', $role)->pluck('id')->values(), 'permissions' => $permissions, 'mfa_verified' => SecondFactor::verified($r)];
+                if ($first->also_editor ?? false) {
+                    $permissions[] = 'draft.edit';
+                }
+                if ($role === 'Owner' || ($first->integration_access ?? false)) {
+                    $permissions[] = 'integration.manage';
+                }
+
+                return ['user_id' => (string) $actor, 'display_name' => $r->user()->name, 'workspace_id' => $workspace, 'role' => strtolower($role), 'brand_ids' => $brands->where('b.workspace', $workspace)->get()->where('role', $role)->where('also_editor', $first->also_editor ?? false)->where('integration_access', $first->integration_access ?? false)->pluck('id')->values(), 'permissions' => $permissions, 'mfa_verified' => SecondFactor::verified($r)];
             case 'listBrands':return Pages::of($brands, $this->brand(...), 'b.id');
             case 'createBrand':
                 abort_unless($workspace, 403);

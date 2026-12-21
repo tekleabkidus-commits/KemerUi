@@ -224,7 +224,7 @@ function Studio({ session }: Data) {
     const base = "brands/" + brand?.id + "/",
         admin = ["Administrator", "Owner"].includes(brand?.role),
         publish = admin || brand?.role === "Publisher",
-        edit = admin || brand?.role === "Editor";
+        edit = admin || brand?.role === "Editor" || brand?.also_editor;
     const canEdit = ["settings", "destinations"].includes(kind) ? admin : edit;
     const reload = () => refresh((i) => i + 1);
     const go = (k: string, b = brand) => {
@@ -269,7 +269,9 @@ function Studio({ session }: Data) {
                     [
                         ...new Set([
                             ...keys,
-                            ...(kind === "members" ? ["invitations"] : []),
+                            ...(kind === "members"
+                                ? ["invitations", "ownership"]
+                                : []),
                             ...(["settings", "destinations"].includes(kind)
                                 ? []
                                 : [kind]),
@@ -408,9 +410,9 @@ function Studio({ session }: Data) {
                             .filter(
                                 (k) =>
                                     !(
-                                        ["members", "audit-events"].includes(
-                                            k,
-                                        ) && !admin
+                                        (k === "members" && !admin) ||
+                                        (k === "audit-events" &&
+                                            brand.role === "Viewer")
                                     ) && !(k === "submissions" && !brand.inbox),
                             )
                             .map((k) => {
@@ -452,6 +454,18 @@ function Studio({ session }: Data) {
                     <>
                         <div className="heading">
                             <h1>{title(kind)}</h1>
+                            {kind === "audit-events" && admin && (
+                                <a
+                                    download
+                                    href={
+                                        "/api/v1/studio/" +
+                                        base +
+                                        "audit-events/export"
+                                    }
+                                >
+                                    Export latest 100 events
+                                </a>
+                            )}
                             {normal && canEdit && (
                                 <button
                                     className="primary"
@@ -490,6 +504,66 @@ function Studio({ session }: Data) {
                         )}
                         {kind === "members" && (
                             <>
+                                {context.ownership?.recipient && (
+                                    <section>
+                                        <p>
+                                            Pending workspace transfer ·{" "}
+                                            {context.ownership.workspace} ·
+                                            expires{" "}
+                                            {new Date(
+                                                context.ownership.expires,
+                                            ).toLocaleString()}
+                                        </p>
+                                        {brand.role === "Owner" ? (
+                                            <button
+                                                onClick={() =>
+                                                    attempt(() =>
+                                                        api(
+                                                            base + "ownership",
+                                                            "DELETE",
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                Cancel transfer
+                                            </button>
+                                        ) : (
+                                            <form
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    const password =
+                                                        new FormData(
+                                                            e.currentTarget,
+                                                        ).get("password");
+                                                    e.currentTarget.reset();
+                                                    attempt(async () => {
+                                                        await api(
+                                                            base + "ownership",
+                                                            "POST",
+                                                            { password },
+                                                        );
+                                                        location.reload();
+                                                    });
+                                                }}
+                                            >
+                                                <label>
+                                                    Confirm your password to
+                                                    take ownership of all
+                                                    workspace brands
+                                                    <input
+                                                        type="password"
+                                                        autoComplete="current-password"
+                                                        name="password"
+                                                        required
+                                                    />
+                                                </label>
+                                                <button>
+                                                    Accept ownership
+                                                </button>
+                                            </form>
+                                        )}
+                                    </section>
+                                )}
                                 <form
                                     className="bar"
                                     onSubmit={(e) => {
@@ -560,42 +634,49 @@ function Studio({ session }: Data) {
                                             </button>
                                         </div>
                                     ))}
-                                <form
-                                    key={brand.id}
-                                    onSubmit={(e) => {
-                                        e.preventDefault();
-                                        const origins = String(
-                                            new FormData(e.currentTarget).get(
-                                                "hosts",
-                                            ),
-                                        )
-                                            .trim()
-                                            .split(/\s+/)
-                                            .filter(Boolean);
-                                        attempt(async () => {
-                                            await api(base + "origins", "PUT", {
-                                                origins,
+                                {(brand.role === "Owner" ||
+                                    brand.integration_access) && (
+                                    <form
+                                        key={brand.id}
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            const origins = String(
+                                                new FormData(
+                                                    e.currentTarget,
+                                                ).get("hosts"),
+                                            )
+                                                .trim()
+                                                .split(/\s+/)
+                                                .filter(Boolean);
+                                            attempt(async () => {
+                                                await api(
+                                                    base + "origins",
+                                                    "PUT",
+                                                    {
+                                                        origins,
+                                                    },
+                                                );
+                                                brand.origins =
+                                                    JSON.stringify(origins);
+                                                alert(
+                                                    "Allowed frame origins saved",
+                                                );
                                             });
-                                            brand.origins =
-                                                JSON.stringify(origins);
-                                            alert(
-                                                "Allowed frame origins saved",
-                                            );
-                                        });
-                                    }}
-                                >
-                                    <label>
-                                        Approved HTTPS frame origins, one per
-                                        line
-                                        <textarea
-                                            name="hosts"
-                                            defaultValue={JSON.parse(
-                                                brand.origins,
-                                            ).join("\n")}
-                                        />
-                                    </label>
-                                    <button>Save origins</button>
-                                </form>
+                                        }}
+                                    >
+                                        <label>
+                                            Approved HTTPS frame origins, one
+                                            per line
+                                            <textarea
+                                                name="hosts"
+                                                defaultValue={JSON.parse(
+                                                    brand.origins,
+                                                ).join("\n")}
+                                            />
+                                        </label>
+                                        <button>Save origins</button>
+                                    </form>
+                                )}
                             </>
                         )}
                         {kind === "releases" && (
@@ -725,7 +806,65 @@ function Studio({ session }: Data) {
                             if (kind === "members")
                                 return (
                                     <article key={x.staff}>
-                                        {x.email} · {x.role}{" "}
+                                        {x.email} · {x.role}
+                                        {x.also_editor ? " + Editor" : ""}
+                                        {brand.role === "Owner" &&
+                                            x.role === "Administrator" &&
+                                            !x.suspended && (
+                                                <details>
+                                                    <summary>
+                                                        Transfer workspace
+                                                        ownership
+                                                    </summary>
+                                                    <p>
+                                                        All brands in this
+                                                        workspace will transfer
+                                                        if this administrator
+                                                        accepts within 24 hours.
+                                                        Your access will end.
+                                                        This replaces any prior
+                                                        offer.
+                                                    </p>
+                                                    <form
+                                                        onSubmit={(e) => {
+                                                            e.preventDefault();
+                                                            const password =
+                                                                new FormData(
+                                                                    e.currentTarget,
+                                                                ).get(
+                                                                    "password",
+                                                                );
+                                                            e.currentTarget.reset();
+                                                            attempt(() =>
+                                                                api(
+                                                                    base +
+                                                                        "ownership",
+                                                                    "PUT",
+                                                                    {
+                                                                        recipient:
+                                                                            x.staff,
+                                                                        password,
+                                                                    },
+                                                                ),
+                                                            );
+                                                        }}
+                                                    >
+                                                        <label>
+                                                            Confirm owner
+                                                            password
+                                                            <input
+                                                                type="password"
+                                                                autoComplete="current-password"
+                                                                name="password"
+                                                                required
+                                                            />
+                                                        </label>
+                                                        <button>
+                                                            Offer ownership
+                                                        </button>
+                                                    </form>
+                                                </details>
+                                            )}{" "}
                                         {x.suspended ? " · Suspended" : ""}
                                         {x.staff !== session.user.id &&
                                             (brand.role === "Owner" ||
@@ -751,6 +890,14 @@ function Studio({ session }: Data) {
                                                                         role: f.get(
                                                                             "role",
                                                                         ),
+                                                                        also_editor:
+                                                                            f.has(
+                                                                                "also_editor",
+                                                                            ),
+                                                                        integration_access:
+                                                                            f.has(
+                                                                                "integration_access",
+                                                                            ),
                                                                         inbox: f.has(
                                                                             "inbox",
                                                                         ),
@@ -816,6 +963,32 @@ function Studio({ session }: Data) {
                                                             />
                                                             Suspend
                                                         </label>
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                name="also_editor"
+                                                                defaultChecked={
+                                                                    x.also_editor
+                                                                }
+                                                            />{" "}
+                                                            Publisher may also
+                                                            edit
+                                                        </label>
+                                                        {brand.role ===
+                                                            "Owner" && (
+                                                            <label>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    name="integration_access"
+                                                                    defaultChecked={
+                                                                        x.integration_access
+                                                                    }
+                                                                />{" "}
+                                                                Administrator
+                                                                may manage
+                                                                integrations
+                                                            </label>
+                                                        )}
                                                         <button>
                                                             Update access
                                                         </button>
@@ -1337,6 +1510,8 @@ function Embed({ item, origin }: Data) {
 }
 const root = createRoot(document.getElementById("root")!);
 async function start() {
+    if (location.pathname.startsWith("/admin/reset/"))
+        return root.render(<Login />);
     if (location.pathname === "/admin/invite")
         return root.render(<Access mode="invite" />);
     const status = await api("mfa");

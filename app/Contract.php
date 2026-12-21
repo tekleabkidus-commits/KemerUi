@@ -135,6 +135,20 @@ class Contract
                     }
                 }
             }
+            if (isset($o->dataset_id)) {
+                self::reference($brand, 'datasets', $o->dataset_id);
+            }
+            if (isset($o->form_definition_id)) {
+                self::reference($brand, 'form-definitions', $o->form_definition_id);
+            }
+            if (isset($o->payload->page_public_id)) {
+                self::reference($brand, 'pages', $o->payload->page_public_id);
+            }
+            if (isset($o->captions)) {
+                foreach ($o->captions as $caption) {
+                    self::reference($brand, 'media', $caption);
+                }
+            }
             if (isset($o->asset_id)) {
                 self::reference($brand, 'media', $o->asset_id);
             }

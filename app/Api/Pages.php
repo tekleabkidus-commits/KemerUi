@@ -30,6 +30,9 @@ class Pages
         }
         $cursor = $more ? Crypt::encryptString(json_encode([$scope, $rows->last()->{last(explode('.', $column))}])) : null;
 
-        return ['data' => $rows->map($map)->values(), 'page' => ['next_cursor' => $cursor, 'has_more' => $more]];
+        $operation = substr($r->route()->getName(), 4);
+        $key = config("management.operations.$operation.output.properties.page_info") ? 'page_info' : 'page';
+
+        return ['data' => $rows->map($map)->values(), $key => ['next_cursor' => $cursor, 'has_more' => $more]];
     }
 }

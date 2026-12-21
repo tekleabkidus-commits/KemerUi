@@ -211,6 +211,51 @@ class ManagementTest extends BrandCase
         $this->postJson($url, $input, $this->key())->assertUnprocessable();
         config(['cms.provider_endpoints' => [$input['approved_endpoint']]]);
         $c = $this->check($this->postJson($url, $input, $this->key()), 'createConnector');
-        $this->postJson($url.'/'.$c['id'].'/refresh',[],$this->key())->assertConflict();
+        $this->postJson($url.'/'.$c['id'].'/refresh', [], $this->key())->assertConflict();
+    }
+
+    public function test_scheduling_time_zone_precondition_and_cancelled_job()
+    {
+        $p = $this->postJson($this->base.'/pages', ['title' => 'Schedule', 'slug' => 'schedule', 'document' => $this->doc()], $this->key())->assertCreated()->json();
+        $url = $this->base.'/schedules';
+        $run = now()->addHour()->startOfMinute();
+        $data = ['target_kind' => 'page', 'target_id' => $p['id'], 'draft_version' => 1, 'expected_live_revision_id' => null, 'run_at' => $run->toIso8601String(), 'timezone' => 'Africa/Addis_Ababa', 'local_time' => $run->copy()->setTimezone('Africa/Addis_Ababa')->format('Y-m-d H:i:s')];
+        $this->postJson($url, ['local_time' => '2034-02-01 00:00:00'] + $data, $this->key())->assertUnprocessable();
+        $this->postJson($url, ['expected_live_revision_id' => (string) Str::uuid()] + $data, $this->key())->assertConflict();
+        $key = $this->key();
+        $s = $this->check($this->postJson($url, $data, $key), 'createSchedule');
+        $this->postJson($url, $data, $key)->assertJsonPath('id', $s['id']);
+        $this->check($this->getJson($url), 'listSchedules');
+        $cancel = $url.'/'.$s['id'].'/cancel';
+        $this->postJson($cancel, [], $this->key())->assertStatus(428);
+        $this->postJson($cancel, [], $this->key() + ['If-Match' => '"v5"'])->assertStatus(412);
+        $this->check($this->postJson($cancel, [], $this->key() + ['If-Match' => $s['etag']])->assertJsonPath('state', 'cancelled'), 'cancelSchedule');
+        $this->travel(61)->minutes();
+        (new Activate($s['id']))->handle();
+        $this->getJson($this->base.'/jobs/'.$s['id'])->assertJsonPath('state', 'cancelled');
+        $this->assertDatabaseCount('releases', 0);
+    }
+
+    public function test_template_and_dataset_document_contracts()
+    {
+        $templates = $this->base.'/templates';
+        $template = $this->check($this->postJson($templates, ['name' => 'Example', 'kind' => 'page', 'document' => $this->doc()], $this->key()), 'createTemplate');
+        $path = $templates.'/'.$template['id'];
+        $this->check($this->getJson($path.'/draft'), 'getTemplateDraft');
+        $version = $this->check($this->postJson($path.'/versions', ['draft_version' => 1], $this->key() + ['If-Match' => $template['etag']]), 'createTemplateVersion');
+        $this->check($this->getJson($path.'/versions'), 'listTemplateVersions');
+        $p = $this->check($this->postJson($this->base.'/pages', ['slug' => 'first', 'title' => 'Copy', 'template_id' => $template['id'], 'template_version_id' => $version['id']], $this->key()), 'createPage');
+        $this->get('/p/'.$p['id'])->assertNotFound();
+        $draft = $this->getJson($this->base.'/pages/'.$p['id'].'/draft')->assertOk()->json('document');
+        $this->assertNotSame($version['document']['nodes'][0]['id'], $draft['nodes'][0]['id']);
+        $this->getJson($path.'/draft')->assertJsonPath('document.nodes.0.id', $version['document']['nodes'][0]['id']);
+        $dataset = $this->check($this->postJson($this->base.'/datasets', ['name' => 'Rank', 'kind' => 'leaderboard'], $this->key()), 'createDataset');
+        $path = $this->base.'/datasets/'.$dataset['id'];
+        $data = json_decode(file_get_contents(base_path('contracts/examples/datasets/leaderboard_draft.json')), true)['content'];
+        $d = $this->check($this->putJson($path.'/draft', $data, ['If-Match' => $dataset['etag']]), 'replaceDatasetDraft');
+        $impact = $this->check($this->getJson($path.'/impact'), 'getDatasetImpact');
+        $job = $this->check($this->postJson($path.'/publications', ['draft_version' => $d['version'], 'base_release_id' => $impact['base_release_id'], 'impact_token' => $impact['impact_token']], $this->key() + ['If-Match' => $d['etag']]), 'publishDataset');
+        (new Activate($job['job_id']))->handle();
+        $this->check($this->getJson($path.'/snapshots')->assertJsonCount(1,'data'),'listDatasetSnapshots');
     }
 }

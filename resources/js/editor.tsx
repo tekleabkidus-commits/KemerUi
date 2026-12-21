@@ -11,6 +11,18 @@ import {
     Redo2,
 } from "lucide-react";
 export function Editor({ initial, ctx, close, release }: Data) {
+    const [offline, setOffline] = useState(!navigator.onLine);
+    useEffect(() => {
+        function sync() {
+            setOffline(!navigator.onLine);
+        }
+        window.addEventListener("offline", sync);
+        window.addEventListener("online", sync);
+        return () => {
+            window.removeEventListener("offline", sync);
+            window.removeEventListener("online", sync);
+        };
+    }, []);
     const [grant, review] = useState<Data | null>(null);
     const [item, change] = useState<Data>(initial),
         [lang, language] = useState<string>(ctx.preferences.language || "en"),
@@ -50,6 +62,12 @@ export function Editor({ initial, ctx, close, release }: Data) {
         window.addEventListener("beforeunload", before);
         const t = setTimeout(async () => {
             if (busy.current) return;
+            if (!navigator.onLine) {
+                state(
+                    "Error: Waiting for connection. Your edits are still here.",
+                );
+                return;
+            }
             busy.current = true;
             state("Saving…");
             try {
@@ -70,7 +88,12 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     again((i) => i + 1);
                 }
             } catch (e) {
-                state(String(e));
+                state(
+                    navigator.onLine
+                        ? "Error: " +
+                              (e instanceof Error ? e.message : String(e))
+                        : "Error: Waiting for connection. Your edits are still here.",
+                );
             } finally {
                 busy.current = false;
             }
@@ -177,10 +200,16 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     ‹ {label(kind)}
                 </button>
                 <strong>{item.name}</strong>
-                <small role="status">Draft · {status}</small>
+                <small role="status">
+                    Draft · {offline ? "Offline · " : ""}
+                    {status}
+                </small>
                 {status.startsWith("Error") && (
                     <>
-                        <button onClick={() => again((i) => i + 1)}>
+                        <button
+                            disabled={offline}
+                            onClick={() => again((i) => i + 1)}
+                        >
                             Retry
                         </button>
                         <button
@@ -258,7 +287,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                             ))}
                         </select>
                         <button
-                            disabled={status !== "Saved"}
+                            disabled={offline || status !== "Saved"}
                             onClick={() =>
                                 api(path + "/previews", "POST")
                                     .then(review)
@@ -272,7 +301,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 {ctx.publish && (
                     <button
                         className="primary"
-                        disabled={status !== "Saved"}
+                        disabled={offline || status !== "Saved"}
                         onClick={() => release(saved.current)}
                     >
                         Review release
