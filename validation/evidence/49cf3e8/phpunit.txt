@@ -1,0 +1,245 @@
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.27
+Configuration: /workspace/KemerUi/phpunit.xml
+
+.......................................
+Verified response status for createModule
+
+Verified response status for listModules
+
+Verified response status for getModuleDraft
+
+Verified response status for getModuleImpact
+
+Verified response status for putModuleDraft
+
+Verified response status for getModuleImpact
+
+Verified response status for publishModule
+
+Verified response status for getJob
+
+Verified response status for publishModule
+
+Verified response status for listModuleRevisions
+
+Verified response status for createFooter
+
+Verified response status for listFooters
+
+Verified response status for getFooterDraft
+
+Verified response status for getFooterImpact
+
+Verified response status for putFooterDraft
+
+Verified response status for getFooterImpact
+
+Verified response status for publishFooter
+
+Verified response status for getJob
+
+Verified response status for publishFooter
+
+Verified response status for listFooterRevisions
+.
+Verified response status for replaceBrandSettingsDraft
+
+Verified response status for createFormDefinition
+
+Verified response status for listFormDefinitions
+
+Verified response status for getFormDefinition
+
+Verified response status for updateFormDefinition
+
+Verified response status for getFormDefinitionDraft
+
+Verified response status for replaceFormDefinitionDraft
+
+Verified response status for getFormDefinitionImpact
+
+Verified response status for publishFormDefinition
+
+Verified response status for listFormDefinitionRevisions
+
+Verified response status for listSubmissions
+
+Verified response status for getSubmission
+.
+Verified response status for createPage
+
+Verified response status for updatePage
+
+Verified response status for createPagePreview
+
+Verified response status for revokePreview
+
+Verified response status for publishPage
+
+Verified response status for cancelJob
+
+Verified response status for publishPage
+
+Verified response status for getJob
+
+Verified response status for rollbackPage
+
+Verified response status for getJob
+
+Verified response status for rollbackRelease
+
+Verified response status for getJob
+
+Verified response status for archivePage
+
+Verified response status for getJob
+.
+Verified response status for putDestinations
+.
+Verified response status for getSession
+
+Verified response status for getBrand
+
+Verified response status for createInvitation
+
+Verified response status for createBrand
+
+Verified response status for listBrands
+
+Verified response status for listBrands
+
+Verified response status for updateBrand
+
+Verified response status for listMembers
+
+Verified response status for getMember
+
+Verified response status for updateMember
+
+Verified response status for logout
+.
+Verified response status for createPage
+
+Verified response status for listPages
+
+Verified response status for getPage
+
+Verified response status for getPageDraft
+
+Verified response status for putPageDraft
+
+Verified response status for createPagePreview
+
+Verified response status for publishPage
+
+Verified response status for getJob
+
+Verified response status for listPageRevisions
+
+Verified response status for listReleases
+.
+Verified response status for getBrandSettingsDraft
+
+Verified response status for getDestinations
+
+Verified response status for getBrandSettingsImpact
+
+Verified response status for publishBrandSettings
+
+Verified response status for createModule
+
+Verified response status for getModuleDraft
+
+Verified response status for getModuleImpact
+
+Verified response status for listAuditEvents
+.
+Verified response status for createMediaUpload
+
+Verified response status for completeMediaUpload
+
+Verified response status for listMedia
+
+Verified response status for getMedia
+
+Verified response status for updateMedia
+
+Verified response status for getMediaUsage
+
+Verified response status for archiveMedia
+
+Verified response status for archiveMedia
+.
+Verified response status for createPage
+
+Verified response status for createPlacement
+
+Verified response status for listPlacements
+
+Verified response status for getPlacement
+
+Verified response status for updatePlacement
+
+Verified response status for disablePlacement
+
+Verified response status for disablePage
+.
+Verified response status for createConnector
+
+Verified response status for listConnectors
+
+Verified response status for getConnector
+
+Verified response status for updateConnector
+
+Verified response status for updateConnector
+.
+Verified response status for createSchedule
+
+Verified response status for listSchedules
+
+Verified response status for cancelSchedule
+.
+Verified response status for createTemplate
+
+Verified response status for listTemplates
+
+Verified response status for getTemplate
+
+Verified response status for updateTemplate
+
+Verified response status for replaceTemplateDraft
+
+Verified response status for getTemplateDraft
+
+Verified response status for createTemplateVersion
+
+Verified response status for listTemplateVersions
+
+Verified response status for createPage
+
+Verified response status for createDataset
+
+Verified response status for listDatasets
+
+Verified response status for getDataset
+
+Verified response status for updateDataset
+
+Verified response status for getDatasetDraft
+
+Verified response status for replaceDatasetDraft
+
+Verified response status for getDatasetImpact
+
+Verified response status for publishDataset
+
+Verified response status for listDatasetSnapshots
+............... 65 / 93 ( 69%)
+............................                                      93 / 93 (100%)
+
+Time: 01:14.307, Memory: 83.00 MB
+
+OK (93 tests, 4200 assertions)

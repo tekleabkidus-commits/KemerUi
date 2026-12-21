@@ -107,3 +107,5 @@ The [application rollback drill](tests/renderer-drill.sh) needs the public eaf7e
 
 
 Run `KEMER_TEST_LOCAL=yes node tests/keyboard.mjs` and `node tests/rollback.mjs` with KEMER_TEST_LOCAL exported, the app and a real local queue worker. Use `node tests/rank-refresh.mjs`, `node tests/content-editor.mjs manual` and `node tests/gallery.mjs` against the app. Set KEMER_ORIGIN for an alternate local port. The guarded placements, forms and load scripts start their own loopback apps. Run the load script without competing work. See [operations](docs/OPERATIONS.md) for the optional fault emulator and retained-schema rollback order.
+
+For Studio pages and templates use Sort by, Filter by language and Previous or Next page. Search matches literal text across the brand's list. Page settings can retain Amharic alone, English alone or both. Removing a language preserves authored copy. Run `KEMER_TEST_LOCAL=yes node tests/paging.mjs` with the Studio server for the 27-draft journey.

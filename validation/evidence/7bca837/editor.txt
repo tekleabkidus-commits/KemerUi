@@ -1,0 +1,3 @@
+UX-A02 PASS keyboard Tab and Enter added and reordered a hero and opened the 390 px private preview with matching identities
+T-DRAFT-03 PASS duplicate, undo, redo, reorder, stable distinct IDs after save, published version unchanged
+UX-A01 PASS concurrent button edits returned 412, recovered local copy, persisted winner and unchanged live link

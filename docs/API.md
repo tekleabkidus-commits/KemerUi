@@ -129,3 +129,9 @@ A disabled page requires a separate `restore_delivery` confirmation. Activation 
 ### Placement lifecycle
 
 Use distinct approved placements and instance IDs for simultaneous mounts of the same public module. Await a validated source and exact origin for each frame. With the loader already running, retrieve `window[Symbol.for("modular-cms:" + cmsOrigin)]` using the CMS origin without trailing slash. Call `destroy(instanceId)` to stop one mount and `remount(element)` to restore it. A parameterless destroy stops the entire loader. Analytics default off. Only pass `data-consent-state="granted"` after affirmative host consent with approved event collection. A client flag is no proof of consent for a production audit. A new placement must point at a document of the same brand and kind. Public event releases must belong to that brand. Leaderboard updates use new published snapshots. No live provider is polled.
+
+### Studio list readback and language controls
+
+For Studio pages and templates, add `?page=1&sort=recent` for 25 results per window and the fields items, page, pages and total. Optional sort=name uses case-insensitive ordering with ID as the tie breaker. The language filter accepts en or am for enabled locales. Search treats percent and underscore literally across name, slug and ID. The unpaged array remains available for existing pickers. The separate management API retains its cursor contract.
+
+Select at least one enabled language on each page. Removing the default moves both default and fallback to the remaining locale without deleting saved translations. When a page still selects a language that was removed from the brand, enable a supported one and remove the obsolete selection before publication. Public API errors return a no-store JSON response with matching request ID even for clients sending an HTML Accept header.
