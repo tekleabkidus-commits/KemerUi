@@ -568,6 +568,21 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                     variant,
                                                     content: {
                                                         ...n.content,
+                                                        ...(variant ===
+                                                        "single_open"
+                                                            ? {
+                                                                  initially_open_ids:
+                                                                      (
+                                                                          n
+                                                                              .content
+                                                                              .initially_open_ids ||
+                                                                          []
+                                                                      ).slice(
+                                                                          0,
+                                                                          1,
+                                                                      ),
+                                                              }
+                                                            : {}),
                                                         ...(variant === "qr"
                                                             ? { show_qr: true }
                                                             : {}),

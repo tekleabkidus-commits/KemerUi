@@ -3,6 +3,7 @@ import {
     Fragment,
     createElement,
     useState,
+    useId,
     useRef,
     useEffect,
     type CSSProperties,
@@ -258,6 +259,44 @@ export function Page({ snapshot, lang, selected, select }: Data) {
         </div>
     );
 }
+function Faq({ items, variant, initial, l, rich, level }: Data) {
+    const [open, toggle] = useState<string[]>(initial);
+    const prefix = useId();
+    return items.map((item: Data, i: number) => {
+        const id = prefix + "-" + item.id;
+        const expanded = open.includes(item.id);
+        const group = variant === "grouped" && l(item.group);
+        return (
+            <Fragment key={item.id}>
+                {group &&
+                    group !== l(items[i - 1]?.group) &&
+                    createElement("h" + Math.min(level + 1, 6), {}, group)}
+                <button
+                    type="button"
+                    className="question"
+                    aria-controls={id}
+                    aria-expanded={expanded}
+                    onClick={() => {
+                        toggle((current) =>
+                            current.includes(item.id)
+                                ? current.filter((v) => v !== item.id)
+                                : variant === "single_open"
+                                  ? [item.id]
+                                  : [...current, item.id],
+                        );
+                    }}
+                >
+                    {l(item.question)}
+                    <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+                </button>
+                <div id={id} hidden={!expanded}>
+                    {rich(l(item.answer))}
+                </div>
+            </Fragment>
+        );
+    });
+}
+
 function Block({ n, ctx }: Data) {
     const { snapshot: s, lang, now, select, selected, band, fallback } = ctx;
     const [active, set] = useState(""),
@@ -355,11 +394,23 @@ function Block({ n, ctx }: Data) {
         ));
         switch (o.type) {
             case "text":
-                return o.text;
+                return (o.marks || []).reduce(
+                    (val: ReactNode, mark: string) =>
+                        mark === "strong" ? (
+                            <strong>{val}</strong>
+                        ) : (
+                            <em>{val}</em>
+                        ),
+                    o.text,
+                );
             case "paragraph":
                 return <p>{body}</p>;
             case "heading":
-                return <h3>{body}</h3>;
+                return createElement(
+                    "h" + ([2, 3, 4].includes(o.level) ? o.level : 3),
+                    {},
+                    body,
+                );
             case "bullet_list":
             case "unordered_list":
                 return <ul>{body}</ul>;
@@ -374,7 +425,7 @@ function Block({ n, ctx }: Data) {
             case "emphasis":
                 return <em>{body}</em>;
             case "link":
-                return link(o.action || o.action_ref, body);
+                return link(o.action_id || o.action || o.action_ref, body);
             default:
                 return body;
         }
@@ -457,21 +508,21 @@ function Block({ n, ctx }: Data) {
         ) : (
             <div
                 className="collection"
+                role={key === "leaderboard" ? "list" : undefined}
                 onFocus={(e) => {
                     if (v === "rail" || v === "horizontal_rail")
-                        e.target
-                            .closest(".tile")
-                            ?.scrollIntoView({
-                                inline: "center",
-                                block: "nearest",
-                                behavior: "instant",
-                            });
+                        e.target.closest(".tile")?.scrollIntoView({
+                            inline: "center",
+                            block: "nearest",
+                            behavior: "instant",
+                        });
                 }}
             >
                 {a.map((x, i) => (
                     <div
                         key={x.id || x.key || i}
                         className="tile"
+                        role={key === "leaderboard" ? "listitem" : undefined}
                         data-item={x.id || x.key}
                     >
                         {render(x, i)}
@@ -518,6 +569,11 @@ function Block({ n, ctx }: Data) {
                   ? c.mobile_columns || 1
                   : c.desktop_columns || 3);
     if (
+        (key === "faq" &&
+            !c.items?.some(
+                (x: Data) => l(x.question) && l(x.answer)?.children?.length,
+            )) ||
+        (key === "step_guide" && !c.steps?.length) ||
         dismiss ||
         vis.enabled === false ||
         (vis.starts_at && Date.parse(vis.starts_at) > now) ||
@@ -704,28 +760,29 @@ function Block({ n, ctx }: Data) {
                         {buttons(c.buttons)}
                     </>
                 );
-            case "faq":
-                return (
+            case "faq": {
+                const questions = items.filter(
+                    (x: Data) => l(x.question) && l(x.answer)?.children?.length,
+                );
+                return questions.length ? (
                     <>
                         {heading(c.heading)}
-                        {items.map((x: Data) => (
-                            <details
-                                key={x.id}
-                                name={v === "single_open" ? n.id : undefined}
-                                open={
-                                    c.initially_open_ids?.includes(x.id) ||
-                                    undefined
-                                }
-                            >
-                                <summary>
-                                    {v === "grouped" && l(x.group)}{" "}
-                                    {l(x.question)}
-                                </summary>
-                                {rich(l(x.answer))}
-                            </details>
-                        ))}
+                        <Faq
+                            key={JSON.stringify([v, c.initially_open_ids])}
+                            items={questions}
+                            variant={v}
+                            initial={c.initially_open_ids || []}
+                            l={l}
+                            rich={rich}
+                            level={
+                                c.heading
+                                    ? n.accessibility?.heading_level || 2
+                                    : 1
+                            }
+                        />
                     </>
-                );
+                ) : null;
+            }
             case "rich_text":
                 return (
                     <>
@@ -989,8 +1046,25 @@ function Block({ n, ctx }: Data) {
                                 </>
                             ))
                         ) : (
-                            <div style={{ overflow: "auto" }} tabIndex={0}>
-                                <table>
+                            <div
+                                style={{ overflow: "auto" }}
+                                tabIndex={0}
+                                role="region"
+                                aria-label={
+                                    l(c.title) || t("Comparison", "ንጽጽር")
+                                }
+                            >
+                                <table
+                                    style={{
+                                        minWidth:
+                                            ((c.columns?.length || 0) + 1) *
+                                                10 +
+                                            "rem",
+                                    }}
+                                >
+                                    <caption>
+                                        {l(c.title) || t("Comparison", "ንጽጽር")}
+                                    </caption>
                                     <thead>
                                         <tr>
                                             <td />
@@ -1075,7 +1149,9 @@ function Block({ n, ctx }: Data) {
                 ];
                 if (key === "leaderboard")
                     records.sort(
-                        (a, b) => a.rank - b.rank || a.id.localeCompare(b.id),
+                        (a, b) =>
+                            a.rank - b.rank ||
+                            (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
                     );
                 const search = c.search_enabled || !!c.filters?.length;
                 const filtered = records.filter(
@@ -1153,10 +1229,12 @@ function Block({ n, ctx }: Data) {
                                                 <strong>
                                                     {l(x.event_label)}
                                                 </strong>
-                                                {c.identity_display ===
-                                                    "approved_alias" && (
-                                                    <p>{x.public_alias}</p>
-                                                )}
+                                                <p>
+                                                    {c.identity_display ===
+                                                    "masked_identifier"
+                                                        ? x.masked_identifier
+                                                        : x.public_alias}
+                                                </p>
                                                 {c.show_amount && (
                                                     <p>
                                                         {x.amount} {x.currency}
@@ -1292,6 +1370,7 @@ function Block({ n, ctx }: Data) {
             tabIndex={-1}
             aria-label={l(n.accessibility?.label) || undefined}
             aria-description={l(n.accessibility?.description) || undefined}
+            data-band={band}
             data-stacking={r.stacking}
             className={[key, v, c.tone, n.id === selected ? "chosen" : ""].join(
                 " ",

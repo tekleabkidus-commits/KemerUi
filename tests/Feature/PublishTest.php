@@ -355,6 +355,14 @@ class PublishTest extends BrandCase
         $job = $this->release($url);
         $this->assertSame('published', $job['status'], $job['reason'] ?? '');
         $public = $this->withoutVite()->get('/embed/pages/'.basename($url))->assertOk();
+        $manifest = Resolver::manifest($this->brand, $job['release']);
+        $snapshot = json_decode(Storage::get($manifest[basename($url)]->artifact));
+        $record = $snapshot->datasets->{$datasets['dataset_m24_synthetic']}->records[0];
+        $this->assertEqualsCanonicalizing(['id', 'display_name', 'region', 'payment_method_keys', 'contact_action_id', 'availability', 'observed_at'], array_keys((array) $record));
+        $public->assertDontSee('private_phone')->assertDontSee('private_email');
+        $agents = $load('datasets/agents_draft')->content;
+        $agents->records[0]->private_phone = 'not public';
+        $this->postJson($this->url.'/datasets', ['name' => 'Invalid', 'document' => $agents])->assertUnprocessable();
         foreach ($modules as $m) {
             $public->assertSee('"type_key":"'.$m->type_key.'"', false);
         }
@@ -613,6 +621,98 @@ class PublishTest extends BrandCase
         $rolled = Resolver::manifest($this->brand, $live());
         $this->assertTrue($rolled[basename($english)]->pinned);
         $this->assertSame($before[basename($english)]->revision, $rolled[basename($english)]->revision);
-        $this->assertSame($after[basename($bilingual)]->revision,$rolled[basename($bilingual)]->revision);
+        $this->assertSame($after[basename($bilingual)]->revision, $rolled[basename($bilingual)]->revision);
+    }
+
+    public function test_delivery_projects_result_identity_and_observation_time()
+    {
+        Storage::fake();
+        $this->withoutVite();
+        $source = json_decode(file_get_contents(base_path('contracts/examples/datasets/results_draft.json')))->content;
+        $result = $source->records[0];
+        $result->masked_identifier = '***1024';
+        $result->amount = '2048.00';
+        $result->observed_at = now()->subHour()->toIso8601String();
+        $result->event_at = now()->subDays(2)->toIso8601String();
+        $result->private_email = 'unapproved@example.org';
+        $this->postJson($this->url.'/datasets', ['name' => 'Invalid', 'document' => $source])->assertUnprocessable();
+        unset($result->private_email);
+        $dataset = $this->make('datasets', $source);
+        $this->assertSame('published', $this->release($dataset)['status']);
+        $doc = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $feed = $this->example(22);
+        $feed->content->dataset_id = basename($dataset);
+        $doc->nodes = [$feed, $this->example(23)];
+        $p = $this->make('pages', $doc);
+        $id = basename($p);
+        $alias = $this->release($p);
+        $this->assertSame('published', $alias['status']);
+        $show = fn () => $this->get('/p/'.$id)->assertOk()->assertDontSee('2048.00')->assertDontSee('unapproved@example.org')->assertSee($result->observed_at)->assertSee($result->event_at);
+        $show()->assertSee($result->public_alias)->assertDontSee($result->masked_identifier)->assertSee('Synthetic demonstration data')->assertSee('2026-12-21T09:00:00Z');
+        $feed->content->identity_display = 'masked_identifier';
+        $this->putJson($p.'/draft', ['document' => $doc], ['If-Match' => '"v1"'])->assertOk();
+        $masked = $this->release($p);
+        $this->assertSame('published', $masked['status']);
+        $show()->assertDontSee($result->public_alias)->assertSee($result->masked_identifier);
+        $this->travel(2)->hours();
+        $show()->assertDontSee($result->public_alias)->assertSee($result->masked_identifier);
+        $this->assertSame('published', $this->release($dataset)['status']);
+        $show()->assertDontSee($result->public_alias)->assertSee($result->masked_identifier);
+        $this->release($p, ['release_id' => $alias['release']], 'rollbacks');
+        $show()->assertSee($result->public_alias)->assertDontSee($result->masked_identifier);
+    }
+
+    public function test_brand_destination_changes_only_after_release_and_telegram_parameters_survive()
+    {
+        Storage::fake();
+        $this->withoutVite();
+        $dest = json_decode(file_get_contents(base_path('contracts/examples/brand_destinations_draft.json')));
+        $entry = $this->putJson($this->url.'/destinations', ['document' => $dest], ['If-Match' => '"v1"'])->assertOk()->json('id');
+        $d = $this->url.'/destinations/'.$entry;
+        $this->release($d);
+        $doc = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $nav = $this->example(3);
+        $nav->actions = [];
+        $nav->content->items[0]->action = 'support';
+        $social = $this->example(16);
+        $a = $social->actions[0];
+        $a->type = 'telegram';
+        $a->payload = (object) ['username' => 'DemoExample', 'start' => 'qa_123-x'];
+        $download = $this->example(19);
+        $download->variant = 'qr';
+        $download->content->show_qr = true;
+        $media = $this->postJson($this->url.'/media/uploads', ['file' => UploadedFile::fake()->image('photo.png', 840, 480)])->assertOk()->json('id');
+        $hero = $this->example(1);
+        $hero->content->image->asset_id = $media;
+        unset($hero->content->image->variant_id);
+        $footer = json_decode(file_get_contents(base_path('contracts/examples/standard_footer_publish_input.json')));
+        $standard = $this->make('footers', $footer);
+        $this->release($standard);
+        $settings = $this->getJson($this->url.'/settings/draft')->json();
+        $settings['document']['theme']['colors']['primary'] = '#1B3267';
+        $settings['document']['default_footer_id'] = basename($standard);
+        $this->putJson($this->url.'/settings/draft', $settings, ['If-Match' => '"v1"'])->assertOk();
+        $this->assertSame('published', $this->release($this->url.'/settings/'.$settings['id'])['status']);
+        $doc->footer = (object) ['mode' => 'brand_default'];
+        $doc->nodes = [$nav, $social, $download, $hero];
+        $page = $this->make('pages', $doc);
+        $first = $this->release($page);
+        $this->assertSame('published', $first['status']);
+        $dest->actions[1]->payload->url = 'https://demo.example/updated';
+        $this->putJson($this->url.'/destinations', ['document' => $dest], ['If-Match' => '"v2"'])->assertOk();
+        $view = fn () => $this->get('/p/'.basename($page))->assertOk()->assertSee('qa_123-x')->assertSee('DemoExample');
+        $view()->assertSee('support')->assertDontSee('updated');
+        $this->assertSame('published', $this->release($d)['status']);
+        $view()->assertSee('updated');
+        $past = Resolver::manifest($this->brand, $first['release'])[basename($page)];
+        $snapshot = json_decode(Storage::get($past->artifact));
+        $this->assertSame('#1B3267', $snapshot->settings->theme->colors->primary);
+        Contract::check('footers', $footer, $this->brand, true);
+        $this->assertEquals($footer, $snapshot->footer);
+        $this->assertSame([320, 640, 840], array_column($snapshot->media->$media, 'width'));
+        $this->assertSame('https://demo.example/information', $snapshot->document->nodes[2]->actions[0]->payload->url);
+        $this->assertTrue($snapshot->document->nodes[2]->content->show_qr);
+        $actions = $snapshot->actions;
+        $this->assertSame('https://demo.example/support', $actions[0]->payload->url);
     }
 }

@@ -87,7 +87,7 @@ class Resolver
             }
         }
         foreach ($o as $k => $id) {
-            if (! is_string($id) || ! preg_match('/(^action$|_action$|_action_id$|^action_ref$)/', $k) || $k === 'expiry_action') {
+            if (! is_string($id) || ! preg_match('/(^action$|^action_id$|_action$|_action_id$|^action_ref$)/', $k) || $k === 'expiry_action') {
                 continue;
             }
             $a = $actions[$id] ?? null;
@@ -109,6 +109,38 @@ class Resolver
                 $this->used[$id] = $this->actions[$id];
             }
         }
+    }
+
+    private function dataset($node, $data)
+    {
+        $c = $node->content;
+        $id = $c->dataset_id;
+        if ($data->kind === 'results') {
+            $rows = [];
+            foreach ($data->records as $record) {
+                $row = clone $record;
+                if ($c->identity_display === 'masked_identifier') {
+                    abort_unless(trim($row->masked_identifier ?? '') !== '' && preg_match('/[*•]/u', $row->masked_identifier), 422, 'Provide an approved masked identifier.');
+                    unset($row->public_alias);
+                } else {
+                    unset($row->masked_identifier);
+                }
+                if ($c->show_amount) {
+                    abort_unless(isset($row->amount,$row->currency), 422, 'Supply both result amount and currency.');
+                } else {
+                    unset($row->amount,$row->currency);
+                }
+                $rows[] = $row;
+            }
+            $data = (object) ['kind' => 'results', 'records' => $rows];
+        }
+        // A single page may show different public projections of the same snapshot.
+        // Only rewrite the expanded artifact binding. The authoring ID stays intact.
+        if (isset($this->datasets[$id]) && $this->datasets[$id] != $data) {
+            $node->content = clone $c;
+            $node->content->dataset_id = $id = (string) Str::uuid();
+        }
+        $this->datasets[$id] = $data;
     }
 
     private function expand($nodes, $locales, $level = 1, $path = [], $tabs = false)
@@ -160,7 +192,8 @@ class Resolver
                         $data = $this->dependency($c->dataset_id, 'datasets')->document;
                         abort_if($data->kind !== (['leaderboard' => 'leaderboard', 'results_feed' => 'results', 'agent_directory' => 'agents'][$type] ?? null), 422, 'Dataset type mismatch.');
                         Contract::visit($data, fn ($o) => $this->inspect($o, $locales, $a));
-                        $this->datasets[$c->dataset_id] = $data;
+                        $nodes[$i] = $n = clone $n;
+                        $this->dataset($n, $data);
                     }
                     if (isset($c->form_definition_id)) {
                         $form = $this->dependency($c->form_definition_id, 'form-definitions');

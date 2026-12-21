@@ -72,6 +72,30 @@ class Contract
                 if ($kind === 'footers' && in_array($type, ['popup', 'sticky_actions', 'form'])) {
                     abort(422, 'Invalid footer component.');
                 }
+                if ($type === 'faq') {
+                    $c = $n->content;
+                    $open = $c->initially_open_ids ?? [];
+                    abort_if(array_diff($open, array_column($c->items ?? [], 'id')), 422, 'Unknown initially open question.');
+                    abort_if($n->variant === 'single_open' && count($open) > 1, 422, 'Only one FAQ can be open.');
+                }
+                if ($strict && in_array($type, ['faq', 'step_guide'])) {
+                    $faq = $type === 'faq';
+                    $rows = $faq ? $n->content->items : $n->content->steps;
+                    foreach ($rows as $row) {
+                        foreach (($faq ? $row->question : $row->title) as $label) {
+                            abort_if(trim($label) === '', 422, 'Enter a question or step title.');
+                        }
+                        foreach (($faq ? $row->answer : $row->body) as $answer) {
+                            $body = '';
+                            self::visit($answer, function ($token) use (&$body) {
+                                if (($token->type ?? null) === 'text') {
+                                    $body .= $token->text;
+                                }
+                            });
+                            abort_if(trim($body) === '' || mb_strlen($body) > 10000, 422, 'Supply meaningful text of up to 10,000 characters.');
+                        }
+                    }
+                }
                 if ($strict && $type) {
                     $c = $n->content;
                     if ($type === 'step_guide') {
@@ -86,9 +110,6 @@ class Contract
                     if ($type === 'countdown') {
                         abort_unless(in_array($c->timezone, timezone_identifiers_list()), 422, 'Choose a valid time zone.');
                     }
-                    if ($type === 'faq') {
-                        abort_if(array_diff($c->initially_open_ids, array_column($c->items, 'id')), 422, 'Unknown initially open question.');
-                    }
                     if ($type === 'banner_slider') {
                         abort_unless($c->show_arrows, 422, 'Slider arrows are required.');
                     }
@@ -98,8 +119,8 @@ class Contract
                     if ($type === 'app_download' && $n->variant === 'qr') {
                         abort_unless($c->show_qr, 422, 'Enable QR.');
                     }
-                    if ($type === 'faq' && $n->variant === 'single_open') {
-                        abort_if(count($c->initially_open_ids) > 1, 422, 'Only one FAQ can be open.');
+                    if ($type === 'leaderboard' && isset($c->period_starts_at,$c->period_ends_at)) {
+                        abort_if(strtotime($c->period_starts_at) >= strtotime($c->period_ends_at), 422, 'Ranking period must end after it starts.');
                     }
                     if ($type === 'comparison_table') {
                         foreach ($c->rows as $row) {

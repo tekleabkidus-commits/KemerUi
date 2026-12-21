@@ -437,3 +437,33 @@
 .cms [data-stacking="vertical"] .tile {
     width: 100%;
 }
+.cms .faq .question {
+    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-block: 0.25rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.cms .faq .question + div:not([hidden]) {
+    padding: 0.75rem 1rem;
+}
+.cms .step_guide.cards ol {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--gap, 1rem);
+    padding: 0;
+}
+.cms .step_guide.cards[data-band="mobile"] ol {
+    grid-template-columns: 1fr;
+}
+.cms .step_guide.cards li {
+    list-style-position: inside;
+    padding: var(--space, 1rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.8rem;
+}
+.cms .step_guide li::marker {
+    font-weight: bold;
+}

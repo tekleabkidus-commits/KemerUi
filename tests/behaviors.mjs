@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import QRCode from "qrcode";
 import fs from "node:fs";
 import { chromium } from "playwright";
 
@@ -360,6 +361,7 @@ try {
     await render([countdown, support, social, tabs, table]);
     const remaining = await text(".countdown time");
     await page.clock.runFor(2000);
+    await page.setViewportSize({ width: 1024, height: 680 });
     await page.reload();
     await loc(".countdown time").waitFor();
     assert.ok(remaining > (await text(".countdown time")));
@@ -368,6 +370,7 @@ try {
         await loc(".countdown time").getAttribute("datetime"),
         countdown.content.ends_at,
     );
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.clock.runFor(3100);
     assert.match(await text(".countdown"), /Example ended text/);
     pass("14-01", "14-03");
@@ -443,7 +446,11 @@ try {
     assert.match(await text(".leaderboard"), /Stale/);
     assert.ok((await text(".leaderboard")).includes(row.observed_at));
     assert.match(await text(".results_feed"), /No records available/);
-    pass("21-02", "22-03");
+    assert.deepEqual(await loc(".leaderboard strong").allTextContents(), [
+        "1. First",
+        "1. Second",
+    ]);
+    pass("21-01", "21-02", "22-03");
     assert.equal((await loc(".statistics h3").first().innerText()).trim(), "0");
     assert.equal(
         (await loc(".statistics h3").last().innerText()).trim(),
@@ -464,6 +471,202 @@ try {
     assert.match(await text(".agent_directory"), /QA agent/);
     assert.equal(await page.evaluate(() => window.locationRequests), 0);
     pass("24-01", "24-02", "25-03");
+
+    // Stable ordered steps and long rich text with a keyboard-reachable action.
+    const ordered = module(8);
+    ordered.content.steps = repeat(ordered.content.steps[0], 3);
+    ordered.content.steps.forEach((s, i) => (s.title.en = "Step " + i));
+    ordered.content.steps[1].image = { asset_id: "phone" };
+    await render([ordered], { media: { phone: variant } });
+    assert.equal(await loc(".step_guide img").count(), 1);
+    const bodies = await loc(".step_guide li p").allTextContents();
+    const step = ordered.content.steps.splice(1, 1)[0];
+    ordered.content.steps.unshift(step);
+    delete step.image;
+    await render([ordered]);
+    assert.equal(await loc(".step_guide img").count(), 0);
+    assert.deepEqual(
+        await loc(".step_guide ol li").evaluateAll((els) =>
+            els.map((e) => [
+                e.dataset.item,
+                e.querySelector("h3").textContent,
+                getComputedStyle(e).listStyleType,
+            ]),
+        ),
+        [1, 0, 2].map((i) => ["entry_" + i, "Step " + i, "decimal"]),
+    );
+    assert.deepEqual(await loc(".step_guide li p").allTextContents(), bodies);
+    pass("08-01", "08-03");
+    const long = module(9);
+    long.actions = module(3).actions;
+    long.content.items[0].answer.en.children[0].children = [
+        { type: "text", text: "Example answer. ".repeat(150) },
+        {
+            type: "link",
+            action_id: long.actions[0].id,
+            children: [{ type: "text", text: "Full terms" }],
+        },
+    ];
+    await render([long]);
+    await loc(".faq button.question").focus();
+    await key("Enter");
+    await key("Tab");
+    await focus(".faq a");
+    assert.equal(
+        await loc(".faq a").getAttribute("href"),
+        long.actions[0].payload.url,
+    );
+    await fits("html");
+    pass("09-03");
+    const announcement2 = module(13, "dismissible");
+    announcement2.content.dismissible = true;
+    await render([announcement2], { revision: "old" });
+    await loc(".announcement button").focus();
+    await key("Enter");
+    await render([announcement2], { revision: "old" });
+    assert.equal(await loc(".announcement button").count(), 0);
+    await render([announcement2], { revision: "new" });
+    assert.equal(await loc(".announcement button").count(), 1);
+    pass("13-01");
+    const notices = module(13, "ticker");
+    notices.content.messages = repeat(notices.content.messages[0], 5);
+    await render([notices]);
+    assert.equal(await loc(".ticker p:visible").count(), 5);
+    await fits(".ticker");
+    assert.equal(
+        await loc(".ticker").evaluate(
+            (e) => e.getAnimations({ subtree: true }).length,
+        ),
+        0,
+    );
+    pass("13-03");
+    for (const expiry_action of ["message", "hide"]) {
+        const timer = module(14);
+        timer.content.ends_at = await page.evaluate(() =>
+            new Date(Date.now() + 2000).toISOString(),
+        );
+        timer.content.expiry_action = expiry_action;
+        await render([timer]);
+        await page.clock.runFor(1949);
+        assert.equal(await loc(".countdown time").count(), 1);
+        await page.clock.runFor(1);
+        assert.equal(await loc(".countdown time").count(), 0);
+        assert.equal(
+            (await text("body")).includes("Example ended text"),
+            expiry_action === "message",
+        );
+    }
+    pass("14-02");
+    const download = module(19, "qr");
+    download.content.show_qr = true;
+    const legal = module(20);
+    legal.content.age_notice = { en: "Required notice", am: "ማስታወቂያ" };
+    const unavailable = module(25, "map_list");
+    unavailable.actions = module(3).actions;
+    unavailable.content.locations = repeat(unavailable.content.locations[0], 3);
+    unavailable.content.locations.forEach((l, i) => {
+        l.directions_action = unavailable.actions[0].id;
+        l.address.en = "Address " + i;
+    });
+    await page.addInitScript(() => {
+        window.cameraCalls = 0;
+        navigator.mediaDevices.getUserMedia = async () => {
+            window.cameraCalls++;
+            throw Error("denied");
+        };
+    });
+    await render([download, legal, unavailable]);
+    const linkUrl = download.actions[0].payload.url;
+    await loc(".app_download a").focus();
+    assert.equal(await loc(".app_download a").getAttribute("href"), linkUrl);
+    assert.equal(
+        await loc(".app_download canvas").evaluate((e) => e.width),
+        162,
+    );
+    assert.equal(await page.evaluate(() => window.cameraCalls), 0);
+    const matrix = QRCode.create(linkUrl).modules;
+    const pixels = await loc(".app_download canvas").evaluate(
+        (element, size) => {
+            const context = element.getContext("2d");
+            const unit = element.width / (size + 8);
+            return Array.from({ length: size * size }, (_, i) => {
+                const x = ((i % size) + 4.5) * unit,
+                    y = (Math.floor(i / size) + 4.5) * unit;
+                return context.getImageData(x, y, 1, 1).data[0] < 128 ? 1 : 0;
+            });
+        },
+        matrix.size,
+    );
+    assert.deepEqual(pixels, Array.from(matrix.data));
+    pass("19-01", "19-02");
+    assert.match(await text(".location_directory"), /Map unavailable/);
+    assert.deepEqual(
+        await loc(".location_directory address").allTextContents(),
+        ["Address 0", "Address 1", "Address 2"],
+    );
+    assert.deepEqual(
+        await loc(".location_directory a").evaluateAll((els) =>
+            els.map((e) => e.href),
+        ),
+        Array(3).fill(unavailable.actions[0].payload.url),
+    );
+    pass("25-01");
+    for (const width of [320, 360, 390, 768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 768 });
+        await page.clock.runFor(120);
+        await fits(".legal");
+        assert.match(await text(".legal"), /Required notice/);
+    }
+    await render([legal], {}, "am");
+    assert.match(await text(".legal"), /ማስታወቂያ/);
+    pass("20-02");
+    download.actions = [];
+    await render([download]);
+    assert.match(await text(".app_download"), /Unavailable/);
+    assert.doesNotMatch(await text(".app_download"), /installed|success/i);
+    assert.equal(await loc(".app_download a,.app_download canvas").count(), 0);
+    pass("19-03");
+    const wide = module(18);
+    wide.content.columns = repeat(wide.content.columns[0], 5);
+    wide.content.rows[0].cells = Array(5).fill({ en: "Wide comparison value" });
+    await page.setViewportSize({ width: 820, height: 760 });
+    await render([wide]);
+    await page.clock.runFor(120);
+    const scroller = loc(".comparison_table div[tabindex]");
+    await scroller.waitFor();
+    assert.equal(await scroller.getAttribute("aria-label"), "Comparison");
+    assert.equal(await loc("table th[scope=col]").count(), 5);
+    assert.equal(await loc("table th[scope=row]").count(), 1);
+    await scroller.focus();
+    await key("ArrowRight");
+    await page.clock.runFor(500);
+    await page.waitForFunction(
+        () =>
+            document.querySelector(".comparison_table div[tabindex]")
+                .scrollLeft > 0,
+        undefined,
+        { polling: 100 },
+    );
+    await fits("html");
+    pass("18-03");
+
+    const channel = module(16);
+    Object.assign(channel.actions[0], {
+        type: "telegram",
+        payload: { username: "DemoExample", start: "qa_123-x" },
+    });
+    await render([channel]);
+    assert.equal(
+        await loc(".social_strip a").getAttribute("href"),
+        "https://t.me/DemoExample?start=qa_123-x",
+    );
+    pass("16-01");
+    const noContent = [module(8), module(9)];
+    noContent[0].content.steps = [];
+    noContent[1].content.items = [];
+    await render(noContent);
+    assert.equal(await loc(".step_guide,.faq").count(), 0);
+    console.log("M08 and M09 hide empty sections");
     console.log("Module interaction checks completed in Chromium");
 } finally {
     await browser.close();

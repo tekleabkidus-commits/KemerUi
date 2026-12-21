@@ -66,6 +66,14 @@ export function Fields({ fields, v, set, ctx }: Data) {
             title = label(k) + (f.required ? " *" : "");
         const change = (y: any) => {
             const n = { ...v };
+            if (
+                k === "items" &&
+                ctx.node?.type_key === "faq" &&
+                Array.isArray(y)
+            )
+                n.initially_open_ids = (v.initially_open_ids || []).filter(
+                    (id: string) => y.some((q: Data) => q.id === id),
+                );
             if (y === undefined) delete n[k];
             else n[k] = y;
             set(n);
@@ -142,6 +150,7 @@ export function Fields({ fields, v, set, ctx }: Data) {
                         );
                     })}
                     <button
+                        disabled={a.length >= f.limits?.max_items}
                         onClick={() =>
                             change([...a, defaults(f.item_fields || [])])
                         }
@@ -163,6 +172,9 @@ export function Fields({ fields, v, set, ctx }: Data) {
                 <label>
                     {title} · {lang}
                     <textarea
+                        maxLength={
+                            f.limits?.max_chars || f.limits?.max_text_chars
+                        }
                         value={text ?? ""}
                         placeholder={
                             lang === "am" && !text ? "Translation missing" : ""
@@ -344,10 +356,18 @@ export function Fields({ fields, v, set, ctx }: Data) {
                             <input
                                 type="checkbox"
                                 checked={!!x?.includes(child.id)}
+                                disabled={
+                                    k === "initially_open_ids" &&
+                                    !x?.includes(child.id) &&
+                                    x?.length >= 10
+                                }
                                 onChange={(e) =>
                                     change(
                                         e.target.checked
-                                            ? [...(x || []), child.id]
+                                            ? k === "initially_open_ids" &&
+                                              ctx.node.variant === "single_open"
+                                                ? [child.id]
+                                                : [...(x || []), child.id]
                                             : x.filter(
                                                   (a: string) => a !== child.id,
                                               ),

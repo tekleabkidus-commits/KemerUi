@@ -216,18 +216,25 @@ export async function delivery(page, pageSnippet) {
         "T-EMB-01 T-FOOT-03 PASS three mounts, three requests, three independent IDs and measured heights, host footer intact",
     );
     const before = await heights();
-    await frame(1).locator("summary").press("Enter");
+    await frame(1).locator(".question").first().press("Enter");
     await settled();
     const open = await heights();
     assert.ok(open[1] > before[1] && open[2] === before[2]);
-    assert.equal(await frame(2).locator("details[open]").count(), 0);
-    await frame(0).getByRole("tab").nth(1).click();
+    assert.equal(
+        await frame(2).locator(".question[aria-expanded=true]").count(),
+        0,
+    );
+    await frame(0).getByRole("tab").first().press("ArrowRight");
+    await frame(0).getByRole("tab").nth(1).press("Enter");
     await frame(0)
         .getByText(/Longer translated/)
         .first()
         .waitFor();
     await settled();
     assert.ok((await heights())[0] > before[0]);
+    console.log(
+        "AT-M09-01 AT-M17-03 PASS keyboard FAQ and tab activation changed the isolated frame heights",
+    );
     await framePage
         .locator("[data-module-id]")
         .last()
