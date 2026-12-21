@@ -38,10 +38,10 @@ The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm r
 ## Editorial workflow
 
 1. Create a brand. Under **Brand theme** choose the languages and colors. **Destinations** stores reviewed HTTPS links by key. Publish each resource via Review release and check Publish history. Keep deposit, withdrawal, login, games and support separate. Do not put provider secrets in content.
-2. Upload through **Media**. Wait for ready variants. Use an image selector, ratio and focal controls to change a single draft use. Used on lists references and offers a separate replacement across drafts of matching format. Releases retain their existing files.
+2. Upload through **Media**. Wait for ready variants. Edit details records rights, folders, tags, localized alt text and focal points. Linked updates change drafts only. You can also upload directly from a module image selector. Use an image selector, ratio and focal controls to change a single draft use. Used on lists references and offers a separate replacement across drafts of matching format. Releases retain their existing files.
 3. Create and publish a **Standard footer** with content modules. To make it the default select it under Brand theme and publish the settings. On each page use Page settings to choose brand_default, selected or none. For a quick start without a footer choose none. Module-only embeds never add a footer.
 4. Create a page, add Hero banner and enter a headline. The text-only variant needs no image. Choose a language to edit and enable Amharic in page settings when needed. Check translations or allow fallback. Select a node in the outline to edit, move or duplicate it. A selected group accepts new children. Wait for Saved. Preview creates a private 30-minute snapshot for authorized reviewers. Use Revoke to end access early.
-5. Publish shared modules before using Follow. Copy makes a local instance. Pin freezes a release. Save template creates a draft copy. Publish its version before applying it. The reference homepage layout is a starting structure without approved media or links.
+5. Publish shared modules before using Follow. Copy makes a local instance. Pin freezes a module revision. Duplicate a page to keep or detach shared links. Copying to another editable brand always detaches links. Review source URLs, match media and data to destination resources, and publish a default footer in the target brand before publishing its copy. Save template creates a draft copy. Publish its version before applying it. The reference homepage layout is a starting structure without approved media or links.
 6. Use **Review release** to see affected resources, then confirm. For a scheduled release use Addis Ababa local time. Inspect Publish history for confirmation or errors. Retry after correcting the cause. Published pages and modules expose Embed with selectable language, standalone or module URL, auto-height snippet and plain iframe. Add approved HTTPS host origins under Staff & domains first. Host integration still needs acceptance.
 7. For recovery use Rollback on a live page and choose a release that contains it. Its old dependencies stay pinned. Preview a saved draft against current dependencies and confirm rejoining when publishing again. Restore brand in Publish history replaces the entire active composition with a new release. Withdrawal makes the public page unavailable while preserving revisions.
 8. Manual data uses **Datasets** and a separately published snapshot. Bind it to the matching module. Forms require an approved privacy destination, definition, consent policy and CMS_FORMS_ENABLED. Inbox read permission is separate. No live feed or provider account is bundled.
@@ -53,15 +53,18 @@ Run only on isolated development data. PHPUnit refreshes the kemer_test database
 ```bash
 composer check-platform-reqs
 php artisan cms:check
+php artisan cms:integrations
 php vendor/bin/phpunit --colors=never
 npm run build
 npm test
+node tests/behaviors.mjs
 node tests/responsive.mjs
 KEMER_TEST_LOCAL=yes npm run browser
+KEMER_TEST_LOCAL=yes node tests/staff.mjs
 bash scripts/restore-local.sh
 ```
 
-See [evidence](validation/RUN.md), the [requirements](validation/Modular_CMS_Requirements.csv) and the [acceptance register](validation/ACCEPTANCE_TESTS.csv). The original schemas, fixtures and proposed API are retained in contracts. They describe the target. Differences from the running system are recorded in the status file.
+See [evidence](validation/CONTINUATION.md), the [requirements](validation/Modular_CMS_Requirements.csv) and the [acceptance register](validation/ACCEPTANCE_TESTS.csv). The original schemas, fixtures and proposed API are retained in contracts. They describe the target. Differences from the running system are recorded in the status file.
 
 ### First sign-in
 

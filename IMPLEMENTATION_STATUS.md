@@ -7,7 +7,7 @@
 | Last updated | 2026-12-21 UTC, continuation from 96dd2bb |
 | Repository | tekleabkidus-commits/KemerUi at /workspace/KemerUi |
 | Branch and base | work, clean on arrival at 96dd2bb. Original implementation 80de43d. No AGENTS.md found. |
-| Code candidate | 092df0a with browser test correction 073eeec. See section 11 for history. |
+| Code candidate | 4465c89. See section 11 for history. |
 | Specification | Modular_CMS_Codex_Documentation.zip v1.0. Chapters in docs/specs, prompts in docs/MILESTONE_PROMPTS.md, supplied contracts and examples in contracts |
 | Current milestone | B00–B11 have local work. B00 lacks hosted CI and support qualification. B01 is the first incomplete product gate |
 | Environment | Local PHP 8.4.27, Laravel 13.48.0, Node 24.22.3, PostgreSQL 17.12, Redis 7, local private files, loopback port 8000 |
@@ -28,14 +28,14 @@ Commits identify the start of each implementation. Later commits extend the earl
 | Milestone | State | Implementation and evidence | Remaining work |
 |---|---|---|---|
 | B00 | IMPLEMENTED | 1bd7583, c1c3b0b, migrations, CI definition, bootstrap test, services probe | Run hosted CI and verify support lifecycle and deployment matrix |
-| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, expiring invitation acceptance, TOTP, recovery codes, session revocation, scope tests | Verify multi-role UX, ownership transfer, MFA recovery policy and real mail delivery |
-| B02 | IN PROGRESS | 31ea284, scoped upload grants, MIME and size check, processing, variants, metadata, usage review | S3, rights and tags workflow, full linked replacement, failure and decoder hardening |
-| B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest and mobile browser | Resolve offline recovery, field-level diagnostics, move-to-group UI, richer document editing, complete language controls and pagination |
+| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d. TOTP, expiring invites, ownership acceptance, permissions and revocation | Privileged recovery and live SMTP checks, staff role changes in an open browser |
+| B02 | IN PROGRESS | 31ea284, 4465c89. Upload grants, variants, rights and tags, linked changes, failed processing and rollback | S3, picker device review, processor isolation and recovery |
+| B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest and mobile browser | Further conflict UI, field-level diagnostics, move-to-group UI, richer document editing, complete language controls and pagination |
 | B04 | IN PROGRESS | 8a773b1, render.tsx and public.css, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
 | B05 | IN PROGRESS | e43ddd5, same renderer, M11–20 smoke and publication | Full media alternatives, responsive layouts, countdown states, keyboard and legal review gates |
-| B06 | IN PROGRESS | 0c48068, Resolver.php, templates, linked sources, footer modes, history | Schema-level cross-resource constraints, transitive usage and locale propagation, nested pin edge cases |
-| B07 | IN PROGRESS | 3550412, d0fd87b, Activate.php, Publishing.php, PublishTest | Builds under brand lock. Improve lock duration, rejoin preview enforcement, job recovery and immutable artifact/version reader compatibility |
-| B08 | IN PROGRESS | e8b6e52, public manifest, placement approval, resize and teardown, loader rejection tests | Host action adapters, DG CSP, target mobile devices and stale-client recovery |
+| B06 | IN PROGRESS | 50b5f9d, 8376135. Follow, exact pins, cross-brand review, footer modes | Schema-level cross-resource constraints, transitive usage and locale propagation, nested pin edge cases |
+| B07 | IN PROGRESS | 50b5f9d, dd2dadc. Validation failure, overlap, retry and rollback | Builds under brand lock. Improve lock duration, rejoin preview enforcement, job recovery and immutable artifact/version reader compatibility |
+| B08 | IN PROGRESS | e8b6e52, dd2dadc. Public manifest, placement approval, resize and teardown, loader rejection tests | Host action adapters, DG CSP, target mobile devices and stale-client recovery |
 | B09 | IN PROGRESS | e8b6e52, connector configuration and normalized input validation, manual data approval, form inbox | Vendor adapters, stale-source matrix, abuse controls, consent and delivery signoff |
 | B10 | IN PROGRESS | fac0a21, popup and sticky rendering, Escape focus test | Frequency, safe area and visibility matrix, screen reader and host overlay acceptance |
 | B11 | IN PROGRESS | c1c3b0b through 80de43d, cms:check, scripts, run evidence | Production monitoring, restore, load, security, accessibility, staging and release approval |
@@ -81,11 +81,11 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 7. Verification runs
 
-The [continuation record](validation/CONTINUATION.md) covers 34 PHP tests, 981 assertions, 28 render tests, 35 browser interaction checks and seven widths in two locales. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 66 PASS, 4 BLOCKED, 105 NOT RUN in full. Retain [historical evidence](validation/RUN.md) for 80de43d.
+The [continuation record](validation/CONTINUATION.md) covers 45 PHP tests, 1,378 assertions, 28 render tests, 35 browser interaction checks and seven widths in two locales. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 83 PASS, 4 BLOCKED, 88 NOT RUN in full. Retain [historical evidence](validation/RUN.md) for 80de43d.
 
 ## 8. Migrations, configuration and compatibility
 
-Migrations 000003–000006 add staff MFA and invitations, API receipts, metadata, typed templates, upload grants, placements, connectors and events. Run composer install, php artisan migrate, npm ci and npm run build, then restart workers after upgrading. Old releases still use kemer-1. See [API compatibility](docs/API.md).
+Migrations 000003–000008 add staff MFA and invitations, API receipts, metadata, typed templates, upload grants, placements, connectors, events, ownership offers, combined staff permissions and asset processing details. Run composer install, php artisan migrate, npm ci and npm run build, then restart workers after upgrading. Old releases still use kemer-1. See [API compatibility](docs/API.md).
 
 ## 9. Decisions and conflicts
 
@@ -103,10 +103,10 @@ Migrations 000003–000006 add staff MFA and invitations, API receipts, metadata
 
 ## 11. Continuation record
 
-Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait. Use git log -10 --oneline and git status -sb before editing. Never reset later work. In /workspace/KemerUi run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
+Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait, 59aeebb first evidence, c121b8d staff and retries, 50b5f9d pins and footer isolation, 8376135 copies, dd2dadc delivery and 4465c89 media and diagnostics. Use git log -10 --oneline and git status -sb before editing. Never reset later work. In /workspace/KemerUi run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
 
-1. B00 awaits hosted CI and support qualification. B01 remains the first incomplete product milestone. Extend real browser role denial, cross-brand reference and invitation recovery cases. Test ownership transfer without allowing an ownerless workspace.
-2. Finish API conformance for schedule and metadata changes, media failure recovery, publication conflicts and reviewed shared releases. Verify response schemas for every operation. Implement provider transports only after documented agreements.
+1. B00 awaits hosted CI and support qualification. B01 remains the first incomplete product milestone. Exercise live privilege removal from an already-open studio and a mailbox-backed invitation. Verify owner recovery and the workspace clone wizard. Staff editor denial, API scope substitution and owner transfer already have local evidence.
+2. Finish API conformance for remaining success and failure schemas, media recovery and reviewed shared releases. Verify response schemas for every operation. Implement provider transports only after documented agreements.
 3. Run the outstanding per-family variant and field matrix, then cross-origin, accessibility, multi-worker, storage failure and isolated staging restore gates. Update both registers with evidence. No deployment authorization is needed to continue local engineering.
 
 ## 12. Final acceptance snapshot

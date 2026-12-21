@@ -2,6 +2,24 @@
 
 The work branch matched the supplied handoff. Original specification text, the 232 requirement IDs and all 175 test IDs were compared to the attachment. No later changes existed when this run began. The original 12 passes were reviewed against their test methods and the suites were rerun. The initial checkpoint rerun had 22 tests and 637 PHP assertions, 28 render passes and two successful locale width runs. The previous record of 619 assertions is historical.
 
+## Candidate 4465c89
+
+The full local suite used the environment described below. The owner journey used the development HTTP server, PostgreSQL, Redis and the queue worker. Requests were confined to loopback. The generated public pages and iframes used synthetic fixture content. The new tests retain two separately authenticated editor sessions. They read back both the original and recovered copy from storage. The following logs were captured from the committed code.
+
+| Command | Observed result |
+|---|---|
+| php vendor/bin/phpunit --colors=never | [45 tests and 1,378 assertions](evidence/4465c89/phpunit.txt) |
+| php artisan cms:check | [PostgreSQL, private files, queue and cache](evidence/4465c89/services.txt) |
+| php artisan cms:integrations | [External setup absent](evidence/4465c89/integrations.txt). Configuration only |
+| npm run build | [TypeScript and Vite passed](evidence/4465c89/build.txt) |
+| npm test | [28 family smoke tests](evidence/4465c89/render.txt) |
+| node tests/behaviors.mjs | [35 assertion groups](evidence/4465c89/behaviors.txt) |
+| node tests/responsive.mjs | [86 variants at seven widths in two locale modes](evidence/4465c89/widths.txt) |
+| KEMER_TEST_LOCAL=yes npm run browser | [Authentication, publication, three footer modes, mixed frames, resize, fallback and cleanup](evidence/4465c89/lifecycle.txt) |
+| KEMER_TEST_LOCAL=yes node tests/staff.mjs | [Mobile editor denial, two-session conflict, network and offline retry](evidence/4465c89/staff.txt) |
+
+The first staff retry attempt exposed a hidden Retry button after network failure. The corrected test passed after the UI normalized errors. Initial delivery runs needed a shared Playwright context and a text locator that allowed the adjacent version label. The first template version schema check failed on the page_info envelope. Initial media preflight code let a temporary file expire before reading it. Each was corrected before the full run. The evidence for AT-M11-02 covers keyboard order only. AT-M12-01 covers missing media only. Both full cases have been reopened.
+
 ## Candidate 092df0a
 
 Use the repository root with PHP 8.4.27, Laravel 13, PostgreSQL 17.12, Redis 7, private local storage, Node 24, Chromium and Playwright. This is a disposable cloud development deployment. No authorized staging host was supplied. Tests use the supplied synthetic documentation fixtures and no customer data. Laravel notifications were intercepted in tests. The development array mail transport discards mail.
