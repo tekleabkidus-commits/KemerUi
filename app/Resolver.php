@@ -206,7 +206,7 @@ class Resolver
                     $fid = $d->footer->mode === 'selected' ? $d->footer->footer_id : $settings->default_footer_id;
                     abort_unless($fid, 422, 'Publish a brand default footer or select another footer mode.');
                     $footer = clone $this->dependency($fid, 'footers')->document;
-                    $footer->nodes = $this->expand($footer->nodes,$locales);
+                    $footer->nodes = $this->expand($footer->nodes, $locales);
                 }
             }
         }

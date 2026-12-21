@@ -24,7 +24,7 @@ class ApiHeaders
                     $fields[] = ['path' => $key, 'message' => $message];
                 }
             }
-            $response->setData(['request_id' => $id, 'message' => $data['message'] ?? 'Request failed', 'code' => 'http_'.$response->getStatusCode(), 'errors' => $fields]);
+            $response->setData(['request_id' => $id, 'message' => $data['message'] ?? 'Request failed', 'code' => 'http_'.$response->getStatusCode(), 'errors' => $fields] + array_intersect_key($data, array_flip(['current_version', 'current_etag'])));
         }
 
         return $response;

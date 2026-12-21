@@ -83,7 +83,7 @@ class Activate implements ShouldQueue
                 DB::table('brands')->whereId($brand)->update(['live' => $release]);
                 DB::table('operations')->whereId($this->id)->update(['status' => 'published', 'release' => $release]);
                 DB::table('outbox')->insert(['release' => $release]);
-                Scope::audit($brand, $c->action, $entry->id ?? $release, $entry->version ?? null, $op->actor);
+                Scope::audit($brand, $c->action.' base='.($b->live ?? 'initial').' source='.($c->source ?? 'draft').' release='.$release, $entry->id ?? $release, $entry->version ?? null, $op->actor);
             });
         } catch (\Throwable $e) {
             $known = $e instanceof HttpException;
@@ -100,6 +100,6 @@ class Activate implements ShouldQueue
             return;
         }
         $end = $e->document->settings->visibility->ends_at ?? null;
-        abort_if($end && now()->gte($end),409,'Campaign expired.');
+        abort_if($end && now()->gte($end), 409, 'Campaign expired.');
     }
 }

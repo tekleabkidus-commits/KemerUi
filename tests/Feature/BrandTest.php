@@ -18,6 +18,8 @@ class BrandTest extends BrandCase
             $this->postJson($this->url.'/invitations', ['email' => $u->email, 'role' => 'Administrator'])->assertForbidden();
             $this->actingAs($this->owner)->deleteJson($this->url.'/members/'.$u->id)->assertNoContent();
             $this->actingAs($u)->getJson('/api/v1/brands')->assertExactJson([]);
+            $this->getJson($this->url.'/pages')->assertNotFound();
+            $this->postJson($this->url.'/pages')->assertNotFound();
         }
         $this->actingAs($this->owner)->deleteJson($this->url.'/members/'.$this->owner->id)->assertForbidden();
     }

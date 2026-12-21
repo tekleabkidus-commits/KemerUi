@@ -88,6 +88,13 @@ class Documents
         return $document;
     }
 
+    private function conflict($brand, $kind, $id)
+    {
+        $latest = self::find($brand, $kind, $id);
+
+        return response()->json(['message' => 'Draft changed to version '.$latest->version.'. Save a copy or reload.', 'current_version' => $latest->version, 'current_etag' => $latest->etag], 412)->header('ETag', $latest->etag);
+    }
+
     public function write(Request $r, $brand, $kind, $id = null)
     {
         Scope::check($brand, in_array($kind, ['settings', 'destinations']) ? 'admin' : 'edit');
@@ -107,7 +114,9 @@ class Documents
             $old = self::find($brand, $kind, $id);
             $id = $old->id;
             abort_unless($r->hasHeader('If-Match'), 428, 'If-Match required.');
-            abort_if($old->etag !== $r->header('If-Match'), 412, 'Draft changed. Save a copy or reload.');
+            if ($old->etag !== $r->header('If-Match')) {
+                return $this->conflict($brand, $kind, $id);
+            }
             if ($kind === 'datasets') {
                 abort_if($old->document->kind !== ($doc->kind ?? null), 422, 'Cannot change dataset type.');
             }
@@ -122,9 +131,11 @@ class Documents
             $id = (string) Str::uuid();
             DB::table('documents')->insert(compact('id', 'brand', 'kind') + $values);
         } else {
-            abort_unless(DB::table('documents')->whereBrand($brand)->whereId($id)->whereVersion($old->version)->update($values), 412, 'Concurrent save.');
+            if (! DB::table('documents')->whereBrand($brand)->whereId($id)->whereVersion($old->version)->update($values)) {
+                return $this->conflict($brand, $kind, $id);
+            }
         }
-        Scope::audit($brand,'save '.$kind,$id,$version);
+        Scope::audit($brand, 'save '.$kind, $id, $version);
 
         return $this->read($brand,$kind,$id);
     }

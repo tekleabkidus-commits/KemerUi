@@ -36,6 +36,6 @@ class Scope
     public static function audit($brand, $event, $target, $version = null, $actor = null)
     {
         $actor ??= auth()->id();
-        DB::table('audit')->insert(compact('brand','actor','event','target','version'));
+        DB::table('audit')->insert(compact('brand', 'actor', 'event', 'target', 'version'));
     }
 }

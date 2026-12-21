@@ -147,7 +147,7 @@ class Publishing
         return ['live' => $b->live, 'entries' => $entries, 'releases' => $releases, 'jobs' => $jobs];
     }
 
-    public function job($brand,$id)
+    public function job($brand, $id)
     {
         Scope::check($brand);
 

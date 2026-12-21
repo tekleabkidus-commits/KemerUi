@@ -393,6 +393,6 @@ class PublishTest extends BrandCase
         $this->assertEquals('published', $this->release($f)['status']);
         $this->getJson($p.'/draft')->assertJsonPath('document.nodes', []);
         $this->assertEquals('published', $this->release($p, ['release_id' => $first['release']], 'rollbacks')['status']);
-        $this->getJson($f.'/impact')->assertJsonCount(1,'affected');
+        $this->getJson($f.'/impact')->assertJsonCount(1, 'affected');
     }
 }

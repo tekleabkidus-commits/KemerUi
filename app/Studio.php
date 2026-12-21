@@ -126,7 +126,7 @@ class Studio
         Scope::check($brand, 'admin');
         $r->validate(['origins' => 'present|array|max:20', 'origins.*' => ['string', 'regex:~^https://[a-z0-9.-]+(:[0-9]+)?$~D']]);
         DB::table('brands')->whereId($brand)->update(['origins' => json_encode($r->origins)]);
-        Scope::audit($brand,'origins',$brand);
+        Scope::audit($brand, 'origins', $brand);
 
         return response()->noContent();
     }

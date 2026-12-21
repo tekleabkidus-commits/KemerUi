@@ -122,6 +122,6 @@ class Media
             Scope::check($m->brand);
         }
 
-        return Storage::response("variants/$id/$file",null,['Content-Type' => $v->type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => $published ? 'public, max-age=31536000, immutable' : 'private, no-store']);
+        return Storage::response("variants/$id/$file", null, ['Content-Type' => $v->type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => $published ? 'public, max-age=31536000, immutable' : 'private, no-store']);
     }
 }

@@ -112,14 +112,14 @@ class Contract
         abort_unless(Str::isUuid($id) && $q->whereBrand($brand)->whereId($id)->exists(), 422, "Choose available $kind in this brand.");
     }
 
-    public static function visit($value,$cb)
+    public static function visit($value, $cb)
     {
         if (is_object($value)) {
             $cb($value);
         }
         if (is_object($value) || is_array($value)) {
             foreach ($value as $v) {
-                self::visit($v,$cb);
+                self::visit($v, $cb);
             }
         }
     }

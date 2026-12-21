@@ -13,7 +13,8 @@ class DraftTest extends BrandCase
         $h = ['If-Match' => '"v1"'];
         $p['name'] = 'Updated';
         $this->putJson($url, $p, $h)->assertOk();
-        $this->putJson($url, $p, $h)->assertStatus(412);
+        $this->putJson($url, $p)->assertStatus(428);
+        $this->putJson($url, $p, $h)->assertStatus(412)->assertJsonPath('current_version', 2);
         $this->getJson($url)->assertJsonPath('name', 'Updated')->assertHeader('ETag', '"v2"');
         $d->nodes[0]->variant = 'wrong';
         $this->postJson($this->url.'/pages', $p)->assertUnprocessable();
