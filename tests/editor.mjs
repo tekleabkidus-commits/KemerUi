@@ -1,0 +1,169 @@
+import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+if (process.env.KEMER_TEST_LOCAL !== "yes")
+    throw Error("Use a disposable database");
+const users = Array.from({ length: 3 }, () => ({
+    email: randomUUID() + "@example.org",
+    password: randomUUID(),
+}));
+const { id, brand } = JSON.parse(
+    execFileSync("php", ["tests/seed-staff.php", "published"], {
+        input: JSON.stringify(users),
+        encoding: "utf8",
+    }),
+);
+const origin = "http://127.0.0.1:8000";
+const base = "/api/v1/studio/brands/" + brand + "/pages";
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+const button = (p, name) =>
+    p.getByRole("button", { name, exact: true }).first();
+async function login(actor) {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await p.goto(origin + "/admin");
+    await p.getByLabel("Email address").fill(actor.email);
+    await p.getByLabel("Password", { exact: true }).fill(actor.password);
+    await button(p, "Sign in").press("Enter");
+    await button(p, "Open").press("Enter");
+    await p.locator(".canvas .hero").first().waitFor();
+    return p;
+}
+const saved = (p) => p.getByText("Draft · Saved", { exact: true }).waitFor();
+async function review(p, target, activate = true) {
+    await target.waitFor();
+    for (let i = 0; i < 200; i++) {
+        await p.keyboard.press("Tab");
+        if (await target.evaluate((el) => el === document.activeElement)) {
+            assert.ok(
+                await target.evaluate((el) => el.matches(":focus-visible")),
+            );
+            if (activate) await p.keyboard.press("Enter");
+            return;
+        }
+    }
+    throw Error("Unavailable by Tab: " + target);
+}
+const read = async (p, path) =>
+    p.evaluate(async (url) => {
+        const r = await fetch(url, { headers: { Accept: "application/json" } });
+        if (!r.ok) throw Error("Read " + r.status);
+        return r.json();
+    }, path);
+const draft = async (p) =>
+    (await read(p, base + "/" + id + "/draft")).document.nodes;
+try {
+    const a = await login(users[0]);
+    const original = (await draft(a))[0].id;
+    const keys = () =>
+        a
+            .locator(".canvas .cms > section")
+            .evaluateAll((els) => els.map((el) => el.id));
+    await review(a, button(a, "+ Hero banner"));
+    const added = (await keys())[1];
+    assert.ok(added && added !== original);
+    await review(a, a.locator('[title="Move up"]').last());
+    assert.deepEqual(await keys(), [added, original]);
+    const width = a.getByLabel("Width", { exact: true });
+    await review(a, width, false);
+    await a.keyboard.press("Home");
+    await a.keyboard.press("ArrowDown");
+    await a.keyboard.press("ArrowDown");
+    assert.equal(await width.inputValue(), "390");
+    assert.equal(
+        await a
+            .locator(".canvas .cms")
+            .evaluate((e) => e.getBoundingClientRect().width),
+        390,
+    );
+    await saved(a);
+    await review(a, button(a, "Preview"));
+    const grant = a.getByRole("link", { name: /Open private snapshot/ });
+    await grant.waitFor();
+    const pop = a.waitForEvent("popup");
+    await review(a, grant);
+    const preview = await pop;
+    await preview.setViewportSize({ width: 390, height: 844 });
+    await preview.locator(".cms .hero").first().waitFor();
+    assert.deepEqual(
+        await preview
+            .locator(".cms > section")
+            .evaluateAll((els) => els.map((el) => el.id)),
+        [added, original],
+    );
+    await preview.close();
+    console.log(
+        "UX-A02 PASS keyboard Tab and Enter added and reordered a hero and opened the 390 px private preview with matching identities",
+    );
+    await button(a, "Hero").last().press("Enter");
+    await a.locator('[title="Duplicate"]').press("Enter");
+    const duplicated = await keys();
+    assert.equal(duplicated.length, 3);
+    assert.equal(new Set(duplicated).size, 3);
+    await a.locator('[title="Undo"]').press("Enter");
+    assert.deepEqual(await keys(), [added, original]);
+    await a.locator('[title="Redo"]').press("Enter");
+    assert.deepEqual(await keys(), duplicated);
+    await a.locator('[title="Move up"]').last().press("Enter");
+    await saved(a);
+    assert.deepEqual(
+        (await draft(a)).map((n) => n.id),
+        [added, duplicated[2], original],
+    );
+    const live = await browser.newPage();
+    async function checkLive() {
+        await live.goto(origin + "/p/" + id);
+        await live.getByRole("link", { name: "Published link" }).waitFor();
+        assert.deepEqual(
+            await live
+                .locator(".cms > section")
+                .evaluateAll((els) => els.map((el) => el.id)),
+            [original],
+        );
+    }
+    await checkLive();
+    console.log(
+        "T-DRAFT-03 PASS duplicate, undo, redo, reorder, stable distinct IDs after save, published version unchanged",
+    );
+    const b = await login(users[1]);
+    const cta = (p) =>
+        p
+            .locator(".inspector label")
+            .filter({ hasText: /^Label \* · en/ })
+            .locator("textarea")
+            .first();
+    for (const p of [a, b]) {
+        await p
+            .getByRole("button", { name: "Hero", exact: true })
+            .last()
+            .press("Enter");
+        assert.equal(await cta(p).inputValue(), "Published link");
+    }
+    await cta(a).fill("First editor");
+    await saved(a);
+    const conflict = b.waitForResponse(
+        (r) => r.request().method() === "PUT" && r.url().endsWith("/draft"),
+    );
+    await cta(b).fill("Other editor");
+    assert.equal((await conflict).status(), 412);
+    assert.equal(await cta(b).inputValue(), "Other editor");
+    await button(b, "Save independent copy").press("Enter");
+    await b.getByText("Keyboard QA copy", { exact: false }).first().waitFor();
+    const copy = (await read(a, base)).find((x) => x.id !== id);
+    assert.equal(
+        copy.document.nodes.at(-1).content.buttons[0].label.en,
+        "Other editor",
+    );
+    assert.equal(
+        (await draft(a)).at(-1).content.buttons[0].label.en,
+        "First editor",
+    );
+    await checkLive();
+    console.log(
+        "UX-A01 PASS concurrent button edits returned 412, recovered local copy, persisted winner and unchanged live link",
+    );
+} finally {
+    await browser.close();
+}
