@@ -61,6 +61,13 @@ try {
     await label("Name").fill("Home");
     await button("Create draft");
     await button("+ Hero banner");
+    const variant = page
+        .locator(".inspector label")
+        .filter({ hasText: /^Variant/ })
+        .locator("select")
+        .first();
+    assert.equal(await variant.inputValue(), "image_overlay");
+    await variant.selectOption("text_only");
     await label("Headline * · en").fill("A published heading");
     await page.getByText("Draft · Saved", { exact: true }).waitFor();
     await button("Page settings");

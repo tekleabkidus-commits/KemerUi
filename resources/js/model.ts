@@ -27,7 +27,7 @@ export function node(key: string): Data {
         schema_version: "1.0",
         renderer_version: "kemer-1",
         type_key: key,
-        variant: key === "hero" ? "text_only" : m.default_variant,
+        variant: m.default_variant,
         content: defaults(m.fields),
         ...([
             "leaderboard",

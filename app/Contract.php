@@ -98,6 +98,25 @@ class Contract
                 }
                 if ($strict && $type) {
                     $c = $n->content;
+                    if ($type === 'hero') {
+                        abort_if($n->variant !== 'text_only' && ! isset($c->image), 422, 'Choose artwork or the text-only variant.');
+                        foreach ([$c->headline, ...array_column($c->buttons, 'label')] as $translation) {
+                            foreach ($translation as $text) {
+                                abort_if(trim($text) === '', 422, 'Enter a headline and label each button.');
+                            }
+                        }
+                        foreach ([$c->image ?? null, $c->mobile_image ?? null] as $image) {
+                            if (! $image) {
+                                continue;
+                            }
+                            abort_unless($image->kind === 'image' && Str::isUuid($image->asset_id) && DB::table('media')->whereBrand($brand)->whereId($image->asset_id)->whereState('ready')->where('mime', 'like', 'image/%')->exists(), 422, 'Choose a ready image for this banner.');
+                            if (! ($image->decorative ?? false)) {
+                                foreach ($image->alt ?? [] as $alt) {
+                                    abort_if(trim($alt) === '', 422, 'Describe the artwork or mark it as decorative.');
+                                }
+                            }
+                        }
+                    }
                     if ($type === 'step_guide') {
                         $guides[] = $n->id;
                     }

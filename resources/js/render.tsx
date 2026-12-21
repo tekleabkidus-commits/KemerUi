@@ -341,6 +341,8 @@ function Block({ n, ctx }: Data) {
         if (a?.type === "open_dialog")
             return (
                 <button
+                    type="button"
+                    className={treatment}
                     onClick={() =>
                         document
                             .getElementById(a.payload.node_id)
@@ -537,7 +539,9 @@ function Block({ n, ctx }: Data) {
             .map((a: Data) => <Block key={a.id} n={a} ctx={ctx} />);
     const banner = (x: Data) => (
         <div className="banner">
-            {v !== "text_only" && image(x.image, x.mobile_image)}
+            {v !== "text_only" &&
+                v !== "image_right" &&
+                image(x.image, x.mobile_image)}
             <div
                 style={
                     v === "image_overlay"
@@ -548,15 +552,18 @@ function Block({ n, ctx }: Data) {
                         : {}
                 }
             >
-                {l(x.badge)}
-                {v !== "image_only" && (
-                    <>
-                        {heading(x.headline)}
-                        <p>{l(x.body)}</p>
-                    </>
-                )}
+                <div
+                    className={
+                        v === "image_only" ? "banner-description" : undefined
+                    }
+                >
+                    {l(x.badge) && <small>{l(x.badge)}</small>}
+                    {heading(x.headline)}
+                    {l(x.body) && <p>{l(x.body)}</p>}
+                </div>
                 {buttons(x.buttons)}
             </div>
+            {v === "image_right" && image(x.image, x.mobile_image)}
         </div>
     );
     const storageKey = [s.revision, n.id].join(".");

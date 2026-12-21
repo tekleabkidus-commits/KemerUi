@@ -72,6 +72,11 @@ $reject = function ($n, $strict = true) use ($brand) {
     throw new RuntimeException('Invalid '.$n->type_key.' accepted');
 };
 $out = [];
+if (($argv[1] ?? '') === 'hero') {
+    require __DIR__.'/seed-hero.php';
+
+    return;
+}
 foreach ([8 => ['vertical', 'cards', 'compact'], 9 => ['single_open', 'multiple_open', 'grouped']] as $family => $variants) {
     $faq = $family === 9;
     $list = $faq ? 'items' : 'steps';

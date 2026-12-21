@@ -51,6 +51,12 @@ try {
     await a.getByLabel("Name", { exact: true }).fill("Editor test");
     await button(a, "Create draft").click();
     await button(a, "+ Hero banner").click();
+    await a
+        .locator(".inspector label")
+        .filter({ hasText: /^Variant/ })
+        .locator("select")
+        .first()
+        .selectOption("text_only");
     await field(a).fill("Baseline");
     await saved(a);
     const list = "/api/v1/brands/" + brand + "/pages";

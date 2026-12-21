@@ -467,3 +467,39 @@
 .cms .step_guide li::marker {
     font-weight: bold;
 }
+.cms .hero .banner {
+    overflow: visible;
+    position: relative;
+}
+.cms .banner-description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.cms .hero.image_only .banner > div:not(:has(.row)) {
+    position: absolute;
+}
+.cms .hero[data-stacking="vertical"] .banner {
+    grid-template-columns: minmax(0, 1fr);
+}
+.cms .hero.image_overlay .banner:has(img) > div > div:first-child {
+    text-shadow:
+        0 1px 4px #000,
+        0 0 2px #000;
+}
+.cms .hero .secondary {
+    background: var(--surface);
+    color: var(--primary);
+    border: 1px solid currentColor;
+}
+.cms .hero .text {
+    background: transparent;
+    text-decoration: underline;
+}
+.cms .hero .banner :focus-visible {
+    outline: 3px solid var(--primary);
+    box-shadow: 0 0 0 6px var(--surface);
+    outline-offset: 0;
+}
