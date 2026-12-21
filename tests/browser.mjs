@@ -249,6 +249,57 @@ try {
     console.log(
         "PASS login, brand, draft, autosave, queue, standalone, 2 frames, resize and remount",
     );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("http://127.0.0.1:8000/admin");
+    await button("New brand");
+    await label("Brand name").fill("Copied QA");
+    await page.locator("select[name=clone]").selectOption({ index: 1 });
+    await page.getByText("Review independent drafts").waitFor();
+    await button("Select all available");
+    const retain = label("Keep these reviewed links");
+    assert.equal(await retain.isChecked(), false);
+    await retain.check();
+    await button("Clear selection");
+    await button("Select all available");
+    assert.equal(await retain.isChecked(), false);
+    assert.equal(
+        await page
+            .locator("dialog")
+            .evaluate((d) => d.scrollWidth <= d.clientWidth),
+        true,
+    );
+    await button("Create brand");
+    await page.waitForURL(/\/admin\/brands\/[^/]+\/pages/);
+    const brandCopy = page.url().split("/")[5];
+    const copyState = await page.evaluate(async (id) => {
+        const get = async (part) =>
+            (
+                await fetch("/api/v1/studio/brands/" + id + "/" + part, {
+                    headers: { Accept: "application/json" },
+                })
+            ).json();
+        const [pages, footers, history, settings] = await Promise.all(
+            ["pages", "footers", "releases", "settings/draft"].map(get),
+        );
+        return {
+            pages: pages.map((p) => p.id),
+            footers: footers.map((f) => f.id),
+            live: history.live,
+            standard: settings.document.default_footer_id,
+        };
+    }, brandCopy);
+    assert.equal(copyState.pages.length, 2);
+    assert.equal(copyState.footers.length, 2);
+    assert.ok(copyState.footers.includes(copyState.standard));
+    assert.equal(copyState.live, null);
+    for (const id of copyState.pages)
+        assert.equal(
+            (await page.request.get("http://127.0.0.1:8000/p/" + id)).status(),
+            404,
+        );
+    console.log(
+        "B01 PASS mobile owner reviewed and copied two pages and two footers, reset optional links, remapped default and verified no public release",
+    );
 } finally {
     await browser.close();
 }

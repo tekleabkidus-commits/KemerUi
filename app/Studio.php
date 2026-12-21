@@ -70,7 +70,12 @@ class Studio
         $r->validate(['workspace' => 'required|uuid', 'name' => 'required|string|max:80', 'clone' => 'nullable|uuid']);
         abort_unless(DB::table('workspaces')->whereId($r->workspace)->whereOwner(auth()->id())->exists(), 403);
 
+        if ($r->clone && ($r->has('review_token') || $r->has('include'))) {
+            return (new BrandCopies)->create($r);
+        }
+
         return DB::transaction(function () use ($r) {
+            abort_unless(DB::table('workspaces')->whereId($r->workspace)->whereOwner(auth()->id())->lockForUpdate()->first(), 403);
             $brand = (string) Str::uuid();
             DB::table('brands')->insert(['id' => $brand, 'name' => $r->name, 'workspace' => $r->workspace, 'slug' => $r->slug ?? $brand]);
             $settings = self::defaults();

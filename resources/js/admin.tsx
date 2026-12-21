@@ -1,3 +1,4 @@
+import { NewBrand } from "./new-brand";
 import { MediaMetadata } from "./media";
 import { PageCopy } from "./page-copy";
 import { Access } from "./access";
@@ -159,55 +160,6 @@ const logout = () =>
     api("session", "DELETE")
         .then(() => (location.href = "/"))
         .catch(alert);
-function NewBrand({ session }: Data) {
-    return (
-        <form
-            onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                    const b = await api(
-                        "brands",
-                        "POST",
-                        Object.fromEntries(new FormData(e.currentTarget)),
-                    );
-                    location.href = "/admin/brands/" + b.id + "/pages";
-                } catch (e) {
-                    alert(e);
-                }
-            }}
-        >
-            <h2>New brand</h2>
-            <label>
-                Workspace
-                <select name="workspace">
-                    {session.workspaces.map((w: Data) => (
-                        <option key={w.id} value={w.id}>
-                            {w.name}
-                        </option>
-                    ))}
-                </select>
-            </label>
-            <label>
-                Brand name
-                <input name="name" required />
-            </label>
-            <label>
-                Starting theme
-                <select name="clone">
-                    <option value="">Neutral</option>
-                    {session.brands
-                        .filter((b: Data) => b.role === "Owner")
-                        .map((b: Data) => (
-                            <option key={b.id} value={b.id}>
-                                Copy theme from {b.name}
-                            </option>
-                        ))}
-                </select>
-            </label>
-            <button className="primary">Create brand</button>
-        </form>
-    );
-}
 function Studio({ session: initialSession }: Data) {
     const [session, setSession] = useState(initialSession);
     const parts = location.pathname.split("/");

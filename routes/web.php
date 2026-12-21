@@ -2,6 +2,7 @@
 
 use App\Api\Assets;
 use App\Api\Gateway;
+use App\BrandCopies;
 use App\Delivery;
 use App\Documents;
 use App\Inbox;
@@ -38,6 +39,7 @@ Route::prefix('api/v1')->group(function () {
             Route::get('session', [Studio::class, 'session']);
             Route::get('brands', fn () => Scope::brands(auth()->id())->get());
             Route::post('brands', [Studio::class, 'create']);
+            Route::post('brands/clone-review', [BrandCopies::class, 'review']);
             Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
                 Route::match(['get', 'put', 'delete', 'post'], 'ownership', [Ownership::class, 'change'])->middleware('throttle:10,1,ownership-');
                 Route::get('members', [Studio::class, 'staff']);
