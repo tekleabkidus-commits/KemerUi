@@ -1,0 +1,6 @@
+B01 PASS Viewer read-only destinations and direct denied mutations, unavailable invitation UI and foreign workspace controls denied
+B01 PASS Editor read-only destinations and direct denied mutations, unavailable invitation UI and foreign workspace controls denied
+B01 PASS Publisher read-only destinations and direct denied mutations, unavailable invitation UI and foreign workspace controls denied
+B01 PASS Administrator rejected unsafe destination, saved and reloaded HTTPS, expired, renewed and revoked allowed role and foreign workspace controls denied
+B01 PASS Owner reviewed and archived the last brand at 390px, restored drafts without public delivery or reactivating staff
+B01 PASS Owner rejected unsafe destination, saved and reloaded HTTPS, expired, renewed and revoked allowed role and foreign workspace controls denied

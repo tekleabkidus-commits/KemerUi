@@ -7,7 +7,7 @@
 | Last updated | 2026-12-21 UTC, continuation from 96dd2bb |
 | Repository | tekleabkidus-commits/KemerUi at /workspace/KemerUi |
 | Branch and base | work, clean on arrival at 96dd2bb. Original implementation 80de43d. No AGENTS.md found. |
-| Code candidate | 022c54e UI, 9bd4d0b server, 01947a9 CI. See section 11 for history. |
+| Code candidate | dc6bd5e application, 3325208 role matrix, f961416 archive, 01947a9 CI. See section 11 for history. |
 | Specification | Modular_CMS_Codex_Documentation.zip v1.0. Chapters in docs/specs, prompts in docs/MILESTONE_PROMPTS.md, supplied contracts and examples in contracts |
 | Current milestone | B00–B11 have local work. B00 lacks hosted CI and support qualification. B01 is the first incomplete product gate |
 | Environment | Local PHP 8.4.27, Laravel 13.48.0, Node 24.22.3, PostgreSQL 17.12, Redis 7, local private files, loopback port 8000 |
@@ -28,10 +28,10 @@ Commits identify the start of each implementation. Later commits extend the earl
 | Milestone | State | Implementation and evidence | Remaining work |
 |---|---|---|---|
 | B00 | IMPLEMENTED | 1bd7583, c1c3b0b, migrations, CI definition, bootstrap test, services probe | Run hosted CI and verify support lifecycle and deployment matrix |
-| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d, 454322f, 48f3220, 0ab5fcb, 6203112, 022c54e. Scoped navigation, setup overview, MFA, device replacement, invitation renewal, ownership, permissions and selective brand copies | Last-owner recovery signoff, SMTP, full five-role UI matrix, lifecycle and domain verification |
+| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d, 454322f, 48f3220, 0ab5fcb, 6203112, 022c54e, f961416, 3325208. Reviewed brand withdrawal and private restoration, five-role invitation and URL matrix, scoped navigation, setup overview, MFA, device replacement, invitation renewal, ownership, permissions and selective brand copies | Last-owner recovery signoff, SMTP, destination types beyond HTTPS, audit of denied attempts and domain verification |
 | B02 | IN PROGRESS | 31ea284, 4465c89. Upload grants, variants, rights and tags, linked changes, failed processing and rollback | S3, picker device review, processor isolation and recovery |
 | B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest, d3b4334 keyboard and concurrency, 05d416a locale reports and mobile browser | Further conflict UI, field-level diagnostics, move-to-group UI, richer document editing, complete language controls and pagination |
-| B04 | IN PROGRESS | 3ea3c24, d298156, M01, M08 and M09 QA-003, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
+| B04 | IN PROGRESS | 3ea3c24, d298156, dc6bd5e. M01, M02, M08 and M09 QA-003, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
 | B05 | IN PROGRESS | e43ddd5, same renderer, M11–20 smoke and publication | Full media alternatives, responsive layouts, countdown states, keyboard and legal review gates |
 | B06 | IN PROGRESS | 50b5f9d, 8376135, 5c79b80. Follow, exact pins, cross-brand review, footer modes | Schema-level cross-resource constraints, transitive usage and locale propagation, nested pin edge cases |
 | B07 | IN PROGRESS | 50b5f9d, dd2dadc, c09d55b, 5c79b80. Pinned inventory, validation failure, real contention, crash, retry and rollback | Builds under brand lock. Improve lock duration, rejoin preview enforcement, job recovery and immutable artifact/version reader compatibility |
@@ -46,12 +46,12 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 6. Complete module coverage
 
-[Variant register](validation/VARIANTS.csv) lists every key and the focused cases passed and outstanding by family. The examples below describe further qualification areas. M01, M08 and M09 meet the local QA-003 gates for all 11 of their variants. The 25 other families and 75 other variants require further work. Device and cross-browser qualification is separate.
+[Variant register](validation/VARIANTS.csv) lists every key and the focused cases passed and outstanding by family. The examples below describe further qualification areas. M01, M02, M08 and M09 meet the local QA-003 gates for all 14 of their variants. The 24 other families and 72 other variants require further work. Device and cross-browser qualification is separate.
 
 | Module | Milestone | Implementation | Outstanding evidence or limitation |
 |---|---|---|---|
 | M01 hero | B04 | IMPLEMENTED | Five local QA-003 layouts, phone and desktop artwork, 200 percent Amharic type. Screen readers and target browsers open |
-| M02 banner_slider | B04 | IN PROGRESS | Autoplay timing, position after expiry and pause behavior |
+| M02 banner_slider | B04 | IMPLEMENTED | Three local QA-003 layouts. Browser touch events, autoplay, hover, focus and expiry checked. Physical devices and assistive technology open |
 | M03 icon_navigation | B04 | IN PROGRESS | Keyboard rail tested. Icon library and full layouts pending |
 | M04 promotion_collection | B04 | IN PROGRESS | Expiry during a carousel transition and item actions |
 | M05 tournament_showcase | B04 | IN PROGRESS | Terms, tier hierarchy and date states |
@@ -81,11 +81,11 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 7. Verification runs
 
-The [continuation record](validation/CONTINUATION.md) covers 61 PHP tests, 2,817 assertions, 28 render tests, 49 browser assertion groups, 11 variant journeys and seven widths in two locales. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 123 PASS, 4 BLOCKED, 48 NOT RUN in full. Retain [historical evidence](validation/RUN.md) for 80de43d.
+The [continuation record](validation/CONTINUATION.md) covers 63 PHP tests, 2,935 assertions, 28 render tests, 49 browser assertion groups, 14 variant journeys and seven widths in two locales. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 124 PASS, 4 BLOCKED, 47 NOT RUN in full. Retain [historical evidence](validation/RUN.md) for 80de43d.
 
 ## 8. Migrations, configuration and compatibility
 
-Migrations 000003–000008 add staff MFA and invitations, API receipts, metadata, typed templates, upload grants, placements, connectors, events, ownership offers, combined staff permissions and asset processing details. Run composer install, php artisan migrate, npm ci and npm run build, then restart workers after upgrading. Old releases still use kemer-1. See [API compatibility](docs/API.md).
+Migrations 000003–000009 add staff MFA and invitations, API receipts, metadata, typed templates, upload grants, placements, connectors, events, ownership offers, combined staff permissions, asset processing details and brand withdrawal metadata. Run composer install, php artisan migrate, npm ci and npm run build, then restart workers after upgrading. Do not downgrade past withdrawal metadata after archiving a brand. Old releases still use kemer-1. See [API compatibility](docs/API.md).
 
 ## 9. Decisions and conflicts
 
@@ -99,21 +99,21 @@ Migrations 000003–000008 add staff MFA and invitations, API receipts, metadata
 - Business and content owners must supply legal approval, rights, locale copy, approved destinations, staff and retention policies, EXT-02, 06, 08, 10, 12. Forms remain off by default. No verified financial or login integrations exist.
 - Technical and data owners must supply host origins, lifecycle and CSP, provider API agreements, authentication and freshness rules, EXT-04, 05, 07. Unsupported connector and host modes are blocked from publishing. There is no implemented live connector service.
 - Operations must validate HTTPS, MFA, SMTP, private object storage, capacity, backups, alerts and disaster recovery, EXT-03, 09, 11. Monitoring and backup instructions are preparation only.
-- Independent gaps include API parity, incomplete field/variant behavior, theme and language edge cases, unverified accessibility, archive/restore lifecycle, pin expansion, production security and scaling. No external blocker prevents local work on these.
+- Independent gaps include API parity, incomplete field/variant behavior, theme and language edge cases, unverified accessibility, individual page restoration, pin expansion, production security and scaling. No external blocker prevents local work on these.
 
 ## 11. Continuation record
 
-Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait, 59aeebb first evidence, c121b8d staff and retries, 50b5f9d pins and footer isolation, 8376135 copies, dd2dadc delivery, 4465c89 media and diagnostics, 1296085 interim evidence, c09d55b live authority and worker contention, 3ea3c24 projection and module changes, c5fc211 width fixture and 55e5b6d expanded evidence tooling. The 341678d evidence checkpoint was followed by 454322f reviewed brand copies, 48f3220 MFA replacement, 0ab5fcb invitation renewal, d298156 five hero layouts, d3b4334 editor journeys, 5c79b80 rollback inventory and 9adad87 large-type checks. Checkpoint 1f888fc preceded 6203112 setup overview, 05d416a localization, b13d64e receipt handling, 9bd4d0b active form policy and 01947a9 CI definition. Checkpoint 5e8bfa0 was followed by 022c54e scoped links and suspension checks. The current handoff is the documentation commit immediately following 022c54e. Use git log -35 --oneline and git status -sb before editing. Never reset later work. In /workspace/KemerUi run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
+Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait, 59aeebb first evidence, c121b8d staff and retries, 50b5f9d pins and footer isolation, 8376135 copies, dd2dadc delivery, 4465c89 media and diagnostics, 1296085 interim evidence, c09d55b live authority and worker contention, 3ea3c24 projection and module changes, c5fc211 width fixture and 55e5b6d expanded evidence tooling. The 341678d evidence checkpoint was followed by 454322f reviewed brand copies, 48f3220 MFA replacement, 0ab5fcb invitation renewal, d298156 five hero layouts, d3b4334 editor journeys, 5c79b80 rollback inventory and 9adad87 large-type checks. Checkpoint 1f888fc preceded 6203112 setup overview, 05d416a localization, b13d64e receipt handling, 9bd4d0b active form policy and 01947a9 CI definition. Checkpoint 5e8bfa0 was followed by 022c54e scoped links and suspension checks. Checkpoint d46f03a precedes f961416 brand lifecycle, 3325208 permission journeys and dc6bd5e M02. The handoff is the evidence commit immediately after dc6bd5e. Use git log -39 --oneline and git status -sb before editing. Never reset later work. In /workspace/KemerUi run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
 
-1. B00 awaits hosted CI and support qualification. B01 remains the first incomplete product milestone. The new-brand wizard copies independent draft pages, modules, footers, templates and private media using a versioned inventory. Renewals and verified device replacement have local tests. Setup now shows language paths, domain configuration, missing destinations, provider requirements and draft validation. The mobile checks now cover a Viewer, scoped Administrator, unrelated account, two Editors, Publisher and Owner across separate test runs. A direct inaccessible link shows a neutral access message. Next complete the B01 destination and invitation UI matrix across all roles and two workspaces, including rejected destinations, renewal after expiry and revocation of pending access. Then add brand archive with a reviewed withdrawal plan and test that no public resources remain unintentionally accessible. Last-owner emergency identity recovery and live email require the responsible operators.
+1. B00 awaits hosted CI and support qualification. B01 remains the first incomplete product milestone. The new-brand wizard copies independent draft pages, modules, footers, templates and private media using a versioned inventory. Renewals and verified device replacement have local tests. Setup now shows language paths, domain configuration, missing destinations, provider requirements and draft validation. The mobile checks now cover a Viewer, scoped Administrator, unrelated account, two Editors, Publisher and Owner across separate test runs. A direct inaccessible link shows a neutral access message. The five-role checks include direct invitation and destination writes across two workspaces, expiry, renewal and revocation. Owner-only reviewed brand archive and restoration as inactive drafts have local coverage. Next complete B01 by preserving typed non-URL actions in the destination editor, distinguishing internal page, approved host and unavailable actions, listing consumers, testing the destination safely, and auditing denied privileged changes without exposing secrets. Last-owner emergency identity recovery and live email require the responsible operators.
 2. Finish API conformance for remaining success and failure schemas, media recovery and reviewed shared releases. Verify response schemas for every operation. Implement provider transports only after documented agreements.
-3. Extend tests/seed-families.php to M02 next. Test slider transition, campaign expiry, pause, focus, touch and each published layout. Use tests/hero.mjs as an example of local QA-003 coverage. Continue the remaining 24 families, including all eight advanced types. Complete cross-origin, accessibility, service-failure and isolated staging restore gates. Update both registers with evidence. No deployment authorization is needed to continue local engineering.
+3. Extend tests/seed-families.php to M03 next. Test icon navigation for each published layout, 20-item mobile rail, icon choice, action changes, expiry and keyboard behavior. Use tests/slider.mjs as a QA-003 example. Continue the other 23 families including all eight advanced types. Complete cross-origin, accessibility, service-failure and isolated staging restore gates. Update both registers with evidence. No deployment authorization is needed to continue local engineering.
 
 Run these from the repository root after starting the local development services. README.md includes provisioning and verification instructions. The concurrency and browser tests create synthetic records in the development database. Use a separate disposable instance for parallel tests.
 
 ```bash
 git status -sb
-git log -35 --oneline
+git log -39 --oneline
 source .runtime/activate
 php artisan migrate:status
 php artisan cms:check
@@ -130,6 +130,8 @@ KEMER_TEST_LOCAL=yes node tests/rollback.mjs
 KEMER_TEST_LOCAL=yes npm run browser
 KEMER_TEST_LOCAL=yes node tests/staff.mjs
 KEMER_TEST_LOCAL=yes node tests/scopes.mjs
+KEMER_TEST_LOCAL=yes node tests/roles.mjs
+KEMER_TEST_LOCAL=yes node tests/slider.mjs
 python3 scripts/check-registers.py
 ```
 

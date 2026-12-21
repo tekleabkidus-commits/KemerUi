@@ -1,0 +1,4 @@
+M02 minimum, full and ten-slide fixtures, 51 invalid field cases, persisted edits, follower updates, copies, removal, and three failed unresolved destination publications verified.
+banner_slider full_bleed PASS one and zero eligible states, EN/AM, responsive artwork and type, seven widths, links, controls, focus, gestures, pause, hover, timer, transition and expiry
+banner_slider rounded PASS one and zero eligible states, EN/AM, responsive artwork and type, seven widths, links, controls, focus, gestures, pause, hover, timer, transition and expiry
+banner_slider split PASS one and zero eligible states, EN/AM, responsive artwork and type, seven widths, links, controls, focus, gestures, pause, hover, timer, transition and expiry
