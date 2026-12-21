@@ -168,6 +168,36 @@ try {
                 await page.getByLabel(/^Url/).last().inputValue(),
                 "https://example.org/" + role,
             );
+            const telegram = saveResponse();
+            await page
+                .getByLabel("Destination type")
+                .last()
+                .selectOption("telegram");
+            await page
+                .getByLabel("Telegram username")
+                .last()
+                .fill("example_bot");
+            await page.getByLabel("Optional start").last().fill("demo");
+            assert.equal((await telegram).status(), 200);
+            await page.getByText("Draft · Saved", { exact: true }).waitFor();
+            await page.reload();
+            await button(page, "Open").click();
+            assert.equal(
+                await page.getByLabel("Telegram username").last().inputValue(),
+                "example_bot",
+            );
+            await button(page, "Check destination").last().click();
+            await page.getByText(/Valid external address format/).waitFor();
+            const saved = (await read(page, url)).document.actions.at(-1);
+            assert.deepEqual(saved.payload, {
+                username: "example_bot",
+                start: "demo",
+            });
+            assert.equal(saved.label.en, role + " example");
+            console.log(
+                role,
+                "switched HTTPS to Telegram and reloaded without stale fields",
+            );
             await page.goto(route + "members");
             await button(page, "Invite").waitFor();
             assert.equal(

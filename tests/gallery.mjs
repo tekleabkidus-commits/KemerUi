@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+
+if (process.env.KEMER_TEST_LOCAL !== "yes")
+    throw Error("Use disposable local data");
+const account = () => ({
+    email: randomUUID() + "@example.org",
+    password: randomUUID(),
+});
+const viewer = account();
+const brand = execFileSync("php", ["tests/seed-staff.php", "matrix"], {
+    input: JSON.stringify([viewer, account()]),
+    encoding: "utf8",
+}).trim();
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+try {
+    const page = await browser.newPage({
+        viewport: { width: 1280, height: 920 },
+    });
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on("pageerror", (e) => {
+        console.log(e.message);
+        errors.push(e.message);
+    });
+    await page.goto("http://127.0.0.1:8000/admin/brands/" + brand + "/gallery");
+    await page.getByLabel("Email address").fill(viewer.email);
+    await page.getByLabel("Password", { exact: true }).fill(viewer.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    const choose = (label, v) =>
+        page.getByRole("combobox", { name: label }).selectOption(v);
+    await page.getByRole("heading", { name: "Module gallery" }).waitFor();
+    const catalogue = JSON.parse(
+        readFileSync("contracts/module_catalogue.json"),
+    ).modules;
+    const passed = readFileSync("validation/VARIANTS.csv", "utf8")
+        .split(/\r?\n/)
+        .filter((s) => s.split(",")[4] === "PASS");
+    const requests = [];
+    page.on("request", (r) => {
+        if (
+            r.method() !== "GET" ||
+            !r.url().startsWith("http://127.0.0.1:8000/")
+        )
+            requests.push(r.method());
+    });
+    let count = 0;
+    for (const m of catalogue) {
+        await choose("Module family", m.id);
+        for (const { key } of m.variants) {
+            await choose("Layout variant", key);
+            const status = await page
+                .getByRole("status")
+                .filter({ hasText: m.id + " · " + key + " ·" })
+                .innerText();
+            assert.equal(
+                status.includes("Locally qualified"),
+                passed.some((row) =>
+                    row.startsWith(m.id + "," + m.type_key + "," + key + ","),
+                ),
+            );
+            for (const lang of ["en", "am"]) {
+                await choose("Preview language", lang);
+                await page
+                    .locator(
+                        '.cms[lang="' + lang + '"] .' + m.type_key + "." + key,
+                    )
+                    .waitFor({ state: "attached" });
+                assert.deepEqual(
+                    errors,
+                    [],
+                    m.id + " " + key + " " + errors.join(" "),
+                );
+            }
+            count++;
+        }
+    }
+    assert.equal(count, 86);
+    await choose("Module family", "M03");
+    await choose("Layout variant", "grid");
+    for (const w of [320, 360, 390, 430, 768, 1024, 1440]) {
+        await choose("Preview width", String(w));
+        await page
+            .locator(
+                '.icon_navigation[data-band="' +
+                    (w < 768 ? "mobile" : w < 1024 ? "tablet" : "desktop") +
+                    '"]',
+            )
+            .waitFor();
+        assert.equal(
+            await page.locator(".cms").evaluate((el) => el.clientWidth),
+            w,
+        );
+    }
+    await choose("Preview width", "768");
+    await page.getByLabel("Text color").fill("#345678");
+    assert.equal(
+        await page
+            .locator(".icon_navigation")
+            .evaluate((el) => getComputedStyle(el).color),
+        "rgb(52, 86, 120)",
+    );
+    await page.getByRole("button", { name: "Reset style" }).click();
+    assert.notEqual(
+        await page
+            .locator(".icon_navigation")
+            .evaluate((el) => getComputedStyle(el).color),
+        "rgb(52, 86, 120)",
+    );
+    if (process.env.KEMER_SCREENSHOT)
+        await page.screenshot({
+            path: process.env.KEMER_SCREENSHOT,
+            mask: [page.getByText(/@example\.org/)],
+        });
+    assert.deepEqual(requests, []);
+    assert.deepEqual(errors, []);
+    console.log(
+        "Viewer gallery PASS · 28 families, 86 layouts, two languages, status matched register, M03 seven widths, text color and reset. No writes or external requests.",
+    );
+} finally {
+    await browser.close();
+}

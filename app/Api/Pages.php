@@ -14,7 +14,8 @@ class Pages
         $r->validate(['limit' => 'sometimes|integer|min:1|max:100', 'cursor' => 'sometimes|string|max:1200']);
         $size = (int) $r->query('limit', 25);
         $scope = $r->path().'/'.auth()->id();
-        if ($cursor = $r->query('cursor')) {
+        if ($r->has('cursor')) {
+            $cursor = $r->query('cursor');
             try {
                 [$path,$key] = json_decode(Crypt::decryptString($cursor));
             } catch (DecryptException) {

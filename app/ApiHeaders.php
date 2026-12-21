@@ -21,10 +21,15 @@ class ApiHeaders
             $fields = [];
             foreach ($data['errors'] ?? [] as $key => $messages) {
                 foreach ((array) $messages as $message) {
-                    $fields[] = ['path' => $key, 'code' => 'invalid', 'message' => $message];
+                    $fields[] = ['path' => mb_substr((string) $key, 0, 255), 'code' => 'invalid', 'message' => mb_substr((string) $message, 0, 500)];
                 }
             }
-            $response->setData(['request_id' => $id, 'message' => $data['message'] ?? 'Request failed', 'code' => 'http_'.$response->getStatusCode(), 'errors' => $fields] + array_intersect_key($data, array_flip(['current_version', 'current_etag'])));
+            $message = match ($response->getStatusCode()) {
+                404 => 'Resource unavailable.',
+                500 => 'Internal error. Reference the request ID when contacting support.',
+                default => $data['message'] ?? 'Request failed',
+            };
+            $response->setData(['request_id' => $id, 'message' => mb_substr($message, 0, 500), 'code' => 'http_'.$response->getStatusCode(), 'errors' => $fields] + array_intersect_key($data, array_flip(['current_version', 'current_etag'])));
         }
 
         return $response;

@@ -92,13 +92,17 @@ class Assets
             $id = $r->route('uploadId');
             $grant = $this->grant($b, $id);
             $input = json_decode($grant->input);
-            abort_unless($grant->received && $input->size_bytes === $r->uploaded_size_bytes && Storage::size("originals/$id") === $input->size_bytes, 422, 'Check uploaded bytes.');
+            abort_unless($grant->received && $input->size_bytes === $r->uploaded_size_bytes, 422, 'Check uploaded bytes.');
+            abort_unless(Storage::exists("originals/$id") && Storage::size("originals/$id") === $input->size_bytes, 503, 'Original unavailable. Retry after storage recovery.');
             DB::table('media')->insert(['id' => $id, 'brand' => $b, 'name' => $input->filename, 'uploader' => auth()->id(), 'mime' => $input->content_type, 'bytes' => $input->size_bytes, 'metadata' => json_encode(['usage' => $input->usage]), 'state' => 'processing']);
             DB::table('upload_grants')->whereId($id)->update(['completed' => true]);
             Scope::audit($b, 'upload', $id);
             ProcessMedia::dispatch($id)->afterCommit();
 
             return self::job($q->whereId($id)->first());
+        }
+        if ($op === 'archiveMedia') {
+            $q->lockForUpdate();
         }
         $m = $q->whereId($id)->firstOrFail();
         if ($op === 'getMediaUsage') {

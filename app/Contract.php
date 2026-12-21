@@ -72,6 +72,23 @@ class Contract
                 if ($kind === 'footers' && in_array($type, ['popup', 'sticky_actions', 'form'])) {
                     abort(422, 'Invalid footer component.');
                 }
+                if ($strict && $type === 'icon_navigation') {
+                    $icons = json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true);
+                    foreach ($n->content->items as $item) {
+                        if ($item->icon->source === 'bundled') {
+                            abort_unless(isset($icons[$item->icon->key]), 422, 'Select a bundled icon.');
+                        } else {
+                            $id = $item->icon->media->asset_id;
+                            abort_unless(Str::isUuid($id) && DB::table('media')->whereBrand($brand)->whereId($id)->whereState('ready')->where('mime', 'like', 'image/%')->exists(), 422, 'Select a ready image for this icon.');
+                        }
+                        foreach ($item->label as $label) {
+                            abort_if(trim($label) === '' || mb_strlen($label) > 40, 422, 'Provide a visible navigation label of up to 40 characters.');
+                        }
+                        foreach ($item->badge ?? [] as $badge) {
+                            abort_if(trim($badge) === '' || mb_strlen($badge) > 16, 422, 'Use up to 16 characters for the navigation badge.');
+                        }
+                    }
+                }
                 if ($type === 'faq') {
                     $c = $n->content;
                     $open = $c->initially_open_ids ?? [];
@@ -187,6 +204,12 @@ class Contract
             if (isset($o->form_definition_id)) {
                 self::reference($brand, 'form-definitions', $o->form_definition_id);
             }
+            if (($o->type ?? null) === 'download' && isset($o->payload->asset_id)) {
+                $asset = $o->payload->asset_id;
+                self::reference($brand, 'media', $asset);
+                $variants = json_decode(DB::table('media')->whereBrand($brand)->whereId($asset)->value('variants'));
+                abort_unless(collect($variants)->contains(fn ($v) => $asset.'_'.$v->file === ($o->payload->variant_id ?? null)), 422, 'Choose a variant of this asset.');
+            }
             if (isset($o->payload->page_public_id)) {
                 self::reference($brand, 'pages', $o->payload->page_public_id);
             }
@@ -202,7 +225,7 @@ class Contract
                 abort_if(strtotime($o->starts_at) >= strtotime($o->ends_at), 422, 'End must follow start.');
             }
             if (isset($o->payload->url)) {
-                abort_unless(filter_var($o->payload->url, FILTER_VALIDATE_URL) && str_starts_with($o->payload->url, 'https://') && ! parse_url($o->payload->url, PHP_URL_USER), 422, 'Use HTTPS without credentials.');
+                abort_unless(filter_var($o->payload->url, FILTER_VALIDATE_URL) && str_starts_with($o->payload->url, 'https://') && parse_url($o->payload->url, PHP_URL_USER) === null, 422, 'Use HTTPS without credentials.');
             }
             if (isset($o->actions)) {
                 abort_if(count(array_unique(array_column($o->actions, 'id'))) !== count($o->actions), 422, 'Duplicate destination key.');

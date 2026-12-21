@@ -87,3 +87,13 @@ The supplied workflows require a reviewed brand archive but the supplied managem
 - POST `/api/v1/studio/brands/{brand}/restore` accepts the archived version and password. It returns 204 on restoration as private drafts, 409 on a stale version and 404 for an unavailable brand. Restoration does not republish content.
 
 The archive transaction removes the live pointer, marks historical public media grants withdrawn, cancels queued and scheduled jobs, removes preview grants, expires unfinished uploads, disables integrations, clears allowed origins, suspends members and revokes pending invitations and ownership offers for that brand. The original manifests, documents, assets, submission retention periods and audit history are retained. Old published media URLs stop serving public bytes at the CMS origin. Previously downloaded or cached copies cannot be recalled by that transaction.
+
+### Destination review and access logging
+
+The authenticated studio exposes GET `brands/{brand}/destinations/consumers` to brand readers. The result lists direct references from non-archived drafts and registry actions captured in current publication artifacts, keyed by destination ID. Local actions take precedence. Pinned pages are labeled. This inventory excludes historical releases and does not predict all transitive draft dependencies. Reopen the editor after changes. An unavailable artifact fails the live inventory.
+
+POST `brands/{brand}/destinations/check` accepts one Action from an owner or scoped administrator. It validates shape, brand and ready media, checks published internal delivery and reports external addresses as format only. It never follows a URL, messages a host, submits a form or creates a release. A frame origin approval grants no native capabilities. Node targets need review in context. Use the destination release review in Studio or the atomic settings publication on the management surface.
+
+Authenticated scope denials record actor, method, route template or operation and outcome. Out-of-scope 404 events have no brand association. No submitted parameters, secrets or URLs are recorded. These records are separate from service availability diagnostics.
+
+On media completion a missing or incomplete stored original after receipt returns 503. Restore the verified original and retry with the same body and key before the grant expires. After expiry obtain a fresh grant. A completed request replays the receipt. A failed conversion uses the existing studio retry after correcting the processor or storage fault.

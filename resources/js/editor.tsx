@@ -1,3 +1,4 @@
+import { Destinations } from "./destinations";
 import { TranslationReview } from "./translation-review";
 import { useState, useEffect, useRef } from "react";
 import { api, label, copy, node, modules, type Data } from "./model";
@@ -1104,95 +1105,13 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                     </>
                                 )}
                                 {kind === "destinations" && (
-                                    <>
-                                        {d.actions.map((a: Data, i: number) => (
-                                            <fieldset key={i}>
-                                                <Fields
-                                                    fields={[
-                                                        {
-                                                            key: "idKey",
-                                                            type: "string",
-                                                            required: true,
-                                                        },
-                                                        {
-                                                            key: "label",
-                                                            type: "localized_string",
-                                                            required: true,
-                                                        },
-                                                        {
-                                                            key: "url",
-                                                            type: "string",
-                                                            required: true,
-                                                        },
-                                                    ]}
-                                                    v={{
-                                                        idKey: a.id,
-                                                        label: a.label,
-                                                        url: a.payload.url,
-                                                    }}
-                                                    ctx={fx}
-                                                    set={(v: Data) =>
-                                                        save({
-                                                            actions:
-                                                                d.actions.map(
-                                                                    (
-                                                                        o: Data,
-                                                                        j: number,
-                                                                    ) =>
-                                                                        i === j
-                                                                            ? {
-                                                                                  ...o,
-                                                                                  id: v.idKey,
-                                                                                  label: v.label,
-                                                                                  payload:
-                                                                                      {
-                                                                                          url: v.url,
-                                                                                      },
-                                                                              }
-                                                                            : o,
-                                                                ),
-                                                        })
-                                                    }
-                                                />
-                                                <button
-                                                    onClick={() =>
-                                                        save({
-                                                            actions:
-                                                                d.actions.filter(
-                                                                    (
-                                                                        _: any,
-                                                                        j: number,
-                                                                    ) =>
-                                                                        i !== j,
-                                                                ),
-                                                        })
-                                                    }
-                                                >
-                                                    Remove
-                                                </button>
-                                            </fieldset>
-                                        ))}
-                                        <button
-                                            onClick={() =>
-                                                save({
-                                                    actions: [
-                                                        ...d.actions,
-                                                        {
-                                                            id: "",
-                                                            type: "open_url",
-                                                            target: "new_tab",
-                                                            label: {},
-                                                            payload: {
-                                                                url: "",
-                                                            },
-                                                        },
-                                                    ],
-                                                })
-                                            }
-                                        >
-                                            Add destination
-                                        </button>
-                                    </>
+                                    <Destinations
+                                        actions={d.actions}
+                                        ctx={fx}
+                                        set={(actions: Data[]) =>
+                                            save({ actions })
+                                        }
+                                    />
                                 )}
                                 <Json value={d} set={save} />
                             </>

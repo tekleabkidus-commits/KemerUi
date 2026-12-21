@@ -1,3 +1,4 @@
+import { Gallery } from "./gallery";
 import { ArchivedBrands, BrandArchive } from "./brand-lifecycle";
 import { Overview } from "./overview";
 import { NewBrand } from "./new-brand";
@@ -33,6 +34,7 @@ import "./public.css";
 import "./studio.css";
 const icons: Data = {
     overview: Layers,
+    gallery: Shapes,
     pages: Files,
     modules: Shapes,
     templates: PanelsTopLeft,
@@ -49,6 +51,7 @@ const icons: Data = {
 };
 const names: Data = {
     overview: "Brand setup",
+    gallery: "Module gallery",
     settings: "Brand theme",
     footers: "Standard footers",
     members: "Staff & domains",
@@ -252,7 +255,8 @@ function Studio({ session: initialSession }: Data) {
         }
     };
     useEffect(() => {
-        if (!brand || editor || kind === "overview") return;
+        if (!brand || editor || kind === "overview" || kind === "gallery")
+            return;
         let live = true,
             loading = false;
         async function load() {
@@ -270,6 +274,7 @@ function Studio({ session: initialSession }: Data) {
                 return;
             }
             const keys = [
+                ...(kind === "destinations" ? ["pages"] : []),
                 "modules",
                 "footers",
                 "media",
@@ -291,6 +296,11 @@ function Studio({ session: initialSession }: Data) {
                     ].map(async (k) => [k, await api(base + k)]),
                 ),
             );
+            if (kind === "destinations") {
+                data.inventory = await api(
+                    base + "destinations/consumers",
+                ).catch(() => null);
+            }
             if (!live) return;
             const h = data.releases;
             log(h);
@@ -550,6 +560,8 @@ function Studio({ session: initialSession }: Data) {
                             "No assigned brands. Contact your workspace owner."
                         )}
                     </div>
+                ) : kind === "gallery" ? (
+                    <Gallery key={brand.id} />
                 ) : kind === "overview" ? (
                     <>
                         <Overview

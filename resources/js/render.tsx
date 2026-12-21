@@ -1,3 +1,4 @@
+import bundledIcons from "../../contracts/bundled_icons.json";
 import { Contact } from "./form";
 import {
     Fragment,
@@ -11,19 +12,7 @@ import {
 } from "react";
 import type { Data } from "./model";
 import QRCode from "qrcode";
-const icons: Data = {
-    information: "ⓘ",
-    star: "★",
-    arrow: "→",
-    home: "⌂",
-    help: "?",
-    phone: "☎",
-    mail: "✉",
-    heart: "♥",
-    shield: "◈",
-    gift: "✦",
-    check: "✓",
-};
+const icons: Data = bundledIcons;
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
     (!x.ends_at || Date.parse(x.ends_at) > now);
@@ -360,6 +349,12 @@ function Block({ n, ctx }: Data) {
     };
     const link = (id: string, title?: ReactNode, treatment = "primary") => {
         const a = find(id);
+        if (a?.target === "host" || a?.type === "host_action")
+            return (
+                <span role="status">
+                    {t("Host action unavailable", "የአስተናጋጅ ተግባር አይገኝም")}
+                </span>
+            );
         let href = a?.payload?.url?.startsWith("https://")
             ? a.payload.url
             : null;
@@ -392,7 +387,13 @@ function Block({ n, ctx }: Data) {
                     {title || l(a.label)}
                 </button>
             );
-        if (a?.type === "download") href = src(a.payload);
+        if (a?.type === "download") {
+            const { asset_id, variant_id } = a.payload;
+            const variant = s.media?.[asset_id]?.find(
+                (v: Data) => asset_id + "_" + v.file === variant_id,
+            );
+            href = variant ? "/media/" + asset_id + "/" + variant.file : null;
+        }
         if (!href) {
             if (select && id) return <small>{id} · Unresolved</small>;
             if (
@@ -412,12 +413,17 @@ function Block({ n, ctx }: Data) {
             <a
                 className={treatment}
                 href={href}
+                download={
+                    a.type === "download"
+                        ? a.payload.filename || true
+                        : undefined
+                }
                 target={
                     a.target === "new_tab"
                         ? "_blank"
                         : a.target === "embed" || a.type === "scroll_to"
                           ? "_self"
-                          : "_top"
+                          : "_blank"
                 }
                 rel="noopener noreferrer"
                 onClick={(e) => {
@@ -480,7 +486,10 @@ function Block({ n, ctx }: Data) {
     function image(o: Data, mobile?: Data) {
         if (mobile && band === "mobile") o = mobile;
         if (!o) return null;
-        const variants = s.media?.[o.asset_id],
+        const sample = select && s.sampleArtwork;
+        const variants = sample
+                ? [{ width: 960, height: 540 }]
+                : s.media?.[o.asset_id],
             f = r.crop_position || o.focal_point || { x: 0.5, y: 0.5 },
             ratio = r.image_ratio || o.ratio;
         if (!variants?.length)
@@ -488,21 +497,25 @@ function Block({ n, ctx }: Data) {
         return (
             <img
                 loading="lazy"
-                src={src(o)}
+                src={sample ? "/sample-landscape.svg" : src(o)}
                 width={variants[0].width}
                 height={variants[0].height}
-                srcSet={variants
-                    .map(
-                        (a: Data) =>
-                            "/media/" +
-                            o.asset_id +
-                            "/" +
-                            a.file +
-                            " " +
-                            a.width +
-                            "w",
-                    )
-                    .join(",")}
+                srcSet={
+                    sample
+                        ? undefined
+                        : variants
+                              .map(
+                                  (a: Data) =>
+                                      "/media/" +
+                                      o.asset_id +
+                                      "/" +
+                                      a.file +
+                                      " " +
+                                      a.width +
+                                      "w",
+                              )
+                              .join(",")
+                }
                 sizes={ctx.width + "px"}
                 alt={o.decorative ? "" : l(o.alt)}
                 style={{
@@ -519,7 +532,11 @@ function Block({ n, ctx }: Data) {
     const icon = (a: Data) =>
         a?.icon && (
             <span className="symbol" style={{ fontSize: n.style?.icon_size }}>
-                {a.icon.media ? image(a.icon.media) : icons[a.icon.key]}
+                {a.icon.media
+                    ? image(a.icon.media)
+                    : Object.hasOwn(icons, a.icon.key)
+                      ? icons[a.icon.key]
+                      : null}
             </span>
         );
     const buttons = (a: Data[] = []) =>
@@ -619,6 +636,7 @@ function Block({ n, ctx }: Data) {
                   ? c.mobile_columns || 1
                   : c.desktop_columns || 3);
     if (
+        (key === "icon_navigation" && !items.length && !select) ||
         (key === "faq" &&
             !c.items?.some(
                 (x: Data) => l(x.question) && l(x.answer)?.children?.length,
@@ -682,6 +700,38 @@ function Block({ n, ctx }: Data) {
                     );
                 return <Carousel items={slides} c={c} render={banner} t={t} />;
             case "icon_navigation":
+                if (!items.length)
+                    return <p role="status">Add a navigation item.</p>;
+                return (
+                    <nav
+                        aria-label={
+                            l(n.accessibility?.label) ||
+                            t("Product navigation", "የምርት አሰሳ")
+                        }
+                    >
+                        {collection(items, (x) =>
+                            link(
+                                x.action,
+                                <>
+                                    <span aria-hidden="true">{icon(x)}</span>
+                                    <span>{l(x.label)}</span>
+                                    {l(x.badge) && <small>{l(x.badge)}</small>}
+                                    {x.highlight && (
+                                        <strong
+                                            aria-label={t(
+                                                "Featured",
+                                                "ተለይቶ የቀረበ",
+                                            )}
+                                        >
+                                            ★
+                                        </strong>
+                                    )}
+                                </>,
+                                x.highlight ? "primary" : "soft",
+                            ),
+                        )}
+                    </nav>
+                );
             case "promotion_collection":
             case "game_showcase":
                 return (

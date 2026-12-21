@@ -521,3 +521,28 @@
 .cms .banner_slider.split .banner:not(:has(h2, h3, h4, p, a)) {
     grid-template-columns: 1fr;
 }
+.cms .icon_navigation .tile {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+.cms .icon_navigation :is(a, button) {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 4px;
+    text-align: center;
+}
+.cms .icon_navigation.pill .collection {
+    display: flex;
+    flex-wrap: wrap;
+}
+.cms .icon_navigation.pill :is(a, button) {
+    flex-direction: row;
+    padding-inline: 14px;
+    border-radius: 999px;
+}
+.cms .icon_navigation.grid .collection {
+    gap: min(var(--gap), 2cqi);
+}

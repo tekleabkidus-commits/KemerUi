@@ -90,6 +90,11 @@ class Resolver
         $this->media[$id] = json_decode(DB::table('media')->whereId($id)->whereBrand($this->brand)->value('variants'));
     }
 
+    public static function actionField(string $field): bool
+    {
+        return $field !== 'expiry_action' && preg_match('/(^action$|^action_id$|_action$|_action_id$|^action_ref$)/', $field);
+    }
+
     private function inspect($o, $locales, $actions)
     {
         if (isset($o->asset_id)) {
@@ -107,7 +112,7 @@ class Resolver
             }
         }
         foreach ($o as $k => $id) {
-            if (! is_string($id) || ! preg_match('/(^action$|^action_id$|_action$|_action_id$|^action_ref$)/', $k) || $k === 'expiry_action') {
+            if (! is_string($id) || ! self::actionField($k)) {
                 continue;
             }
             $a = $actions[$id] ?? null;
@@ -119,13 +124,14 @@ class Resolver
                 }
             }
             abort_unless($a && in_array($a->type, ['open_url', 'open_page', 'telegram', 'scroll_to', 'open_dialog', 'download']), 422, "Resolve destination: $id");
+            abort_if(($a->target ?? '') === 'host', 422, 'No approved host adapter.');
             if ($a->type === 'open_page') {
                 $this->dependency($a->payload->page_public_id, 'pages');
             }
             if ($a->type === 'download') {
                 $this->asset($a->payload->asset_id);
             }
-            if (isset($this->actions[$id])) {
+            if (isset($this->actions[$id]) && $this->actions[$id] === $a) {
                 $this->used[$id] = $this->actions[$id];
             }
         }

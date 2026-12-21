@@ -2,10 +2,12 @@
 
 use App\Api\Assets;
 use App\Api\Gateway;
+use App\AuditDenials;
 use App\BrandCopies;
 use App\BrandLifecycle;
 use App\BrandSetup;
 use App\Delivery;
+use App\DestinationReview;
 use App\Documents;
 use App\Inbox;
 use App\Invitations;
@@ -34,7 +36,7 @@ Route::prefix('api/v1')->group(function () {
         Route::post('mfa/enroll', [SecondFactor::class, 'begin'])->middleware('throttle:6,1,mfa-enroll-');
         Route::post('mfa/verify', [SecondFactor::class, 'verify'])->middleware('throttle:6,1,mfa-verify-');
     });
-    Route::middleware(['auth', SecondFactor::class])->group(function () {
+    Route::middleware(['auth', SecondFactor::class, AuditDenials::class])->group(function () {
         Route::match(['post', 'put'], 'mfa/replacement', [SecondFactor::class, 'replace'])->middleware('throttle:6,1,mfa-replacement-');
         Route::match(['get', 'patch'], 'profile', [SecondFactor::class, 'profile']);
         Route::delete('sessions/{id}', [SecondFactor::class, 'revoke']);
@@ -48,6 +50,8 @@ Route::prefix('api/v1')->group(function () {
                 Route::get('archive-review', [BrandLifecycle::class, 'review']);
                 Route::post('archive', [BrandLifecycle::class, 'archive'])->middleware('throttle:5,1,brand-archive-');
                 Route::post('restore', [BrandLifecycle::class, 'restore'])->middleware('throttle:5,1,brand-restore-');
+                Route::get('destinations/consumers', [DestinationReview::class, 'consumers']);
+                Route::post('destinations/check', [DestinationReview::class, 'check'])->middleware('throttle:60,1,destinations-check-');
                 Route::get('overview', [BrandSetup::class, 'overview']);
                 Route::get('members', [Studio::class, 'staff']);
                 Route::get('invitations', [Invitations::class, 'index']);
@@ -93,7 +97,7 @@ Route::prefix('api/v1')->group(function () {
         });
     });
 });
-Route::middleware(['auth', SecondFactor::class])->group(function () {
+Route::middleware(['auth', SecondFactor::class, AuditDenials::class])->group(function () {
     Route::put('api/v1/brands/{brand}/media/uploads/{id}/bytes', [Assets::class, 'receive'])->whereUuid(['brand', 'id'])->middleware('throttle:20,1,upload-bytes-');
     foreach (config('management.operations') as $name => $op) {
         if ($name === 'logout') {

@@ -1,0 +1,66 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+
+class DestinationReviewTest extends BrandCase
+{
+    public function test_checks_only_local_state_and_lists_draft_and_live_uses_without_shadowed_actions()
+    {
+        Storage::fake();
+        Http::preventStrayRequests();
+        $url = $this->url.'/destinations';
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $action = $load('brand_destinations_draft')->actions[1];
+        $this->postJson("$url/check", (array) $action)->assertOk()->assertJsonPath('state', 'format only');
+        $this->postJson("$url/check", ['payload' => ['url' => 'https://0:password@example.org']] + (array) $action)->assertUnprocessable();
+        $this->postJson("$url/check", ['target' => 'host'] + (array) $action)->assertOk()->assertJsonPath('state', 'unavailable');
+        $this->assertDatabaseCount('operations', 0);
+        $this->assertDatabaseCount('releases', 0);
+        $id = $this->putJson($url, ['document' => ['actions' => [$action]]], ['If-Match' => '"v1"'])->assertOk()->json('id');
+        $this->assertSame('published', $this->release("$url/$id")['status']);
+        $page = $load('page_shared_bindings');
+        $page->footer = (object) ['mode' => 'none'];
+        $node = $load('modules/M03_icon_navigation');
+        $node->actions[0]->id = $node->content->items[0]->action = 'support';
+        $this->make('modules', $node);
+        $node->actions = [];
+        $page->nodes = [$node];
+        $path = $this->make('pages', $page);
+        $target = ['type' => 'open_page', 'payload' => ['page_public_id' => basename($path)]] + (array) $action;
+        $this->postJson("$url/check", $target)->assertOk()->assertJsonPath('state', 'unavailable');
+        $this->assertSame('published', $this->release($path)['status']);
+        $this->postJson("$url/check", $target)->assertOk()->assertJsonPath('state', 'ready');
+        $this->getJson("$url/consumers")->assertOk()->assertJsonCount(2, 'uses.support')
+            ->assertJsonPath('uses.support.0.state', 'draft')->assertJsonPath('uses.support.1.state', 'live');
+        $this->assertDatabaseCount('operations', 2);
+        $other = $this->brandFor(User::factory()->create());
+        $this->getJson("$url/consumers")->assertNotFound();
+        $this->postJson("$url/check", $target)->assertNotFound();
+        $this->postJson("/api/v1/studio/brands/$other/destinations/check", $target)->assertUnprocessable();
+        $user = User::factory()->create();
+        $this->assign($user, 'Editor');
+        $this->actingAs($user)->postJson("$url/check", $target)->assertForbidden();
+        $this->assertDatabaseHas('audit', ['actor' => $user->id, 'brand' => $this->brand, 'result' => 'denied']);
+        Http::assertNothingSent();
+    }
+
+    public function test_only_the_selected_ready_download_variant_is_available()
+    {
+        Storage::fake();
+        $image = UploadedFile::fake()->image('asset.png', 900, 480);
+        $id = $this->postJson($this->url.'/media/uploads', ['file' => $image])->assertOk()->json('id');
+        $file = $this->getJson($this->url.'/media')->assertOk()->json('0.variants.0.file');
+        $check = $this->url.'/destinations/check';
+        $action = ['type' => 'download', 'label' => ['en' => 'Download'], 'id' => 'download', 'payload' => ['asset_id' => $id, 'variant_id' => $id.'_'.$file]];
+        $this->postJson($check, $action)->assertOk()->assertJsonPath('state', 'ready');
+        Storage::delete("variants/$id/$file");
+        $this->postJson($check, $action)->assertOk()->assertJsonPath('state', 'unavailable');
+        $action['payload']['variant_id'] = 'different';
+        $this->postJson($check, $action)->assertUnprocessable();
+    }
+}

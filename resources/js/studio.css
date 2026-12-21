@@ -166,7 +166,7 @@ h3 {
     grid-template-columns: 238px minmax(0, 1fr);
     min-height: 100vh;
 }
-.studio nav {
+.studio > nav {
     background: white;
     border-right: 1px solid var(--border);
     padding: 24px 16px;
@@ -174,7 +174,7 @@ h3 {
 nav .logo {
     margin-bottom: 26px;
 }
-nav button {
+.studio > nav button {
     width: 100%;
     border: none;
     justify-content: flex-start;
@@ -375,23 +375,23 @@ pre {
     .studio {
         display: block;
     }
-    .studio nav {
+    .studio > nav {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         padding: 10px;
         gap: 6px;
     }
-    .studio nav select {
+    .studio > nav select {
         width: auto;
         max-width: 40%;
         margin: 0;
     }
-    .studio nav .logo {
+    .studio > nav .logo {
         margin: 0;
         font-size: 17px;
     }
-    .studio nav button {
+    .studio > nav button {
         width: auto;
         white-space: nowrap;
         min-height: 44px;
@@ -562,3 +562,6 @@ pre {
 .brand-lifecycle label {
     max-width: 100%;
 }
+
+.gallery-controls label:first-child select { max-width: 100%; }
+.gallery-controls label { max-width: 100%; }

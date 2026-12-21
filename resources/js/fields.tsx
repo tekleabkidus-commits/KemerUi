@@ -1,3 +1,4 @@
+import bundledIcons from "../../contracts/bundled_icons.json";
 import { MediaChoices } from "./media";
 import { label, defaults, type Data } from "./model";
 import { useState } from "react";
@@ -44,19 +45,7 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
         </details>
     );
 }
-const icons = [
-    "information",
-    "star",
-    "arrow",
-    "home",
-    "help",
-    "phone",
-    "mail",
-    "heart",
-    "shield",
-    "gift",
-    "check",
-];
+const icons = Object.keys(bundledIcons);
 export function Fields({ fields, v, set, ctx }: Data) {
     const { lang, media, actions } = ctx;
     return fields.map((f: Data) => {

@@ -2,11 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Api\Gateway;
+use Opis\JsonSchema\Validator;
 use App\Models\User;
 use Illuminate\Support\Str;
 
 class ContractCoverageTest extends BrandCase
 {
+    private function assertError($response)
+    {
+        $response->assertHeader('X-Request-ID')->assertJsonPath('request_id', $response->headers->get('X-Request-ID'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $this->assertTrue((new Validator)->validate($response->baseResponse->getData(), Gateway::schema(config('management.schemas.Error')))->isValid());
+    }
+
     private function paths()
     {
         foreach (config('management.operations') as $name => $spec) {
@@ -25,7 +34,7 @@ class ContractCoverageTest extends BrandCase
         foreach ($this->paths() as $name => [$method,$path]) {
             $response = $this->json($method, $path);
             $this->assertSame(401, $response->status(), $name);
-            $response->assertHeader('X-Request-ID')->assertJsonStructure(['code', 'message', 'request_id']);
+            $this->assertError($response);
         }
     }
 
@@ -38,7 +47,7 @@ class ContractCoverageTest extends BrandCase
             }
             $response = $this->json($method, $path);
             $this->assertSame(404, $response->status(), $name);
-            $response->assertHeader('X-Request-ID')->assertJsonStructure(['code', 'message', 'request_id']);
+            $this->assertError($response);
         }
     }
 }

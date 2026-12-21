@@ -43,10 +43,17 @@ class Gateway
             Scope::check($brand, $ability);
         }
         if ($spec['input']) {
+            abort_unless($r->isJson(), 415, 'Send application/json.');
             abort_if(strlen($r->getContent()) > 2000000, 413);
             $body = json_decode($r->getContent());
             abort_unless(is_object($body), 400, 'Send a JSON object.');
             $error = (new Validator)->validate($body, self::schema($spec['input']))->error();
+            // The standalone contract adds per-type payload constraints.
+            if (! $error && $operation === 'putDestinations') {
+                $registry = (object) ['version' => 1, 'etag' => 'v1', 'actions' => $body->actions];
+                $schema = json_decode(file_get_contents(base_path('contracts/destinations.schema.json')));
+                $error = (new Validator)->validate($registry, $schema)->error();
+            }
             if ($error) {
                 throw ValidationException::withMessages((new ErrorFormatter)->format($error));
             }
@@ -79,6 +86,10 @@ class Gateway
             $prior = DB::table('api_requests')->where($match)->first();
             if ($prior) {
                 abort_if($prior->digest !== $digest, 409, 'Request key already used for different input.');
+
+                if ($spec['status'] === 204) {
+                    return response()->noContent();
+                }
 
                 return $this->reply(response()->json(json_decode($prior->response), $spec['status']));
             }
