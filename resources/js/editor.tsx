@@ -565,9 +565,150 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                             ctx={{ ...fx, node: true }}
                                         />
                                         <details>
-                                            <summary>Visibility</summary>
+                                            <summary>Accessibility</summary>
                                             <Fields
                                                 fields={[
+                                                    {
+                                                        key: "label",
+                                                        type: "localized_string",
+                                                    },
+                                                    {
+                                                        key: "description",
+                                                        type: "localized_string",
+                                                    },
+                                                    {
+                                                        key: "heading_level",
+                                                        type: "integer",
+                                                    },
+                                                ]}
+                                                v={n.accessibility || {}}
+                                                set={(accessibility: Data) =>
+                                                    replace({
+                                                        ...n,
+                                                        accessibility,
+                                                    })
+                                                }
+                                                ctx={fx}
+                                            />
+                                        </details>
+                                        {n.data_source && (
+                                            <details>
+                                                <summary>
+                                                    Data freshness
+                                                </summary>
+                                                <Fields
+                                                    fields={[
+                                                        {
+                                                            key: "max_stale_seconds",
+                                                            type: "integer",
+                                                        },
+                                                        {
+                                                            key: "failure_mode",
+                                                            type: "enum",
+                                                            limits: {
+                                                                values: [
+                                                                    "hide",
+                                                                    "message",
+                                                                    "stale_labelled",
+                                                                ],
+                                                            },
+                                                        },
+                                                    ]}
+                                                    v={n.data_source}
+                                                    set={(data_source: Data) =>
+                                                        replace({
+                                                            ...n,
+                                                            data_source,
+                                                        })
+                                                    }
+                                                    ctx={fx}
+                                                />
+                                            </details>
+                                        )}
+                                        <details>
+                                            <summary>Visibility</summary>
+                                            {Object.entries({
+                                                locales: ["en", "am"],
+                                                devices: [
+                                                    "mobile",
+                                                    "tablet",
+                                                    "desktop",
+                                                ],
+                                            }).map(([key, choices]) => (
+                                                <fieldset key={key}>
+                                                    <legend>
+                                                        {label(key)}
+                                                    </legend>
+                                                    {choices.map((value) => {
+                                                        const list =
+                                                            n.visibility?.[
+                                                                key
+                                                            ] ?? choices;
+                                                        return (
+                                                            <label key={value}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={list.includes(
+                                                                        value,
+                                                                    )}
+                                                                    disabled={
+                                                                        list.includes(
+                                                                            value,
+                                                                        ) &&
+                                                                        list.length ===
+                                                                            1
+                                                                    }
+                                                                    onChange={(
+                                                                        e,
+                                                                    ) =>
+                                                                        replace(
+                                                                            {
+                                                                                ...n,
+                                                                                visibility:
+                                                                                    {
+                                                                                        ...n.visibility,
+                                                                                        [key]: e
+                                                                                            .target
+                                                                                            .checked
+                                                                                            ? [
+                                                                                                  ...list,
+                                                                                                  value,
+                                                                                              ]
+                                                                                            : list.filter(
+                                                                                                  (
+                                                                                                      x: string,
+                                                                                                  ) =>
+                                                                                                      x !==
+                                                                                                      value,
+                                                                                              ),
+                                                                                    },
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                />
+                                                                {label(value)}
+                                                            </label>
+                                                        );
+                                                    })}
+                                                </fieldset>
+                                            ))}
+                                            <Fields
+                                                fields={[
+                                                    {
+                                                        key: "enabled",
+                                                        type: "boolean",
+                                                        default: true,
+                                                    },
+                                                    {
+                                                        key: "expiry_behavior",
+                                                        type: "enum",
+                                                        limits: {
+                                                            values: [
+                                                                "hide",
+                                                                "message",
+                                                            ],
+                                                        },
+                                                    },
                                                     {
                                                         key: "starts_at",
                                                         type: "timestamp",

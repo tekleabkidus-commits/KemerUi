@@ -49,7 +49,10 @@ class Contract
         }
         $ids = [];
         $count = 0;
-        $walk = function ($nodes, $level = 1, $tabs = false) use (&$walk, &$ids, &$count, $strict, $brand, $kind) {
+        $automatic = 0;
+        $guides = [];
+        $guideRefs = [];
+        $walk = function ($nodes, $level = 1, $tabs = false) use (&$walk, &$ids, &$count, $strict, $brand, $kind, &$guides, &$guideRefs, &$automatic) {
             foreach ($nodes as $n) {
                 abort_if($level > 3 || isset($ids[$n->id]), 422, 'Duplicate node ID or depth exceeds three.');
                 $ids[$n->id] = true;
@@ -68,6 +71,30 @@ class Contract
                 }
                 if ($strict && $type) {
                     $c = $n->content;
+                    if ($type === 'step_guide') {
+                        $guides[] = $n->id;
+                    }
+                    if ($type === 'payment_actions') {
+                        $guideRefs = array_merge($guideRefs, array_column($c->actions_list, 'guide_module_id'));
+                    }
+                    if ($type === 'popup' && $c->trigger !== 'manual') {
+                        abort_if(++$automatic > 1, 422, 'Only one automatic popup is allowed.');
+                    }
+                    if ($type === 'countdown') {
+                        abort_unless(in_array($c->timezone, timezone_identifiers_list()), 422, 'Choose a valid time zone.');
+                    }
+                    if ($type === 'faq') {
+                        abort_if(array_diff($c->initially_open_ids, array_column($c->items, 'id')), 422, 'Unknown initially open question.');
+                    }
+                    if ($type === 'banner_slider') {
+                        abort_unless($c->show_arrows, 422, 'Slider arrows are required.');
+                    }
+                    if ($type === 'announcement' && $n->variant === 'dismissible') {
+                        abort_unless($c->dismissible, 422, 'Enable dismissal.');
+                    }
+                    if ($type === 'app_download' && $n->variant === 'qr') {
+                        abort_unless($c->show_qr, 422, 'Enable QR.');
+                    }
                     if ($type === 'faq' && $n->variant === 'single_open') {
                         abort_if(count($c->initially_open_ids) > 1, 422, 'Only one FAQ can be open.');
                     }
@@ -93,7 +120,21 @@ class Contract
             }
         };
         $walk($kind === 'modules' ? [$doc] : ($doc->nodes ?? []));
-        self::visit($doc, function ($o) use ($brand) {
+        if ($strict) {
+            abort_if(array_diff($guideRefs, $guides), 422, 'Guide must reference a step guide in this document.');
+        }
+        self::visit($doc, function ($o) use ($brand, $strict) {
+            if ($strict) {
+                foreach ($o as $field => $items) {
+                    if (! is_array($items)) {
+                        continue;
+                    }
+                    foreach (['id', 'key'] as $property) {
+                        $values = array_column($items, $property);
+                        abort_if(count($values) !== count(array_unique($values)), 422, 'Duplicate '.$property.' in '.$field.'.');
+                    }
+                }
+            }
             if (isset($o->asset_id)) {
                 self::reference($brand, 'media', $o->asset_id);
             }

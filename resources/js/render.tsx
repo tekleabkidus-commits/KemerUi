@@ -1,5 +1,7 @@
 import { Contact } from "./form";
 import {
+    Fragment,
+    createElement,
     useState,
     useRef,
     useEffect,
@@ -29,7 +31,7 @@ function style(v: Data = {}): CSSProperties {
     const result: Data = {
         color: v.text_color,
         backgroundColor: v.background_color,
-        borderColor: v.border_color,
+
         fontSize: v.font_size,
         fontWeight: v.font_weight,
         lineHeight: v.line_height,
@@ -43,7 +45,18 @@ function style(v: Data = {}): CSSProperties {
         borderRadius: (
             { none: 0, small: 4, medium: 10, large: 20, pill: 50 } as Data
         )[v.radius],
-        fontFamily: v.font_family,
+        fontFamily:
+            v.font_family === "ethiopic"
+                ? '"Noto Sans Ethiopic",system-ui'
+                : v.font_family,
+        boxShadow: (
+            {
+                none: "none",
+                subtle: "0 2px 8px #13204212",
+                raised: "0 6px 22px #13204224",
+            } as Data
+        )[v.shadow],
+        border: v.border_color ? "1px solid " + v.border_color : undefined,
         textAlign: v.alignment === "stretch" ? undefined : v.alignment,
         "--primary": v.accent_color,
         "--space":
@@ -59,8 +72,9 @@ function style(v: Data = {}): CSSProperties {
     ) as CSSProperties;
 }
 function Carousel({ items, render, c, t }: Data) {
-    const [id, set] = useState(""),
+    const [id, set] = useState(items[0]?.id || ""),
         [pause, stop] = useState(false),
+        [hover, hovering] = useState(false),
         start = useRef(0);
     const i = Math.max(
         0,
@@ -70,19 +84,64 @@ function Carousel({ items, render, c, t }: Data) {
         if (items.length)
             set(items[(i + delta + items.length) % items.length].id);
     }
+    const [reduced, motion] = useState(false);
+    const [background, backgrounded] = useState(false);
+    useEffect(() => {
+        const preference = matchMedia("(prefers-reduced-motion: reduce)");
+        const update = () => motion(preference.matches);
+        const visible = () =>
+            backgrounded(
+                document.hidden ||
+                    document
+                        .getElementById("root")
+                        ?.hasAttribute("data-paused") === true,
+            );
+        const observer = new MutationObserver(visible);
+        const root = document.getElementById("root");
+        if (root)
+            observer.observe(root, {
+                attributes: true,
+                attributeFilter: ["data-paused"],
+            });
+        update();
+        visible();
+        preference.addEventListener("change", update);
+        document.addEventListener("visibilitychange", visible);
+        return () => {
+            preference.removeEventListener("change", update);
+            document.removeEventListener("visibilitychange", visible);
+            observer.disconnect();
+        };
+    }, []);
     useEffect(() => {
         if (
             c.autoplay &&
+            !background &&
+            !hover &&
+            !reduced &&
+            items.length > 1 &&
             !pause &&
             !matchMedia("(prefers-reduced-motion: reduce)").matches
         ) {
             let timer = setTimeout(() => go(1), c.interval_ms);
             return () => clearTimeout(timer);
         }
-    }, [id, pause, c.autoplay, c.interval_ms, items.length]);
+    }, [
+        id,
+        pause,
+        c.autoplay,
+        c.interval_ms,
+        items.length,
+        background,
+        hover,
+        reduced,
+    ]);
     if (!items.length) return null;
+    if (items.length === 1) return <>{render(items[0])}</>;
     return (
         <div
+            role="region"
+            aria-label={t("Slideshow", "ተንሸራታች ምስሎች")}
             aria-roledescription="carousel"
             onTouchStart={(e) => (start.current = e.touches[0].clientX)}
             onTouchEnd={(e) => {
@@ -93,6 +152,8 @@ function Carousel({ items, render, c, t }: Data) {
                 if (e.key === "ArrowRight") go(1);
                 if (e.key === "ArrowLeft") go(-1);
             }}
+            onMouseEnter={() => hovering(true)}
+            onMouseLeave={() => hovering(false)}
             onFocus={() => stop(true)}
         >
             <div
@@ -112,6 +173,13 @@ function Carousel({ items, render, c, t }: Data) {
                 {c.show_dots ? (
                     items.map((x: Data, j: number) => (
                         <button
+                            aria-label={
+                                t("Slide", "ተንሸራታች ምስል") +
+                                " " +
+                                (j + 1) +
+                                " / " +
+                                items.length
+                            }
                             aria-current={i === j}
                             key={x.id}
                             onClick={() => set(x.id)}
@@ -127,7 +195,7 @@ function Carousel({ items, render, c, t }: Data) {
                 <button aria-label={t("Next", "ቀጣይ")} onClick={() => go(1)}>
                     ›
                 </button>
-                {c.autoplay && (
+                {c.autoplay && !reduced && items.length > 1 && (
                     <button onClick={() => stop(!pause)}>
                         {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
                     </button>
@@ -245,8 +313,21 @@ function Block({ n, ctx }: Data) {
                 </button>
             );
         if (a?.type === "download") href = src(a.payload);
-        if (!href)
-            return select && id ? <small>{id} · Unresolved</small> : null;
+        if (!href) {
+            if (select && id) return <small>{id} · Unresolved</small>;
+            if (
+                id &&
+                ["support_panel", "payment_actions", "app_download"].includes(
+                    key,
+                )
+            )
+                return (
+                    <span role="status">
+                        {title} · {t("Unavailable", "አይገኝም")}
+                    </span>
+                );
+            return null;
+        }
         return (
             <a
                 className={treatment}
@@ -270,7 +351,7 @@ function Block({ n, ctx }: Data) {
     function rich(o: any): ReactNode {
         if (!o) return null;
         const body = o.children?.map((i: any, j: number) => (
-            <span key={j}>{rich(i)}</span>
+            <Fragment key={j}>{rich(i)}</Fragment>
         ));
         switch (o.type) {
             case "text":
@@ -279,6 +360,15 @@ function Block({ n, ctx }: Data) {
                 return <p>{body}</p>;
             case "heading":
                 return <h3>{body}</h3>;
+            case "bullet_list":
+            case "unordered_list":
+                return <ul>{body}</ul>;
+            case "ordered_list":
+                return <ol>{body}</ol>;
+            case "list_item":
+                return <li>{body}</li>;
+            case "callout":
+                return <aside>{body}</aside>;
             case "strong":
                 return <strong>{body}</strong>;
             case "emphasis":
@@ -324,7 +414,10 @@ function Block({ n, ctx }: Data) {
                 sizes={ctx.width + "px"}
                 alt={o.decorative ? "" : l(o.alt)}
                 style={{
-                    aspectRatio: ratio?.replace(":", "/"),
+                    aspectRatio:
+                        ratio === "original"
+                            ? "auto"
+                            : ratio?.replace(":", "/"),
                     objectFit: o.fit || "cover",
                     objectPosition: f.x * 100 + "% " + f.y * 100 + "%",
                 }}
@@ -347,7 +440,14 @@ function Block({ n, ctx }: Data) {
                 ))}
             </div>
         );
-    const heading = (a: any) => (l(a) ? <h2>{l(a)}</h2> : null);
+    const heading = (a: any) =>
+        l(a)
+            ? createElement(
+                  "h" + (n.accessibility?.heading_level || 2),
+                  null,
+                  l(a),
+              )
+            : null;
     const collection = (
         a: Data[],
         render: (x: Data, i: number) => ReactNode,
@@ -355,9 +455,25 @@ function Block({ n, ctx }: Data) {
         ["carousel", "cards_carousel"].includes(v) ? (
             <Carousel items={a} render={render} c={c} t={t} />
         ) : (
-            <div className="collection">
+            <div
+                className="collection"
+                onFocus={(e) => {
+                    if (v === "rail" || v === "horizontal_rail")
+                        e.target
+                            .closest(".tile")
+                            ?.scrollIntoView({
+                                inline: "center",
+                                block: "nearest",
+                                behavior: "instant",
+                            });
+                }}
+            >
                 {a.map((x, i) => (
-                    <div key={x.id || i} className="tile">
+                    <div
+                        key={x.id || x.key || i}
+                        className="tile"
+                        data-item={x.id || x.key}
+                    >
                         {render(x, i)}
                     </div>
                 ))}
@@ -404,12 +520,18 @@ function Block({ n, ctx }: Data) {
     if (
         dismiss ||
         vis.enabled === false ||
-        !shown(vis, now) ||
+        (vis.starts_at && Date.parse(vis.starts_at) > now) ||
         r.visible === false ||
         (vis.devices && !vis.devices.includes(band)) ||
         (vis.locales && !vis.locales.includes(lang))
     )
         return null;
+    if (vis.ends_at && Date.parse(vis.ends_at) <= now)
+        return vis.expiry_behavior === "message" ? (
+            <section id={n.id}>
+                {t("This content has ended.", "ይህ ይዘት አብቅቷል።")}
+            </section>
+        ) : null;
     function content(): ReactNode {
         switch (key) {
             case "shared_module": {
@@ -503,13 +625,65 @@ function Block({ n, ctx }: Data) {
                                 {icon(x)}
                                 {link(x.action, l(x.label), x.emphasis)}
                                 {x.guide_module_id && (
-                                    <a href={"#" + x.guide_module_id}>
+                                    <button
+                                        type="button"
+                                        aria-haspopup="dialog"
+                                        onClick={() => {
+                                            const el = document.getElementById(
+                                                x.guide_module_id,
+                                            );
+                                            if (!el) return;
+                                            set(x.guide_module_id);
+                                            dialog.current?.showModal();
+                                        }}
+                                    >
                                         {t("Guide", "መመሪያ")}
-                                    </a>
+                                    </button>
                                 )}
                             </>
                         ))}
                         {l(c.supporting_text)}
+                        <dialog
+                            ref={dialog}
+                            aria-label={t("Guide", "መመሪያ")}
+                            onClose={() => set("")}
+                        >
+                            <button onClick={() => dialog.current?.close()}>
+                                {t("Close", "ዝጋ")}
+                            </button>
+                            {active &&
+                                (() => {
+                                    const findGuide = (
+                                        nodes: Data[],
+                                    ): Data | undefined => {
+                                        for (const a of nodes) {
+                                            if (
+                                                a.id === active &&
+                                                a.type_key === "step_guide"
+                                            )
+                                                return a;
+                                            const child = findGuide(
+                                                a.children || [],
+                                            );
+                                            if (child) return child;
+                                        }
+                                    };
+                                    const guide = findGuide(
+                                        s.document.nodes || [],
+                                    );
+                                    return (
+                                        guide && (
+                                            <Block
+                                                ctx={ctx}
+                                                n={{
+                                                    ...guide,
+                                                    id: n.id + "-guide",
+                                                }}
+                                            />
+                                        )
+                                    );
+                                })()}
+                        </dialog>
                     </>
                 );
             case "step_guide":
@@ -519,7 +693,7 @@ function Block({ n, ctx }: Data) {
                         {l(c.intro)}
                         <ol>
                             {c.steps?.map((x: Data) => (
-                                <li key={x.id}>
+                                <li key={x.id} data-item={x.id}>
                                     <h3>{l(x.title)}</h3>
                                     {image(x.image)}
                                     {rich(l(x.body))}
@@ -630,7 +804,7 @@ function Block({ n, ctx }: Data) {
                     </>
                 );
             case "announcement": {
-                if (!select)
+                if (!select && c.dismissible)
                     try {
                         if (Number(localStorage.getItem(storageKey)) > now)
                             return null;
@@ -684,7 +858,20 @@ function Block({ n, ctx }: Data) {
                 return (
                     <>
                         {heading(c.title)}
-                        <time dateTime={c.ends_at}>
+                        <time
+                            aria-live="off"
+                            dateTime={c.ends_at}
+                            title={(() => {
+                                try {
+                                    return new Date(c.ends_at).toLocaleString(
+                                        lang,
+                                        { timeZone: c.timezone },
+                                    );
+                                } catch {
+                                    return c.ends_at;
+                                }
+                            })()}
+                        >
                             {parts
                                 .map((x) => String(x).padStart(2, "0"))
                                 .join(" : ")}
@@ -706,6 +893,7 @@ function Block({ n, ctx }: Data) {
                                 <p>{l(x.hours) || l(x.benefit)}</p>
                             </>
                         ))}
+                        {c.response_note && <p>{l(c.response_note)}</p>}
                         {l(c.response_note)}
                     </>
                 );
@@ -714,7 +902,14 @@ function Block({ n, ctx }: Data) {
                 return (
                     <>
                         {heading(c.heading)}
-                        <div role="tablist" className="row">
+                        <div
+                            role="tablist"
+                            aria-label={l(c.heading) || t("Sections", "ክፍሎች")}
+                            aria-orientation={
+                                v === "vertical" ? "vertical" : "horizontal"
+                            }
+                            className="row"
+                        >
                             {c.tabs?.map((x: Data, i: number) => (
                                 <button
                                     role="tab"
@@ -800,7 +995,15 @@ function Block({ n, ctx }: Data) {
                                         <tr>
                                             <td />
                                             {c.columns?.map((a: Data) => (
-                                                <th key={a.id} scope="col">
+                                                <th
+                                                    className={
+                                                        a.highlight
+                                                            ? "highlight"
+                                                            : ""
+                                                    }
+                                                    key={a.id}
+                                                    scope="col"
+                                                >
                                                     {l(a.label)}
                                                 </th>
                                             ))}
@@ -814,7 +1017,15 @@ function Block({ n, ctx }: Data) {
                                                 </th>
                                                 {a.cells?.map(
                                                     (cell: Data, i: number) => (
-                                                        <td key={i}>
+                                                        <td
+                                                            className={
+                                                                c.columns?.[i]
+                                                                    ?.highlight
+                                                                    ? "highlight"
+                                                                    : ""
+                                                            }
+                                                            key={i}
+                                                        >
                                                             {l(cell)}
                                                         </td>
                                                     ),
@@ -888,6 +1099,20 @@ function Block({ n, ctx }: Data) {
                 return (
                     <>
                         {heading(c.title)}
+                        {key === "location_directory" && v === "map_list" && (
+                            <p role="status">
+                                {t(
+                                    "Map unavailable. Addresses and directions are listed below.",
+                                    "ካርታ አይገኝም። አድራሻዎቹ ከታች ተዘርዝረዋል።",
+                                )}
+                            </p>
+                        )}
+                        {key === "leaderboard" &&
+                            (c.period_starts_at || c.period_ends_at) && (
+                                <p>
+                                    {c.period_starts_at} – {c.period_ends_at}
+                                </p>
+                            )}
                         {search && (
                             <label>
                                 {t("Search", "ፈልግ")}
@@ -946,7 +1171,11 @@ function Block({ n, ctx }: Data) {
                                             <>
                                                 {l(x.label)}
                                                 <h3>
-                                                    {x.manual_value ?? "—"}{" "}
+                                                    {x.manual_value ??
+                                                        t(
+                                                            "Unknown",
+                                                            "ያልታወቀ",
+                                                        )}{" "}
                                                     {l(x.unit)}
                                                 </h3>
                                                 {l(x.source_label)}
@@ -965,7 +1194,10 @@ function Block({ n, ctx }: Data) {
                                                 {c.show_availability && (
                                                     <p>
                                                         {stale
-                                                            ? "unknown"
+                                                            ? t(
+                                                                  "unknown",
+                                                                  "ያልታወቀ",
+                                                              )
                                                             : x.availability}
                                                     </p>
                                                 )}
@@ -1019,6 +1251,7 @@ function Block({ n, ctx }: Data) {
                     </>
                 );
             case "popup":
+                if (c.scope === "host" && !select) return null;
                 return (
                     <Popup
                         config={c}
@@ -1057,11 +1290,19 @@ function Block({ n, ctx }: Data) {
         <section
             id={n.id}
             tabIndex={-1}
-            className={[key, v, n.id === selected ? "chosen" : ""].join(" ")}
+            aria-label={l(n.accessibility?.label) || undefined}
+            aria-description={l(n.accessibility?.description) || undefined}
+            data-stacking={r.stacking}
+            className={[key, v, c.tone, n.id === selected ? "chosen" : ""].join(
+                " ",
+            )}
             style={
                 {
                     ...style(n.layout),
                     ...style({ ...n.style, ...r }),
+                    "--item-width": r.item_width
+                        ? r.item_width + "px"
+                        : undefined,
                     "--offset": (c.offset_px || 0) + "px",
                     "--columns": columns,
                 } as CSSProperties

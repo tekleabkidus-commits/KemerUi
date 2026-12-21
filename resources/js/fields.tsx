@@ -44,6 +44,7 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
     );
 }
 const icons = [
+    "information",
     "star",
     "arrow",
     "home",
@@ -393,7 +394,7 @@ export function Fields({ fields, v, set, ctx }: Data) {
                 <label>
                     <input
                         type="checkbox"
-                        checked={!!x}
+                        checked={x ?? f.default ?? false}
                         onChange={(e) => change(e.target.checked)}
                     />
                     {title}
@@ -486,10 +487,20 @@ export function Style({ v, set, ctx }: Data) {
     const fields = responsive
         ? [
               { key: "columns", type: "integer" },
-              { key: "visible", type: "boolean" },
+              { key: "item_width", type: "integer" },
+              { key: "visible", type: "boolean", default: true },
               enumField("stacking", ["auto", "horizontal", "vertical"]),
               enumField("alignment", ["start", "center", "end", "stretch"]),
-              enumField("image_ratio", ["1:1", "16:9", "4:5", "9:16", "auto"]),
+              enumField("image_ratio", [
+                  "21:9",
+                  "3:2",
+                  "1:1",
+                  "16:9",
+                  "4:5",
+                  "9:16",
+                  "original",
+                  "auto",
+              ]),
           ]
         : [
               ...[
@@ -498,6 +509,15 @@ export function Style({ v, set, ctx }: Data) {
                   "accent_color",
                   "border_color",
               ].map((key) => ({ key, type: "color" })),
+              enumField("shadow", ["none", "subtle", "raised"]),
+              enumField("font_family", [
+                  "system-ui",
+                  "ethiopic",
+                  "serif",
+                  "sans-serif",
+              ]),
+              { key: "icon_size", type: "integer" },
+              { key: "line_height", type: "number" },
               enumField("font_size", [12, 14, 16, 20, 24, 30, 38, 48]),
               enumField("font_weight", [400, 500, 600, 700, 800]),
               enumField("radius", ["none", "small", "medium", "large", "pill"]),
@@ -520,6 +540,62 @@ export function Style({ v, set, ctx }: Data) {
                 </select>
             )}
             <small>Empty values inherit from the page and brand.</small>
+            {responsive && (
+                <fieldset>
+                    <legend>Image crop focus</legend>
+                    {["x", "y"].map((axis) => (
+                        <label key={axis}>
+                            {axis === "x" ? "Horizontal" : "Vertical"}
+                            <input
+                                type="range"
+                                min={0}
+                                max={1}
+                                step={0.01}
+                                value={
+                                    v.responsive?.[band]?.crop_position?.[
+                                        axis
+                                    ] ?? 0.5
+                                }
+                                onChange={(e) =>
+                                    set({
+                                        ...v,
+                                        responsive: {
+                                            ...v.responsive,
+                                            [band]: {
+                                                ...v.responsive?.[band],
+                                                crop_position: {
+                                                    x: 0.5,
+                                                    y: 0.5,
+                                                    ...v.responsive?.[band]
+                                                        ?.crop_position,
+                                                    [axis]: +e.target.value,
+                                                },
+                                            },
+                                        },
+                                    })
+                                }
+                            />
+                        </label>
+                    ))}
+                    <button
+                        type="button"
+                        onClick={() =>
+                            set({
+                                ...v,
+                                responsive: {
+                                    ...v.responsive,
+                                    [band]: {
+                                        ...v.responsive?.[band],
+                                        crop_position: undefined,
+                                    },
+                                },
+                            })
+                        }
+                    >
+                        Reset crop focus
+                    </button>
+                </fieldset>
+            )}
             <Fields
                 fields={[
                     ...fields,

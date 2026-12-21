@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Process\Process;
 
 class PublishTest extends BrandCase
@@ -394,5 +395,154 @@ class PublishTest extends BrandCase
         $this->getJson($p.'/draft')->assertJsonPath('document.nodes', []);
         $this->assertEquals('published', $this->release($p, ['release_id' => $first['release']], 'rollbacks')['status']);
         $this->getJson($f.'/impact')->assertJsonCount(1, 'affected');
+    }
+
+    private function example(int $number)
+    {
+        return json_decode(file_get_contents(glob(base_path(sprintf('contracts/examples/modules/M%02d_*.json', $number)))[0]));
+    }
+
+    public function test_catalogue_publication_guards()
+    {
+        Storage::fake();
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $page->footer = (object) ['mode' => 'none'];
+        $reject = function ($node, $match = null) use ($page) {
+            $page->nodes = [$node];
+            try {
+                Contract::check('pages', $page, $this->brand, true);
+                $this->fail('Accepted invalid '.$node->type_key);
+            } catch (HttpException $e) {
+                $this->assertSame(422, $e->getStatusCode());
+                if ($match) {
+                    $this->assertStringContainsString($match, $e->getMessage());
+                }
+            }
+        };
+        $node = $this->example(1);
+        $node->variant = 'text_only';
+        unset($node->content->image);
+        $node->content->buttons = [(object) ['id' => 'button', 'label' => (object) ['en' => 'Information'], 'action' => 'unknown', 'treatment' => 'primary']];
+        $page->nodes = [$node];
+        $job = $this->release($this->make('pages', $page));
+        $this->assertSame('failed', $job['status']);
+        $this->assertStringContainsString('Resolve destination', $job['reason']);
+        $node = $this->example(2);
+        $node->content->show_arrows = false;
+        $reject($node);
+        $node = $this->example(5);
+        $node->content->starts_at = '2026-01-01T11:00:00Z';
+        $node->content->ends_at = '2026-01-01T10:00:00Z';
+        $reject($node, 'End must follow');
+        $node = $this->example(9);
+        $other = clone $node->content->items[0];
+        $other->id = 'second';
+        $node->content->items[] = $other;
+        $node->content->initially_open_ids = [$node->content->items[0]->id, 'second'];
+        $reject($node, 'Only one FAQ');
+        $node = $this->example(10);
+        $node->content->body->en->children[0]->type = 'script';
+        $reject($node);
+        $node = $this->example(13);
+        $node->variant = 'dismissible';
+        $node->content->dismissible = false;
+        $reject($node);
+        foreach ([17, 27, 28] as $child) {
+            $node = $this->example(17);
+            $nested = $this->example($child);
+            $nested->id = $node->children[0]->id;
+            $node->children[0] = $nested;
+            $reject($node);
+        }
+        $node = $this->example(18);
+        $column = clone $node->content->columns[0];
+        $column->id = 'extra';
+        $node->content->columns[] = $column;
+        $reject($node, 'Column count');
+        $node = $this->example(19);
+        $node->variant = 'qr';
+        $node->content->show_qr = false;
+        $reject($node);
+        $node = $this->example(25);
+        $node->content->locations[0]->latitude = 8.5;
+        $reject($node, 'coordinates');
+    }
+
+    public function test_variant_content_and_actions_survive_persistence_and_publication()
+    {
+        Storage::fake();
+        $this->withoutVite();
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $page->footer = (object) ['mode' => 'none'];
+        $image = $this->postJson($this->url.'/media/uploads', ['file' => UploadedFile::fake()->image('hero.png', 800, 400)])->assertOk()->json('id');
+        $hero = $this->example(1);
+        $hero->content->image->asset_id = $image;
+        unset($hero->content->image->variant_id);
+        $hero->actions = $this->example(3)->actions;
+        $hero->content->buttons = [(object) ['id' => 'one', 'label' => (object) ['en' => 'First', 'am' => 'አንድ'], 'action' => $hero->actions[0]->id, 'treatment' => 'primary']];
+        $hero->style = (object) ['text_color' => '#112233', 'gap' => 0, 'shadow' => 'subtle'];
+        $hero->responsive = (object) ['mobile' => (object) ['crop_position' => (object) ['x' => 0.7, 'y' => 0.2], 'padding' => 0]];
+        $hero->accessibility = (object) ['heading_level' => 3, 'label' => (object) ['en' => 'Feature']];
+        $promo = $this->example(4);
+        $item = clone $promo->content->items[0];
+        $item->id = 'second';
+        $promo->content->items[] = $item;
+        $step = $this->example(8);
+        $s = clone $step->content->steps[0];
+        $s->id = 'second';
+        $s->image = $hero->content->image;
+        $step->content->steps[] = $s;
+        $page->nodes = [$hero, $promo, $step];
+        $hero->content->image->decorative = false;
+        foreach ($page->nodes as $node) {
+            $node->visibility->expiry_behavior = 'hide';
+        }
+        $path = $this->make('pages', $page);
+        $version = 1;
+        foreach (['image_left', 'image_right', 'image_only', 'text_only', 'image_overlay'] as $i => $variant) {
+            $hero->variant = $variant;
+            $promo->variant = ['cards_carousel', 'compact_list', 'cards_grid'][$i % 3];
+            if (! $i) {
+                $step->content->steps = array_reverse($step->content->steps);
+                unset($s->image);
+            }
+            $this->putJson($path.'/draft', ['document' => $page], ['If-Match' => '"v'.$version++.'"'])->assertOk();
+            $saved = $this->getJson($path.'/draft')->assertOk()->json('document');
+            $this->assertEquals(json_decode(json_encode($page), true), $saved);
+            $job = $this->release($path);
+            $this->assertSame('published', $job['status'], $job['reason'] ?? '');
+            $entry = Resolver::manifest($this->brand, $job['release'])[basename($path)];
+            $this->assertEquals($page, json_decode(Storage::get($entry->artifact))->document);
+            $this->get('/embed/pages/'.basename($path))->assertOk()->assertSee($variant)->assertSee('First');
+        }
+    }
+
+    public function test_scheduled_rollback_and_legal_history()
+    {
+        Storage::fake();
+        $this->withoutVite();
+        $doc = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $doc->footer = (object) ['mode' => 'none'];
+        $doc->nodes = [$this->example(20)];
+        $text = $doc->nodes[0]->content->body->en->children[0]->children[0];
+        $text->text = 'Reviewed initial policy';
+        $p = $this->make('pages', $doc);
+        $first = $this->release($p)['release'];
+        $original = Resolver::manifest($this->brand, $first);
+        $text->text = 'Revised policy';
+        $this->putJson($p.'/draft', ['document' => $doc], ['If-Match' => '"v1"'])->assertOk();
+        $second = $this->release($p)['release'];
+        $this->get('/p/'.basename($p))->assertSee('Revised policy')->assertDontSee('Reviewed initial policy');
+        $planned = $this->release($p, ['scheduled_at' => now()->addMinutes(10)->toAtomString()]);
+        $this->postJson($this->url.'/releases/rollbacks', ['release_id' => $first, 'base_release_id' => $second], ['Idempotency-Key' => (string) Str::uuid()])->assertAccepted();
+        $current = DB::table('brands')->whereId($this->brand)->value('live');
+        $this->assertNotContains($current, [$first, $second]);
+        $this->assertEquals($original, Resolver::manifest($this->brand, $current));
+        $this->assertEquals($original, Resolver::manifest($this->brand, $first));
+        $this->travel(11)->minutes();
+        (new Activate($planned['id']))->handle();
+        $this->getJson($this->url.'/jobs/'.$planned['id'])->assertJsonPath('status', 'conflict');
+        $this->get('/p/'.basename($p))->assertSee('Reviewed initial policy')->assertDontSee('Revised policy');
+        $this->assertDatabaseCount('releases',3);
     }
 }

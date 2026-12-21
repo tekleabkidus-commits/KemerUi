@@ -48,7 +48,7 @@ try {
             },
         };
         html =
-            '<!doctype html><html><head><meta name="viewport" content="width=device-width">' +
+            '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
             [entry, ...entry.imports.map((i) => manifest[i])]
                 .flatMap((v) => v.css || [])
                 .map(

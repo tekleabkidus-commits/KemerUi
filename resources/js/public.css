@@ -361,3 +361,79 @@
 .cms :focus-visible {
     scroll-margin-block: 42dvh;
 }
+.cms .payment_actions.two_buttons .collection {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.cms :is(.two_buttons, .stacked) .tile > a {
+    display: flex;
+    justify-content: center;
+}
+.cms .highlight {
+    background: var(--alt);
+    font-weight: 700;
+}
+.cms :is(.announcement, .rich_text).warning {
+    border-inline-start: 5px solid #ab6210;
+}
+.cms :is(.announcement, .rich_text).success {
+    border-inline-start: 5px solid #247140;
+}
+.cms :is(.announcement, .rich_text).information {
+    border-inline-start: 5px solid var(--primary);
+}
+.cms .video.poster video {
+    width: 100%;
+    aspect-ratio: 16/9;
+    object-fit: contain;
+}
+.cms .step_guide.compact li {
+    margin-block: 0.4em;
+}
+.cms .step_guide.compact li h3 {
+    margin-block: 0.2em;
+}
+.cms .agent_directory.featured .tile:first-child {
+    grid-column: 1/-1;
+}
+.cms .image_gallery .tile button {
+    padding: 0;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+}
+.cms :is(.results_feed, .leaderboard).table .tile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .cms .ticker {
+        flex-wrap: wrap;
+    }
+    .cms .ticker p {
+        flex: auto;
+        max-width: 100%;
+    }
+}
+.cms .tile {
+    max-inline-size: min(100%, var(--item-width, 100%));
+}
+.cms :is(.rail, .horizontal_rail) .tile {
+    width: min(var(--item-width, 210px), 80%);
+}
+.cms [data-stacking="horizontal"] .collection {
+    display: flex;
+    overflow-x: auto;
+}
+.cms [data-stacking="horizontal"] .tile {
+    flex: 0 0 min(var(--item-width, 210px), 90%);
+}
+.cms [data-stacking="vertical"] .collection {
+    display: grid;
+    grid-template-columns: 1fr;
+}
+.cms [data-stacking="vertical"] .tile {
+    width: 100%;
+}
