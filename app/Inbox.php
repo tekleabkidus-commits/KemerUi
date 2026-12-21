@@ -27,7 +27,7 @@ class Inbox
         Contract::schema('form_submission', $body);
         $doc = DB::table('documents')->whereId($id)->whereKind('form-definitions')->first();
         abort_unless($doc, 404);
-        abort_if($doc->disabled, 410);
+        abort_if($doc->disabled || $doc->archived, 410);
         $b = DB::table('brands')->whereId($doc->brand)->first();
         $manifest = Resolver::manifest($b->id, $b->live);
         $entry = $manifest[$id] ?? null;
@@ -68,6 +68,9 @@ class Inbox
     {
         foreach ($manifest as $page) {
             if (! in_array($page->kind, ['pages', 'modules']) || ($page->form_revisions->{$id} ?? null) !== $revision) {
+                continue;
+            }
+            if (! DB::table('documents')->whereId($page->id)->whereArchived(false)->whereDisabled(false)->exists()) {
                 continue;
             }
             $visibility = $page->document->settings->visibility ?? null;

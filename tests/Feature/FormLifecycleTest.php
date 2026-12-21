@@ -105,8 +105,13 @@ class FormLifecycleTest extends BrandCase
         $row = DB::table('submissions')->find($receipt);
         $this->assertSame($oldRevision, $row->revision);
         $this->assertLessThanOrEqual(now()->addDays(30)->timestamp + 1, strtotime($row->expires));
-        DB::table('documents')->whereId($id)->update(['disabled' => true]);
-        $this->postForm($url,['submission_id' => (string) Str::uuid()] + $body)->assertStatus(410);
-        $this->assertDatabaseCount('submissions',1);
+        DB::table('documents')->whereId(basename($p))->update(['disabled' => true]);
+        $this->postForm($url, ['submission_id' => (string) Str::uuid()] + $body)->assertConflict();
+        DB::table('documents')->whereId(basename($p))->update(['disabled' => false]);
+        DB::table('documents')->whereId($id)->update(['archived' => true]);
+        $this->postForm($url, ['submission_id' => (string) Str::uuid()] + $body)->assertStatus(410);
+        DB::table('documents')->whereId($id)->update(['archived' => false, 'disabled' => true]);
+        $this->postForm($url, ['submission_id' => (string) Str::uuid()] + $body)->assertStatus(410);
+        $this->assertDatabaseCount('submissions', 1);
     }
 }
