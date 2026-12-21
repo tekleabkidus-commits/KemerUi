@@ -91,7 +91,7 @@ if (($argv[1] ?? '') === 'request') {
 }
 if (($argv[1] ?? '') === 'marker') {
     DB::connection()->beforeExecuting(function ($sql) {
-        if (str_starts_with($sql, 'update "outbox"')) {
+        if (str_starts_with($sql, 'update "outbox" set "delivered_at"')) {
             exit(77); // cache write completed, database acknowledgement lost
         }
     });

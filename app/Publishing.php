@@ -70,15 +70,26 @@ class Publishing
         $b = Scope::check($brand);
         $d = Documents::find($brand, $kind, $id);
         abort_if($expected !== null && $d->version !== $expected, 409);
-        $snapshot = (new Resolver($brand, Resolver::manifest($brand, $b->live), true))->build(Resolver::entry($d));
+        $entries = Resolver::manifest($brand, $b->live);
+        $rejoin = request()->boolean('rejoin');
+        if ($rejoin) {
+            Scope::check($brand, 'publish');
+            abort_unless($kind === 'pages' && ($entries[$id]->pinned ?? false), 409, 'Page is no longer pinned.');
+        }
+        // Ordinary drafts may be incomplete. A rejoin review must use the
+        // publication resolver, including frozen pins, forms and actions.
+        $resolver = new Resolver($brand, $entries, ! $rejoin);
+        $snapshot = $resolver->build(Resolver::entry($d));
+        $review = $rejoin ? ['page' => $id, 'version' => $d->version, 'base' => $b->live,
+            'bindings' => $resolver->bindings(), 'media' => $snapshot->media] : null;
         $grant = (string) Str::uuid();
-        DB::transaction(function () use ($brand, $grant, $snapshot, $minutes) {
+        DB::transaction(function () use ($brand, $grant, $snapshot, $minutes, $review) {
             DB::table('brands')->whereId($brand)->sharedLock()->firstOrFail();
             Scope::check($brand);
-            DB::table('previews')->insert(['id' => $grant, 'brand' => $brand, 'snapshot' => json_encode($snapshot), 'actor' => auth()->id(), 'expires' => now()->addMinutes($minutes)]);
+            DB::table('previews')->insert(['id' => $grant, 'brand' => $brand, 'snapshot' => json_encode($snapshot), 'review' => $review ? json_encode($review, JSON_THROW_ON_ERROR) : null, 'actor' => auth()->id(), 'expires' => now()->addMinutes($minutes)]);
         });
 
-        return ['grant_id' => $grant, 'url' => '/preview/'.$grant];
+        return ['grant_id' => $grant, 'url' => '/preview/'.$grant] + ($review ? ['review' => $review] : []);
     }
 
     public function revoke($brand, $grant)
@@ -109,6 +120,7 @@ class Publishing
             $base = $b->live;
             $entry = null;
             $editorial_reason = null;
+            $rejoinReview = null;
             if ($kind !== 'releases') {
                 $entry = Resolver::entry(Documents::find($brand, $kind, $id));
                 $review = $this->impact($brand, $kind, $id);
@@ -117,7 +129,12 @@ class Publishing
                     $editorial_reason = $r->validate(['reason' => 'required|string|max:500'])['reason'];
                 }
                 if ($review['pinned'] && $action === 'publications') {
-                    abort_unless($r->boolean('rejoin'), 409, 'Confirm rejoining published dependencies.');
+                    abort_unless($r->boolean('rejoin') && Str::isUuid($r->preview_grant), 409, 'Preview and confirm rejoining published dependencies.');
+                    $grant = DB::table('previews')->whereBrand($brand)->whereActor($actor)->whereId($r->preview_grant)
+                        ->whereNotNull('opened_at')->where('expires', '>', now())->sharedLock()->first();
+                    $rejoinReview = json_decode($grant->review ?? 'null');
+                    abort_unless($rejoinReview && $rejoinReview->page === $entry->id && $rejoinReview->version === $entry->version
+                        && $rejoinReview->base === $base, 409, 'Open a new preview of the current draft and shared dependencies.');
                 }
             } else {
                 abort_if($r->base_release_id !== $base, 409, 'Release changed.');
@@ -131,7 +148,7 @@ class Publishing
                 $destination = Resolver::entry(Documents::find($brand, 'destinations'));
                 abort_if($destination->version !== $r->destination_version, 409, 'Destinations changed.');
             }
-            $candidate = json_encode(compact('entry', 'action', 'base', 'source', 'destination', 'editorial_reason'));
+            $candidate = json_encode(compact('entry', 'action', 'base', 'source', 'destination', 'editorial_reason', 'rejoinReview'));
             $op = (string) Str::uuid();
             DB::table('operations')->insert(['id' => $op, 'brand' => $brand, 'actor' => $actor, 'request_key' => $key, 'digest' => $digest, 'candidate' => $candidate, 'due' => $r->scheduled_at, 'timezone' => $r->timezone ?? 'Africa/Addis_Ababa', 'status' => $r->scheduled_at ? 'scheduled' : 'queued']);
 
@@ -180,6 +197,15 @@ class Publishing
         $entries = Resolver::manifest($brand, $b->live);
         $releases = DB::table('releases')->whereBrand($brand)->latest()->limit(100)->get(['id', 'actor', 'target', 'created_at']);
         $jobs = DB::table('operations')->whereBrand($brand)->latest()->limit(100)->get(['id', 'status', 'reason', 'due', 'release', 'created_at']);
+
+        $markers = DB::table('outbox')->whereIn('release', $jobs->pluck('release'))->get()->keyBy('release');
+        foreach ($jobs as $job) {
+            if ($job->release) {
+                $row = $markers->get($job->release);
+                $job->cache_marker = ! $row ? 'missing' : ($row->delivered_at ? 'acknowledged' : 'pending retry');
+                $job->purge = ! $row ? 'missing' : (! $row->purge_required ? 'not configured' : ($row->purged_at ? 'acknowledged' : 'pending retry'));
+            }
+        }
 
         return ['live' => $b->live, 'entries' => $entries, 'releases' => $releases, 'jobs' => $jobs];
     }

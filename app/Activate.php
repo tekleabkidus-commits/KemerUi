@@ -27,7 +27,7 @@ class Activate implements ShouldQueue
                     abort_if(now()->subMinutes(15)->gt($op->due), 409, 'Schedule expired.');
                 }
                 $brand = $op->brand;
-                $b = DB::table('brands')->whereId($brand)->lockForUpdate()->first();
+                $b = DB::table('brands')->whereId($brand)->firstOrFail();
                 Scope::check($brand, 'publish', $op->actor);
                 $c = json_decode($op->candidate);
                 $release = (string) Str::uuid();
@@ -44,14 +44,7 @@ class Activate implements ShouldQueue
                     $id = $entry->id;
                     $scope = Publishing::impactOf($entries, $entry);
                     if ($c->base !== $b->live) {
-                        $old = Resolver::manifest($brand, $c->base);
-                        abort_if($scope !== Publishing::impactOf($old, $entry) || $op->due || $c->action !== 'publications', 409, 'Live targets changed.');
-                        foreach (array_unique([...array_keys($entries), ...array_keys($old)]) as $k) {
-                            if (($entries[$k]->revision ?? null) === ($old[$k]->revision ?? null)) {
-                                continue;
-                            }
-                            abort_if(($entries[$k]->kind ?? '') !== 'pages' || $entry->kind === 'settings' || $entry->kind === 'destinations', 409, 'Review dependency changes.');
-                        }
+                        $this->checkMerge($op, $c, Resolver::manifest($brand, $c->base), $entries);
                     }
                     if ($c->action === 'archive') {
                         abort_if(count($scope) > 1 || in_array($entry->kind, ['settings', 'destinations']), 409, 'Resource has live consumers.');
@@ -79,6 +72,10 @@ class Activate implements ShouldQueue
                             $artifact = $resolver->build($e);
                             if ($e->kind === 'pages') {
                                 $e->bindings = $resolver->bindings();
+                                if ($key === $id && isset($c->rejoinReview)) {
+                                    $actual = json_decode(json_encode([$e->bindings, $artifact->media], JSON_THROW_ON_ERROR));
+                                    abort_if($actual != [$c->rejoinReview->bindings, $c->rejoinReview->media], 409, 'Preview dependencies changed.');
+                                }
                             }
                             $e->deps = (object) $artifact->deps;
                             $e->media_ids = array_keys($artifact->media);
@@ -94,11 +91,30 @@ class Activate implements ShouldQueue
                         }
                     }
                 }
+                // Artifact I/O is complete. Serialize the pointer switch and
+                // recheck membership and every input against the locked base.
+                $locked = DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
+                if ($locked->live !== $b->live) {
+                    $current = Resolver::manifest($brand, $locked->live);
+                    $this->checkMerge($op, $c, Resolver::manifest($brand, $b->live), $current);
+                    foreach ($scope as $key => $_) {
+                        foreach ($entries[$key]->deps as $target => $revision) {
+                            abort_if(! array_key_exists($target, $scope) && ($current[$target]->revision ?? null) !== $revision, 409, 'Linked resource changed during build.');
+                        }
+                        $current[$key] = $entries[$key];
+                    }
+                    $entries = $current;
+                    $b = $locked;
+                }
+                abort_if($op->due && now()->subMinutes(15)->gt($op->due), 409, 'Schedule expired.');
+                if ($entry && $c->action !== 'archive') {
+                    $this->campaign($entries[$entry->id]);
+                }
                 Scope::check($brand, 'publish', $op->actor);
                 DB::table('releases')->insert(['id' => $release, 'brand' => $brand, 'actor' => $op->actor, 'manifest' => json_encode((object) $entries, JSON_THROW_ON_ERROR), 'target' => $entry->id ?? 'brand']);
                 DB::table('brands')->whereId($brand)->update(['live' => $release]);
                 DB::table('operations')->whereId($this->id)->update(['status' => 'published', 'release' => $release]);
-                DB::table('outbox')->insert(['release' => $release]);
+                DB::table('outbox')->insert(['release' => $release, 'purge_required' => (bool) config('cms.purge_url')]);
                 Scope::audit($brand, $c->action.' base='.($b->live ?? 'initial').' source='.($c->source ?? 'draft').' release='.$release, $entry->id ?? $release, $entry->version ?? null, $op->actor);
             });
         } catch (\Throwable $e) {
@@ -106,6 +122,25 @@ class Activate implements ShouldQueue
             DB::table('operations')->whereId($this->id)->whereIn('status', ['scheduled', 'queued'])->update(['status' => $known && $e->getStatusCode() === 409 ? 'conflict' : 'failed', 'reason' => $known ? $e->getMessage() : 'Build error']);
             if (! $known) {
                 throw $e;
+            }
+        }
+    }
+
+    private function checkMerge($op, $candidate, array $before, array $after): void
+    {
+        $entry = $candidate->entry;
+        abort_if(! $entry || $op->due || $candidate->action !== 'publications' || isset($candidate->rejoinReview)
+            || in_array($entry->kind, ['settings', 'destinations'])
+            || Publishing::impactOf($before, $entry) !== Publishing::impactOf($after, $entry), 409, 'Live targets changed.');
+
+        foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $key) {
+            if (($before[$key]->revision ?? null) === ($after[$key]->revision ?? null)
+                && ($before[$key]->pinned ?? null) === ($after[$key]->pinned ?? null)) {
+                continue;
+            }
+            abort_if(($after[$key]->kind ?? '') !== 'pages', 409, 'Review dependency changes.');
+            foreach (Publishing::impactOf($after, $entry) as $affected => $_) {
+                abort_if(isset($after[$affected]->deps->$key), 409, 'Linked page changed.');
             }
         }
     }

@@ -50,7 +50,12 @@ class Delivery
         Scope::check($p->brand);
         Scope::check($p->brand, 'read', $p->actor);
 
-        return $this->view(json_decode($p->snapshot), "'none'");
+        $response = $this->view(json_decode($p->snapshot), "'none'");
+        if ($p->review && $p->actor === auth()->id() && request()->isMethod('get')) {
+            DB::table('previews')->whereId($grant)->update(['opened_at' => now()]);
+        }
+
+        return $response;
     }
 
     private function view($snapshot, $ancestors)

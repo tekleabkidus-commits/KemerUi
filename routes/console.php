@@ -32,7 +32,7 @@ Artisan::command('cms:inspect-release {brand} {release?} {--inventory}', functio
     $report = ReleaseAudit::inspect($this->argument('brand'), $this->argument('release'), $this->option('inventory'));
     $this->line(json_encode($report));
 
-    return ! $report['job'] || $report['invalid'] || $report['cache_marker'] !== 'acknowledged' ? 1 : 0;
+    return ! $report['job'] || $report['invalid'] || $report['purge'] === 'pending' || $report['cache_marker'] !== 'acknowledged' ? 1 : 0;
 })->purpose('Read retained artifacts, renditions, publication job and local outbox status');
 
 Schedule::command('cms:reconcile')->everyMinute();

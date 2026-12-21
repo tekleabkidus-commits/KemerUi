@@ -56,12 +56,30 @@ class PublishTest extends BrandCase
         }
         $show('none')->assertDontSee('New footer')->assertDontSee('First footer');
         $this->release($paths['selected'], ['release_id' => $first['selected']], 'rollbacks');
+        $path = $paths['selected'];
+        $preview = fn () => $this->postJson($path.'/previews', ['rejoin' => true])->assertOk()->json();
+        $stale = $preview();
+        $this->get($stale['url'])->assertOk()->assertSee('New footer');
         $d->nodes[0]->content->heading->en = 'Latest footer';
         $this->putJson($f.'/draft', ['document' => $d], ['If-Match' => '"v2"'])->assertOk();
         $this->release($f);
         $show('selected')->assertSee('First footer');
         $show('brand_default')->assertSee('Latest footer');
-        $this->release($paths['selected'], ['rejoin' => true]);
+        $reject = function ($grant) use ($path) {
+            $review = $this->getJson($path.'/impact')->assertOk()->json();
+            $this->postJson($path.'/publications', ['rejoin' => true, 'preview_grant' => $grant['grant_id']] + $review,
+                ['Idempotency-Key' => (string) Str::uuid()])->assertConflict();
+        };
+        $reject($stale);
+        $fresh = $preview();
+        $reject($fresh);
+        $this->get($fresh['url'])->assertOk()->assertSee('Latest footer');
+        $this->deleteJson($this->url.'/previews/'.$fresh['grant_id'])->assertNoContent();
+        $reject($fresh);
+        $show('selected')->assertSee('First footer');
+        $fresh = $preview();
+        $this->get($fresh['url'])->assertOk()->assertSee('Latest footer');
+        $this->release($path, ['rejoin' => true, 'preview_grant' => $fresh['grant_id']]);
         $show('selected')->assertSee('Latest footer');
         $settings['document']['default_footer_id'] = basename($other);
         $this->putJson($url.'/draft', $settings, ['If-Match' => '"v2"'])->assertOk();

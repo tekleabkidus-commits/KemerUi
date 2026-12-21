@@ -842,6 +842,13 @@ function Studio({ session: initialSession }: Data) {
                                     <article key={j.id}>
                                         <span className="tag">{j.status}</span>
                                         {j.reason}{" "}
+                                        {j.release && (
+                                            <p>
+                                                Release {j.release} · Cache{" "}
+                                                {j.cache_marker} · Purge{" "}
+                                                {j.purge}
+                                            </p>
+                                        )}
                                         {j.due &&
                                             new Date(j.due).toLocaleString(
                                                 "en",
@@ -1401,6 +1408,8 @@ function Studio({ session: initialSession }: Data) {
                                                 v.get("reason") || undefined,
                                             release_id: dialog.release_id,
                                             rejoin: v.has("rejoin"),
+                                            preview_grant:
+                                                dialog.preview?.grant_id,
                                             scheduled_at: date
                                                 ? new Date(
                                                       date + "+03:00",
@@ -1470,14 +1479,73 @@ function Studio({ session: initialSession }: Data) {
                                 )}
                             {dialog.review.pinned &&
                                 dialog.action === "publications" && (
-                                    <label>
-                                        <input
-                                            type="checkbox"
-                                            name="rejoin"
-                                            required
-                                        />
-                                        Rejoin current shared dependencies
-                                    </label>
+                                    <fieldset>
+                                        <legend>Resume shared updates</legend>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                attempt(async () => {
+                                                    const preview = await api(
+                                                        dialog.path +
+                                                            "/previews",
+                                                        "POST",
+                                                        { rejoin: true },
+                                                    );
+                                                    show({
+                                                        ...dialog,
+                                                        preview,
+                                                    });
+                                                })
+                                            }
+                                        >
+                                            Prepare private review
+                                        </button>
+                                        {dialog.preview && (
+                                            <>
+                                                <p>
+                                                    Draft v
+                                                    {
+                                                        dialog.preview.review
+                                                            .version
+                                                    }{" "}
+                                                    · Release{" "}
+                                                    {dialog.preview.review.base}
+                                                </p>
+                                                <ul>
+                                                    {dialog.preview.review.bindings.map(
+                                                        (item: Data) => (
+                                                            <li
+                                                                key={
+                                                                    item.revision
+                                                                }
+                                                            >
+                                                                {item.kind} ·{" "}
+                                                                {item.name} ·{" "}
+                                                                {item.revision}
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ul>
+                                                <a
+                                                    href={dialog.preview.url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                >
+                                                    Open private preview
+                                                </a>
+                                            </>
+                                        )}
+                                        <label>
+                                            <input
+                                                key={dialog.preview?.grant_id}
+                                                type="checkbox"
+                                                name="rejoin"
+                                                required
+                                            />
+                                            I reviewed the preview and want to
+                                            rejoin current shared dependencies
+                                        </label>
+                                    </fieldset>
                                 )}
                             {dialog.action === "publications" && (
                                 <label>

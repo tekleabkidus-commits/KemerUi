@@ -74,6 +74,11 @@ $reject = function ($n, $strict = true) use ($brand) {
     throw new RuntimeException('Invalid '.$n->type_key.' accepted');
 };
 $out = [];
+if (($argv[1] ?? '') === 'locks') {
+    require __DIR__.'/lock-probe.php';
+
+    return;
+}
 if (in_array($argv[1] ?? '', ['images', 'movies', 'notices', 'timers', 'support', 'social', 'panels', 'comparison', 'downloads', 'policy', 'rankings', 'results', 'metrics', 'agents', 'popups', 'manual-editor'], true)) {
     require __DIR__.'/seed-content.php';
 

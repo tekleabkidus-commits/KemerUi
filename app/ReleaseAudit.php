@@ -64,6 +64,7 @@ final class ReleaseAudit
             'release' => $release, 'job' => $job, 'artifacts' => count($entries),
             'without_digest' => $legacy, 'invalid' => $invalid,
             'cache_marker' => ! $outbox ? 'missing' : ($outbox->delivered_at ? 'acknowledged' : 'pending'),
+            'purge' => ! $outbox ? 'missing' : (! $outbox->purge_required ? 'not configured' : ($outbox->purged_at ? 'acknowledged' : 'pending')),
             'unreferenced_files' => $unreferenced,
         ];
     }

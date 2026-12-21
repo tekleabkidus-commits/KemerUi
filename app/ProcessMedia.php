@@ -17,7 +17,8 @@ class ProcessMedia implements ShouldQueue
     public function handle()
     {
         // A delayed duplicate must not overwrite renditions while another
-        // worker is converting this asset. Worker death releases the row.
+        // worker is converting this asset. The transaction owns only a per-asset advisory
+        // lock until the terminal update. Worker death releases the claim.
         $error = DB::transaction(fn () => $this->convert());
         if ($error) {
             throw $error;
@@ -28,7 +29,8 @@ class ProcessMedia implements ShouldQueue
     {
         $id = $this->id;
         $q = DB::table('media')->whereId($id)->whereState('processing');
-        if (! ($m = (clone $q)->lock('for update skip locked')->first())) {
+        if (! DB::selectOne('select pg_try_advisory_xact_lock(hashtextextended(?, 0)) as claimed', ['convert:'.$id])->claimed
+            || ! ($m = $q->first())) {
             return null;
         }
         $src = tempnam(sys_get_temp_dir(), 'media');
@@ -90,6 +92,7 @@ class ProcessMedia implements ShouldQueue
             $q->update(['state' => 'ready', 'failed_step' => null, 'width' => $last['source_width'] ?? $last['width'] ?? null, 'height' => $last['source_height'] ?? $last['height'] ?? null, 'variants' => json_encode($list)]);
         } catch (\Throwable $e) {
             $q->update(['state' => 'failed', 'failed_step' => $step]);
+
             return $e;
         } finally {
             foreach (glob($src.'*') as $path) {

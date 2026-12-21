@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Activate;
 use App\DispatchRecovery;
 use App\ProcessMedia;
 use App\ReleaseAudit;
@@ -9,8 +10,10 @@ use App\Resolver;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class RecoveryTest extends BrandCase
 {
@@ -83,7 +86,7 @@ class RecoveryTest extends BrandCase
         $this->assertSame('scheduled', DB::table('operations')->find($job['id'])->status);
         $this->travel(60)->minutes();
         $this->assertSame(1, DispatchRecovery::run()['dispatched']);
-        Queue::assertPushed(\App\Activate::class, 1);
+        Queue::assertPushed(Activate::class, 1);
     }
 
     public function test_failed_storage_write_preserves_the_last_release_and_outbox()
@@ -101,5 +104,79 @@ class RecoveryTest extends BrandCase
         $this->assertSame($previous, DB::table('brands')->whereId($this->brand)->value('live'));
         $this->assertSame(1, DB::table('outbox')->count());
         $this->get('/p/'.basename($path))->assertOk()->assertSee('Synthetic documentation fixture');
+    }
+
+    public function test_backlog_progress_despite_failing_prefix_and_continuous_arrivals()
+    {
+        [$path, $base] = $this->publication();
+        Queue::fake();
+        $job = $this->release($path);
+        $op = DB::table('operations')->find($job['id']);
+        $op->next_dispatch_at = now()->subMinute();
+        DB::table('operations')->whereId($op->id)->update(['next_dispatch_at' => $op->next_dispatch_at]);
+        $rows = $assets = $events = $releases = [];
+        $time = now()->subSeconds(30);
+        foreach (range(1, 205) as $i) {
+            $id = (string) Str::uuid();
+            $rows[] = ['id' => $id, 'request_key' => $id, 'created_at' => $time, 'next_dispatch_at' => null] + (array) $op;
+            $assets[] = ['id' => $id, 'brand' => $this->brand, 'name' => 'pending.png', 'state' => 'processing', 'created_at' => $time];
+            $releases[] = ['id' => $id, 'brand' => $this->brand, 'manifest' => '{}'];
+            $events[] = ['release' => $id, 'created_at' => $time];
+        }
+        DB::table('operations')->insert($rows);
+        DB::table('media')->insert($assets);
+        DB::table('releases')->insert($releases);
+        DB::table('outbox')->insert($events);
+        $failed = DB::table('outbox')->orderBy('created_at')->orderBy('release')->limit(100)->pluck('release')->all();
+        Cache::shouldReceive('put')->andReturnUsing(fn ($key) => ! in_array(substr($key, 9), $failed, true));
+        Queue::fake();
+        foreach ([200, 200, 21] as $i => $expected) {
+            $scan = DispatchRecovery::run();
+            $this->assertSame($expected, $scan['dispatched']);
+            if ($i === 0) {
+                Queue::assertPushed(Activate::class, fn ($j) => $j->id === $op->id);
+            }
+            if ($i < 2) {
+                $more = [];
+                foreach (range(1, 5) as $_) {
+                    $more[] = ['id' => (string) Str::uuid(), 'created_at' => now()] + $assets[0];
+                }
+                DB::table('media')->insert($more);
+            }
+        }
+        $this->assertSame(0, DispatchRecovery::run()['dispatched']);
+        $this->assertSame(106, DB::table('outbox')->whereNotNull('delivered_at')->count());
+        foreach ([Activate::class => 206, ProcessMedia::class => 215] as $class => $n) {
+            $ids = Queue::pushed($class)->pluck('id');
+            $this->assertCount($n, $ids);
+            $this->assertCount($n, $ids->unique());
+        }
+        foreach ([$op->id, $op->id, $rows[0]['id']] as $id) {
+            (new Activate($id))->handle();
+        }
+        $this->assertSame($op->id, DB::table('operations')->whereRequestKey($op->request_key)->value('id'));
+        $this->assertSame(2, DB::table('operations')->whereStatus('published')->count());
+        $this->assertSame('conflict', DB::table('operations')->find($rows[0]['id'])->status);
+        $this->assertSame(207, DB::table('outbox')->count());
+    }
+
+    public function test_purge_requires_matching_final_receipt_independent_of_cache()
+    {
+        config(['cms.purge_url' => 'https://purge.invalid/clear']);
+        [, $id] = $this->publication();
+        $receipt = ['brand' => $this->brand, 'release' => $id, 'status' => 'purged'];
+        Http::fakeSequence()->push($receipt, 202)
+            ->push(['release' => 'wrong'] + $receipt)->pushStatus(503)->push($receipt);
+        foreach (range(1, 3) as $_) {
+            $this->assertSame(1, DispatchRecovery::run()['failed']);
+            $report = ReleaseAudit::inspect($this->brand, null, false);
+            $this->assertSame('acknowledged', $report['cache_marker']);
+            $this->assertSame('pending', $report['purge']);
+            $this->getJson($this->url.'/releases')->assertJsonPath('jobs.0.status', 'published')->assertJsonPath('jobs.0.purge', 'pending retry');
+        }
+        $this->assertSame(1, DispatchRecovery::run()['purged']);
+        $this->assertSame('acknowledged', ReleaseAudit::inspect($this->brand, null, false)['purge']);
+        DispatchRecovery::run();
+        Http::assertSentCount(4);
     }
 }
