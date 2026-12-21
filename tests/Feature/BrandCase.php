@@ -43,7 +43,7 @@ abstract class BrandCase extends TestCase
         parent::setUp();
         $this->owner = User::factory()->create();
         $this->brand = $this->brandFor($this->owner);
-        $this->url = '/api/v1/brands/'.$this->brand;
+        $this->url = '/api/v1/studio/brands/'.$this->brand;
     }
 
     protected function brandFor($u)
@@ -51,6 +51,6 @@ abstract class BrandCase extends TestCase
         $w = Str::uuid()->toString();
         DB::table('workspaces')->insert(['id' => $w, 'owner' => $u->id, 'name' => 'Test']);
 
-        return $this->actingAs($u)->postJson('/api/v1/brands', ['name' => 'Test', 'workspace' => $w])->assertOk()->json('id');
+        return $this->actingAs($u)->postJson('/api/v1/studio/brands', ['name' => 'Test', 'workspace' => $w])->assertOk()->json('id');
     }
 }

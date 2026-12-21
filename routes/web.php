@@ -1,5 +1,6 @@
 <?php
 
+use App\Api\Gateway;
 use App\Delivery;
 use App\Documents;
 use App\Inbox;
@@ -27,53 +28,73 @@ Route::prefix('api/v1')->group(function () {
         Route::post('mfa/verify', [SecondFactor::class, 'verify'])->middleware('throttle:6,1,mfa-verify-');
     });
     Route::middleware(['auth', SecondFactor::class])->group(function () {
-        Route::get('session', [Studio::class, 'session']);
         Route::match(['get', 'patch'], 'profile', [SecondFactor::class, 'profile']);
         Route::delete('sessions/{id}', [SecondFactor::class, 'revoke']);
-        Route::get('brands', fn () => Scope::brands(auth()->id())->get());
-        Route::post('brands', [Studio::class, 'create']);
-        Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
-            Route::get('members', [Studio::class, 'staff']);
-            Route::get('invitations', [Invitations::class, 'index']);
-            Route::delete('invitations/{id}', [Invitations::class, 'revoke'])->whereUuid('id');
-            Route::post('invitations', [Invitations::class, 'invite'])->middleware('throttle:10,1,invitations-');
-            Route::match(['get', 'patch', 'delete'], 'members/{staff}', [Studio::class, 'staff'])->whereNumber('staff');
-            Route::put('origins', [Studio::class, 'origins']);
-            Route::get('audit-events', function ($brand) {
-                Scope::check($brand, 'admin');
+        Route::prefix('studio')->group(function () {
+            Route::get('session', [Studio::class, 'session']);
+            Route::get('brands', fn () => Scope::brands(auth()->id())->get());
+            Route::post('brands', [Studio::class, 'create']);
+            Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
+                Route::get('members', [Studio::class, 'staff']);
+                Route::get('invitations', [Invitations::class, 'index']);
+                Route::delete('invitations/{id}', [Invitations::class, 'revoke'])->whereUuid('id');
+                Route::post('invitations', [Invitations::class, 'invite'])->middleware('throttle:10,1,invitations-');
+                Route::match(['get', 'patch', 'delete'], 'members/{staff}', [Studio::class, 'staff'])->whereNumber('staff');
+                Route::put('origins', [Studio::class, 'origins']);
+                Route::get('audit-events', function ($brand) {
+                    Scope::check($brand, 'admin');
 
-                return DB::table('audit')->whereBrand($brand)->latest('id')->limit(100)->get();
-            });
-            // brand routes
-            Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
-            Route::get('{kind}/{id}/revisions', [Publishing::class, 'versions'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
-            Route::get('schedules', function ($brand) {
-                Scope::check($brand);
+                    return DB::table('audit')->whereBrand($brand)->latest('id')->limit(100)->get();
+                });
+                // brand routes
+                Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
+                Route::get('{kind}/{id}/revisions', [Publishing::class, 'versions'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
+                Route::get('schedules', function ($brand) {
+                    Scope::check($brand);
 
-                return DB::table('operations')->whereBrand($brand)->whereNotNull('due')->orderBy('due')->get(['id', 'due', 'status', 'reason']);
+                    return DB::table('operations')->whereBrand($brand)->whereNotNull('due')->orderBy('due')->get(['id', 'due', 'status', 'reason']);
+                });
+                Route::get('submissions', [Inbox::class, 'index']);
+                Route::get('releases', [Publishing::class, 'history']);
+                Route::get('jobs/{id}', [Publishing::class, 'job'])->whereUuid('id');
+                Route::post('jobs/{id}/cancel', [Publishing::class, 'cancel'])->whereUuid('id');
+                Route::post('releases/rollbacks', [Publishing::class, 'rollback']);
+                Route::get('{kind}/{id}/impact', [Publishing::class, 'impact'])->whereIn('kind', Documents::KINDS)->whereUuid('id');
+                Route::post('{kind}/{id}/previews', [Publishing::class, 'preview'])->whereIn('kind', Documents::KINDS)->whereUuid('id');
+                Route::delete('previews/{grant}', [Publishing::class, 'revoke'])->whereUuid('grant');
+                Route::post('{kind}/{id}/{action}', [Publishing::class, 'submit'])->whereIn('kind', Documents::KINDS)->whereUuid('id')->whereIn('action', ['archive', 'publications', 'rollbacks']);
+                Route::get('{kind}', [Documents::class, 'index'])->whereIn('kind', array_diff(Documents::KINDS, ['destinations', 'settings']));
+                Route::post('{kind}', [Documents::class, 'write'])->whereIn('kind', Documents::KINDS)->middleware(Once::class);
+                Route::get('destinations', fn ($brand) => (new Documents)->read($brand, 'destinations'));
+                Route::put('destinations', fn ($brand) => (new Documents)->write(request(), $brand, 'destinations'));
+                foreach (['{kind}/{id}/draft', '{kind}/draft'] as $path) {
+                    Route::get($path, [Documents::class, 'read'])->whereIn('kind', Documents::KINDS);
+                    Route::put($path, [Documents::class, 'write'])->whereIn('kind', Documents::KINDS);
+                }
+                Route::get('media', [Media::class, 'index']);
+                Route::post('media/uploads', [Media::class, 'upload']);
+                Route::post('media/{id}/{action}', [Media::class, 'change'])->whereUuid('id')->whereIn('action', ['retry', 'archive']);
             });
-            Route::get('submissions', [Inbox::class, 'index']);
-            Route::get('releases', [Publishing::class, 'history']);
-            Route::get('jobs/{id}', [Publishing::class, 'job'])->whereUuid('id');
-            Route::post('jobs/{id}/cancel', [Publishing::class, 'cancel'])->whereUuid('id');
-            Route::post('releases/rollbacks', [Publishing::class, 'rollback']);
-            Route::get('{kind}/{id}/impact', [Publishing::class, 'impact'])->whereIn('kind', Documents::KINDS)->whereUuid('id');
-            Route::post('{kind}/{id}/previews', [Publishing::class, 'preview'])->whereIn('kind', Documents::KINDS)->whereUuid('id');
-            Route::delete('previews/{grant}', [Publishing::class, 'revoke'])->whereUuid('grant');
-            Route::post('{kind}/{id}/{action}', [Publishing::class, 'submit'])->whereIn('kind', Documents::KINDS)->whereUuid('id')->whereIn('action', ['archive', 'publications', 'rollbacks']);
-            Route::get('{kind}', [Documents::class, 'index'])->whereIn('kind', array_diff(Documents::KINDS, ['destinations', 'settings']));
-            Route::post('{kind}', [Documents::class, 'write'])->whereIn('kind', Documents::KINDS)->middleware(Once::class);
-            Route::get('destinations', fn ($brand) => (new Documents)->read($brand, 'destinations'));
-            Route::put('destinations', fn ($brand) => (new Documents)->write(request(), $brand, 'destinations'));
-            foreach (['{kind}/{id}/draft', '{kind}/draft'] as $path) {
-                Route::get($path, [Documents::class, 'read'])->whereIn('kind', Documents::KINDS);
-                Route::put($path, [Documents::class, 'write'])->whereIn('kind', Documents::KINDS);
-            }
-            Route::get('media', [Media::class, 'index']);
-            Route::post('media/uploads', [Media::class, 'upload']);
-            Route::post('media/{id}/{action}', [Media::class, 'change'])->whereUuid('id')->whereIn('action', ['retry', 'archive']);
         });
     });
+});
+Route::middleware(['auth', SecondFactor::class])->group(function () {
+    foreach (config('management.operations') as $name => $op) {
+        if ($name === 'logout' || preg_match('/Media|Connector|Placement/', $name)) {
+            continue;
+        }
+        $route = Route::match([$op['method']], $op['path'], Gateway::class)->name('api.'.$name);
+        if ($name === 'createInvitation') {
+            $route->middleware('throttle:10,1,brands-invite-');
+        }
+        foreach ($route->parameterNames() as $param) {
+            if ($param === 'userId') {
+                $route->whereNumber($param);
+            } else {
+                $route->whereUuid($param);
+            }
+        }
+    }
 });
 Route::get('media/{id}/{file}', [Media::class, 'file'])->whereUuid('id')->whereNumber('file');
 Route::get('preview/{grant}', [Delivery::class, 'preview'])->whereUuid('grant')->middleware(['auth', SecondFactor::class]);

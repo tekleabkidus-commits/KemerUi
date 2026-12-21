@@ -72,7 +72,7 @@ class Studio
 
         return DB::transaction(function () use ($r) {
             $brand = (string) Str::uuid();
-            DB::table('brands')->insert(['id' => $brand, 'name' => $r->name, 'workspace' => $r->workspace]);
+            DB::table('brands')->insert(['id' => $brand, 'name' => $r->name, 'workspace' => $r->workspace, 'slug' => $r->slug ?? $brand]);
             $settings = self::defaults();
             if ($r->clone) {
                 $src = Scope::check($r->clone, 'owner');
@@ -81,6 +81,15 @@ class Studio
             }
             $settings->default_footer_id = null;
             $settings->theme->name = $r->name;
+            if ($r->routeIs('api.createBrand')) {
+                $input = json_decode($r->getContent());
+                foreach (['default_locale', 'locales', 'theme', 'default_footer_id'] as $key) {
+                    if (isset($input->$key)) {
+                        $settings->$key = $input->$key;
+                    }
+                }
+                Contract::check('settings', $settings, $brand);
+            }
             foreach (['settings' => $settings, 'destinations' => (object) ['actions' => []]] as $kind => $doc) {
                 DB::table('documents')->insert(['id' => Str::uuid(), 'brand' => $brand, 'kind' => $kind, 'name' => ucfirst($kind), 'document' => json_encode($doc)]);
             }
@@ -104,7 +113,7 @@ class Studio
         abort_if($staff == auth()->id(), 403);
 
         return DB::transaction(function () use ($r, $q, $read, $brand, $staff, $b) {
-            $m = $q->lockForUpdate()->firstOrFail();
+            $m = (clone $q)->lockForUpdate()->firstOrFail();
             $data = $r->validate(['role' => 'sometimes|string', 'status' => 'sometimes|in:active,suspended', 'brand_ids' => 'sometimes|array|size:1', 'inbox' => 'sometimes|boolean']);
             if (isset($data['brand_ids'])) {
                 abort_if($data['brand_ids'] !== [$brand], 403);

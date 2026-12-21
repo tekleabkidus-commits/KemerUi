@@ -62,6 +62,10 @@ class Activate implements ShouldQueue
                         $entries[$id]->pinned = true;
                         $this->campaign($entries[$id]);
                     } else {
+                        if (isset($c->destination)) {
+                            $scope += Publishing::impactOf($entries, $c->destination);
+                            $entries[$c->destination->id] = $c->destination;
+                        }
                         $entries[$id] = $entry;
                         $this->campaign($entry);
                         foreach ($scope as $key => $_) {

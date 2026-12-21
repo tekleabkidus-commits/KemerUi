@@ -26,6 +26,7 @@ class Inbox
         Contract::schema('form_submission', $body);
         $doc = DB::table('documents')->whereId($id)->whereKind('form-definitions')->first();
         abort_unless($doc, 404);
+        abort_if($doc->disabled, 410);
         $b = DB::table('brands')->whereId($doc->brand)->first();
         $entry = Resolver::manifest($b->id, $b->live)[$id] ?? null;
         abort_unless($entry && $entry->revision === $body->form_revision_id, 409, 'Form has changed. Reload.');

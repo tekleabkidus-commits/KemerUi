@@ -123,7 +123,7 @@ class Documents
         }
         Contract::check($kind, $doc, $brand);
         $version = $create ? 1 : $old->version + 1;
-        $values = ['document' => json_encode($doc, JSON_THROW_ON_ERROR), 'name' => $r->name ?? $old->name, 'version' => $version, 'slug' => $r->slug ?: null, 'updated_at' => now()];
+        $values = ['document' => json_encode($doc, JSON_THROW_ON_ERROR), 'name' => $r->name ?? $old->name, 'version' => $version, 'slug' => $r->has('slug') ? ($r->slug ?: null) : ($old->slug ?? null), 'updated_at' => now()];
         if ($values['slug']) {
             abort_if(DB::table('documents')->whereBrand($brand)->whereKind($kind)->whereSlug($values['slug'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists(), 409, 'Slug already taken.');
         }
@@ -137,6 +137,6 @@ class Documents
         }
         Scope::audit($brand, 'save '.$kind, $id, $version);
 
-        return $this->read($brand,$kind,$id);
+        return $this->read($brand, $kind, $id);
     }
 }

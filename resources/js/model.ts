@@ -101,19 +101,27 @@ export async function api(
     key = uid(),
 ): Promise<any> {
     const file = body instanceof FormData;
-    const r = await fetch("/api/v1/" + path, {
-        method,
-        headers: {
-            Accept: "application/json",
-            "X-CSRF-TOKEN": document.querySelector<HTMLMetaElement>(
-                "meta[name=csrf-token]",
-            )!.content,
-            "Idempotency-Key": key,
-            ...(!file ? { "Content-Type": "application/json" } : {}),
-            ...(etag ? { "If-Match": etag } : {}),
+    const r = await fetch(
+        "/api/v1/" +
+            (path.startsWith("brands") ||
+            (path === "session" && method === "GET")
+                ? "studio/"
+                : "") +
+            path,
+        {
+            method,
+            headers: {
+                Accept: "application/json",
+                "X-CSRF-TOKEN": document.querySelector<HTMLMetaElement>(
+                    "meta[name=csrf-token]",
+                )!.content,
+                "Idempotency-Key": key,
+                ...(!file ? { "Content-Type": "application/json" } : {}),
+                ...(etag ? { "If-Match": etag } : {}),
+            },
+            body: file ? body : JSON.stringify(body),
         },
-        body: file ? body : JSON.stringify(body),
-    });
+    );
     const data = await r.json().catch(() => null);
     if (!r.ok)
         throw Error(

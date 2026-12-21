@@ -39,17 +39,23 @@ class Publishing
         $entry = Resolver::entry(Documents::find($brand, $kind, $id));
         $entries = Resolver::manifest($brand, $b->live);
         $scope = self::impactOf($entries, $entry);
+        if ($kind === 'settings' && request()->routeIs('api.*')) {
+            $dest = Resolver::entry(Documents::find($brand, 'destinations'));
+            $scope += self::impactOf($entries, $dest);
+            $scope['destination_version'] = $dest->version;
+        }
 
         return ['base_release_id' => $b->live, 'requested_version' => $entry->version, 'impact_token' => hash('sha256', json_encode([$b->live, $entry->id, $entry->version, $scope])), 'affected' => array_map(fn ($k) => $entries[$k]->name ?? $entry->name, array_keys($scope)), 'previous' => $entries[$id]->document ?? null, 'pinned' => $entries[$id]->pinned ?? false];
     }
 
-    public function preview($brand, $kind, $id)
+    public function preview($brand, $kind, $id, $minutes = 30, $expected = null)
     {
         $b = Scope::check($brand);
         $d = Documents::find($brand, $kind, $id);
+        abort_if($expected !== null && $d->version !== $expected, 409);
         $snapshot = (new Resolver($brand, Resolver::manifest($brand, $b->live), true))->build(Resolver::entry($d));
         $grant = (string) Str::uuid();
-        DB::table('previews')->insert(['id' => $grant, 'brand' => $brand, 'snapshot' => json_encode($snapshot), 'actor' => auth()->id(), 'expires' => now()->addMinutes(30)]);
+        DB::table('previews')->insert(['id' => $grant, 'brand' => $brand, 'snapshot' => json_encode($snapshot), 'actor' => auth()->id(), 'expires' => now()->addMinutes($minutes)]);
 
         return ['grant_id' => $grant, 'url' => '/preview/'.$grant];
     }
@@ -94,15 +100,26 @@ class Publishing
             if ($action === 'rollbacks') {
                 abort_unless($source && in_array($kind, ['pages', 'releases']), 422, 'Choose a release.');
             }
-            $candidate = json_encode(compact('entry', 'action', 'base', 'source'));
+            $destination = null;
+            if ($kind === 'settings' && $r->routeIs('api.*')) {
+                $destination = Resolver::entry(Documents::find($brand, 'destinations'));
+                abort_if($destination->version !== $r->destination_version, 409, 'Destinations changed.');
+            }
+            $candidate = json_encode(compact('entry', 'action', 'base', 'source', 'destination'));
             $op = (string) Str::uuid();
-            DB::table('operations')->insert(['id' => $op, 'brand' => $brand, 'actor' => $actor, 'request_key' => $key, 'digest' => $digest, 'candidate' => $candidate, 'due' => $r->scheduled_at, 'status' => $r->scheduled_at ? 'scheduled' : 'queued']);
+            DB::table('operations')->insert(['id' => $op, 'brand' => $brand, 'actor' => $actor, 'request_key' => $key, 'digest' => $digest, 'candidate' => $candidate, 'due' => $r->scheduled_at, 'timezone' => $r->timezone ?? 'Africa/Addis_Ababa', 'status' => $r->scheduled_at ? 'scheduled' : 'queued']);
 
             return $op;
         });
         $job = DB::table('operations')->whereId($op)->first();
         if ($job->status === 'queued') {
-            Activate::dispatch($op);
+            if ($r->routeIs('api.*')) {
+                if (! $r->routeIs('api.createTemplateVersion')) {
+                    Activate::dispatch($op)->afterCommit();
+                }
+            } else {
+                Activate::dispatch($op);
+            }
         }
 
         return response()->json(['job_id' => $op, 'base_release_id' => json_decode($job->candidate)->base, 'requested_version' => $r->requested_version, 'status_url' => "/api/v1/brands/$brand/jobs/$op"], 202);

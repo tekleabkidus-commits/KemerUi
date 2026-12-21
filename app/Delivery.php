@@ -10,8 +10,9 @@ class Delivery
 {
     public static function live($id)
     {
-        $d = DB::table('documents as d')->join('brands as b', 'b.id', 'd.brand')->where('d.id', $id)->first(['b.*', 'd.kind']);
+        $d = DB::table('documents as d')->join('brands as b', 'b.id', 'd.brand')->where('d.id', $id)->first(['b.*', 'd.kind', 'd.disabled']);
         abort_unless($d && $d->live, 404);
+        abort_if($d->disabled, 410);
         $entry = Resolver::manifest($d->id, $d->live)[$id] ?? null;
         abort_unless($entry && in_array($entry->kind, ['pages', 'modules']), 404);
         $s = json_decode(Storage::get($entry->artifact) ?? 'null');
