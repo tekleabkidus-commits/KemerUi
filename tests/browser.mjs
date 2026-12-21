@@ -203,7 +203,7 @@ try {
     await page.waitForFunction(
         () =>
             document.querySelector("iframe")?.contentDocument?.documentElement
-                .lang === "am",
+                ?.lang === "am",
     );
     await page.waitForFunction(
         () => document.querySelector("iframe").style.height !== "400px",
