@@ -1,9 +1,9 @@
-# Requirement inventory at 80de43d
+# Requirement inventory at 092df0a
 
 | Domain | Implemented | In progress | Not started | Blocked | Total |
 |---|---:|---:|---:|---:|---:|
 | ADR | 7 | 5 | 0 | 0 | 12 |
-| API | 0 | 9 | 1 | 0 | 10 |
+| API | 0 | 10 | 0 | 0 | 10 |
 | ARCH | 1 | 17 | 0 | 0 | 18 |
 | BUILD | 1 | 2 | 0 | 0 | 3 |
 | DEC | 0 | 1 | 0 | 0 | 1 |
@@ -18,6 +18,9 @@
 | PUB | 6 | 9 | 0 | 0 | 15 |
 | QA | 0 | 6 | 0 | 0 | 6 |
 | ROLE | 2 | 5 | 0 | 0 | 7 |
-| SEC | 0 | 13 | 2 | 0 | 15 |
+| SEC | 0 | 15 | 0 | 0 | 15 |
 | USR | 0 | 15 | 0 | 0 | 15 |
 | UX | 0 | 17 | 0 | 0 | 17 |
+| Total | 22 | 206 | 2 | 2 | 232 |
+
+Acceptance cases across 175 rows include 66 PASS, 4 BLOCKED and 105 NOT RUN. Partial requirement evidence does not qualify a family or release.

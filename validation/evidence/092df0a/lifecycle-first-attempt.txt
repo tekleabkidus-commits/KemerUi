@@ -1,0 +1,19 @@
+
+> browser
+> node tests/browser.mjs
+
+Owner sign-in, authenticator setup and eight recovery codes passed
+T-EMB-04 PASS rejected wrong origin, source, version, instance, channel, replay, excessive height and unknown action
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: TypeError: Cannot read properties of null (reading 'lang')
+    at eval (eval at predicate (eval at evaluate (:377:30)), <anonymous>:3:17)
+    at predicate (eval at evaluate (:377:30), <anonymous>:7:27)
+    at next (eval at evaluate (:377:30), <anonymous>:29:33)
+    at /workspace/KemerUi/tests/browser.mjs:203:16 {
+  log: []
+}
+
+Node.js v24.22.3

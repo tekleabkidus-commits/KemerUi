@@ -1,0 +1,8 @@
+
+> browser
+> node tests/browser.mjs
+
+Owner sign-in, authenticator setup and eight recovery codes passed
+T-EMB-04 PASS rejected wrong origin, source, version, instance, channel, replay, excessive height and unknown action
+T-EMB-02 and T-EMB-08 PASS remount, teardown, fallback and host root preserved
+PASS login, brand, draft, autosave, queue, standalone, 2 frames, resize and remount

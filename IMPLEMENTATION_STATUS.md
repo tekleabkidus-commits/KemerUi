@@ -4,14 +4,14 @@
 
 | Field | Observed value |
 |---|---|
-| Last updated | 2026-12-21 11:53 UTC, Codex cloud local session |
+| Last updated | 2026-12-21 UTC, continuation from 96dd2bb |
 | Repository | tekleabkidus-commits/KemerUi at /workspace/KemerUi |
-| Branch and base | work from 2f34c73, initial README only. No AGENTS.md, application, deployment, tests or pre-existing edits |
-| Code candidate | 80de43d. The following documentation-only commit records this run. Use git log -1 for the handoff commit |
+| Branch and base | work, clean on arrival at 96dd2bb. Original implementation 80de43d. No AGENTS.md found. |
+| Code candidate | 092df0a with browser test correction 073eeec. See section 11 for history. |
 | Specification | Modular_CMS_Codex_Documentation.zip v1.0. Chapters in docs/specs, prompts in docs/MILESTONE_PROMPTS.md, supplied contracts and examples in contracts |
 | Current milestone | B00–B11 have local work. B00 lacks hosted CI and support qualification. B01 is the first incomplete product gate |
 | Environment | Local PHP 8.4.27, Laravel 13.48.0, Node 24.22.3, PostgreSQL 17.12, Redis 7, local private files, loopback port 8000 |
-| Last verified | [Run record](validation/RUN.md). No staging or production deployment |
+| Last verified | [Continuation evidence](validation/CONTINUATION.md). Local only. |
 
 ## 2. Current outcome
 
@@ -28,25 +28,25 @@ Commits identify the start of each implementation. Later commits extend the earl
 | Milestone | State | Implementation and evidence | Remaining work |
 |---|---|---|---|
 | B00 | IMPLEMENTED | 1bd7583, c1c3b0b, migrations, CI definition, bootstrap test, services probe | Run hosted CI and verify support lifecycle and deployment matrix |
-| B01 | IN PROGRESS | 5c58514, app/Studio.php, Scope.php, BrandTest, queued revocation | MFA, invitations with distinct expiry/revocation, ownership transfer, multi-role combinations, full clone review, sessions and audit coverage |
-| B02 | IN PROGRESS | c066f8b, Media.php, ProcessMedia.php, variants.mjs, MediaTest, full catalogue test | Multipart API uses direct uploads. Complete signed sessions, rights, tag/folder management, linked replacement tests, caption timing and decoder hardening |
+| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, expiring invitation acceptance, TOTP, recovery codes, session revocation, scope tests | Verify multi-role UX, ownership transfer, MFA recovery policy and real mail delivery |
+| B02 | IN PROGRESS | 31ea284, scoped upload grants, MIME and size check, processing, variants, metadata, usage review | S3, rights and tags workflow, full linked replacement, failure and decoder hardening |
 | B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest and mobile browser | Resolve offline recovery, field-level diagnostics, move-to-group UI, richer document editing, complete language controls and pagination |
 | B04 | IN PROGRESS | 8a773b1, render.tsx and public.css, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
 | B05 | IN PROGRESS | e43ddd5, same renderer, M11–20 smoke and publication | Full media alternatives, responsive layouts, countdown states, keyboard and legal review gates |
 | B06 | IN PROGRESS | 0c48068, Resolver.php, templates, linked sources, footer modes, history | Schema-level cross-resource constraints, transitive usage and locale propagation, nested pin edge cases |
 | B07 | IN PROGRESS | 3550412, d0fd87b, Activate.php, Publishing.php, PublishTest | Builds under brand lock. Improve lock duration, rejoin preview enforcement, job recovery and immutable artifact/version reader compatibility |
-| B08 | IN PROGRESS | a98a12e, loader.js, public.tsx, Delivery.php, controlled Chromium journey | Formal placements, action messages, hostile-message matrix, exact host acceptance, CSP diagnostics, cache and no-JS fallbacks |
-| B09 | IN PROGRESS | f532dfa, Inbox.php, form.tsx, data snapshot and inbox tests | Live sources BLOCKED. Complete connector framework, form moderation, revision policy, delivery/export/erasure and retention checks |
+| B08 | IN PROGRESS | e8b6e52, public manifest, placement approval, resize and teardown, loader rejection tests | Host action adapters, DG CSP, target mobile devices and stale-client recovery |
+| B09 | IN PROGRESS | e8b6e52, connector configuration and normalized input validation, manual data approval, form inbox | Vendor adapters, stale-source matrix, abuse controls, consent and delivery signoff |
 | B10 | IN PROGRESS | fac0a21, popup and sticky rendering, Escape focus test | Frequency, safe area and visibility matrix, screen reader and host overlay acceptance |
 | B11 | IN PROGRESS | c1c3b0b through 80de43d, cms:check, scripts, run evidence | Production monitoring, restore, load, security, accessibility, staging and release approval |
 
 ## 5. Requirement traceability
 
-[All 232 rows](validation/Modular_CMS_Requirements.csv) and [domain counts](validation/SUMMARY.md) preserve supplied IDs and baseline text. There are 22 implemented, 203 in progress, five not started and two blocked. Implementation coverage does not imply acceptance. See the narrower assertions in the run record. Draft diagnostics and operation audits were extended in 80de43d.
+[All 232 requirements](validation/Modular_CMS_Requirements.csv) and [domain totals](validation/SUMMARY.md) preserve the supplied IDs. See [all 175 scenarios](validation/ACCEPTANCE_TESTS.csv) for per-case evidence.
 
 ## 6. Complete module coverage
 
-All rows share the publication, schema, render and width checks in validation/RUN.md. T-M01 through T-M28 remain NOT RUN as full end-to-end suites. The following table lists important open examples for each family.
+[Variant register](validation/VARIANTS.csv) lists every key and the focused cases passed and outstanding by family. The examples below describe further qualification areas. No T-M01 through T-M28 full workflow is accepted.
 
 | Module | Milestone | Implementation | Outstanding evidence or limitation |
 |---|---|---|---|
@@ -81,17 +81,17 @@ All rows share the publication, schema, render and width checks in validation/RU
 
 ## 7. Verification runs
 
-See [validation/RUN.md](validation/RUN.md) for timestamps, command lines, environments and evidence. Local results include 22 PHPUnit tests with 619 assertions, 28 render tests, a real mobile-width browser journey, a width matrix and a limited restore. The [acceptance CSV](validation/ACCEPTANCE_TESTS.csv) records 12 PASS, four BLOCKED, 159 NOT RUN in full. The smoke checks do not substitute for per-module acceptance.
+The [continuation record](validation/CONTINUATION.md) covers 34 PHP tests, 981 assertions, 28 render tests, 35 browser interaction checks and seven widths in two locales. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 66 PASS, 4 BLOCKED, 105 NOT RUN in full. Retain [historical evidence](validation/RUN.md) for 80de43d.
 
 ## 8. Migrations, configuration and compatibility
 
-Applied the framework users/cache/jobs migrations and 2026_12_21_000001_cms plus 000002_requests to local kemer. Tests refresh kemer_test. Keep PHP, Composer and npm lockfiles aligned. Current schema 1.0 and renderer kemer-1 are the only qualified local combination. Historical JSON artifacts are retained but served with the installed renderer. Preserve previous assets and readers before any upgrades. See .env.example and [operations](docs/OPERATIONS.md). No hosted secrets, domains or infrastructure were changed.
+Migrations 000003–000006 add staff MFA and invitations, API receipts, metadata, typed templates, upload grants, placements, connectors and events. Run composer install, php artisan migrate, npm ci and npm run build, then restart workers after upgrading. Old releases still use kemer-1. See [API compatibility](docs/API.md).
 
 ## 9. Decisions and conflicts
 
 - The original checkout had no architectural constraints. The scope includes all eight advanced families. Use the supplied typed locale_fallback object for the narrative policies. Keep an unset standard footer blocking brand_default publication. Administrator denotes a scoped brand administrator. Do not treat provider clicks as account activity.
 - Local storage uses private Flysystem with S3 as a deployment option. Redis queues and cache are real locally. Source media is private. No model or dependency is selected by an attached prompt. The third-party archive was excluded from the product.
-- Known contract gaps are tracked against contracts/openapi.yaml, which remains the target. The local API uses some different response envelopes, optional create keys, direct multipart media, unified document IDs for settings and destinations, unpaginated lists and an internal JSON manifest. Public manifests, placements, events, connector management, full revision APIs and two-step uploads need implementation or alignment. The loader implements a subset of the eight messages. The public renderer shares React with the editor but excludes editor components.
+- [API compatibility](docs/API.md) documents the separate studio surface, module envelope, workspace choice, publication inputs, direct upload bytes, public routes and unimplemented external actions. OpenAPI-driven route registration and selected schema assertions do not imply exhaustive conformance.
 - Brand publication serializes builds under a row lock. Outbox processing writes a cache marker only. Add actual delivery acknowledgements and operational retry behavior before deploying with a CDN. Pinned shared references currently use a release ID as the revision locator. Preserve existing readers when aligning this with explicit module revision IDs.
 
 ## 10. Blockers and defects
@@ -103,10 +103,10 @@ Applied the framework users/cache/jobs migrations and 2026_12_21_000001_cms plus
 
 ## 11. Continuation record
 
-Branch work, code commit 80de43d, evidence in the next docs commit. Use git status -sb and git log -15 --oneline. Resume in /workspace/KemerUi. The current local HTTP server on 127.0.0.1 port 8000, Redis worker and minute scheduler were started for development and may need restarting. No credentials are embedded. Run source .runtime/activate if present, bash scripts/services.sh, php artisan migrate:status and follow [README](README.md). Use git diff 80de43d -- app routes resources tests to check for newer implementation work.
+Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait. Use git log -10 --oneline and git status -sb before editing. Never reset later work. In /workspace/KemerUi run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
 
-1. Finish B00 hosted CI verification when available. Independently start B01 by adding expiring, revocable invitation acceptance distinct from password recovery in Studio.php, with pending-state and revoked-link tests in BrandTest. Add MFA and session revocation tests. The local array mailer allows testing without sending.
-2. Align API-002 through API-005 and settings/manifest contracts. Add OpenAPI conformance checks, signed upload sessions, reference validation and worker recovery cases. Preserve the existing document and release tests.
+1. B00 awaits hosted CI and support qualification. B01 remains the first incomplete product milestone. Extend real browser role denial, cross-brand reference and invitation recovery cases. Test ownership transfer without allowing an ownerless workspace.
+2. Finish API conformance for schedule and metadata changes, media failure recovery, publication conflicts and reviewed shared releases. Verify response schemas for every operation. Implement provider transports only after documented agreements.
 3. Run the outstanding per-family variant and field matrix, then cross-origin, accessibility, multi-worker, storage failure and isolated staging restore gates. Update both registers with evidence. No deployment authorization is needed to continue local engineering.
 
 ## 12. Final acceptance snapshot
