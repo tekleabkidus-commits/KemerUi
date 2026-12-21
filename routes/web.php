@@ -19,6 +19,8 @@ Route::prefix('api/v1')->group(function(){
  Route::put('origins',[Studio::class,'origins']);
  Route::get('audit-events',function($brand){Scope::check($brand,'admin');return DB::table('audit')->whereBrand($brand)->latest('id')->limit(100)->get();});
  // brand routes
+ Route::get("media",[Media::class,"index"]);Route::post("media/uploads",[Media::class,"upload"]);Route::post("media/{id}/{action}",[Media::class,"change"])->whereUuid("id")->whereIn("action",["retry","archive"]);
  });
  });
 });
+Route::get("media/{id}/{file}",[Media::class,"file"])->whereUuid("id")->whereNumber("file");

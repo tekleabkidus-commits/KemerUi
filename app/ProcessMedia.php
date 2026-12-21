@@ -1,0 +1,47 @@
+<?php
+namespace App;
+use Illuminate\Support\Facades\{DB,Storage};
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Symfony\Component\Process\Process;
+class ProcessMedia implements ShouldQueue {
+ use Queueable;
+ public function __construct(public string $id){}
+ public function handle(){
+ $id=$this->id;
+ $q=DB::table('media')->whereId($id)->whereState('processing');
+ if(!($m=$q->first()))return;
+ $src=tempnam(sys_get_temp_dir(),'media');
+ try{
+ file_put_contents($src,Storage::readStream("originals/$id"));
+ $ext=strtolower(pathinfo($m->name,PATHINFO_EXTENSION));
+ if($ext==='mp4'){
+ $args=['-protocol_whitelist','file','-f','mov','-i',$src];
+ $info=json_decode((new Process(['ffprobe','-v','error',...$args,'-show_streams','-show_format','-of','json']))->mustRun()->getOutput());
+ if(($info->format->duration??301)>300||!in_array('h264',array_column($info->streams,'codec_name')))throw new \Exception('Unsupported video');
+ (new Process(['ffmpeg','-v','error',...$args,'-map','0:v:0','-map','0:a:0?','-c','copy','-map_metadata','-1','-f','mp4',$src.'.0']))->mustRun();
+ $list=[['file'=>0,'type'=>'video/mp4']];
+ }elseif($ext==='vtt'){
+ $raw=str_replace("\r",'',file_get_contents($src));
+ if(!str_starts_with($raw,"WEBVTT\n\n")||str_contains($raw,'<')||!mb_check_encoding($raw,'UTF-8'))throw new \Exception('Invalid captions');
+ $last='';
+ foreach(array_slice(explode("\n\n",trim($raw)),1) as $cue){
+ if(!preg_match('/^(\d\d:[0-5]\d:[0-5]\d\.\d{3}) --> (\d\d:[0-5]\d:[0-5]\d\.\d{3})\n./',$cue,$match)||$match[1]<$last||$match[1]>=$match[2])throw new \Exception('Invalid cue');
+ $last=$match[2];
+ }
+ if(!$last)throw new \Exception('No cues');
+ file_put_contents($src.'.0',$raw);$list=[['file'=>0,'type'=>'text/vtt']];
+ }else{
+ $process=new Process(['node',base_path('scripts/variants.mjs'),$src,$ext]);
+ $list=json_decode($process->mustRun()->getOutput(),true,flags:JSON_THROW_ON_ERROR);
+ }
+ foreach($list as &$v){
+ $v['type']??='image/webp';
+ $file=$v['file'];
+ if(!Storage::put("variants/$id/$file",fopen($src.'.'.$file,'rb')))throw new \Exception('Storage error');
+ }
+ $q->update(['state'=>'ready','variants'=>json_encode($list)]);
+ }catch(\Throwable $e){$q->update(['state'=>'failed']);throw $e;}
+ finally{foreach(glob($src.'*') as $path)unlink($path);}
+ }
+}
