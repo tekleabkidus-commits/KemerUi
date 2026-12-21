@@ -44,7 +44,12 @@ class BrandSetup
             if ($missing) {
                 $issues[] = 'Enable '.implode(', ', $missing).' on the brand or remove it from the draft.';
             }
-            $this->inspect($doc, $locales, $fallback, '', $issues, $warnings);
+            LocaleReview::inspect($doc, $locales, $fallback, '', $issues, $warnings);
+            Contract::visit($doc, function ($value) use (&$issues) {
+                if (($value->data_source->mode ?? '') === 'connector' || ($value->scope ?? '') === 'host' || ($value->source_kind ?? '') === 'provider' || isset($value->map_provider_id) || ($value->type ?? '') === 'host_action') {
+                    $issues[] = 'External integration is not configured.';
+                }
+            });
             $live = $manifest[$draft->id] ?? null;
             $items[] = ['id' => $draft->id, 'name' => $draft->name, 'kind' => $draft->kind, 'version' => $draft->version, 'live_version' => $live->version ?? null, 'pinned' => $live->pinned ?? false, 'issues' => array_values(array_unique($issues)), 'warnings' => array_values(array_unique($warnings))];
         }
@@ -59,34 +64,5 @@ class BrandSetup
             'destinations_current' => ($manifest[$destinations->id]->version ?? null) === $destinations->version,
             'items' => $items, 'next' => $drafts->count() > $size ? $items[$size - 1]['id'] : null,
         ];
-    }
-
-    private function inspect($value, $locales, $fallback, $path, &$issues, &$warnings)
-    {
-        if (! is_object($value) && ! is_array($value)) {
-            return;
-        }
-        if (is_object($value)) {
-            if (isset($value->en) || isset($value->am)) {
-                foreach ($locales as $locale) {
-                    if (isset($value->$locale)) {
-                        continue;
-                    }
-                    if ($fallback && isset($value->$fallback)) {
-                        $warnings[] = "$path · $locale uses $fallback";
-                    } else {
-                        $issues[] = "$path · missing $locale";
-                    }
-                }
-
-                return;
-            }
-            if (($value->data_source->mode ?? '') === 'connector' || ($value->scope ?? '') === 'host' || ($value->source_kind ?? '') === 'provider' || isset($value->map_provider_id) || ($value->type ?? '') === 'host_action') {
-                $issues[] = 'External integration is not configured.';
-            }
-        }
-        foreach ($value as $key => $child) {
-            $this->inspect($child, $locales, $fallback, $path === '' ? $key : "$path.$key", $issues, $warnings);
-        }
     }
 }

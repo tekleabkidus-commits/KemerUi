@@ -66,3 +66,7 @@ Restart queue workers during the upgrade. Readers accept releases written before
 ### Brand setup overview
 
 Authenticated studio GET `brands/{brand}/overview` requires brand read access. The response includes the current release, draft theme languages, allowed embed hosts, default footer, destination counts, active page count and resource checks. Request 1 to 30 resources with limit and pass the returned next UUID as after to continue. Checks run against the available published dependencies and current drafts. No release or storage writes occur. Changed sources require another check. Provider or domain configuration must still be verified with the responsible service owners. This diagnostic does not grant publication permissions.
+
+### Locale checks
+
+For bilingual pages the editor reports missing language paths and paths using the default locale. Brand setup lists draft issues separately from fallback warnings. Live pages and private previews now resolve fallback values in their own snapshot and retain a list of fallback paths. The authored draft and source manifest stay unchanged. A page without fallback cannot publish with incomplete translated content. A supported request locale takes precedence, while unsupported locales use the enabled default. Explicitly empty optional translations remain constrained by the supplied per-field schema and editor. The release reviewer should still inspect shared dependencies and any deliberately blank content.

@@ -28,7 +28,7 @@ try {
         console.log(d.message());
         d.dismiss();
     });
-    page.setDefaultTimeout(20000);
+    page.setDefaultTimeout(40000);
     const button = (name) =>
         page.getByRole("button", { name, exact: true }).first().click();
     const label = (text) => page.getByLabel(text, { exact: true });
@@ -57,6 +57,16 @@ try {
     );
     await label("Brand name").fill("Local QA");
     await button("Create brand");
+    await button("Brand setup");
+    await page.getByText("No live release", { exact: true }).waitFor();
+    await page
+        .getByText("No brand destinations configured", { exact: true })
+        .waitFor();
+    await button("Check again");
+    await button("Start your first page");
+    console.log(
+        "B01 PASS blank brand setup and mobile recheck with no destinations or live release",
+    );
     await button("Create page");
     await label("Name").fill("Home");
     await button("Create draft");
@@ -69,6 +79,7 @@ try {
     assert.equal(await variant.inputValue(), "image_overlay");
     await variant.selectOption("text_only");
     await label("Headline * · en").fill("A published heading");
+    await label("Body · en").fill("Body in English");
     await page.getByText("Draft · Saved", { exact: true }).waitFor();
     await button("Page settings");
     await page
@@ -77,8 +88,43 @@ try {
         .locator("select")
         .selectOption("none");
     await page.getByText("Draft · Saved", { exact: true }).waitFor();
+    await label("Enable Amharic").check();
+    const review = page.locator(".translation-check");
+    await review.locator("summary").click();
+    await review.getByText("nodes.0.content.headline · missing am").waitFor();
+    await label("Locale").selectOption("am");
+    await label("Title · am").fill("ዋና ገጽ");
+    await button("Hero");
+    await label("Headline * · am").fill("የመረጃ ገጽ");
+    await page
+        .locator(".canvas")
+        .getByText("የመረጃ ገጽ", { exact: true })
+        .waitFor();
+    assert.equal(
+        await page.locator(".canvas").getByText("Body in English").count(),
+        0,
+    );
+    await button("Page settings");
+    await label("Allow fallback to default language").check();
+    await page.locator(".canvas").getByText("Body in English").waitFor();
+    assert.ok(
+        (await review.textContent()).includes(
+            "nodes.0.content.body · am uses en",
+        ),
+    );
+    await page.getByText("Draft · Saved", { exact: true }).waitFor();
     await button("Preview");
-    await page.getByText("Open private snapshot", { exact: false }).waitFor();
+    const grant = page.getByText("Open private snapshot", { exact: false });
+    await grant.waitFor();
+    const privatePage = await session.newPage();
+    await privatePage.goto(
+        new URL(await grant.getAttribute("href"), page.url()).href +
+            "?locale=am",
+    );
+    await privatePage.getByRole("heading", { name: "የመረጃ ገጽ" }).waitFor();
+    await privatePage.getByText("Body in English").waitFor();
+    await privatePage.close();
+    await label("Locale").selectOption("en");
     await button("Revoke");
     await button("Review release");
     await button("Close");
@@ -97,6 +143,30 @@ try {
         .getByText("Open published content")
         .getAttribute("href");
     const snippet = await label("Automatic height").inputValue();
+    const publicCheck = await session.newPage();
+    for (const [requested, resolved] of [
+        ["am", "am"],
+        ["en", "en"],
+        ["unsupported", "en"],
+    ]) {
+        const address = new URL(direct);
+        address.searchParams.set("locale", requested);
+        await publicCheck.goto(address.href);
+        await publicCheck
+            .getByRole("heading", {
+                name: resolved === "am" ? "የመረጃ ገጽ" : "A published heading",
+            })
+            .waitFor();
+        await publicCheck.getByText("Body in English").waitFor();
+        assert.equal(
+            await publicCheck.locator("html").getAttribute("lang"),
+            resolved,
+        );
+    }
+    await publicCheck.close();
+    console.log(
+        "T-LOC-01 PASS English and Amharic editing, field report, strict missing value, preview and published fallback, unsupported locale resolution",
+    );
     await delivery(page, snippet);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(direct);

@@ -521,3 +521,13 @@ pre {
 .brand-overview .setup-issues {
     color: #923721;
 }
+.translation-check {
+    background: #f4f6ff;
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    margin: 0.6rem 0;
+}
+.translation-check ul {
+    padding-inline-start: 1.2rem;
+}

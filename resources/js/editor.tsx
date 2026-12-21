@@ -1,3 +1,4 @@
+import { TranslationReview } from "./translation-review";
 import { useState, useEffect, useRef } from "react";
 import { api, label, copy, node, modules, type Data } from "./model";
 import { Records, Fields, Json, Select, Style } from "./fields";
@@ -490,6 +491,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 <aside className="inspector">
                     <fieldset disabled={!ctx.edit}>
                         <h3>{label(n?.type_key || n?.kind || kind)}</h3>
+                        <TranslationReview document={d} />
                         {n && (!single || target?.parent) && (
                             <>
                                 <button
@@ -880,11 +882,56 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                             .checked
                                                             ? ["en", "am"]
                                                             : ["en"],
+                                                        default_locale: e.target
+                                                            .checked
+                                                            ? d.default_locale
+                                                            : "en",
+                                                        settings: {
+                                                            ...d.settings,
+                                                            locale_fallback: {
+                                                                ...d.settings
+                                                                    .locale_fallback,
+                                                                enabled:
+                                                                    d.settings
+                                                                        .locale_fallback
+                                                                        ?.enabled ??
+                                                                    false,
+                                                                fallback_locale:
+                                                                    e.target
+                                                                        .checked
+                                                                        ? d.default_locale
+                                                                        : "en",
+                                                            },
+                                                        },
                                                     })
                                                 }
                                             />
                                             Enable Amharic
                                         </label>
+                                        <Select
+                                            title="Default page language"
+                                            items={d.locales}
+                                            value={d.default_locale}
+                                            onChange={(code: string) =>
+                                                code &&
+                                                save({
+                                                    ...d,
+                                                    default_locale: code,
+                                                    settings: {
+                                                        ...d.settings,
+                                                        locale_fallback: {
+                                                            enabled:
+                                                                d.settings
+                                                                    .locale_fallback
+                                                                    ?.enabled ??
+                                                                false,
+                                                            fallback_locale:
+                                                                code,
+                                                        },
+                                                    },
+                                                })
+                                            }
+                                        />
                                         <label>
                                             <input
                                                 type="checkbox"

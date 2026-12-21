@@ -280,6 +280,8 @@ class Resolver
             }
         }
 
-        return (object) ['document' => $d, 'settings' => $settings, 'footer' => $footer, 'actions' => array_values($this->preview ? $this->actions : $this->used), 'media' => $this->media, 'datasets' => $this->datasets, 'forms' => $this->forms, 'revision' => $entry->revision, 'deps' => $this->deps, 'renderer_version' => 'kemer-1'];
+        $snapshot = (object) ['document' => $d, 'settings' => $settings, 'footer' => $footer, 'actions' => array_values($this->preview ? $this->actions : $this->used), 'media' => $this->media, 'datasets' => $this->datasets, 'forms' => $this->forms, 'revision' => $entry->revision, 'deps' => $this->deps, 'renderer_version' => 'kemer-1'];
+
+        return $kind === 'pages' ? LocaleReview::page($snapshot, $this->preview) : $snapshot;
     }
 }
