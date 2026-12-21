@@ -284,8 +284,13 @@ class PublishTest extends BrandCase
         $data->records[0]->public_alias = 'Updated name';
         $this->putJson($dataset.'/draft', ['document' => $data], ['If-Match' => '"v1"'])->assertOk();
         $this->withoutVite()->get('/p/'.basename($p))->assertSee('Synthetic participant')->assertDontSee('Updated name');
+        $preview = $this->postJson($p.'/previews')->assertOk()->json('url');
+        $this->get($preview)->assertOk()->assertSee('Synthetic participant')->assertDontSee('Updated name');
         $this->release($dataset);
         $this->get('/p/'.basename($p))->assertSee('Updated name');
+        $this->get($preview)->assertOk()->assertSee('Synthetic participant')->assertDontSee('Updated name');
+        $next = $this->postJson($p.'/previews')->assertOk()->json('url');
+        $this->get($next)->assertOk()->assertSee('Updated name');
     }
 
     public function test_queued_membership_recheck()

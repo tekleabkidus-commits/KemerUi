@@ -275,13 +275,17 @@ class Resolver
                 Contract::visit($c, fn ($o) => $this->inspect($o, $locales, $a));
                 if (! $this->preview) {
                     abort_if(($n->data_source->mode ?? '') === 'connector' || ($c->scope ?? '') === 'host' || ($c->source_kind ?? '') === 'provider' || isset($c->map_provider_id), 422, 'External integration is not configured.');
-                    if (isset($c->dataset_id)) {
-                        $data = $this->dependency($c->dataset_id, 'datasets')->document;
-                        abort_if($data->kind !== (['leaderboard' => 'leaderboard', 'results_feed' => 'results', 'agent_directory' => 'agents'][$type] ?? null), 422, 'Dataset type mismatch.');
-                        Contract::visit($data, fn ($o) => $this->inspect($o, $locales, $a));
-                        $nodes[$i] = $n = clone $n;
-                        $this->dataset($n, $data);
-                    }
+                }
+                // A private snapshot can present a published manual dataset.
+                // Apply the same projection as live delivery, never a draft source.
+                if (isset($c->dataset_id) && (! $this->preview || isset($this->entries[$c->dataset_id]))) {
+                    $data = $this->dependency($c->dataset_id, 'datasets')->document;
+                    abort_if($data->kind !== (['leaderboard' => 'leaderboard', 'results_feed' => 'results', 'agent_directory' => 'agents'][$type] ?? null), 422, 'Dataset type mismatch.');
+                    Contract::visit($data, fn ($o) => $this->inspect($o, $locales, $a));
+                    $nodes[$i] = $n = clone $n;
+                    $this->dataset($n, $data);
+                }
+                if (! $this->preview) {
                     if (isset($c->form_definition_id)) {
                         $form = $this->dependency($c->form_definition_id, 'form-definitions');
                         abort_if($form->document->privacy_action_id !== $c->privacy_action, 422, 'Privacy destination mismatch.');

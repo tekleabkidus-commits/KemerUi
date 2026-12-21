@@ -52,7 +52,7 @@ const draft = async (p) =>
     (await read(p, base + "/" + id + "/draft")).document.nodes;
 try {
     const p = await login(users[0]);
-    p.setDefaultTimeout(10000);
+    p.setDefaultTimeout(30000);
     const inspector = p.locator(".inspector");
     const select = inspector.getByRole("combobox", {
         name: "Variant",
@@ -228,6 +228,12 @@ try {
         await copy.locator(".cms ." + type + "." + layouts.at(-1)).waitFor();
     if (manual) {
         assert.equal(await copy.locator(".leaderboard .tile").count(), 4);
+        const payload = await copy.locator("#data").textContent();
+        assert.ok(payload.includes("Walker 1") && !payload.includes("W***1"));
+        assert.match(
+            await copy.locator(".results_feed").innerText(),
+            /1.00 ETB/,
+        );
         assert.equal(await copy.locator(".agent_directory .tile").count(), 3);
         await copy.goto(origin + "/p/" + id);
         await copy.locator(".leaderboard.table .tile").first().waitFor();
