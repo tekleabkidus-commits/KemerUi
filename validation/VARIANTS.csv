@@ -13,12 +13,12 @@ M03,icon_navigation,pill,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/c
 M04,promotion_collection,cards_grid,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M04-01; AT-M04-02; AT-M04-03; T-M04,,253ffbb
 M04,promotion_collection,cards_carousel,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M04-01; AT-M04-02; AT-M04-03; T-M04,,253ffbb
 M04,promotion_collection,compact_list,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M04-01; AT-M04-02; AT-M04-03; T-M04,,253ffbb
-M05,tournament_showcase,prize_hero,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05,08f79f99d8927960e7ecb3f84822ec5fbbf657df
-M05,tournament_showcase,compact_card,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05,08f79f99d8927960e7ecb3f84822ec5fbbf657df
-M05,tournament_showcase,tier_list,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M05-01; AT-M05-02; AT-M05-03,T-M05,08f79f99d8927960e7ecb3f84822ec5fbbf657df
-M06,game_showcase,art_grid,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06,08f79f99d8927960e7ecb3f84822ec5fbbf657df
-M06,game_showcase,horizontal_rail,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06,08f79f99d8927960e7ecb3f84822ec5fbbf657df
-M06,game_showcase,provider_logos,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M06-01; AT-M06-02; AT-M06-03,T-M06,08f79f99d8927960e7ecb3f84822ec5fbbf657df
+M05,tournament_showcase,prize_hero,IMPLEMENTED,PASS,3c4804e,"validation/evidence/3c4804e/collections.txt and family acceptance rows, local QA-003",AT-M05-01; AT-M05-02; AT-M05-03; T-M05,,3c4804e
+M05,tournament_showcase,compact_card,IMPLEMENTED,PASS,3c4804e,"validation/evidence/3c4804e/collections.txt and family acceptance rows, local QA-003",AT-M05-01; AT-M05-02; AT-M05-03; T-M05,,3c4804e
+M05,tournament_showcase,tier_list,IMPLEMENTED,PASS,3c4804e,"validation/evidence/3c4804e/collections.txt and family acceptance rows, local QA-003",AT-M05-01; AT-M05-02; AT-M05-03; T-M05,,3c4804e
+M06,game_showcase,art_grid,IMPLEMENTED,PASS,3c4804e,"validation/evidence/3c4804e/collections.txt and family acceptance rows, local QA-003",AT-M06-01; AT-M06-02; AT-M06-03; T-M06,,3c4804e
+M06,game_showcase,horizontal_rail,IMPLEMENTED,PASS,3c4804e,"validation/evidence/3c4804e/collections.txt and family acceptance rows, local QA-003",AT-M06-01; AT-M06-02; AT-M06-03; T-M06,,3c4804e
+M06,game_showcase,provider_logos,IMPLEMENTED,PASS,3c4804e,"validation/evidence/3c4804e/collections.txt and family acceptance rows, local QA-003",AT-M06-01; AT-M06-02; AT-M06-03; T-M06,,3c4804e
 M07,payment_actions,two_buttons,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07,08f79f99d8927960e7ecb3f84822ec5fbbf657df
 M07,payment_actions,stacked,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07,08f79f99d8927960e7ecb3f84822ec5fbbf657df
 M07,payment_actions,compact_strip,IN PROGRESS,NOT RUN,dc6bd5e,validation/evidence/dc6bd5e/widths.txt (shared overflow check only),AT-M07-02; AT-M07-03,AT-M07-01; T-M07,08f79f99d8927960e7ecb3f84822ec5fbbf657df

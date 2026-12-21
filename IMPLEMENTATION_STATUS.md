@@ -4,13 +4,13 @@
 
 | Field | Observed value |
 |---|---|
-| Last updated | 2026-12-21 UTC, public continuation through 253ffbb |
+| Last updated | 2026-12-21 UTC, public continuation through 3c4804e |
 | Repository | tekleabkidus-commits/KemerUi at /workspace/KemerUi |
 | Branch and base | main from 175281a1c21475e3f589dab82aa4ca7701bc3461. No newer changes at preflight or applicable project AGENTS.md. |
-| GitHub target | origin/main matched the preservation checkpoint before upload. Keep the private history separate. Resolve older IDs via [public_copy_commit](validation/COMMIT_MAP.csv). |
-| Code candidate | ed400e8 destination review, audit, API and staff gallery, bd8c9f9 media retries and variant selection, 253ffbb M03 and M04. |
+| GitHub target | origin/main was verified at b0145b8, 97917b4 and 837a0ee during this continuation. Keep the private history separate. Resolve older IDs via [public_copy_commit](validation/COMMIT_MAP.csv). |
+| Code candidate | ed400e8 destination review, audit, API and staff gallery, bd8c9f9 media retries and variant selection, 253ffbb M03 and M04, b0145b8 evidence, 91b719a target resolution and permission changes, 97917b4 and 837a0ee CI, 3c4804e M05, M06 and gallery. |
 | Specification | Modular_CMS_Codex_Documentation.zip v1.0. Chapters in docs/specs, prompts in docs/MILESTONE_PROMPTS.md, supplied contracts and examples in contracts |
-| Current milestone | B00–B11 have local work. B00 lacks hosted CI and support qualification. B01 is the first incomplete product gate |
+| Current milestone | B00–B11 have local work. B00 has [hosted CI evidence](https://github.com/tekleabkidus-commits/KemerUi/actions/runs/50835149859) and awaits support qualification. B01 is the first incomplete product gate |
 | Environment | Local PHP 8.4.27, Laravel 13.48.0, Node 24.22.3, PostgreSQL 17.12, Redis 7, local private files, loopback port 8000 |
 | Last verified | [Continuation evidence](validation/CONTINUATION.md). Local only. |
 
@@ -28,11 +28,11 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 | Milestone | State | Implementation and evidence | Remaining work |
 |---|---|---|---|
-| B00 | IMPLEMENTED | 1bd7583, c1c3b0b, migrations, CI definition, bootstrap test, services probe | Run hosted CI and verify support lifecycle and deployment matrix |
-| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d, 454322f, 48f3220, 0ab5fcb, 6203112, 022c54e, f961416, 3325208. Reviewed brand withdrawal and private restoration, five-role invitation and URL matrix, scoped navigation, setup overview, MFA, device replacement, invitation renewal, ownership, permissions and selective brand copies. ed400e8 adds typed destinations, direct draft and live consumers, local checks and scope denial auditing | Last-owner recovery signoff, SMTP, target verification in page context, approved host integration and domain verification |
+| B00 | IMPLEMENTED | 1bd7583, c1c3b0b, migrations, CI definition, bootstrap test, services probe | Hosted Verify passed at 837a0ee. Check dependency and browser support, deployment matrix and subsequent release candidates |
+| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d, 454322f, 48f3220, 0ab5fcb, 6203112, 022c54e, f961416, 3325208. Reviewed brand withdrawal and private restoration, five-role invitation and URL matrix, scoped navigation, setup overview, MFA, device replacement, invitation renewal, ownership, permissions and selective brand copies. ed400e8 adds typed destinations, direct draft and live consumers, local checks and scope denial auditing. 91b719a checks resolved page delivery, dialog and scroll targets, registry aliases and permission changes on replay | Last-owner recovery signoff, SMTP, runtime target visibility, approved host integration and domain verification |
 | B02 | IN PROGRESS | 31ea284, 4465c89. Upload grants, variants, rights and tags, linked changes, failed processing and rollback | S3, picker device review, processor isolation and recovery |
 | B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest, d3b4334 keyboard and concurrency, 05d416a locale reports and mobile browser | Further conflict UI, field-level diagnostics, move-to-group UI, richer document editing, complete language controls and pagination |
-| B04 | IN PROGRESS | 3ea3c24, d298156, dc6bd5e, 253ffbb. M01–04, M08 and M09 QA-003, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
+| B04 | IN PROGRESS | 3ea3c24, d298156, dc6bd5e, 253ffbb, 3c4804e. M01–06, M08 and M09 QA-003, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
 | B05 | IN PROGRESS | e43ddd5, same renderer, M11–20 smoke and publication | Full media alternatives, responsive layouts, countdown states, keyboard and legal review gates |
 | B06 | IN PROGRESS | 50b5f9d, 8376135, 5c79b80. Follow, exact pins, cross-brand review, footer modes | Schema-level cross-resource constraints, transitive usage and locale propagation, nested pin edge cases |
 | B07 | IN PROGRESS | 50b5f9d, dd2dadc, c09d55b, 5c79b80. Pinned inventory, validation failure, real contention, crash, retry and rollback | Builds under brand lock. Improve lock duration, rejoin preview enforcement, job recovery and immutable artifact/version reader compatibility |
@@ -47,7 +47,7 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 6. Complete module coverage
 
-[Variant register](validation/VARIANTS.csv) lists every key and the focused cases passed and outstanding by family. The examples below describe further qualification areas. M01–04, M08 and M09 meet the local QA-003 gates for all 20 of their variants. The 22 other families and 66 other variants require further work. Device and cross-browser qualification is separate.
+[Variant register](validation/VARIANTS.csv) lists every key and the focused cases passed and outstanding by family. The examples below describe further qualification areas. M01–06, M08 and M09 meet the local QA-003 gates for all 26 of their variants. The 20 other families and 60 other variants require further work. Device and cross-browser qualification is separate.
 
 | Module | Milestone | Implementation | Outstanding evidence or limitation |
 |---|---|---|---|
@@ -55,8 +55,8 @@ Commits identify the start of each implementation. Later commits extend the earl
 | M02 banner_slider | B04 | IMPLEMENTED | Three local QA-003 layouts. Browser touch events, autoplay, hover, focus and expiry checked. Physical devices and assistive technology open |
 | M03 icon_navigation | B04 | IMPLEMENTED | Rail, grid and pill qualified locally. Twenty links, icon choices, changed actions, expiry, touch and keyboard. Physical device and screen reader review open |
 | M04 promotion_collection | B04 | IMPLEMENTED | Grid, carousel and compact list qualified locally. Schedules, image fallback, actions and expiry checked. Device review open |
-| M05 tournament_showcase | B04 | IN PROGRESS | Terms, tier hierarchy and date states |
-| M06 game_showcase | B04 | IN PROGRESS | Launch routing and logo sizing |
+| M05 tournament_showcase | B04 | IMPLEMENTED | Three local QA-003 layouts, localized terms, exact decimal strings, dates and tier hierarchy. Eligibility and editorial signoff open |
+| M06 game_showcase | B04 | IMPLEMENTED | Three local QA-003 layouts, 60 items, manual controls, focus, rights metadata and logo sizing. Real launch adapters and licensing approval open |
 | M07 payment_actions | B04 | IN PROGRESS | Guide focus return and destination distinction |
 | M08 step_guide | B04 | IMPLEMENTED | All three local QA-003 layouts passed. Physical devices and assistive technology open |
 | M09 faq | B04 | IMPLEMENTED | All three local QA-003 layouts passed. Screen reader and target browsers open |
@@ -82,7 +82,7 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 7. Verification runs
 
-The [continuation record](validation/CONTINUATION.md) covers 70 PHP tests with 3,321 assertions, 28 render tests, focused browser checks, six new layout journeys and two-language width and gallery checks. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 126 PASS, 4 BLOCKED, 45 NOT RUN in full. Retain [historical evidence](validation/RUN.md) and the original commit mapping.
+The [continuation record](validation/CONTINUATION.md) covers 74 PHP tests with 3,643 assertions, 28 render tests, focused browser checks, twelve new layout journeys and two-language width and gallery checks. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 128 PASS, 4 BLOCKED, 43 NOT RUN in full. Retain [historical evidence](validation/RUN.md) and the original commit mapping.
 
 ## 8. Migrations, configuration and compatibility
 
@@ -104,11 +104,11 @@ Migrations 000003–000009 add staff MFA and invitations, API receipts, metadata
 
 ## 11. Continuation record
 
-### Next three tasks after 253ffbb
+### Next three tasks after 3c4804e
 
-1. Complete the remaining B01 destination checks in consuming page context, including missing node targets and redirects, and verify denial records after permission changes. Obtain operator review for last-owner recovery and SMTP.
-2. Extend the management API failure matrix and race tests. Keep the live connector success path gated on an approved provider contract and transport.
-3. Qualify M05 tournament and M06 game showcases using the real published renderer. Check localized terms, tiers, actions, media, keyboard behavior and expiry. Continue all remaining families including the eight advanced types.
+1. B00 and B01. Document the support matrix for owner review. Check destination visibility across time, locale and device filters and trace indirect draft consumers. Verify operator recovery and SMTP when those services are approved.
+2. API and operations. Exercise simultaneous identical and conflicting requests, interrupted processing and worker restarts against real queues. Keep live refreshConnector success gated on the approved provider and transport.
+3. B04. Verify M07 deposit and withdrawal as independent configured links, guide focus and unavailable adapters. Finish M10 safe structured editing, paste handling and heading hierarchy. Continue M11–28 including all eight advanced families.
 
 ### Historical preservation checkpoint at 175281a
 
