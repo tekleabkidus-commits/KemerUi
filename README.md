@@ -2,6 +2,8 @@
 
 Kemer Studio is a local implementation of the Modular CMS v1 specification. See [implementation status](IMPLEMENTATION_STATUS.md) for acceptance limits and [deployment](docs/OPERATIONS.md) for release gates. No public deployment or default account is included.
 
+See the [development support matrix](docs/SUPPORT.md) for tested versions, service prerequisites and pending approvals.
+
 ## Start locally
 
 Use Node 24 with npm, PHP 8.4 with Composer 2, PDO PostgreSQL, GD, intl, curl, XML, mbstring, zip, fileinfo, FFmpeg with H.264 and ffprobe, Docker and OpenSSL. Commands below assume the project root. On the provided Debian 13 amd64 cloud computer, this optional setup installs PHP and Composer under the ignored .runtime directory.
@@ -64,10 +66,12 @@ npm test
 node tests/behaviors.mjs
 node tests/responsive.mjs
 KEMER_TEST_LOCAL=yes php tests/concurrency.php
+KEMER_TEST_LOCAL=yes bash tests/queue-drill.sh
 KEMER_TEST_LOCAL=yes node tests/families.mjs
 KEMER_TEST_LOCAL=yes KEMER_SCREENSHOT=/tmp/large-am.png node tests/hero.mjs
 KEMER_TEST_LOCAL=yes node tests/forms.mjs
 KEMER_TEST_LOCAL=yes node tests/editor.mjs
+KEMER_TEST_LOCAL=yes node tests/core-editor.mjs
 KEMER_TEST_LOCAL=yes node tests/rollback.mjs
 KEMER_TEST_LOCAL=yes node tests/evidence.mjs
 KEMER_TEST_LOCAL=yes npm run browser
@@ -80,6 +84,8 @@ KEMER_TEST_LOCAL=yes node tests/gallery.mjs
 bash scripts/restore-local.sh
 python3 scripts/check-registers.py
 ```
+
+The [queue drill](docs/API.md#concurrent-requests-and-redelivery) launches its own disposable PostgreSQL and Redis services and workers. It does not require stopping the development scheduler. For M07 and M10 alone run `KEMER_TEST_LOCAL=yes node tests/collections.mjs payments editorial`. Set KEMER_SCREENSHOTS to an existing directory for mobile and desktop captures.
 
 See [evidence](validation/CONTINUATION.md), the [requirements](validation/Modular_CMS_Requirements.csv) and the [acceptance register](validation/ACCEPTANCE_TESTS.csv). The original schemas, fixtures and proposed API are retained in contracts. They describe the target. Differences from the running system are recorded in the status file.
 

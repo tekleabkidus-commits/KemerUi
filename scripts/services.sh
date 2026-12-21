@@ -5,8 +5,11 @@ cd "$(dirname "$0")/.."
 umask 077
 if ! test -f .env; then
   test ! -e .env
-  if docker container inspect kemer-db >/dev/null 2>&1; then
-    echo "Restore the matching local .env before reusing kemer-db." >&2
+  if docker container inspect kemer-db >/dev/null 2>&1 ||
+     docker volume inspect kemer-pg >/dev/null 2>&1 ||
+     docker container inspect kemer-cache >/dev/null 2>&1 ||
+     [[ -n "$(find storage/app/private -type f ! -name .gitignore -print -quit)" ]]; then
+    echo "Restore the matching local .env and APP_KEY before reusing retained data." >&2
     exit 1
   fi
   password=$(openssl rand -hex 24)
