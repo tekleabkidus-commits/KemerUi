@@ -9,6 +9,7 @@ use App\Invitations;
 use App\Media;
 use App\Once;
 use App\Ownership;
+use App\PageCopies;
 use App\PublicApi;
 use App\Publishing;
 use App\Scope;
@@ -44,6 +45,8 @@ Route::prefix('api/v1')->group(function () {
                 Route::delete('invitations/{id}', [Invitations::class, 'revoke'])->whereUuid('id');
                 Route::post('invitations', [Invitations::class, 'invite'])->middleware('throttle:10,1,invitations-');
                 Route::match(['get', 'patch', 'delete'], 'members/{staff}', [Studio::class, 'staff'])->whereNumber('staff');
+                Route::post('pages/copy-review', [PageCopies::class, 'handle']);
+                Route::post('pages/copies', [PageCopies::class, 'handle'])->middleware(Once::class);
                 Route::put('origins', [Studio::class, 'origins']);
                 Route::get('audit-events', [Studio::class, 'audit']);
                 Route::get('audit-events/export', [Studio::class, 'audit'])->middleware('throttle:10,1,audit-export-');

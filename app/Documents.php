@@ -67,7 +67,12 @@ class Documents
             }
         }
         abort_unless($entry, 422, 'Publish a template version first.');
-        $document = $entry->document;
+
+        return self::rekey($entry->document);
+    }
+
+    public static function rekey($document)
+    {
         $ids = [];
         Contract::visit($document, function ($o) use (&$ids) {
             if (isset($o->id,$o->kind)) {

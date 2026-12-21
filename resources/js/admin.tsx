@@ -1,3 +1,4 @@
+import { PageCopy } from "./page-copy";
 import { Access } from "./access";
 import { useState, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -1341,7 +1342,21 @@ function Studio({ session }: Data) {
                         </>
                     )}
                     {dialog.brand && <NewBrand session={session} />}
-                    {(dialog.new || dialog.copy) && (
+                    {dialog.copy && kind === "pages" && (
+                        <PageCopy
+                            source={dialog.copy}
+                            brands={session.brands}
+                            done={(target: string) =>
+                                go(
+                                    "pages",
+                                    session.brands.find(
+                                        (b: Data) => b.id === target,
+                                    ),
+                                )
+                            }
+                        />
+                    )}
+                    {(dialog.new || (dialog.copy && kind !== "pages")) && (
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -1389,7 +1404,7 @@ function Studio({ session }: Data) {
                                     </select>
                                 </label>
                             )}
-                            {kind === "modules" && (
+                            {kind === "modules" && !dialog.copy && (
                                 <label>
                                     Family
                                     <select name="type">
@@ -1404,7 +1419,7 @@ function Studio({ session }: Data) {
                                     </select>
                                 </label>
                             )}
-                            {kind === "datasets" && (
+                            {kind === "datasets" && !dialog.copy && (
                                 <label>
                                     Record type
                                     <select name="type">

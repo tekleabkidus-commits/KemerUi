@@ -24,3 +24,9 @@ CMS_PROVIDER_ENDPOINTS is a comma-separated operations allowlist of exact HTTPS 
 Studio GET /brands/{brand}/ownership shows an unexpired workspace transfer offer only to its participants. PUT accepts recipient and password. DELETE cancels the offer. POST accepts with the recipient's password. Staff editing supports also_editor for Publishers and integration_access for Administrators. These internal extensions leave the single-role OpenAPI membership representation intact.
 
 Pagination keys follow each operation's response schema. Template, dataset and form-definition lists and their histories use page_info. Other lists use page. Both expose next_cursor and has_more.
+
+### Copying and pinned references
+
+Studio POST brands/{target}/pages/copy-review accepts source_brand, source_id and detach. Both scopes require edit rights. It returns the current etag, review_token, explicit links keyed by digest and replacement choices. POST pages/copies to the same target with If-Match, a stable Idempotency-Key, the review input, review_token, name, retain (link digests) and resources (source to destination IDs). Changed references require a fresh review. Cross-brand copies detach modules, clear theme overrides and use the target default footer. A link left unchecked loses its source action. A mandatory action without a target prevents publication. Files and form or dataset records require explicit target replacements.
+
+New pinned occurrences reference module revision IDs. The resolver still accepts a historical containing release ID from older drafts if the release belongs to the same brand and contains the selected module.
