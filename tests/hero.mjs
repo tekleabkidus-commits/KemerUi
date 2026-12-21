@@ -208,6 +208,54 @@ try {
                     locale === "am" &&
                     variant !== "image_only"
                 ) {
+                    if (variant === "text_only") {
+                        // Simulate the user enlarging the authored 20px type to 200 percent.
+                        const initial = await banner.evaluate(
+                            (el) => el.clientHeight,
+                        );
+                        await block.evaluate(
+                            (el) => (el.style.fontSize = "40px"),
+                        );
+                        await page.evaluate(() => document.fonts.ready);
+                        assert.ok(
+                            await banner.evaluate((el, before) => {
+                                const elements = Array.from(
+                                    el.querySelectorAll("small,h3,p,a"),
+                                );
+                                return (
+                                    el.clientHeight > before &&
+                                    el.scrollHeight <= el.clientHeight + 1 &&
+                                    document.documentElement.scrollWidth <=
+                                        320 &&
+                                    elements.length === 5 &&
+                                    elements.every((n) => {
+                                        const r = n.getBoundingClientRect();
+                                        return (
+                                            r.left >= 0 &&
+                                            r.right <= 320.5 &&
+                                            n.scrollWidth <=
+                                                n.clientWidth + 1 &&
+                                            n.scrollHeight <=
+                                                n.clientHeight + 1 &&
+                                            getComputedStyle(n).overflow !==
+                                                "hidden"
+                                        );
+                                    })
+                                );
+                            }, initial),
+                        );
+                        if (process.env.KEMER_SCREENSHOT)
+                            await page.screenshot({
+                                path: process.env.KEMER_SCREENSHOT,
+                                fullPage: true,
+                            });
+                        await block.evaluate(
+                            (el) => (el.style.fontSize = "20px"),
+                        );
+                        console.log(
+                            "T-LOC-02 large-text checks passed at 320 px, Amharic headline, body, two translated actions and 200 percent text size",
+                        );
+                    }
                     assert.ok(
                         await heading.evaluate(
                             (h) =>
