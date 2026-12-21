@@ -1,0 +1,155 @@
+import { execFileSync, spawn } from "node:child_process";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+if (process.env.KEMER_TEST_LOCAL !== "yes")
+    throw Error("Use disposable local data");
+const fixture = JSON.parse(
+    execFileSync("php", ["tests/seed-families.php", "forms"], {
+        encoding: "utf8",
+    }),
+);
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+// Limit enabling submissions to one temporary loopback server, leaving .env unchanged.
+const server = spawn(
+    "php",
+    [
+        "-S",
+        "127.0.0.1:0",
+        "../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+    ],
+    {
+        cwd: "public",
+        env: {
+            ...process.env,
+            CMS_FORMS_ENABLED: "true",
+            CACHE_STORE: "array",
+            APP_DEBUG: "false",
+        },
+        stdio: ["ignore", "ignore", "pipe"],
+    },
+);
+try {
+    const origin = await new Promise((resolve, reject) => {
+        const timeout = setTimeout(
+            () => reject(Error("Local form server did not start")),
+            10000,
+        );
+        server.on("exit", () => reject(Error("Form server exited")));
+        server.stderr.on("data", (line) => {
+            const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+            if (url) {
+                clearTimeout(timeout);
+                resolve(url);
+            }
+        });
+    });
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+    });
+    const path = "/public/v1/forms/" + fixture.form + "/submissions";
+    const calls = [];
+    page.setDefaultTimeout(15000);
+    // Inject a transport error after the actual server has committed the first success.
+    await page.addInitScript((endpoint) => {
+        const send = window.fetch.bind(window);
+        window.fetch = async (...args) => {
+            const response = await send(...args);
+            if (
+                response.url.endsWith(endpoint) &&
+                response.status === 202 &&
+                !window.lostReceipt &&
+                document.documentElement.lang === "en"
+            ) {
+                window.lostReceipt = await response.json();
+                throw new TypeError("Simulated connection loss");
+            }
+            return response;
+        };
+    }, path);
+    await page.route("**" + path, async (route) => {
+        const body = route.request().postDataJSON();
+        assert.equal(
+            route.request().headers()["idempotency-key"],
+            body.submission_id,
+        );
+        calls.push(body);
+        if (calls.length === 1) {
+            // Tamper with a select key in transit. The real endpoint must refuse it.
+            await route.continue({
+                postData: JSON.stringify({
+                    ...body,
+                    fields: { ...body.fields, topic: "unknown" },
+                }),
+            });
+        } else await route.continue();
+    });
+    const visit = async (lang) => {
+        await page.goto(origin + "/p/" + fixture.id + "?locale=" + lang);
+        const topic = page.locator("select[name=topic]");
+        await topic.selectOption({
+            label: lang === "am" ? "አጠቃላይ" : "General example",
+        });
+        assert.equal(await topic.inputValue(), "general");
+        await page.getByRole("checkbox").check();
+    };
+    const send = async () => {
+        const result = page.waitForResponse((r) => r.url().endsWith(path));
+        await page.locator(".form form button").press("Enter");
+        return await result;
+    };
+    await visit("en");
+    assert.equal((await send()).status(), 422);
+    await page
+        .getByRole("alert")
+        .filter({ hasText: /Not sent/ })
+        .waitFor();
+    assert.equal(
+        await page.getByText("Synthetic submission acknowledgement").count(),
+        0,
+    );
+    console.log(
+        "AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message",
+    );
+    assert.equal((await send()).status(), 202);
+    await page.waitForFunction(() => !!window.lostReceipt);
+    await page
+        .getByRole("alert")
+        .filter({ hasText: /Not sent/ })
+        .waitFor();
+    const retry = await send();
+    assert.equal(retry.status(), 202);
+    assert.deepEqual(
+        await page.evaluate(() => window.lostReceipt),
+        await retry.json(),
+    );
+    assert.deepEqual(calls[1], calls[2]);
+    await page.getByText("Synthetic submission acknowledgement").waitFor();
+    console.log(
+        "AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement",
+    );
+    await visit("am");
+    const accepted = await send();
+    assert.equal(accepted.status(), 202);
+    await page.getByText("ተቀብለናል").waitFor();
+    assert.equal(calls[2].fields.topic, "general");
+    assert.equal(calls[3].fields.topic, calls[2].fields.topic);
+    assert.notEqual(calls[2].submission_id, calls[3].submission_id);
+    const count = execFileSync(
+        "php",
+        [
+            "-r",
+            'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); echo Illuminate\\Support\\Facades\\DB::table("submissions")->whereForm($argv[1])->count();',
+            fixture.form,
+        ],
+        { encoding: "utf8" },
+    );
+    assert.equal(count, "2");
+    console.log(
+        "T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.",
+    );
+} finally {
+    server.kill();
+    await browser.close();
+}

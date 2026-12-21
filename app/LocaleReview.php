@@ -38,7 +38,9 @@ class LocaleReview
         $fallback = ($page->settings->locale_fallback->enabled ?? false) ? $page->default_locale : null;
         // Never rewrite the source draft, a shared dependency or the retained manifest.
         if ($fallback) {
-            $snapshot = json_decode(json_encode($snapshot, JSON_THROW_ON_ERROR));
+            foreach (['document', 'footer'] as $section) {
+                $snapshot->$section = json_decode(json_encode($snapshot->$section, JSON_THROW_ON_ERROR));
+            }
         }
         $issues = [];
         $warnings = [];

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Delivery;
 use App\Models\User;
 use App\Resolver;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -62,8 +63,9 @@ class BrandSetupTest extends BrandCase
         $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
         $page = $load('page_shared_bindings');
         $hero = $load('modules/M01_hero');
-        $hero->variant = 'text_only';
-        unset($hero->content->image);
+        $asset = $this->postJson($this->url.'/media/uploads', ['file' => UploadedFile::fake()->image('banner.png', 480, 270)])->assertOk()->json('id');
+        $hero->content->image->asset_id = $asset;
+        unset($hero->content->image->variant_id);
         $hero->content->body = (object) ['en' => 'Body in English'];
         $page->nodes = [$hero];
         unset($page->settings->metadata);
@@ -89,6 +91,8 @@ class BrandSetupTest extends BrandCase
         $this->assertSame('Body in English', $live->document->nodes[0]->content->body->am);
         $this->getJson($path.'/draft')->assertJsonMissingPath('document.nodes.0.content.body.am');
         $manifest = Resolver::manifest($this->brand, $job['release']);
+        $this->assertSame([$asset], $manifest[basename($path)]->media_ids);
+        $this->assertSame('Synthetic image reference', $live->document->nodes[0]->content->image->alt->am);
         $this->assertFalse(isset($manifest[basename($path)]->document->nodes[0]->content->body->am));
         $page->default_locale = 'am';
         $page->settings->locale_fallback->fallback_locale = 'am';

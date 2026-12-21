@@ -1,0 +1,27 @@
+<?php
+
+// This file runs inside the guarded local seed-families.php process.
+
+config(['cms.forms' => true]);
+$definition = $load('forms/definition_draft')->document;
+$definition->consent->label->am = 'እስማማለሁ';
+$definition->fields[1]->options[0]->label->am = 'አጠቃላይ';
+$definition->fields[1]->options[1]->label->am = 'ቴክኒካዊ';
+$form = $save('form-definitions', $definition);
+$release($form);
+$node = $load('modules/M26_form_bound_to_definition');
+$node->content->form_definition_id = $form->id;
+$node->content->fields[1]->options[0]->am = 'አጠቃላይ';
+$node->content->fields[1]->options[1]->am = 'ቴክኒካዊ';
+$node->content->fields[1]->label->am = 'ርዕስ';
+$node->content->submit_label->am = 'ላክ';
+$node->content->success_message->am = 'ተቀብለናል';
+$node->actions = $load('modules/M26_form')->actions;
+$node->actions[0]->id = $node->content->privacy_action;
+$page = $load('page_shared_bindings');
+$page->nodes = [$node];
+$page->locales = ['en', 'am'];
+$page->settings->locale_fallback->enabled = true;
+$item = $save('pages', $page);
+$release($item);
+echo json_encode(['id' => $item->id, 'form' => $form->id]);

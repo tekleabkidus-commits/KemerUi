@@ -4,6 +4,7 @@ namespace App;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Inbox
@@ -28,9 +29,13 @@ class Inbox
         abort_unless($doc, 404);
         abort_if($doc->disabled, 410);
         $b = DB::table('brands')->whereId($doc->brand)->first();
-        $entry = Resolver::manifest($b->id, $b->live)[$id] ?? null;
-        abort_unless($entry && $entry->revision === $body->form_revision_id, 409, 'Form has changed. Reload.');
+        $manifest = Resolver::manifest($b->id, $b->live);
+        $entry = $manifest[$id] ?? null;
+        abort_unless($entry && $entry->kind === 'form-definitions', 409, 'Form is no longer available.');
         $definition = $entry->document;
+        if ($entry->revision !== $body->form_revision_id) {
+            $definition = $this->retainedDefinition($manifest, $id, $body->form_revision_id, $definition);
+        }
         if ($definition->consent->mode === 'required_checkbox') {
             abort_unless($body->consent ?? false, 422, 'Consent required.');
         }
@@ -51,10 +56,35 @@ class Inbox
         }
         $key = $body->submission_id;
         abort_if($r->header('Idempotency-Key') !== $key, 400);
-        DB::table('submissions')->insertOrIgnore(['id' => Str::uuid(), 'brand' => $b->id, 'form' => $id, 'revision' => $entry->revision, 'request_key' => $key, 'body' => encrypt(json_encode($body), false), 'expires' => now()->addDays($definition->retention_days)]);
+        DB::table('submissions')->insertOrIgnore(['id' => Str::uuid(), 'brand' => $b->id, 'form' => $id, 'revision' => $body->form_revision_id, 'request_key' => $key, 'body' => encrypt(json_encode($body), false), 'expires' => now()->addDays($definition->retention_days)]);
         $saved = DB::table('submissions')->whereForm($id)->whereRequestKey($key)->first();
         abort_if(json_decode(decrypt($saved->body, false)) != $body, 409, 'Duplicate key with changed fields.');
 
         return response()->json(['receipt_id' => $saved->id, 'received_at' => date(DATE_ATOM, strtotime($saved->created_at)), 'status' => 'accepted'], 202);
+    }
+
+    // Only an active public artifact may authorize an older version. History alone is insufficient.
+    private function retainedDefinition($manifest, $id, $revision, $current)
+    {
+        foreach ($manifest as $page) {
+            if (! in_array($page->kind, ['pages', 'modules']) || ($page->form_revisions->{$id} ?? null) !== $revision) {
+                continue;
+            }
+            $visibility = $page->document->settings->visibility ?? null;
+            if (($visibility->enabled ?? true) === false || isset($visibility->starts_at) && now()->lt($visibility->starts_at) || isset($visibility->ends_at) && now()->gte($visibility->ends_at)) {
+                continue;
+            }
+            $snapshot = json_decode(Storage::get($page->artifact) ?? 'null');
+            $binding = $snapshot->forms->{$id} ?? null;
+            if (($binding->revision ?? null) !== $revision) {
+                continue;
+            }
+            $old = $binding->document;
+            abort_if($old->privacy_action_id !== $current->privacy_action_id || $old->consent != $current->consent, 409, 'Consent has changed. Reload.');
+            $old->retention_days = min($current->retention_days, $old->retention_days);
+
+            return $old;
+        }
+        abort(409, 'Form has changed. Reload.');
     }
 }

@@ -82,6 +82,11 @@ class Activate implements ShouldQueue
                             }
                             $e->deps = (object) $artifact->deps;
                             $e->media_ids = array_keys($artifact->media);
+                            if ($artifact->forms) {
+                                $e->form_revisions = (object) array_map(fn ($form) => $form->revision, $artifact->forms);
+                            } else {
+                                unset($e->form_revisions);
+                            }
                             $e->artifact = "artifacts/$brand/$release/$key.json";
                             $bytes = json_encode($artifact, JSON_THROW_ON_ERROR);
                             abort_unless(Storage::put($e->artifact, $bytes), 503, 'Artifact write failed.');

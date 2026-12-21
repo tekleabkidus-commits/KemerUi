@@ -74,6 +74,11 @@ $reject = function ($n, $strict = true) use ($brand) {
     throw new RuntimeException('Invalid '.$n->type_key.' accepted');
 };
 $out = [];
+if (($argv[1] ?? '') === 'forms') {
+    require __DIR__.'/seed-form.php';
+
+    return;
+}
 if (($argv[1] ?? '') === 'rollback') {
     require __DIR__.'/seed-rollback.php';
 

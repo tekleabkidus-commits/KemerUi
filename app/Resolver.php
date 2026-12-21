@@ -190,7 +190,9 @@ class Resolver
                     $this->count += $resolver->count;
                     $this->media += $resolver->media;
                     $this->datasets += $resolver->datasets;
-                    $this->forms += $resolver->forms;
+                    foreach ($resolver->forms as $formId => $binding) {
+                        $this->bindForm($formId, $binding);
+                    }
                 } else {
                     $e = $this->dependency($id, 'modules');
                     $node = $this->expand([clone $e->document], $locales, $level, [...$path, $id], $tabs)[0];
@@ -228,7 +230,7 @@ class Resolver
                             $f = $c->fields[$j];
                             abort_if($field->key !== $f->key || $field->input_type !== $f->input_type || $field->required !== $f->required || count($field->options) !== count($f->options), 422, 'Rebind the form definition.');
                         }
-                        $this->forms[$form->id] = (object) ['revision' => $form->revision, 'document' => $form->document];
+                        $this->bindForm($form->id, (object) ['revision' => $form->revision, 'document' => $form->document]);
                     }
                 }
             }
@@ -238,6 +240,12 @@ class Resolver
         }
 
         return $nodes;
+    }
+
+    private function bindForm($id, $binding)
+    {
+        abort_if(isset($this->forms[$id]) && $this->forms[$id]->revision !== $binding->revision, 422, 'One page cannot mix multiple revisions of the same form.');
+        $this->forms[$id] = $binding;
     }
 
     public function build($entry)

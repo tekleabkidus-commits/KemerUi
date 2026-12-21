@@ -15,7 +15,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
             }}
             onSubmit={async (e) => {
                 e.preventDefault();
-                if (preview) return;
+                if (preview || progress === "pending") return;
                 const form = new FormData(e.currentTarget);
                 const fields = Object.fromEntries(
                     definition.fields.map((f: Data) => [
@@ -49,6 +49,14 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                         },
                     );
                     if (result.status !== 202) throw Error();
+                    const receipt = await result.json();
+                    if (
+                        receipt?.status !== "accepted" ||
+                        typeof receipt.receipt_id !== "string" ||
+                        !receipt.receipt_id ||
+                        !Number.isFinite(Date.parse(receipt.received_at))
+                    )
+                        throw Error();
                     set("sent");
                 } catch {
                     set("failed");
@@ -65,6 +73,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                 const p = {
                     name: f.key,
                     required: f.required,
+                    disabled: preview || progress === "pending",
                     maxLength: f.max_length,
                 };
                 return (
@@ -93,7 +102,12 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
             {privacy}
             {definition.consent.mode === "required_checkbox" && (
                 <label>
-                    <input type="checkbox" required name="_consent" />
+                    <input
+                        type="checkbox"
+                        required
+                        name="_consent"
+                        disabled={preview || progress === "pending"}
+                    />
                     {l(definition.consent.label)}
                 </label>
             )}
