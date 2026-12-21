@@ -76,9 +76,9 @@ M24,agent_directory,featured,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea
 M25,location_directory,cards,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25
 M25,location_directory,list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25
 M25,location_directory,map_list,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M25-01; AT-M25-02; AT-M25-03,T-M25
-M26,form,stacked,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M26-01; AT-M26-02; AT-M26-03; T-M26
-M26,form,two_column,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M26-01; AT-M26-02; AT-M26-03; T-M26
-M26,form,compact,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),,AT-M26-01; AT-M26-02; AT-M26-03; T-M26
+M26,form,stacked,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26
+M26,form,two_column,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26
+M26,form,compact,IN PROGRESS,NOT RUN,9bd4d0b,"validation/evidence/9bd4d0b/forms.txt (submission checks on stacked, plus shared width checks only for other layouts)",AT-M26-01; AT-M26-02,AT-M26-03; T-M26
 M27,popup,modal,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27
 M27,popup,bottom_sheet,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27
 M27,popup,side_drawer,IN PROGRESS,NOT RUN,c5fc211,validation/evidence/3ea3c24/widths.txt (shared overflow check only),AT-M27-01,AT-M27-02; AT-M27-03; T-M27
