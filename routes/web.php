@@ -1,3 +1,24 @@
 <?php
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\{Route,DB};
+use App\{Studio,Scope,Media,Documents,Publishing,Delivery,Inbox};
 Route::view('/', 'admin');
+Route::view('/admin/reset/{token}','admin')->name('password.reset');
+Route::view('/admin/{path?}','admin')->where('path','.*')->name('login');
+Route::prefix('api/v1')->group(function(){
+ Route::post('session',[Studio::class,'login'])->middleware('throttle:6,1');
+ Route::post('recovery',[Studio::class,'reset'])->middleware('throttle:4,1');
+ Route::middleware('auth')->group(function(){
+ Route::get('session',[Studio::class,'session']);
+ Route::delete('session',[Studio::class,'logout']);
+ Route::get('brands',fn()=>Scope::brands(auth()->id())->get());
+ Route::post('brands',[Studio::class,'create']);
+ Route::prefix('brands/{brand}')->whereUuid('brand')->group(function(){
+ Route::get('members',[Studio::class,'staff']);
+ Route::post('invitations',[Studio::class,'staff'])->middleware('throttle:10,1');
+ Route::delete('members/{staff}',[Studio::class,'staff'])->whereNumber('staff');
+ Route::put('origins',[Studio::class,'origins']);
+ Route::get('audit-events',function($brand){Scope::check($brand,'admin');return DB::table('audit')->whereBrand($brand)->latest('id')->limit(100)->get();});
+ // brand routes
+ });
+ });
+});
