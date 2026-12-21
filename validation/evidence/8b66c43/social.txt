@@ -1,0 +1,5 @@
+social minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+social_strip single_strip PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+social_strip chips PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+social_strip cards PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+AT-M16-01 PASS eight exact deep links intercepted locally, including start values.

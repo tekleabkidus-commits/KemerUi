@@ -1,0 +1,4 @@
+results minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+results_feed list PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+results_feed cards PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+results_feed table PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry

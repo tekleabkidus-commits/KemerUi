@@ -28,3 +28,10 @@ The environment draft was saved with an install script and a startup guide. On 2
 ## Checks after eaf7e52
 
 The local combination above also ran the PostgreSQL and Redis pre-dispatch drill, a same-origin application rollback between different renderer builds, and keyboard, language and iframe checks. Chromium emulated portrait and landscape safe-area insets. Physical devices, actual assistive technology, external service qualification and support-window approval remain open. See the [current continuation record](../validation/CONTINUATION.md) for the tested commits. Cloud draft revision 3 still requires publication and fresh-task startup verification.
+
+
+### Environment publication check after 34d9edf
+
+The cloud environment reported the same instance source and latest published identifier, `d350263894080a65d2c8282bf386840eb6901361c29946a22aae2e4840571c1a~cecfgver_6b2980fdff7481a0aa70909ebb7ad8d2`. No draft publication control or evidence linking that identifier to revision 3 was available. No settings were rewritten. This checkout began without retained development state. Synthetic bootstrap verifies the local instructions only.
+
+The environment owner should open Settings → Codex Cloud → Environments, review and save the **existing** draft and publish it. Record the published revision and start a genuinely new task from it. Match its source version to the recorded revision. Before generating anything check for the original .env, database volume, retained live pointers and private files. Use [recovery](RECOVERY.md) if the key and state do not match. Verify decryption of a synthetic retained record without printing contents, private object hashes, migration status through 000012, worker and queue/cache round trip, scheduler list and a known standalone and embedded release. Record only redacted results.

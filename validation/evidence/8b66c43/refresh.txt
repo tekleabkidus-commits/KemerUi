@@ -1,0 +1,12 @@
+status 200
+table en AT-M21-03 focused record retained at row five after manual republication, arrow navigation followed new order
+status 200
+table am AT-M21-03 focused record retained at row five after manual republication, arrow navigation followed new order
+status 200
+podium en AT-M21-03 focused record retained at row five after manual republication, arrow navigation followed new order
+status 200
+podium am AT-M21-03 focused record retained at row five after manual republication, arrow navigation followed new order
+status 200
+cards en AT-M21-03 focused record retained at row five after manual republication, arrow navigation followed new order
+status 200
+cards am AT-M21-03 focused record retained at row five after manual republication, arrow navigation followed new order

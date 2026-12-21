@@ -1,0 +1,4 @@
+images minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+image_gallery grid LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+image_gallery masonry LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+image_gallery carousel LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry

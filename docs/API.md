@@ -109,7 +109,7 @@ Run `KEMER_TEST_LOCAL=yes bash tests/queue-drill.sh` with the local runtime and 
 
 A receipt confirms acceptance of the request. Follow its job until publication, failure or conflict. Retry a lost HTTP response with the original idempotency key and body. A replay rechecks current access. It cannot bypass a demotion or turn a failed job into a new build. Review a changed draft against its current release and submit a fresh request with a new key. Do not upload original bytes again when a processing media row already exists.
 
-The scheduler now retries due queued or scheduled jobs and processing media rows that have no current dispatch lease. Queue delivery may repeat. Workers check the durable state under a row lock. The [operator procedure](OPERATIONS.md#dispatch-and-artifact-reconciliation) covers delays, storage failures and cache markers.
+The scheduler now retries due queued or scheduled jobs and processing media rows that have no current dispatch lease. Queue delivery may repeat. Publication locks the operation row. Conversion uses a transaction-scoped per-asset advisory lock and a terminal row update. The [operator procedure](OPERATIONS.md#dispatch-and-artifact-reconciliation) covers delays, storage failures and cache markers.
 
 For a publication containing an urgent notice or restricting legal copy by device, include the existing `reason` field with 1–500 characters of editorial justification. Studio impact review reports `requires_reason`. Omission or blank input returns 422. The justification remains in the private operation candidate. Never include personal data or secrets. Neither this field nor the review flags are injected into public content.
 
@@ -118,3 +118,14 @@ The destination inventory traces both direct pins and inherited pins. It resolve
 For form rejection, use `errors[].path` values of the form `fields.<key>` to identify invalid answers. The player focuses the first affected control and offers localized guidance. The server returns no answer values. Retry an unchanged submission with the same key after transport failure. A changed answer starts a new logical submission.
 
 Private page preview grants resolve manual datasets from the published dependency manifest and apply the same selected identity and amount projection as delivery. Editing the dataset draft leaves the current preview unchanged. After publishing a new source, create a new preview grant to inspect it. The Studio canvas may show work in progress. A missing dependency in preview does not establish that a draft can publish.
+
+
+### Studio review, media and delivery
+
+For a rolled-back page, use `POST /api/v1/studio/brands/{brand}/pages/{id}/previews` with `rejoin` true. Check the returned proposed revisions and open the private URL as the reviewing publisher. A normal preview cannot authorize rejoining. Submit the current impact review to the page publications endpoint with `rejoin` true, the grant UUID in `preview_grant` and a fresh idempotency key. Unopened, revoked, expired, superseded and other actors' reviews are ineligible at submission. The worker checks the submitted base and rebuilt dependencies. On conflict re-open the latest page, review and submit again. Never log a private URL or grant.
+
+A disabled page requires a separate `restore_delivery` confirmation. Activation rechecks the disabled state, page version and base and audits the restoration. This leaves disabled placements disabled. The original management operations remain unchanged. Use Studio for explicit rejoin and restoration. Studio media usage separates directly editable drafts from indirect draft consumers through shared nodes, frozen revisions and footers. Replacing media requires a current usage token. Review linked consumers again before publishing.
+
+### Placement lifecycle
+
+Use distinct approved placements and instance IDs for simultaneous mounts of the same public module. Await a validated source and exact origin for each frame. With the loader already running, retrieve `window[Symbol.for("modular-cms:" + cmsOrigin)]` using the CMS origin without trailing slash. Call `destroy(instanceId)` to stop one mount and `remount(element)` to restore it. A parameterless destroy stops the entire loader. Analytics default off. Only pass `data-consent-state="granted"` after affirmative host consent with approved event collection. A client flag is no proof of consent for a production audit. A new placement must point at a document of the same brand and kind. Public event releases must belong to that brand. Leaderboard updates use new published snapshots. No live provider is polled.

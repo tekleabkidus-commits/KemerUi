@@ -1,0 +1,2 @@
+media total 701.8 ms, first row lock/write through return 3.3 ms, blocked at 0 of 3 delayed writes
+brands total 740.2 ms, first row lock/write through return 12.3 ms, blocked at 0 of 4 delayed writes
