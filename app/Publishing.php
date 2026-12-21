@@ -45,16 +45,24 @@ class Publishing
             $scope['destination_version'] = $dest->version;
         }
 
-        $urgent = false;
+        $requiresReason = false;
         if (in_array($kind, ['pages', 'modules', 'footers'], true)) {
-            Contract::visit($entry->document, function ($node) use (&$urgent) {
+            Contract::visit($entry->document, function ($node) use (&$requiresReason) {
                 if (($node->type_key ?? null) === 'announcement' && ($node->content->tone ?? null) === 'urgent') {
-                    $urgent = true;
+                    $requiresReason = true;
+                }
+                if (($node->type_key ?? null) === 'legal') {
+                    foreach (['mobile', 'tablet', 'desktop'] as $band) {
+                        if (($node->responsive->$band->visible ?? true) === false ||
+                            (isset($node->visibility->devices) && ! in_array($band, $node->visibility->devices, true))) {
+                            $requiresReason = true;
+                        }
+                    }
                 }
             });
         }
 
-        return ['requires_reason' => $urgent, 'base_release_id' => $b->live, 'requested_version' => $entry->version, 'impact_token' => hash('sha256', json_encode([$b->live, $entry->id, $entry->version, $scope])), 'affected' => array_map(fn ($k) => $entries[$k]->name ?? $entry->name, array_keys($scope)), 'previous' => $entries[$id]->document ?? null, 'pinned' => $entries[$id]->pinned ?? false];
+        return ['requires_reason' => $requiresReason, 'base_release_id' => $b->live, 'requested_version' => $entry->version, 'impact_token' => hash('sha256', json_encode([$b->live, $entry->id, $entry->version, $scope])), 'affected' => array_map(fn ($k) => $entries[$k]->name ?? $entry->name, array_keys($scope)), 'previous' => $entries[$id]->document ?? null, 'pinned' => $entries[$id]->pinned ?? false];
     }
 
     public function preview($brand, $kind, $id, $minutes = 30, $expected = null)

@@ -285,7 +285,15 @@
     border-bottom: 3px solid currentColor;
     border-radius: 0;
 }
-.cms .vertical [role="tablist"] {
+.cms .tabs [role="tab"][aria-selected="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+    text-decoration: underline;
+}
+.cms .tabs .empty-panel:not(:only-child) {
+    display: none;
+}
+.cms .tabs [role="tablist"][aria-orientation="vertical"] {
     flex-direction: column;
 }
 .cms table {
@@ -744,4 +752,35 @@
     .cms .rich_text.split .prose:only-child {
         grid-column: 1 / -1;
     }
+}
+
+.cms .tabs [role="tablist"][aria-orientation="horizontal"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px;
+}
+.cms .tabs [role="tab"] {
+    flex-shrink: 0;
+    max-inline-size: 100%;
+}
+.cms .comparison_table .tile .highlight {
+    padding: 0.4em;
+    border-inline-start: 3px solid currentColor;
+}
+.cms .app_download canvas {
+    display: block;
+    margin-block: 1em;
+}
+.cms .app_download.split > :only-child {
+    grid-column: 1/-1;
+}
+.cms .legal.full .prose {
+    max-inline-size: 68ch;
+    line-height: 1.65;
+}
+.cms .legal.compact .prose p {
+    margin-block: 0.5em;
+}
+.cms .legal.links .row {
+    gap: 1em;
 }

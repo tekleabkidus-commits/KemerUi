@@ -1459,7 +1459,8 @@ function Studio({ session: initialSession }: Data) {
                             {dialog.review.requires_reason &&
                                 dialog.action === "publications" && (
                                     <label>
-                                        Why is this notice urgent? (internal)
+                                        Explain the urgent notice or device
+                                        restriction on legal content (internal)
                                         <textarea
                                             name="reason"
                                             required

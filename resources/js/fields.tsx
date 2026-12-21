@@ -64,6 +64,30 @@ export function Fields({ fields, v, set, ctx }: Data) {
                 n.initially_open_ids = (v.initially_open_ids || []).filter(
                     (id: string) => y.some((q: Data) => q.id === id),
                 );
+            if (
+                ctx.node?.type_key === "comparison_table" &&
+                k === "columns" &&
+                Array.isArray(y)
+            ) {
+                // Column identity, rather than the old position, determines
+                // which translated value belongs under each heading.
+                const positions = new Map<string, number>(
+                    (x || []).map((col: Data, i: number) => [col.id, i]),
+                );
+                n.rows = (v.rows || []).map((row: Data) => ({
+                    ...row,
+                    cells: y.map((col: Data) => {
+                        const i = positions.get(col.id);
+                        return i === undefined ? {} : row.cells?.[i] || {};
+                    }),
+                }));
+            }
+            if (
+                k === "tabs" &&
+                Array.isArray(y) &&
+                !y.some((tab) => tab.id === n.initial_tab_id)
+            )
+                n.initial_tab_id = y[0]?.id;
             if (k === "source_kind" && y !== x) {
                 if (y === "uploaded") delete n.provider_video_id;
                 else delete n.video_asset;
@@ -118,7 +142,15 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                     />
                                 ) : (
                                     <input
-                                        aria-label={title}
+                                        aria-label={
+                                            k === "cells"
+                                                ? (ctx.node.content.columns?.[i]
+                                                      ?.label?.[lang] ||
+                                                      title) +
+                                                  " · " +
+                                                  lang
+                                                : title
+                                        }
                                         value={item[lang] ?? ""}
                                         onChange={(e) =>
                                             update({
@@ -128,44 +160,65 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                         }
                                     />
                                 )}
-                                <button
-                                    disabled={!i}
-                                    onClick={() => {
-                                        let b = [...a];
-                                        b.splice(i, 1);
-                                        b.splice(i - 1, 0, item);
-                                        change(b);
-                                    }}
-                                >
-                                    Move up
-                                </button>
-                                <button
-                                    onClick={() =>
-                                        change(
-                                            a.filter(
-                                                (_: any, j: number) => i !== j,
-                                            ),
-                                        )
-                                    }
-                                >
-                                    Remove
-                                </button>
+                                {k !== "cells" && (
+                                    <>
+                                        <button
+                                            disabled={!i}
+                                            onClick={() => {
+                                                let b = [...a];
+                                                b.splice(i, 1);
+                                                b.splice(i - 1, 0, item);
+                                                change(b);
+                                            }}
+                                        >
+                                            Move up
+                                        </button>
+                                        <button
+                                            onClick={() =>
+                                                change(
+                                                    a.filter(
+                                                        (_: any, j: number) =>
+                                                            i !== j,
+                                                    ),
+                                                )
+                                            }
+                                        >
+                                            Remove
+                                        </button>
+                                    </>
+                                )}
                             </fieldset>
                         );
                     })}
-                    <button
-                        disabled={a.length >= f.limits?.max_items}
-                        onClick={() =>
-                            change([...a, defaults(f.item_fields || [])])
-                        }
-                    >
-                        + Add item
-                    </button>
+                    {k !== "cells" && (
+                        <button
+                            disabled={a.length >= f.limits?.max_items}
+                            onClick={() =>
+                                change([
+                                    ...a,
+                                    {
+                                        ...defaults(f.item_fields || []),
+                                        ...(k === "rows" &&
+                                        ctx.node?.type_key ===
+                                            "comparison_table"
+                                            ? {
+                                                  cells: (v.columns || []).map(
+                                                      () => ({}),
+                                                  ),
+                                              }
+                                            : {}),
+                                    },
+                                ])
+                            }
+                        >
+                            + Add item
+                        </button>
+                    )}
                 </details>
             );
         } else if (
             t === "rich_text_doc" &&
-            ctx.node?.type_key === "rich_text"
+            ["rich_text", "legal", "app_download"].includes(ctx.node?.type_key)
         ) {
             control = (
                 <RichBody

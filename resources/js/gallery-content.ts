@@ -175,6 +175,7 @@ export function populate(n: Data, start: number) {
             n.children[1].content.body = supplies;
             break;
         case "comparison_table":
+            c.columns[0].highlight = true;
             c.columns[0].label = copy("Distance", "ርቀት");
             c.rows = [
                 copy("Lake loop", "የሐይቅ ዙሪያ"),
@@ -186,6 +187,8 @@ export function populate(n: Data, start: number) {
             }));
             break;
         case "app_download":
+            c.show_qr = n.variant === "qr";
+            c.version_label = copy("Sample version 2", "የናሙና ስሪት 2");
             c.title = copy("Take the map offline", "ካርታውን ያውርዱ");
             c.platform_label = copy("Android map app", "የአንድሮይድ ካርታ መተግበሪያ");
             break;

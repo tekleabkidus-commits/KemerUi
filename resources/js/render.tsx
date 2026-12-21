@@ -470,9 +470,13 @@ function Block({ n, ctx }: Data) {
             if (select && id) return <small>{id} · Unresolved</small>;
             if (
                 id &&
-                ["support_panel", "payment_actions", "app_download"].includes(
-                    key,
-                )
+                [
+                    "support_panel",
+                    "social_strip",
+                    "payment_actions",
+                    "app_download",
+                    "legal",
+                ].includes(key)
             )
                 return (
                     <span role="status">
@@ -507,7 +511,8 @@ function Block({ n, ctx }: Data) {
         );
     };
     const outer =
-        key === "rich_text" && l(c.heading)
+        ["rich_text", "app_download", "legal"].includes(key) &&
+        l(c.heading || c.title)
             ? n.accessibility?.heading_level || 2
             : 1;
     let previousHeading = outer;
@@ -537,13 +542,16 @@ function Block({ n, ctx }: Data) {
                         </p>
                     );
                 const requested = [2, 3, 4].includes(o.level) ? o.level : 3;
-                previousHeading =
-                    key === "rich_text"
-                        ? Math.min(
-                              previousHeading + 1,
-                              Math.max(outer + 1, requested),
-                          )
-                        : requested;
+                previousHeading = [
+                    "rich_text",
+                    "app_download",
+                    "legal",
+                ].includes(key)
+                    ? Math.min(
+                          previousHeading + 1,
+                          Math.max(outer + 1, requested),
+                      )
+                    : requested;
                 return createElement("h" + previousHeading, {}, body);
             }
             case "bullet_list":
@@ -1421,7 +1429,12 @@ function Block({ n, ctx }: Data) {
                     </>
                 );
             case "tabs": {
-                const tab = active || c.initial_tab_id || c.tabs?.[0]?.id;
+                const tab =
+                    c.tabs?.find((item: Data) => item.id === active)?.id ||
+                    c.tabs?.find((item: Data) => item.id === c.initial_tab_id)
+                        ?.id ||
+                    c.tabs?.[0]?.id;
+                const vertical = v === "vertical" && band !== "mobile";
                 return (
                     <>
                         {heading(c.heading)}
@@ -1429,7 +1442,7 @@ function Block({ n, ctx }: Data) {
                             role="tablist"
                             aria-label={l(c.heading) || t("Sections", "ክፍሎች")}
                             aria-orientation={
-                                v === "vertical" ? "vertical" : "horizontal"
+                                vertical ? "vertical" : "horizontal"
                             }
                             className="row"
                         >
@@ -1443,15 +1456,13 @@ function Block({ n, ctx }: Data) {
                                     tabIndex={tab === x.id ? 0 : -1}
                                     onClick={() => set(x.id)}
                                     onKeyDown={(e) => {
+                                        const keys = vertical
+                                            ? ["ArrowDown", "ArrowUp"]
+                                            : ["ArrowRight", "ArrowLeft"];
                                         if (
-                                            ![
-                                                "ArrowRight",
-                                                "ArrowLeft",
-                                                "ArrowDown",
-                                                "ArrowUp",
-                                                "Home",
-                                                "End",
-                                            ].includes(e.key)
+                                            ![...keys, "Home", "End"].includes(
+                                                e.key,
+                                            )
                                         )
                                             return;
                                         e.preventDefault();
@@ -1470,9 +1481,16 @@ function Block({ n, ctx }: Data) {
                                                                 : -1) +
                                                             count) %
                                                         count;
-                                        document
-                                            .getElementById(n.id + "-" + j)
-                                            ?.focus();
+                                        const buttons =
+                                            e.currentTarget.parentElement!.querySelectorAll(
+                                                "button",
+                                            );
+                                        buttons.forEach(
+                                            (button, position) =>
+                                                (button.tabIndex =
+                                                    position === j ? 0 : -1),
+                                        );
+                                        buttons[j]?.focus();
                                         if (c.activation !== "manual")
                                             set(c.tabs[j].id);
                                     }}
@@ -1490,6 +1508,12 @@ function Block({ n, ctx }: Data) {
                                 aria-labelledby={n.id + "-" + i}
                             >
                                 {children(x.child_ids)}
+                                <p className="empty-panel">
+                                    {t(
+                                        "Nothing available in this section.",
+                                        "በዚህ ክፍል ይዘት አይገኝም።",
+                                    )}
+                                </p>
                             </div>
                         ))}
                     </>
@@ -1504,7 +1528,14 @@ function Block({ n, ctx }: Data) {
                                 <>
                                     <strong>{l(x.label)}</strong>
                                     {x.cells?.map((cell: any, i: number) => (
-                                        <p key={i}>
+                                        <p
+                                            key={i}
+                                            className={
+                                                c.columns?.[i]?.highlight
+                                                    ? "highlight"
+                                                    : undefined
+                                            }
+                                        >
                                             {l(c.columns?.[i]?.label)} ·{" "}
                                             {l(cell)}
                                         </p>
@@ -1576,29 +1607,44 @@ function Block({ n, ctx }: Data) {
                                 </table>
                             </div>
                         )}
-                        {l(c.footnote)}
+                        {l(c.footnote) && <p>{l(c.footnote)}</p>}
                     </>
                 );
-            case "app_download":
+            case "app_download": {
+                const download = find(c.download_action);
+                const url =
+                    download?.type === "open_url" &&
+                    download.target !== "host" &&
+                    download.payload?.url?.startsWith("https://")
+                        ? download.payload.url
+                        : undefined;
                 return (
                     <>
-                        {heading(c.title)}
-                        {image(c.image)}
-                        <p>{l(c.description)}</p>
-                        {link(c.download_action, l(c.platform_label))}
-                        {c.show_qr && (
-                            <Qr url={find(c.download_action)?.payload?.url} />
-                        )}
-                        {l(c.version_label)}
-                        {rich(l(c.instructions))}
+                        {c.image && image(c.image)}
+                        <div>
+                            {heading(c.title)}
+                            {l(c.description) && <p>{l(c.description)}</p>}
+                            {link(c.download_action, l(c.platform_label))}
+                            {l(c.version_label) && <p>{l(c.version_label)}</p>}
+                            {c.show_qr && url && <Qr url={url} />}
+                            {rich(l(c.instructions))}
+                        </div>
                     </>
                 );
+            }
             case "legal":
                 return (
                     <>
                         {heading(c.title)}
-                        {rich(l(c.body))}
-                        {l(c.age_notice)} {l(c.effective_date_label)}
+                        {l(c.age_notice) && (
+                            <p>
+                                <strong>{l(c.age_notice)}</strong>
+                            </p>
+                        )}
+                        <div className="prose">{rich(l(c.body))}</div>
+                        {l(c.effective_date_label) && (
+                            <p>{l(c.effective_date_label)}</p>
+                        )}
                         {buttons(c.links)}
                     </>
                 );

@@ -132,6 +132,9 @@ class Resolver
             }
             abort_unless($a && in_array($a->type, ['open_url', 'open_page', 'telegram', 'scroll_to', 'open_dialog', 'download']), 422, "Resolve destination: $id");
             abort_if(($a->target ?? '') === 'host', 422, 'No approved host adapter.');
+            if ($k === 'download_action' && ($o->show_qr ?? false)) {
+                abort_unless($a->type === 'open_url' && str_starts_with($a->payload->url ?? '', 'https://'), 422, 'Choose a public HTTPS link for QR delivery.');
+            }
             if ($a->type === 'open_page') {
                 $page = $this->dependency($a->payload->page_public_id, 'pages')->document;
                 abort_unless(self::pageAvailable($a, $page), 422, "Unavailable page delivery mode or locale: $id");

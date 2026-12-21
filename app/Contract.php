@@ -172,7 +172,7 @@ class Contract
                             }
                         }
                     }
-                    if (in_array($type, ['tournament_showcase', 'game_showcase', 'image_gallery'])) {
+                    if (in_array($type, ['tournament_showcase', 'game_showcase', 'image_gallery', 'app_download'])) {
                         $games = $type === 'game_showcase';
                         $gallery = $type === 'image_gallery';
                         $rows = $games || $gallery ? $c->items : [$c];
@@ -198,7 +198,7 @@ class Contract
                                 ->whereState('ready')->where('mime', 'like', 'image/%')->get();
                             abort_if(count($artwork) !== count($images), 422, 'Choose ready showcase images.');
                             foreach ($artwork as $asset) {
-                                abort_if(($games || $gallery) && trim(json_decode($asset->metadata)->rights ?? '') === '', 422, 'Record artwork rights in Media before publishing a game showcase or image gallery.');
+                                abort_if(($games || $gallery || $type === 'app_download') && trim(json_decode($asset->metadata)->rights ?? '') === '', 422, 'Record artwork rights in Media before publication.');
                             }
                         }
                         foreach ($c->prizes ?? [] as $prize) {
@@ -213,6 +213,10 @@ class Contract
                     $labels = match ($type) {
                         'countdown' => [$c->title, $c->ended_text],
                         'video' => [$c->title],
+                        'tabs' => array_column($c->tabs, 'label'),
+                        'comparison_table' => [...array_column($c->columns, 'label'), ...array_column($c->rows, 'label')],
+                        'app_download' => [$c->title, $c->platform_label],
+                        'legal' => array_column($c->links, 'label'),
                         'announcement' => array_column($c->messages, 'text'),
                         'support_panel' => [$c->heading, ...array_column($c->channels, 'label')],
                         'social_strip' => array_column($c->channels, 'label'),
@@ -232,6 +236,17 @@ class Contract
                     }
                     if ($type === 'video') {
                         self::video($c, $brand);
+                    }
+                    if (in_array($type, ['legal', 'app_download'])) {
+                        foreach (($type === 'legal' ? $c->body : ($c->instructions ?? [])) as $translation) {
+                            $text = '';
+                            self::visit($translation, function ($token) use (&$text) {
+                                if (($token->type ?? null) === 'text') {
+                                    $text .= $token->text;
+                                }
+                            });
+                            abort_if(trim($text) === '' || mb_strlen($text) > 10000, 422, 'Supply meaningful text of up to 10,000 characters.');
+                        }
                     }
                     if ($type === 'rich_text') {
                         if (isset($c->icon)) {
@@ -278,6 +293,11 @@ class Contract
                     }
                     if ($type === 'comparison_table') {
                         foreach ($c->rows as $row) {
+                            foreach ($row->cells as $cell) {
+                                foreach ($cell as $value) {
+                                    abort_if(trim($value) === '', 422, 'Enter a comparison value or explicitly label it unknown.');
+                                }
+                            }
                             abort_if(count($row->cells) !== count($c->columns), 422, 'Column count mismatch.');
                         }
                     }

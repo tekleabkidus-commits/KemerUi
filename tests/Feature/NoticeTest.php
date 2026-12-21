@@ -25,4 +25,17 @@ class NoticeTest extends BrandCase
         $this->assertSame($note, json_decode(DB::table('operations')->find($job['id'])->candidate)->editorial_reason);
         $this->get('/p/'.basename($path))->assertOk()->assertSee('urgent')->assertDontSee($note);
     }
+
+    public function test_review_device_restrictions_on_legal_copy()
+    {
+        $node = json_decode(file_get_contents(base_path('contracts/examples/modules/M20_legal.json')));
+        $node->content->body->am = json_decode(json_encode($node->content->body->en));
+        $node->content->body->am->children[0]->children[0]->text = "የአካባቢ መመሪያ";
+        $node->responsive->mobile = (object) ['visible' => false];
+        $path = $this->make('modules', $node);
+        $review = $this->getJson($path.'/impact')->assertOk()->assertJsonPath('requires_reason', true)->json();
+        $this->postJson($path.'/publications', $review, ['Idempotency-Key' => (string) Str::uuid()])->assertStatus(422);
+        $job = $this->release($path, ['reason' => 'Mobile has a separate reviewed notice.']);
+        $this->assertSame('published', $job['status']);
+    }
 }
