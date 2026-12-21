@@ -12,9 +12,16 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     let html;
-    await page.route("**/test-public?*", (route) =>
-        route.fulfill({ contentType: "text/html", body: html }),
-    );
+    // Serve the actual Vite output, including lazy imports and fonts, on
+    // runners that have no local HTTP server or database.
+    await page.route("**/*", (route) => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === "/test-public")
+            return route.fulfill({ contentType: "text/html", body: html });
+        if (pathname.startsWith("/build/assets/"))
+            return route.fulfill({ path: "public" + pathname });
+        return route.abort();
+    });
     const modules = read("contracts/module_catalogue.json").modules;
     for (const lang of ["en", "am"]) {
         const nodes = [];
@@ -62,7 +69,7 @@ try {
             '</script><script type="module" src="/build/' +
             entry.file +
             '"></script></body></html>';
-        await page.goto("http://127.0.0.1:8000/test-public?locale=" + lang);
+        await page.goto("https://renderer.invalid/test-public?locale=" + lang);
         await page.waitForSelector(".cms .hero");
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.locator(".cms").getAttribute("lang"), lang);

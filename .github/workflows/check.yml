@@ -31,9 +31,10 @@ jobs:
       - name: Verify acceptance register and catalogue coverage
         run: python3 scripts/check-registers.py
       - name: Install the project's Chromium build
-        run: npx playwright install --with-deps chromium
-      - name: Check responsive fixtures and keyboard interactions
         run: |
-          export CHROMIUM="$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')"
-          node tests/behaviors.mjs
-          node tests/responsive.mjs
+          npx playwright install --with-deps chromium
+          echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Check keyboard interactions
+        run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
+      - name: Check responsive fixtures
+        run: node --import ./tests/ci-report.mjs tests/responsive.mjs
