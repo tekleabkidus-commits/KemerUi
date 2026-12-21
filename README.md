@@ -52,6 +52,10 @@ Sign in, select a brand and open **Module gallery** at `/admin/brands/{brand}/ga
 7. For recovery use Rollback on a live page and choose a prior revision. Inspect the theme, destination, module, footer and media inventory before confirmation. Its old dependencies stay pinned. Preview a saved draft against current dependencies and confirm rejoining when publishing again. Restore brand in Publish history replaces the entire active composition with a new release. Withdrawal makes the public page unavailable while preserving revisions.
 8. Manual data uses **Datasets** and a separately published snapshot. Bind it to the matching module. Forms require an approved privacy destination, definition, consent policy and CMS_FORMS_ENABLED. Inbox read permission is separate. No live feed or provider account is bundled.
 
+### Recovering interrupted work
+
+Run migrations through 000010 before deploying the scheduler, application and workers together. The scheduler retries lost publication and media dispatches and pending local release markers. Use `php artisan cms:inspect-release BRAND_UUID --inventory` for a read-only audit. See [the recovery procedure](docs/OPERATIONS.md#dispatch-and-artifact-reconciliation) for interpretation and escalation. Keep the existing APP_KEY with any retained encrypted state.
+
 ## Verification
 
 Run only on isolated development data. PHPUnit refreshes the kemer_test database. Never point it at a shared database. Browser tests use Chromium at /usr/bin/chromium or CHROMIUM and the built server and worker above. They create synthetic workspaces and releases. Run the concurrency check with the local scheduler stopped so its paused worker controls activation. Leave the queue worker running for cms:check and the browser journey. Run the restore drill with no active writers. It creates an isolated PostgreSQL database and a private copy under the system temporary directory. The screenshot command writes into storage/app/private/test-evidence by default.
@@ -67,6 +71,11 @@ node tests/behaviors.mjs
 node tests/responsive.mjs
 KEMER_TEST_LOCAL=yes php tests/concurrency.php
 KEMER_TEST_LOCAL=yes bash tests/queue-drill.sh
+KEMER_TEST_LOCAL=yes bash tests/renderer-drill.sh
+KEMER_TEST_LOCAL=yes node tests/content.mjs
+KEMER_TEST_LOCAL=yes node tests/content-editor.mjs
+KEMER_TEST_LOCAL=yes node tests/content-editor.mjs manual
+KEMER_OVERLAYS=yes node tests/behaviors.mjs
 KEMER_TEST_LOCAL=yes node tests/families.mjs
 KEMER_TEST_LOCAL=yes KEMER_SCREENSHOT=/tmp/large-am.png node tests/hero.mjs
 KEMER_TEST_LOCAL=yes node tests/forms.mjs
@@ -93,3 +102,5 @@ See [evidence](validation/CONTINUATION.md), the [requirements](validation/Modula
 ### First sign-in
 
 Run migrations and rebuild the client after updating. Register an authenticator at first privileged sign-in. Keep the single-use recovery codes in secure storage. Local array mail does not deliver invitations or reset links. See [staff access](docs/OPERATIONS.md#staff-access).
+
+The [application rollback drill](tests/renderer-drill.sh) needs the public eaf7e52 checkpoint in local Git, Docker, installed dependencies and a current build. It starts isolated services and a fresh private store. The content suite uses its own loopback server and synthetic brands on the local development database. Pass group names after `tests/content.mjs` to select images, movies, notices, timers, support, social, panels, comparison, downloads, policy, rankings, results, metrics, agents or popups. Run the Studio tests against port 8000. The gallery reads the CSV during the build. Rebuild after changing qualification status.
