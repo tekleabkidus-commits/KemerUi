@@ -3,6 +3,7 @@
 use App\Api\Assets;
 use App\Api\Gateway;
 use App\BrandCopies;
+use App\BrandLifecycle;
 use App\BrandSetup;
 use App\Delivery;
 use App\Documents;
@@ -44,6 +45,9 @@ Route::prefix('api/v1')->group(function () {
             Route::post('brands/clone-review', [BrandCopies::class, 'review']);
             Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
                 Route::match(['get', 'put', 'delete', 'post'], 'ownership', [Ownership::class, 'change'])->middleware('throttle:10,1,ownership-');
+                Route::get('archive-review', [BrandLifecycle::class, 'review']);
+                Route::post('archive', [BrandLifecycle::class, 'archive'])->middleware('throttle:5,1,brand-archive-');
+                Route::post('restore', [BrandLifecycle::class, 'restore'])->middleware('throttle:5,1,brand-restore-');
                 Route::get('overview', [BrandSetup::class, 'overview']);
                 Route::get('members', [Studio::class, 'staff']);
                 Route::get('invitations', [Invitations::class, 'index']);

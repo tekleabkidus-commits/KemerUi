@@ -55,7 +55,11 @@ class Publishing
         abort_if($expected !== null && $d->version !== $expected, 409);
         $snapshot = (new Resolver($brand, Resolver::manifest($brand, $b->live), true))->build(Resolver::entry($d));
         $grant = (string) Str::uuid();
-        DB::table('previews')->insert(['id' => $grant, 'brand' => $brand, 'snapshot' => json_encode($snapshot), 'actor' => auth()->id(), 'expires' => now()->addMinutes($minutes)]);
+        DB::transaction(function () use ($brand, $grant, $snapshot, $minutes) {
+            DB::table('brands')->whereId($brand)->sharedLock()->firstOrFail();
+            Scope::check($brand);
+            DB::table('previews')->insert(['id' => $grant, 'brand' => $brand, 'snapshot' => json_encode($snapshot), 'actor' => auth()->id(), 'expires' => now()->addMinutes($minutes)]);
+        });
 
         return ['grant_id' => $grant, 'url' => '/preview/'.$grant];
     }
@@ -77,6 +81,7 @@ class Publishing
         $digest = hash('sha256', $r->path().$r->getContent());
         $op = DB::transaction(function () use ($r, $brand, $kind, $id, $action, $actor, $key, $digest) {
             $b = DB::table('brands')->whereId($brand)->lockForUpdate()->first();
+            Scope::check($brand, 'publish', $actor);
             $prior = DB::table('operations')->whereBrand($brand)->whereActor($actor)->whereRequestKey($key)->first();
             if ($prior) {
                 abort_if($prior->digest !== $digest, 409, 'Key reused for a different request.');

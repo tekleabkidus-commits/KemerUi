@@ -1,3 +1,4 @@
+import { ArchivedBrands, BrandArchive } from "./brand-lifecycle";
 import { Overview } from "./overview";
 import { NewBrand } from "./new-brand";
 import { MediaMetadata } from "./media";
@@ -228,6 +229,10 @@ function Studio({ session: initialSession }: Data) {
         choose(b);
         query(search);
         rows([]);
+        if (b.id !== brand?.id) {
+            prepare({});
+            log({});
+        }
         open(null);
         show(null);
         say("");
@@ -248,8 +253,22 @@ function Studio({ session: initialSession }: Data) {
     };
     useEffect(() => {
         if (!brand || editor || kind === "overview") return;
-        let live = true;
+        let live = true,
+            loading = false;
         async function load() {
+            if (kind === "members") {
+                // Avoid fetching drafts, media and release history on every staff refresh.
+                const [members, invitations, ownership] = await Promise.all(
+                    ["members", "invitations", "ownership"].map((key) =>
+                        api(base + key),
+                    ),
+                );
+                if (!live) return;
+                rows(members);
+                prepare({ invitations, ownership });
+                say("");
+                return;
+            }
             const keys = [
                 "modules",
                 "footers",
@@ -265,9 +284,6 @@ function Studio({ session: initialSession }: Data) {
                     [
                         ...new Set([
                             ...keys,
-                            ...(kind === "members"
-                                ? ["invitations", "ownership"]
-                                : []),
                             ...(["settings", "destinations"].includes(kind)
                                 ? []
                                 : [kind]),
@@ -296,12 +312,20 @@ function Studio({ session: initialSession }: Data) {
             });
             say("");
         }
-        load().catch((e) => {
-            if (live) say(String(e));
-        });
+        async function refreshList() {
+            if (loading) return;
+            loading = true;
+            try {
+                await load();
+            } catch (e) {
+                if (live) say(String(e));
+            } finally {
+                loading = false;
+            }
+        }
+        void refreshList();
         const timer = setInterval(() => {
-            if (!document.hidden)
-                load().catch(() => say("Connection lost. Retrying…"));
+            if (!document.hidden) void refreshList();
         }, 6000);
         return () => {
             live = false;
@@ -514,6 +538,10 @@ function Studio({ session: initialSession }: Data) {
                     </small>
                     <a href="/admin/profile">{session.user.email}</a>
                 </header>
+                {session.archived?.length > 0 &&
+                    (!brand || kind === "overview") && (
+                        <ArchivedBrands brands={session.archived} />
+                    )}
                 {!brand ? (
                     <div className="empty">
                         {session.workspaces.length ? (
@@ -523,12 +551,17 @@ function Studio({ session: initialSession }: Data) {
                         )}
                     </div>
                 ) : kind === "overview" ? (
-                    <Overview
-                        key={brand.id}
-                        base={base}
-                        admin={admin}
-                        go={go}
-                    />
+                    <>
+                        <Overview
+                            key={brand.id}
+                            base={base}
+                            admin={admin}
+                            go={go}
+                        />
+                        {brand.role === "Owner" && (
+                            <BrandArchive key={brand.id} base={base} />
+                        )}
+                    </>
                 ) : (
                     <>
                         <div className="heading">

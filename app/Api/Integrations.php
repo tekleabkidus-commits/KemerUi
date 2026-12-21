@@ -32,7 +32,7 @@ class Integrations
         }
 
         return DB::transaction(function () use ($op, $r, $b, $kind, $id, $q) {
-            $brand = DB::table('brands')->whereId($b)->lockForUpdate()->firstOrFail();
+            $brand = DB::table('brands')->whereId($b)->whereNull('archived_at')->lockForUpdate()->firstOrFail();
             $old = $id ? (clone $q)->whereId($id)->lockForUpdate()->firstOrFail() : null;
             if ($op === 'refreshConnector') {
                 abort_if($old->state === 'disabled', 409, 'Enable the connector first.');

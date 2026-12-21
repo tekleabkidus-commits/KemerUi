@@ -531,3 +531,34 @@ pre {
 .translation-check ul {
     padding-inline-start: 1.2rem;
 }
+.brand-lifecycle {
+    background: white;
+    border: 1px solid #d5dce7;
+    border-radius: 12px;
+    padding: 16px;
+    margin-block: 16px;
+    overflow-wrap: anywhere;
+}
+.brand-lifecycle h2 {
+    margin-top: 0;
+    font-size: 1.12rem;
+}
+.brand-lifecycle form {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+}
+.brand-lifecycle summary {
+    cursor: pointer;
+    padding-block: 10px;
+}
+.brand-lifecycle :is(ul, p) {
+    margin-block: 4px;
+}
+.brand-lifecycle ul:empty {
+    display: none;
+}
+.brand-lifecycle label {
+    max-width: 100%;
+}

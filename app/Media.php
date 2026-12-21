@@ -183,10 +183,10 @@ class Media
     public function file($id, $file)
     {
         $m = DB::table('media')->whereId($id)->whereState('ready')->first();
-        abort_unless($m, 404);
+        abort_unless($m && DB::table('brands')->whereId($m->brand)->whereNull('archived_at')->exists(), 404);
         $v = collect(json_decode($m->variants))->firstWhere('file', $file);
         abort_unless($v, 404);
-        $published = DB::table('releases')->whereBrand($m->brand)->whereRaw("exists (select 1 from jsonb_each(manifest) e where jsonb_exists(e.value->'media_ids', ?))", [$id])->exists();
+        $published = DB::table('releases')->whereBrand($m->brand)->whereNull('withdrawn_at')->whereRaw("exists (select 1 from jsonb_each(manifest) e where jsonb_exists(e.value->'media_ids', ?))", [$id])->exists();
         if (! $published) {
             abort_unless(auth()->check() && (! SecondFactor::required(auth()->user()) || SecondFactor::verified(request())), 404);
             Scope::check($m->brand);

@@ -52,7 +52,7 @@ class Studio
     {
         $actor = auth()->id();
 
-        return ['user' => auth()->user(), 'workspaces' => DB::table('workspaces')->whereOwner($actor)->get(), 'brands' => Scope::brands($actor)->orderBy('b.name')->get()];
+        return ['user' => auth()->user(), 'archived' => BrandLifecycle::archived(), 'workspaces' => DB::table('workspaces')->whereOwner($actor)->get(), 'brands' => Scope::brands($actor)->orderBy('b.name')->get()];
     }
 
     public static function defaults()
@@ -117,7 +117,9 @@ class Studio
         }
         abort_if($staff == auth()->id(), 403);
 
-        return DB::transaction(function () use ($r, $q, $read, $brand, $staff, $b) {
+        return DB::transaction(function () use ($r, $q, $read, $brand, $staff) {
+            DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
+            $b = Scope::check($brand, 'admin');
             $m = (clone $q)->lockForUpdate()->firstOrFail();
             $data = $r->validate(['role' => 'sometimes|string', 'status' => 'sometimes|in:active,suspended', 'brand_ids' => 'sometimes|array|size:1', 'inbox' => 'sometimes|boolean', 'also_editor' => 'sometimes|boolean', 'integration_access' => 'sometimes|boolean']);
             if (isset($data['brand_ids'])) {
@@ -191,8 +193,12 @@ class Studio
     {
         Scope::check($brand, 'integration');
         $r->validate(['origins' => 'present|array|max:20', 'origins.*' => ['string', 'regex:~^https://[a-z0-9.-]+(:[0-9]+)?$~D']]);
-        DB::table('brands')->whereId($brand)->update(['origins' => json_encode($r->origins)]);
-        Scope::audit($brand, 'origins', $brand);
+        DB::transaction(function () use ($r, $brand) {
+            DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
+            Scope::check($brand, 'integration');
+            DB::table('brands')->whereId($brand)->update(['origins' => json_encode($r->origins)]);
+            Scope::audit($brand, 'origins', $brand);
+        });
 
         return response()->noContent();
     }

@@ -15,6 +15,7 @@ class Ownership
 
         return DB::transaction(function () use ($r, $brand, $actor, $b) {
             $workspace = DB::table('workspaces')->whereId($b->workspace)->lockForUpdate()->firstOrFail();
+            Scope::check($brand, 'admin');
             $q = DB::table('ownership_offers')->whereWorkspace($workspace->id);
             $offer = (clone $q)->whereBrand($brand)->whereActor($workspace->owner)->where('expires', '>', now())->first();
             if ($r->isMethod('get')) {

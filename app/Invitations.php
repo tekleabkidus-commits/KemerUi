@@ -96,10 +96,13 @@ class Invitations
     public function revoke($brand, $id)
     {
         Scope::check($brand, 'admin');
-        $i = DB::table('invitations')->whereBrand($brand)->whereId($id)->firstOrFail();
-        $this->policy($brand, auth()->id(), $i->role, $i->inbox);
-        abort_unless(DB::table('invitations')->whereId($id)->whereStatus('pending')->where('expires_at', '>', now())->update(['status' => 'revoked']), 409);
-        Scope::audit($brand, 'invitation.revoked', $id);
+        DB::transaction(function () use ($brand, $id) {
+            DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
+            $i = DB::table('invitations')->whereBrand($brand)->whereId($id)->firstOrFail();
+            $this->policy($brand, auth()->id(), $i->role, $i->inbox);
+            abort_unless(DB::table('invitations')->whereBrand($brand)->whereId($id)->whereStatus('pending')->where('expires_at', '>', now())->update(['status' => 'revoked']), 409);
+            Scope::audit($brand, 'invitation.revoked', $id);
+        });
 
         return response()->noContent();
     }
