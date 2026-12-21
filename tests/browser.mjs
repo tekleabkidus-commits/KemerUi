@@ -34,6 +34,24 @@ try {
     await label("Email address").fill(email);
     await label("Password").fill(password);
     await button("Sign in");
+    await button("Set up authenticator");
+    const secret = await page.locator("code").innerText();
+    const otp = execFileSync(
+        "php",
+        [
+            "-r",
+            'require "vendor/autoload.php"; echo OTPHP\\TOTP::createFromSecret(trim(stream_get_contents(STDIN)))->now();',
+        ],
+        { input: secret, encoding: "utf8" },
+    );
+    await label("Authenticator code").fill(otp);
+    await button("Verify");
+    await page.getByText("Save your recovery codes").waitFor();
+    assert.equal(await page.locator("code").count(), 8);
+    await page.getByRole("link", { name: "Continue to studio" }).click();
+    console.log(
+        "Owner sign-in, authenticator setup and eight recovery codes passed",
+    );
     await label("Brand name").fill("Local QA");
     await button("Create brand");
     await button("Create page");

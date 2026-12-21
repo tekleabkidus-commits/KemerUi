@@ -10,7 +10,7 @@ class Scope
     public static function brands(int $actor)
     {
         return DB::table('brands as b')->join('workspaces as w', 'w.id', 'b.workspace')
-            ->leftJoin('members as m', fn ($q) => $q->on('m.brand', 'b.id')->where('m.staff', $actor))
+            ->leftJoin('members as m', fn ($q) => $q->on('m.brand', 'b.id')->where('m.staff', $actor)->where('m.suspended', false))
             ->where(fn ($q) => $q->where('w.owner', $actor)->orWhereNotNull('m.role'))
             ->selectRaw("b.*,case when w.owner=? then 'Owner' else m.role end role, (w.owner=? or coalesce(m.inbox,false)) inbox", [$actor, $actor]);
     }

@@ -11,7 +11,7 @@ class BrandTest extends BrandCase
         $other = $this->brandFor(User::factory()->create());
         foreach (['Editor', 'Viewer', 'Administrator', 'Publisher'] as $role) {
             $u = User::factory()->create();
-            $this->actingAs($this->owner)->postJson($this->url.'/invitations', ['email' => $u->email, 'role' => $role])->assertOk();
+            $this->assign($u, $role);
             $this->actingAs($u)->getJson('/api/v1/session')->assertJsonCount(1, 'brands')->assertJsonPath('brands.0.role', $role);
             $this->getJson('/api/v1/brands/'.$other.'/members')->assertNotFound();
             $this->getJson($this->url.'/members')->assertStatus($role === 'Administrator' ? 200 : 403);

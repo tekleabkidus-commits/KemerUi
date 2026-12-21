@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\InvitationMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -17,6 +19,24 @@ abstract class BrandCase extends TestCase
     protected $brand;
 
     protected $url;
+
+    public function actingAs($user, $guard = null)
+    {
+        return parent::actingAs($user, $guard)->withSession(['second_factor' => $user->id]);
+    }
+
+    protected function assign(User $u, string $role)
+    {
+        Notification::fake();
+        $this->actingAs($this->owner)->postJson($this->url.'/invitations', ['email' => $u->email, 'role' => $role, 'brand_ids' => [$this->brand]], ['Idempotency-Key' => Str::uuid()->toString()])->assertCreated();
+        Notification::assertSentOnDemand(InvitationMail::class, function ($mail) use (&$token) {
+            $token = $mail->token;
+
+            return true;
+        });
+        $this->actingAs($u)->postJson('/api/v1/invitations/accept', ['email' => $u->email, 'token' => $token])->assertNoContent();
+        $this->actingAs($this->owner);
+    }
 
     protected function setUp(): void
     {

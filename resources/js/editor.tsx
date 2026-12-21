@@ -13,7 +13,7 @@ import {
 export function Editor({ initial, ctx, close, release }: Data) {
     const [grant, review] = useState<Data | null>(null);
     const [item, change] = useState<Data>(initial),
-        [lang, language] = useState("en"),
+        [lang, language] = useState<string>(ctx.preferences.language || "en"),
         [width, size] = useState(innerWidth < 768 ? 320 : 768),
         [filter, search] = useState(""),
         [selected, select] = useState(""),

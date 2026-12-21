@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +15,9 @@ class Studio
         $data = $r->validate(['email' => 'required|email', 'password' => 'required|string']);
         $data['email'] = strtolower($data['email']);
         abort_unless(Auth::attempt($data), 422, 'Check your email and password.');
-        $r->session()->regenerate();
+        $r->session()->regenerate(true);
+        $r->session()->forget(['second_factor', 'enrollment']);
+        $r->session()->put('password_until', now()->addMinutes(5)->timestamp);
 
         return ['ok' => true];
     }
@@ -92,33 +93,48 @@ class Studio
     public function staff(Request $r, $brand, $staff = null)
     {
         $b = Scope::check($brand, 'admin');
-        $q = DB::table('members')->where('brand', $brand);
-        if ($r->isMethod('get')) {
-            return $q->join('users', 'users.id', 'staff')->get(['email', 'staff', 'role', 'inbox']);
-        }
+        $q = DB::table('members')->whereBrand($brand);
         if ($staff) {
-            abort_if($staff == auth()->id(), 403);
-            if ($b->role !== 'Owner') {
-                $q->where('role', '!=', 'Administrator')->where('inbox', false);
+            $q->whereStaff($staff);
+        }
+        $read = fn () => (clone $q)->join('users', 'users.id', 'staff')->orderBy('staff')->get(['email', 'staff', 'role', 'inbox', 'name', 'suspended', 'version']);
+        if ($r->isMethod('get')) {
+            return $staff ? $read()->firstOrFail() : $read();
+        }
+        abort_if($staff == auth()->id(), 403);
+
+        return DB::transaction(function () use ($r, $q, $read, $brand, $staff, $b) {
+            $m = $q->lockForUpdate()->firstOrFail();
+            $data = $r->validate(['role' => 'sometimes|string', 'status' => 'sometimes|in:active,suspended', 'brand_ids' => 'sometimes|array|size:1', 'inbox' => 'sometimes|boolean']);
+            if (isset($data['brand_ids'])) {
+                abort_if($data['brand_ids'] !== [$brand], 403);
             }
-            abort_unless($q->whereStaff($staff)->delete(), 403);
-            Scope::audit($brand, 'revoke', $staff);
+            $role = ucfirst(strtolower($data['role'] ?? $m->role));
+            $inbox = $data['inbox'] ?? $m->inbox;
+            abort_if($b->role !== 'Owner' && ($m->role === 'Administrator' || $role === 'Administrator' || $m->inbox || $inbox), 403);
+            abort_unless(in_array($role, ['Administrator', 'Publisher', 'Editor', 'Viewer']), 422, 'Invalid role.');
+            if ($r->isMethod('patch') || $r->hasHeader('If-Match')) {
+                abort_unless($r->hasHeader('If-Match'), 428);
+                if ($r->header('If-Match') !== '"v'.$m->version.'"') {
+                    return response()->json(['current_version' => $m->version, 'current_etag' => '"v'.$m->version.'"', 'message' => 'Staff access changed. Reload and review.'], 412);
+                }
+            }
+            if ($r->isMethod('delete')) {
+                $q->delete();
+                Scope::audit($brand, 'revoke', $staff);
+                DB::table('invitations')->whereBrand($brand)->whereActor($staff)->whereStatus('pending')->update(['status' => 'revoked']);
 
-            return response()->noContent();
-        }
-        $r->validate(['email' => 'required|email|max:200', 'role' => 'required|in:Administrator,Editor,Publisher,Viewer', 'inbox' => 'boolean']);
-        $email = strtolower($r->email);
-        $owner = DB::table('workspaces')->whereId($b->workspace)->value('owner');
-        abort_if($b->role !== 'Owner' && ($r->role === 'Administrator' || $r->inbox), 403);
-        $user = User::firstOrCreate(['email' => $email], ['password' => Str::random(64), 'name' => strstr($email, '@', true)]);
-        abort_if(in_array($user->id, [$owner, auth()->id()]), 403);
-        abort_unless(DB::table('members')->insertOrIgnore(['staff' => $user->id, 'brand' => $brand, 'role' => $r->role, 'inbox' => $r->boolean('inbox')]), 409, 'Already assigned. Revoke to reassign.');
-        Scope::audit($brand, 'assign '.$r->role, $user->id);
-        if ($user->wasRecentlyCreated) {
-            Password::sendResetLink(['email' => $email]);
-        }
+                return response()->noContent();
+            }
+            $suspended = isset($data['status']) ? $data['status'] === 'suspended' : $m->suspended;
+            if ($suspended || $role !== 'Administrator') {
+                DB::table('invitations')->whereBrand($brand)->whereActor($staff)->whereStatus('pending')->update(['status' => 'revoked']);
+            }
+            $q->update(compact('role', 'inbox', 'suspended') + ['version' => $m->version + 1]);
+            Scope::audit($brand, $suspended ? 'suspend' : 'assign '.$role, $staff, $m->version + 1);
 
-        return ['staff' => $user->id];
+            return $read()->first();
+        });
     }
 
     public function origins(Request $r, $brand)

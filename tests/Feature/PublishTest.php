@@ -143,7 +143,7 @@ class PublishTest extends BrandCase
         $this->assertDatabaseCount('submissions', 1);
         $this->getJson($this->url.'/submissions')->assertJsonCount(1);
         $other = User::factory()->create();
-        $this->postJson($this->url.'/invitations', ['email' => $other->email, 'role' => 'Editor'])->assertOk();
+        $this->assign($other, 'Editor');
         $this->actingAs($other)->getJson($this->url.'/submissions')->assertForbidden();
         $this->postJson($f.'/publications')->assertForbidden();
     }
@@ -307,7 +307,7 @@ class PublishTest extends BrandCase
         $d->nodes = [json_decode(file_get_contents(base_path('contracts/examples/modules/M10_rich_text.json')))];
         $p = $this->make('pages', $d);
         $u = User::factory()->create();
-        $this->postJson($this->url.'/invitations', ['email' => $u->email, 'role' => 'Publisher'])->assertOk();
+        $this->assign($u, 'Publisher');
         $this->actingAs($u)->putJson($p.'/draft', ['document' => $d], ['If-Match' => '"v1"'])->assertForbidden();
         $review = $this->getJson($p.'/impact')->json();
         $id = $this->postJson($p.'/publications', $review + ['scheduled_at' => now()->addHour()->toAtomString()], ['Idempotency-Key' => (string) Str::uuid()])->assertStatus(202)->json('job_id');

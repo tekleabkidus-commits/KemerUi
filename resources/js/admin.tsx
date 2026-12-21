@@ -1,3 +1,4 @@
+import { Access } from "./access";
 import { useState, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -268,6 +269,7 @@ function Studio({ session }: Data) {
                     [
                         ...new Set([
                             ...keys,
+                            ...(kind === "members" ? ["invitations"] : []),
                             ...(["settings", "destinations"].includes(kind)
                                 ? []
                                 : [kind]),
@@ -308,7 +310,13 @@ function Studio({ session }: Data) {
             clearInterval(timer);
         };
     }, [base, kind, generation, editor]);
-    const ctx = { ...context, base, edit: canEdit, publish };
+    const ctx = {
+        ...context,
+        preferences: session.user.preferences,
+        base,
+        edit: canEdit,
+        publish,
+    };
     async function review(
         item: Data,
         action = "publications",
@@ -430,7 +438,7 @@ function Studio({ session }: Data) {
                     <small>
                         {brand?.name || "Workspace"} / {brand?.role}
                     </small>
-                    <span>{session.user.email}</span>
+                    <a href="/admin/profile">{session.user.email}</a>
                 </header>
                 {!brand ? (
                     <div className="empty">
@@ -490,6 +498,7 @@ function Studio({ session }: Data) {
                                         attempt(() =>
                                             api(base + "invitations", "POST", {
                                                 ...Object.fromEntries(v),
+                                                brand_ids: [brand.id],
                                                 inbox: v.has("inbox"),
                                             }),
                                         );
@@ -525,6 +534,32 @@ function Studio({ session }: Data) {
                                     )}
                                     <button>Invite</button>
                                 </form>
+                                {context.invitations
+                                    ?.filter(
+                                        (i: Data) => i.status === "pending",
+                                    )
+                                    .map((i: Data) => (
+                                        <div className="bar" key={i.id}>
+                                            {i.email} · {i.role} · expires{" "}
+                                            {new Date(
+                                                i.expires_at,
+                                            ).toLocaleString()}
+                                            <button
+                                                onClick={() =>
+                                                    attempt(() =>
+                                                        api(
+                                                            base +
+                                                                "invitations/" +
+                                                                i.id,
+                                                            "DELETE",
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                Revoke invitation
+                                            </button>
+                                        </div>
+                                    ))}
                                 <form
                                     key={brand.id}
                                     onSubmit={(e) => {
@@ -690,26 +725,122 @@ function Studio({ session }: Data) {
                             if (kind === "members")
                                 return (
                                     <article key={x.staff}>
-                                        {x.email} · {x.role}
-                                        <button
-                                            onClick={() =>
-                                                confirm(
-                                                    "Revoke access for " +
-                                                        x.email +
-                                                        "?",
-                                                ) &&
-                                                attempt(() =>
-                                                    api(
-                                                        base +
-                                                            "members/" +
-                                                            x.staff,
-                                                        "DELETE",
-                                                    ),
-                                                )
-                                            }
-                                        >
-                                            Revoke
-                                        </button>
+                                        {x.email} · {x.role}{" "}
+                                        {x.suspended ? " · Suspended" : ""}
+                                        {x.staff !== session.user.id &&
+                                            (brand.role === "Owner" ||
+                                                (!x.inbox &&
+                                                    x.role !==
+                                                        "Administrator")) && (
+                                                <>
+                                                    <form
+                                                        className="bar"
+                                                        onSubmit={(e) => {
+                                                            e.preventDefault();
+                                                            const f =
+                                                                new FormData(
+                                                                    e.currentTarget,
+                                                                );
+                                                            attempt(() =>
+                                                                api(
+                                                                    base +
+                                                                        "members/" +
+                                                                        x.staff,
+                                                                    "PATCH",
+                                                                    {
+                                                                        role: f.get(
+                                                                            "role",
+                                                                        ),
+                                                                        inbox: f.has(
+                                                                            "inbox",
+                                                                        ),
+                                                                        status: f.has(
+                                                                            "suspended",
+                                                                        )
+                                                                            ? "suspended"
+                                                                            : "active",
+                                                                    },
+                                                                    '"v' +
+                                                                        x.version +
+                                                                        '"',
+                                                                ),
+                                                            );
+                                                        }}
+                                                    >
+                                                        <select
+                                                            aria-label={
+                                                                "Role for " +
+                                                                x.email
+                                                            }
+                                                            name="role"
+                                                            defaultValue={
+                                                                x.role
+                                                            }
+                                                        >
+                                                            {[
+                                                                "Viewer",
+                                                                "Editor",
+                                                                "Publisher",
+                                                                ...(brand.role ===
+                                                                "Owner"
+                                                                    ? [
+                                                                          "Administrator",
+                                                                      ]
+                                                                    : []),
+                                                            ].map((v) => (
+                                                                <option key={v}>
+                                                                    {v}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                        {brand.role ===
+                                                            "Owner" && (
+                                                            <label>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    name="inbox"
+                                                                    defaultChecked={
+                                                                        x.inbox
+                                                                    }
+                                                                />
+                                                                Read inbox
+                                                            </label>
+                                                        )}
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                name="suspended"
+                                                                defaultChecked={
+                                                                    x.suspended
+                                                                }
+                                                            />
+                                                            Suspend
+                                                        </label>
+                                                        <button>
+                                                            Update access
+                                                        </button>
+                                                    </form>
+                                                    <button
+                                                        onClick={() =>
+                                                            confirm(
+                                                                "Revoke access for " +
+                                                                    x.email +
+                                                                    "?",
+                                                            ) &&
+                                                            attempt(() =>
+                                                                api(
+                                                                    base +
+                                                                        "members/" +
+                                                                        x.staff,
+                                                                    "DELETE",
+                                                                ),
+                                                            )
+                                                        }
+                                                    >
+                                                        Revoke
+                                                    </button>
+                                                </>
+                                            )}
                                     </article>
                                 );
                             if (kind === "releases")
@@ -1204,12 +1335,22 @@ function Embed({ item, origin }: Data) {
         </>
     );
 }
-api("session")
-    .then((session) =>
-        createRoot(document.getElementById("root")!).render(
-            <Studio session={session} />,
-        ),
-    )
-    .catch(() =>
-        createRoot(document.getElementById("root")!).render(<Login />),
-    );
+const root = createRoot(document.getElementById("root")!);
+async function start() {
+    if (location.pathname === "/admin/invite")
+        return root.render(<Access mode="invite" />);
+    const status = await api("mfa");
+    if (status.required && !status.verified)
+        return root.render(
+            <Access mode={status.enrolled ? "challenge" : "setup"} />,
+        );
+    if (location.pathname === "/admin/enroll" && !status.enrolled)
+        return root.render(<Access mode="setup" />);
+    if (location.pathname === "/admin/profile")
+        return root.render(<Access mode="profile" />);
+    const session = await api("session");
+    if (session.user.preferences.reduce_motion)
+        document.documentElement.classList.add("reduce-motion");
+    root.render(<Studio session={session} />);
+}
+start().catch(() => root.render(<Login />));

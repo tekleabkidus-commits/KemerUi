@@ -62,3 +62,7 @@ bash scripts/restore-local.sh
 ```
 
 See [evidence](validation/RUN.md), the [requirements](validation/Modular_CMS_Requirements.csv) and the [acceptance register](validation/ACCEPTANCE_TESTS.csv). The original schemas, fixtures and proposed API are retained in contracts. They describe the target. Differences from the running system are recorded in the status file.
+
+### First sign-in
+
+Run migrations and rebuild the client after updating. Register an authenticator at first privileged sign-in. Keep the single-use recovery codes in secure storage. Local array mail does not deliver invitations or reset links. See [staff access](docs/OPERATIONS.md#staff-access).

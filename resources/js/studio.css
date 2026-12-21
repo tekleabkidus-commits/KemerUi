@@ -441,3 +441,4 @@ pre {
         font-size: 16px;
     }
 }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior:auto !important; }

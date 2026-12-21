@@ -21,7 +21,7 @@ class ApiHeaders
             $fields = [];
             foreach ($data['errors'] ?? [] as $key => $messages) {
                 foreach ((array) $messages as $message) {
-                    $fields[] = ['path' => $key, 'message' => $message];
+                    $fields[] = ['path' => $key, 'code' => 'invalid', 'message' => $message];
                 }
             }
             $response->setData(['request_id' => $id, 'message' => $data['message'] ?? 'Request failed', 'code' => 'http_'.$response->getStatusCode(), 'errors' => $fields] + array_intersect_key($data, array_flip(['current_version', 'current_etag'])));

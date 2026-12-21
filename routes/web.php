@@ -3,10 +3,12 @@
 use App\Delivery;
 use App\Documents;
 use App\Inbox;
+use App\Invitations;
 use App\Media;
 use App\Once;
 use App\Publishing;
 use App\Scope;
+use App\SecondFactor;
 use App\Studio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -15,17 +17,27 @@ Route::view('/', 'admin');
 Route::view('/admin/reset/{token}', 'admin')->name('password.reset');
 Route::view('/admin/{path?}', 'admin')->where('path', '.*')->name('login');
 Route::prefix('api/v1')->group(function () {
-    Route::post('session', [Studio::class, 'login'])->middleware('throttle:6,1');
-    Route::post('recovery', [Studio::class, 'reset'])->middleware('throttle:4,1');
+    Route::post('session', [Studio::class, 'login'])->middleware('throttle:6,1,session-');
+    Route::post('recovery', [Studio::class, 'reset'])->middleware('throttle:4,1,recovery-');
+    Route::post('invitations/accept', [Invitations::class, 'accept'])->middleware('throttle:10,1,invitations-accept-');
     Route::middleware('auth')->group(function () {
-        Route::get('session', [Studio::class, 'session']);
         Route::delete('session', [Studio::class, 'logout']);
+        Route::get('mfa', [SecondFactor::class, 'status']);
+        Route::post('mfa/enroll', [SecondFactor::class, 'begin'])->middleware('throttle:6,1,mfa-enroll-');
+        Route::post('mfa/verify', [SecondFactor::class, 'verify'])->middleware('throttle:6,1,mfa-verify-');
+    });
+    Route::middleware(['auth', SecondFactor::class])->group(function () {
+        Route::get('session', [Studio::class, 'session']);
+        Route::match(['get', 'patch'], 'profile', [SecondFactor::class, 'profile']);
+        Route::delete('sessions/{id}', [SecondFactor::class, 'revoke']);
         Route::get('brands', fn () => Scope::brands(auth()->id())->get());
         Route::post('brands', [Studio::class, 'create']);
         Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
             Route::get('members', [Studio::class, 'staff']);
-            Route::post('invitations', [Studio::class, 'staff'])->middleware('throttle:10,1');
-            Route::delete('members/{staff}', [Studio::class, 'staff'])->whereNumber('staff');
+            Route::get('invitations', [Invitations::class, 'index']);
+            Route::delete('invitations/{id}', [Invitations::class, 'revoke'])->whereUuid('id');
+            Route::post('invitations', [Invitations::class, 'invite'])->middleware('throttle:10,1,invitations-');
+            Route::match(['get', 'patch', 'delete'], 'members/{staff}', [Studio::class, 'staff'])->whereNumber('staff');
             Route::put('origins', [Studio::class, 'origins']);
             Route::get('audit-events', function ($brand) {
                 Scope::check($brand, 'admin');
@@ -64,8 +76,8 @@ Route::prefix('api/v1')->group(function () {
     });
 });
 Route::get('media/{id}/{file}', [Media::class, 'file'])->whereUuid('id')->whereNumber('file');
-Route::get('preview/{grant}', [Delivery::class, 'preview'])->whereUuid('grant')->middleware('auth');
+Route::get('preview/{grant}', [Delivery::class, 'preview'])->whereUuid('grant')->middleware(['auth', SecondFactor::class]);
 foreach (['p', 'embed/pages', 'embed/modules'] as $prefix) {
     Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web');
 }
-Route::post('public/v1/forms/{id}/submissions',[Inbox::class, 'submit'])->whereUuid('id')->withoutMiddleware('web')->middleware('throttle:8,1');
+Route::post('public/v1/forms/{id}/submissions', [Inbox::class, 'submit'])->whereUuid('id')->withoutMiddleware('web')->middleware('throttle:8,1,public-v1-forms-{id}-submissions-');

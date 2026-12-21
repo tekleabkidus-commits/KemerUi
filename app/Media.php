@@ -118,7 +118,7 @@ class Media
         abort_unless($v, 404);
         $published = DB::table('releases')->whereBrand($m->brand)->whereRaw("exists (select 1 from jsonb_each(manifest) e where jsonb_exists(e.value->'media_ids', ?))", [$id])->exists();
         if (! $published) {
-            abort_unless(auth()->check(), 404);
+            abort_unless(auth()->check() && (! SecondFactor::required(auth()->user()) || SecondFactor::verified(request())), 404);
             Scope::check($m->brand);
         }
 
