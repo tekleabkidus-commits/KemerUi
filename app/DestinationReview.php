@@ -137,17 +137,51 @@ class DestinationReview
         }
     }
 
-    public function consumers(string $brand)
+    // A historical registry entry may have the same key but a different URL.
+    // Return identifiers separately so it never inflates the impact of a draft edit.
+    private function pins($row, $state, $doc, $footer): array
     {
-        $b = Scope::check($brand);
-        $uses = [];
-        foreach ($this->sources($brand, $b->live) as [$row, $state, $keys, , , $direct]) {
-            foreach ($keys as $key) {
-                $uses[$key][] = ['id' => $row->id, 'kind' => $row->kind, 'name' => $row->name, 'state' => $state, 'indirect' => $direct !== null && ! in_array($key, $direct, true)];
+        $pins = [];
+        Contract::visit($state === 'draft' ? [$doc, $footer] : $row->document, function ($node) use (&$pins) {
+            if (($node->kind ?? null) === 'shared_module' && $node->mode === 'pinned') {
+                $pins[$node->revision_id] = $node->shared_module_id;
+            }
+        });
+        // Resolved pages also retain pins inherited through footers or modules.
+        foreach ($row->bindings ?? [] as $binding) {
+            if ($binding->kind === 'modules' && ($row->deps->{$binding->id} ?? null) !== $binding->revision) {
+                $pins[$binding->revision] = $binding->id;
             }
         }
 
-        return ['release' => $b->live, 'uses' => (object) $uses];
+        return $pins;
+    }
+
+    public function consumers(string $brand)
+    {
+        $b = Scope::check($brand);
+        $uses = $retained = $cache = [];
+        foreach ($this->sources($brand, $b->live) as [$row, $state, $keys, $doc, $footer, $direct]) {
+            $consumer = ['id' => $row->id, 'kind' => $row->kind, 'name' => $row->name, 'state' => $state];
+            foreach ($keys as $key) {
+                $uses[$key][] = $consumer + ['indirect' => $direct !== null && ! in_array($key, $direct, true)];
+            }
+            foreach ($this->pins($row, $state, $doc, $footer) as $revision => $id) {
+                if (! isset($cache[$id][$revision])) {
+                    $release = Resolver::pinnedRelease($brand, $id, $revision);
+                    $source = Resolver::manifest($brand, $release)[$id];
+                    $snapshot = json_decode(Storage::get($source->artifact) ?? 'null');
+                    abort_unless(isset($snapshot->actions), 503, 'Pinned consumer inventory unavailable.');
+                    $cache[$id][$revision] = [$source->revision, array_column($snapshot->actions, 'id')];
+                }
+                [$actual, $references] = $cache[$id][$revision];
+                foreach ($references as $key) {
+                    $retained[$key][$state.':'.$row->id.':'.$actual] = $consumer + ['module' => $id, 'revision' => $actual];
+                }
+            }
+        }
+
+        return ['release' => $b->live, 'uses' => (object) $uses, 'retained' => (object) array_map('array_values', $retained)];
     }
 
     public function check(Request $request, string $brand)
@@ -189,7 +223,7 @@ class DestinationReview
             $at = now()->getTimestamp();
             $issues = [];
             foreach ($this->sources($brand, $b->live) as [$row, $state, $keys, $doc, $footer]) {
-                if (! in_array($action->id, $keys, true) || ! in_array($row->kind, ['pages', 'modules'])) {
+                if ($state === 'pinned' || ! in_array($action->id, $keys, true) || ! in_array($row->kind, ['pages', 'modules'])) {
                     continue;
                 }
                 $checked++;

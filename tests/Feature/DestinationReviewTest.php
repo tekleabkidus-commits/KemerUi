@@ -178,4 +178,39 @@ class DestinationReviewTest extends BrandCase
         $this->travel(31)->minutes();
         $this->assertStringContainsString('am/mobile', $check());
     }
+
+    public function test_retained_destinations_are_separate_from_current_action_checks()
+    {
+        Storage::fake();
+        $url = $this->url.'/destinations';
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $actions = $load('brand_destinations_draft')->actions;
+        $registry = $this->putJson($url, ['document' => compact('actions')], ['If-Match' => '"v1"'])->assertOk()->json('id');
+        $this->assertSame('published', $this->release("$url/$registry")['status']);
+        $node = $load('modules/M03_icon_navigation');
+        $node->actions = [];
+        $node->content->items[0]->label->am = 'ድጋፍ';
+        $node->content->items[0]->action = 'support';
+        $module = $this->make('modules', $node);
+        $this->assertSame('published', $this->release($module)['status']);
+        [$live, $snapshot] = \App\Delivery::live(basename($module));
+        $page = $load('page_shared_bindings');
+        $pin = $page->nodes[1];
+        $pin->shared_module_id = basename($module);
+        $pin->revision_id = $live->live;
+        $page->nodes = [$pin];
+        $path = $this->make('pages', $page);
+        $this->assertSame('published', $this->release($path)['status']);
+        $this->getJson("$url/consumers")->assertOk()->assertJsonCount(2, 'uses.support')
+            ->assertJsonCount(2, 'retained.support')->assertJsonPath('retained.support.0.state', 'draft')
+            ->assertJsonPath('retained.support.1.state', 'live')->assertJsonPath('retained.support.1.id', basename($path))
+            ->assertJsonPath('retained.support.1.revision', $snapshot->revision)->assertDontSee('demo.example');
+        $actions[1]->payload->url = 'https://demo.example/new';
+        $this->putJson($url, ['document' => compact('actions')], ['If-Match' => '"v2"'])->assertOk();
+        $this->assertSame('published', $this->release("$url/$registry")['status']);
+        [, $frozen] = \App\Delivery::live(basename($path));
+        $this->assertSame('https://demo.example/support', $frozen->document->nodes[0]->actions[0]->payload->url);
+        $this->getJson("$url/consumers")->assertOk()->assertJsonCount(2, 'retained.support')
+            ->assertJsonPath('retained.support.1.revision', $snapshot->revision);
+    }
 }

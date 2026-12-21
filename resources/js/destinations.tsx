@@ -89,7 +89,29 @@ export function Destinations({ actions, set, ctx }: Data) {
                     <p role="alert">Consumer list unavailable.</p>
                 )}
                 {ctx.inventory && !Object.keys(ctx.inventory.uses).length && (
-                    <p>No destination references found.</p>
+                    <p>No current destination references found.</p>
+                )}
+                {Object.entries<Data[]>(ctx.inventory?.retained || {}).map(
+                    ([key, rows]) => (
+                        <div key={"pin-" + key}>
+                            <strong>
+                                {key} · retained with pinned modules
+                            </strong>
+                            <p>
+                                These references keep their published
+                                destination when the registry changes.
+                            </p>
+                            <ul>
+                                {rows.map((row) => (
+                                    <li key={row.state + row.id + row.revision}>
+                                        {row.state} · {row.kind} · {row.name} ·{" "}
+                                        {row.id} · module {row.module} ·
+                                        revision {row.revision}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ),
                 )}
             </details>
             {actions.map((a: Data, i: number) => {
