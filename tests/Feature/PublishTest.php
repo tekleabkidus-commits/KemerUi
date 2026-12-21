@@ -16,23 +16,6 @@ use Symfony\Component\Process\Process;
 
 class PublishTest extends BrandCase
 {
-    protected function make($kind, $doc)
-    {
-        return $this->url.'/'.$kind.'/'.$this->postJson($this->url.'/'.$kind, ['document' => $doc, 'name' => 'Test'])->assertOk()->json('id');
-    }
-
-    protected function release($path, $extra = [], $action = 'publications')
-    {
-        $review = $this->getJson($path.'/impact')->assertOk()->json();
-        $key = ['Idempotency-Key' => (string) Str::uuid()];
-        $url = $path.'/'.$action;
-        $id = $this->postJson($url, $extra + $review, $key)->assertStatus(202)->json('job_id');
-        $this->postJson($url, $extra + $review, $key)->assertJsonPath('job_id', $id);
-        $this->postJson($url, ['different' => 1], $key)->assertConflict();
-
-        return $this->getJson($this->url.'/jobs/'.$id)->assertOk()->json();
-    }
-
     public function test_footer_membership_default_change_and_rejoin()
     {
         Storage::fake();
@@ -225,7 +208,11 @@ class PublishTest extends BrandCase
         foreach ($page->nodes as $n) {
             $n->shared_module_id = basename($m);
         }
+        $page->nodes[1]->revision_id = (string) Str::uuid();
+        $this->postJson($this->url.'/pages', ['name' => 'Invalid pin', 'document' => $page])->assertUnprocessable();
         $page->nodes[1]->revision_id = $initial['release'];
+        Contract::check('pages', $page, $this->brand);
+        $page->nodes[1]->revision_id = Resolver::manifest($this->brand, $initial['release'])[basename($m)]->revision;
         $p = $this->make('pages', $page);
         $this->assertEquals('published', $this->release($p)['status']);
         $this->getJson($media.'/'.$asset.'/usage')->assertJsonCount(2, 'live');
@@ -543,6 +530,89 @@ class PublishTest extends BrandCase
         (new Activate($planned['id']))->handle();
         $this->getJson($this->url.'/jobs/'.$planned['id'])->assertJsonPath('status', 'conflict');
         $this->get('/p/'.basename($p))->assertSee('Reviewed initial policy')->assertDontSee('Revised policy');
-        $this->assertDatabaseCount('releases',3);
+        $this->assertDatabaseCount('releases', 3);
+    }
+
+    public function test_footer_validation_failure_and_candidate_merge()
+    {
+        Storage::fake();
+        $this->withoutVite();
+        $load = fn ($name) => json_decode(file_get_contents(base_path("contracts/examples/$name.json")));
+        $footer = $load('standard_footer_publish_input');
+        $page = $load('page_shared_bindings');
+        $page->nodes = [$load('modules/M09_faq')];
+        $both = function ($doc) {
+            Contract::visit($doc, function ($part) {
+                if (isset($part->en)) {
+                    $part->am = $part->en;
+                }
+            });
+        };
+        $both($footer);
+        $both($page);
+        $f = $this->make('footers', $footer);
+        $this->assertSame('published', $this->release($f)['status']);
+        $unrelated = $this->make('pages', $page);
+        $this->release($unrelated);
+        $page->footer = (object) ['mode' => 'selected', 'footer_id' => basename($f)];
+        $english = $this->make('pages', $page);
+        $this->release($english);
+        $page->locales = ['en', 'am'];
+        $bilingual = $this->make('pages', $page);
+        $this->assertSame('published', $this->release($bilingual)['status']);
+        $live = fn () => DB::table('brands')->whereId($this->brand)->value('live');
+        $original = $live();
+        $heading = $footer->nodes[0]->content->heading;
+        $heading->en = 'Updated footer';
+        unset($heading->am);
+        $save = fn ($url, $doc, $version) => $this->putJson($url.'/draft', ['document' => $doc], ['If-Match' => '"v'.$version.'"'])->assertOk();
+        $save($f, $footer, 1);
+        $failed = $this->release($f);
+        $this->assertSame('failed', $failed['status']);
+        $this->assertStringContainsString('Missing translation (am)', $failed['reason']);
+        $this->assertSame($original, $live());
+        foreach ([$english, $bilingual] as $path) {
+            $this->get('/p/'.basename($path))->assertOk()->assertSee('Example heading')->assertDontSee('Updated footer');
+        }
+        $heading->am = 'አዲስ';
+        $save($f, $footer, 2);
+        $impactPath = '/api/v1/brands/'.$this->brand.'/footers/'.basename($f).'/impact';
+        $review = $this->getJson($impactPath)->assertOk()->json();
+        $this->assertEqualsCanonicalizing([basename($english), basename($bilingual)], array_column($review['following_consumers'], 'id'));
+        $this->assertEmpty($review['pinned_consumers']);
+        $page->nodes[0]->content->items[0]->question->en = 'Unrelated draft';
+        $save($bilingual, $page, 1);
+        Queue::fake();
+        $pending = $this->release($f);
+        $other = $this->release($unrelated);
+        $activate = function ($job) {
+            (new Activate($job['id']))->handle();
+
+            return $this->getJson($this->url.'/jobs/'.$job['id'])->assertOk()->json();
+        };
+        $this->assertSame('published', $activate($other)['status']);
+        $before = Resolver::manifest($this->brand, $live());
+        $this->assertSame('published', $activate($pending)['status']);
+        $after = Resolver::manifest($this->brand, $live());
+        $this->assertEquals($before[basename($unrelated)], $after[basename($unrelated)]);
+        foreach ([$english, $bilingual] as $path) {
+            $key = basename($path);
+            $this->assertNotSame($before[$key]->revision, $after[$key]->revision);
+            $this->assertSame($after[basename($f)]->revision, $after[$key]->deps->{basename($f)});
+            $this->get('/p/'.$key)->assertOk()->assertSee('Updated footer')->assertDontSee('Unrelated draft');
+        }
+        $waiting = $this->release($f);
+        $this->assertSame('published', $activate($this->release($english))['status']);
+        $keep = $live();
+        $this->assertSame('conflict', $activate($waiting)['status']);
+        $this->assertSame($keep, $live());
+        $this->assertSame('published', $activate($this->release($english, ['release_id' => $original], 'rollbacks'))['status']);
+        $review = $this->getJson($impactPath)->assertOk()->json();
+        $this->assertSame([basename($bilingual)], array_column($review['following_consumers'], 'id'));
+        $this->assertSame([basename($english)], array_column($review['pinned_consumers'], 'id'));
+        $rolled = Resolver::manifest($this->brand, $live());
+        $this->assertTrue($rolled[basename($english)]->pinned);
+        $this->assertSame($before[basename($english)]->revision, $rolled[basename($english)]->revision);
+        $this->assertSame($after[basename($bilingual)]->revision,$rolled[basename($bilingual)]->revision);
     }
 }

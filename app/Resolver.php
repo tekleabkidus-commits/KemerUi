@@ -35,6 +35,18 @@ class Resolver
         return (array) json_decode($json);
     }
 
+    public static function pinnedRelease(string $brand, string $module, $revision): string
+    {
+        abort_unless(Str::isUuid($revision), 422, 'Select a published module revision.');
+        // Older studio drafts stored the containing release instead of the revision.
+        $rows = DB::table('releases')->whereBrand($brand)->whereRaw("manifest -> ? ->> 'kind' = 'modules'", [$module]);
+        $release = (clone $rows)->whereRaw("manifest -> ? ->> 'revision' = ?", [$module, $revision])
+            ->oldest()->orderBy('id')->value('id') ?? $rows->whereId($revision)->value('id');
+        abort_unless($release, 422, 'Unknown module revision.');
+
+        return $release;
+    }
+
     public static function entry($doc)
     {
         return (object) ['id' => $doc->id, 'kind' => $doc->kind, 'name' => $doc->name, 'version' => $doc->version, 'revision' => (string) Str::uuid(), 'document' => $doc->document, 'deps' => [], 'pinned' => false];
@@ -107,7 +119,7 @@ class Resolver
                 $id = $n->shared_module_id;
                 abort_if(in_array($id, $path), 422, 'Shared module cycle.');
                 if ($n->mode === 'pinned') {
-                    $past = self::manifest($this->brand, $n->revision_id);
+                    $past = self::manifest($this->brand, self::pinnedRelease($this->brand, $id, $n->revision_id));
                     $e = $past[$id] ?? null;
                     abort_unless($e && $e->kind === 'modules', 422, 'Invalid pinned module revision.');
                     $resolver = new self($this->brand, $past, $this->preview);

@@ -38,6 +38,23 @@ abstract class BrandCase extends TestCase
         $this->actingAs($this->owner);
     }
 
+    protected function make($kind, $doc)
+    {
+        return $this->url.'/'.$kind.'/'.$this->postJson($this->url.'/'.$kind, ['document' => $doc, 'name' => 'Test'])->assertOk()->json('id');
+    }
+
+    protected function release($path, $extra = [], $action = 'publications')
+    {
+        $review = $this->getJson($path.'/impact')->assertOk()->json();
+        $key = ['Idempotency-Key' => (string) Str::uuid()];
+        $url = $path.'/'.$action;
+        $id = $this->postJson($url, $extra + $review, $key)->assertStatus(202)->json('job_id');
+        $this->postJson($url, $extra + $review, $key)->assertJsonPath('job_id', $id);
+        $this->postJson($url, ['different' => 1], $key)->assertConflict();
+
+        return $this->getJson($this->url.'/jobs/'.$id)->assertOk()->json();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

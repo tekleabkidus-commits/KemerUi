@@ -763,7 +763,13 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                     <>
                                         <Select
                                             title="Binding"
-                                            items={["follow", "pinned"]}
+                                            items={
+                                                ctx.releases.entries?.[
+                                                    n.shared_module_id
+                                                ] || n.mode === "pinned"
+                                                    ? ["follow", "pinned"]
+                                                    : ["follow"]
+                                            }
                                             value={n.mode}
                                             onChange={(mode: string) =>
                                                 replace({
@@ -771,13 +777,25 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                     mode,
                                                     revision_id:
                                                         mode === "pinned"
-                                                            ? ctx.live
+                                                            ? ctx.releases
+                                                                  .entries?.[
+                                                                  n
+                                                                      .shared_module_id
+                                                              ]?.revision
                                                             : undefined,
                                                 })
                                             }
                                         />
                                         <small>
-                                            Pin freezes the current release.
+                                            {n.mode === "pinned"
+                                                ? "Pinned to " +
+                                                  n.revision_id +
+                                                  ". "
+                                                : ctx.releases.entries?.[
+                                                        n.shared_module_id
+                                                    ]
+                                                  ? "Pin freezes the published revision. "
+                                                  : "Publish the module before pinning. "}
                                             Canvas shows draft content. Check
                                             private preview for published
                                             dependencies.

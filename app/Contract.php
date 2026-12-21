@@ -58,6 +58,9 @@ class Contract
                 $ids[$n->id] = true;
                 if ($n->kind === 'shared_module') {
                     self::reference($brand, 'modules', $n->shared_module_id);
+                    if ($n->mode === 'pinned') {
+                        Resolver::pinnedRelease($brand, $n->shared_module_id, $n->revision_id ?? null);
+                    }
                 }
                 if (in_array($n->kind, ['module', 'shared_module'])) {
                     abort_if(++$count > 100, 422, 'Maximum of 100 modules.');
