@@ -12,7 +12,7 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     let html;
-    await page.route("**/test-public", (route) =>
+    await page.route("**/test-public?*", (route) =>
         route.fulfill({ contentType: "text/html", body: html }),
     );
     const modules = read("contracts/module_catalogue.json").modules;
@@ -41,7 +41,8 @@ try {
         const snapshot = {
             document: {
                 nodes,
-                default_locale: lang,
+                default_locale: "en",
+                locales: ["en", "am"],
                 settings: {
                     locale_fallback: { enabled: true, fallback_locale: "en" },
                 },
@@ -61,9 +62,19 @@ try {
             '</script><script type="module" src="/build/' +
             entry.file +
             '"></script></body></html>';
-        await page.goto("http://127.0.0.1:8000/test-public");
+        await page.goto("http://127.0.0.1:8000/test-public?locale=" + lang);
         await page.waitForSelector(".cms .hero");
         await page.evaluate(() => document.fonts.ready);
+        assert.equal(await page.locator(".cms").getAttribute("lang"), lang);
+        assert.match(
+            await page.locator(".faq .question").first().innerText(),
+            /Example question/,
+        );
+        if (lang === "am")
+            assert.match(
+                await page.locator(".hero").first().innerText(),
+                /የመረጃ/,
+            );
         for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
             await page.setViewportSize({ width, height: 850 });
             await page.waitForTimeout(150);
