@@ -585,9 +585,15 @@ try {
                     await widthCheck(block, width);
                 }
                 await page.setViewportSize({ width: 320, height: 820 });
+                const size = () =>
+                    block.evaluate((el) =>
+                        parseFloat(getComputedStyle(el).fontSize),
+                    );
+                const normal = await size();
                 await page.addStyleTag({
                     content: "html {font-size:200% !important}",
                 });
+                assert.equal(await size(), 2 * normal);
                 await widthCheck(block, 320);
                 if (process.env.KEMER_SCREENSHOTS)
                     await page.screenshot({

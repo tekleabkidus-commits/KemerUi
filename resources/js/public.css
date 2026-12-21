@@ -3,7 +3,7 @@
     container-type: inline-size;
     margin: auto;
     font:
-        16px/1.55 system-ui,
+        1rem/1.55 system-ui,
         "Noto Sans Ethiopic";
     overflow-wrap: anywhere;
     --space: 18px;
@@ -72,6 +72,7 @@
     justify-content: center;
     padding: 10px 15px;
     min-height: 44px;
+    min-inline-size: min(44px, 100%);
     max-width: 100%;
     font: inherit;
     font-weight: 600;

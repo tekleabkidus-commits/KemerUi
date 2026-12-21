@@ -23,7 +23,7 @@ function style(v: Data = {}): CSSProperties {
         color: v.text_color,
         backgroundColor: v.background_color,
 
-        fontSize: v.font_size,
+        fontSize: v.font_size ? v.font_size / 16 + "rem" : undefined,
         fontWeight: v.font_weight,
         lineHeight: v.line_height,
         maxWidth: v.max_width,

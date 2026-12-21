@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 
 if (process.env.KEMER_TEST_LOCAL !== "yes")
     throw Error("Use disposable local data");
+const origin = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
 const account = () => ({
     email: randomUUID() + "@example.org",
     password: randomUUID(),
@@ -28,7 +29,7 @@ try {
         console.log(e.message);
         errors.push(e.message);
     });
-    await page.goto("http://127.0.0.1:8000/admin/brands/" + brand + "/gallery");
+    await page.goto(origin + "/admin/brands/" + brand + "/gallery");
     await page.getByLabel("Email address").fill(viewer.email);
     await page.getByLabel("Password", { exact: true }).fill(viewer.password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -43,10 +44,7 @@ try {
         .filter((s) => s.split(",")[4] === "PASS");
     const requests = [];
     page.on("request", (r) => {
-        if (
-            r.method() !== "GET" ||
-            !r.url().startsWith("http://127.0.0.1:8000/")
-        )
+        if (r.method() !== "GET" || !r.url().startsWith(origin + "/"))
             requests.push(r.method());
     });
     let count = 0;
