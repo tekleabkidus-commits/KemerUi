@@ -3,6 +3,8 @@
 // Run only through queue-drill.sh. The HTTP kernel sees a synthetic verified
 // session as in Feature tests. Each request and worker uses a new PHP process.
 use App\Activate;
+use App\Api\Gateway;
+use App\Resolver;
 use App\Delivery;
 use App\Models\User;
 use App\Studio;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Opis\JsonSchema\Validator;
 use Symfony\Component\Process\Process;
 
 require dirname(__DIR__).'/vendor/autoload.php';
@@ -55,7 +58,24 @@ if (($argv[1] ?? '') === 'request') {
     $kernel = $app->make(HttpKernel::class);
     $response = $kernel->handle($req);
     $kernel->terminate($req, $response);
-    echo json_encode([$response->getStatusCode(), json_decode($response->getContent())]);
+    $status = $response->getStatusCode();
+    $body = json_decode($response->getContent());
+    if ($binary) {
+        verify($status === 204 && $response->getContent() === '', 'Unexpected upload response.');
+    } else {
+        $operation = substr($req->route()->getName(), 4);
+        $spec = config("management.operations.$operation");
+        if ($status >= 400) {
+            $schema = config('management.schemas.Error');
+            verify(isset($body->request_id) && $body->request_id === $response->headers->get('X-Request-ID')
+                && $response->headers->hasCacheControlDirective('no-store'), "Missing error metadata on $operation.");
+        } else {
+            verify($status === $spec['status'], "Unexpected status on $operation.");
+            $schema = $spec['output'];
+        }
+        verify((new Validator)->validate($body, Gateway::schema($schema))->isValid(), "Invalid response on $operation ($status).");
+    }
+    echo json_encode([$status, $body]);
     exit;
 }
 if (($argv[1] ?? '') === 'worker') {
@@ -175,6 +195,33 @@ Activate::dispatch($job);
 $process('worker')->mustRun();
 verify(DB::table('releases')->count() === 1 && DB::table('outbox')->count() === 1 && $single(202, ...$publish)['job_id'] === $job, 'Duplicate release on replay.');
 echo "Publication recovery PASS same job, aborted pointer transaction, Redis reservation expiry, replacement worker, one release and one outbox record after redelivery.\n";
+// An unrelated editor's draft must stay private through a later release.
+$private = $create;
+$private[2]['slug'] = 'unrelated';
+$private[3] = $key();
+$private[] = $editor->id;
+$unrelated = $single(201, ...$private)['id'];
+$membership = DB::table('members')->whereBrand($brand)->whereStaff($editor->id);
+$membership->update(['role' => 'Viewer']);
+$single(403, ...$private);
+$membership->update(['role' => 'Editor']);
+verify($single(201, ...$private)['id'] === $unrelated, 'Restored editor lost the receipt.');
+echo "Authorization replay PASS demotion denied the receipt, restoration returned the same page.\n";
+$page->nodes = [$load('modules/M10_rich_text')];
+$single(200, 'PUT', "$root/pages/$id/draft", $page, ['If-Match' => '"v2"']);
+$replacement = ['POST', "$root/pages/$id/publications", ['draft_version' => 3, 'base_release_id' => $release], $key() + ['If-Match' => '"v3"']];
+$next = $single(202, ...$replacement)['job_id'];
+verify($process('worker', 'brands')->run() === 75, 'Replacement worker did not reach the pointer.');
+[$brandRow, $before] = Delivery::live($id);
+verify($brandRow->live === $release && $before->document->nodes[0]->type_key === 'faq'
+    && ! isset(Resolver::manifest($brand, $release)[$unrelated]) && DB::table('releases')->count() === 1, 'Failed replacement changed the live release.');
+verify($single(202, ...$replacement)['job_id'] === $next, 'Replacement replay started another job.');
+$restart();
+[$brandRow, $after] = Delivery::live($id);
+verify($brandRow->live !== $release && $after->document->nodes[0]->type_key === 'rich_text'
+    && ! isset(Resolver::manifest($brand, $brandRow->live)[$unrelated]) && DB::table('releases')->count() === 2
+    && DB::table('outbox')->count() === 2, 'Unsafe replacement.');
+echo "Replacement PASS prior live FAQ survived interruption, approved text replaced it after redelivery and the unrelated draft stayed private.\n";
 $file = UploadedFile::fake()->image('lake.png', 840, 440);
 $bytes = file_get_contents($file->path());
 $url = "$root/media/uploads";
@@ -196,3 +243,4 @@ foreach ($variants as $variant) {
     verify(Storage::size("variants/$asset/$variant->file") === $variant->size_bytes, 'Incorrect variant size.');
 }
 echo "Media recovery PASS simultaneous completion, interruption before ready, receipt replay, Redis redelivery, original and variant bytes verified.\n";
+echo "Contracts PASS management successes and errors validated against OpenAPI, error request IDs and no-store headers checked.\n";
