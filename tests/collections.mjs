@@ -10,8 +10,19 @@ const browser = await chromium.launch({
 const errors = [];
 const widths = [320, 360, 390, 430, 768, 1024, 1440];
 try {
-    for (const group of ["navigation", "promotions"]) {
-        const nav = group === "navigation";
+    const suites = {
+        navigation: ["rail", "grid", "pill"],
+        promotions: ["cards_grid", "cards_carousel", "compact_list"],
+        tournaments: ["prize_hero", "compact_card", "tier_list"],
+        games: ["art_grid", "horizontal_rail", "provider_logos"],
+    };
+    const selected = process.argv.slice(2);
+    for (const group of selected.length ? selected : Object.keys(suites)) {
+        assert.ok(Object.hasOwn(suites, group), "Unknown group " + group);
+        const variants = suites[group];
+        const nav = group === "navigation",
+            game = group === "games",
+            prize = group === "tournaments";
         const fixtures = JSON.parse(
             execFileSync("php", ["tests/seed-families.php", group], {
                 encoding: "utf8",
@@ -19,9 +30,7 @@ try {
         );
         assert.deepEqual(
             fixtures.map((f) => f.variant),
-            nav
-                ? ["rail", "grid", "pill"]
-                : ["cards_grid", "cards_carousel", "compact_list"],
+            variants,
         );
         console.log(
             group,
@@ -54,7 +63,13 @@ try {
                     );
                     assert.match(
                         await links.first().innerText(),
-                        locale === "am" ? /የደጋ/ : /Explore the highland trails/,
+                        prize
+                            ? locale === "am"
+                                ? /ይማሩ/
+                                : /Learn/
+                            : locale === "am"
+                              ? /የደጋ/
+                              : /[Hh]ighland trail/,
                     );
                     assert.equal(
                         await links.first().getAttribute("href"),
@@ -73,7 +88,10 @@ try {
                 );
                 await navigate("/embed/pages/" + f.linked);
                 await navigate("/embed/modules/" + f.id);
-                assert.equal(await links.count(), nav ? 20 : carousel ? 1 : 3);
+                assert.equal(
+                    await links.count(),
+                    nav ? 20 : game ? 60 : prize || carousel ? 1 : 3,
+                );
                 await block
                     .locator("img")
                     .first()
@@ -117,12 +135,52 @@ try {
                         metrics.padding,
                         width < 768 ? "8px" : width < 1024 ? "16px" : "24px",
                     );
-                    if (variant === "grid" || variant === "cards_grid")
+                    if (
+                        [
+                            "grid",
+                            "cards_grid",
+                            "art_grid",
+                            "provider_logos",
+                        ].includes(variant)
+                    )
                         assert.equal(
                             metrics.columns,
-                            width < 768 ? (nav ? 3 : 1) : nav ? 5 : 3,
+                            width < 768
+                                ? nav
+                                    ? 3
+                                    : game
+                                      ? 2
+                                      : 1
+                                : nav
+                                  ? 5
+                                  : game
+                                    ? 4
+                                    : 3,
                         );
-                    if (width === 390 && process.env.KEMER_SCREENSHOTS) {
+                    if (variant === "provider_logos")
+                        assert.ok(
+                            await block
+                                .locator("img")
+                                .evaluateAll(
+                                    (imgs) =>
+                                        imgs.length === 60 &&
+                                        imgs.every(
+                                            (img) =>
+                                                getComputedStyle(img)
+                                                    .objectFit === "contain" &&
+                                                Math.abs(
+                                                    img.clientWidth /
+                                                        img.clientHeight -
+                                                        16 / 9,
+                                                ) < 0.05,
+                                        ),
+                                ),
+                        );
+                    if (
+                        [390, 1440].includes(width) &&
+                        process.env.KEMER_SCREENSHOTS
+                    ) {
+                        await page.evaluate(() => document.fonts.ready);
                         await page.screenshot({
                             path:
                                 process.env.KEMER_SCREENSHOTS +
@@ -130,30 +188,95 @@ try {
                                 variant +
                                 "-" +
                                 locale +
+                                "-" +
+                                width +
                                 ".png",
                         });
                     }
                 }
                 await page.setViewportSize({ width: 320, height: 820 });
                 await page.locator(selector + '[data-band="mobile"]').waitFor();
-                if (nav) {
-                    assert.equal(
-                        await block.getByRole("navigation").count(),
-                        1,
+                if (prize) {
+                    const copy = await block.innerText();
+                    assert.match(
+                        copy,
+                        locale === "am" ? /የሽልማት ደረጃ/ : /Prize tier/,
                     );
-                    assert.equal(
-                        await block
-                            .locator('a [aria-hidden="true"] .symbol')
-                            .count(),
-                        20,
+                    assert.match(
+                        copy,
+                        locale === "am"
+                            ? /ለእያንዳንዱ/
+                            : /One entry per participant/,
                     );
-                    assert.equal(await block.locator("a strong").count(), 1);
+                    assert.doesNotMatch(copy, /verified|live total/i);
+                    assert.equal(await block.locator("strong").count(), 10);
+                    assert.equal(
+                        await block.locator("strong").first().textContent(),
+                        "123456789012345678901.20 ETB",
+                    );
+                    await page.keyboard.press("Tab");
+                    await links.first().focus();
+                    assert.ok(
+                        await links
+                            .first()
+                            .evaluate((e) => e.matches(":focus-visible")),
+                    );
+                } else if (nav || game) {
+                    if (game) {
+                        assert.equal(
+                            await block.locator(".tile small").count(),
+                            60,
+                        );
+                        assert.match(
+                            await block.locator(".tile").first().innerText(),
+                            locale === "am" ? /የመንገድ ስቱዲዮ/ : /Trail studio/,
+                        );
+                        if (variant === "horizontal_rail") {
+                            const offset = () =>
+                                block
+                                    .locator(".collection")
+                                    .evaluate((el) => el.scrollLeft);
+                            await block
+                                .getByRole("button", {
+                                    name: locale === "am" ? "ቀጣይ" : "Next",
+                                })
+                                .tap();
+                            await page.waitForFunction(
+                                () =>
+                                    document.querySelector(
+                                        ".horizontal_rail .collection",
+                                    ).scrollLeft > 0,
+                            );
+                            const after = await offset();
+                            await block
+                                .getByRole("button", {
+                                    name: locale === "am" ? "ቀዳሚ" : "Previous",
+                                })
+                                .click();
+                            assert.ok((await offset()) < after);
+                        }
+                    } else {
+                        assert.equal(
+                            await block.getByRole("navigation").count(),
+                            1,
+                        );
+                        assert.equal(
+                            await block
+                                .locator('a [aria-hidden="true"] .symbol')
+                                .count(),
+                            20,
+                        );
+                        assert.equal(
+                            await block.locator("a strong").count(),
+                            1,
+                        );
+                    }
                     assert.equal(
                         await links.nth(1).getAttribute("href"),
                         "https://demo.example/information",
                     );
                     await links.first().focus();
-                    for (let i = 0; i < 20; i++) {
+                    for (let i = 0; i < (game ? 60 : 20); i++) {
                         if (i) await page.keyboard.press("Tab");
                         const good = await links.nth(i).evaluate((e) => {
                             const box = e.getBoundingClientRect();
@@ -167,7 +290,7 @@ try {
                         });
                         assert.ok(good, variant + " focus " + i + " " + locale);
                     }
-                    if (variant === "rail")
+                    if (variant === "rail" || variant === "horizontal_rail")
                         assert.ok(
                             await block
                                 .locator(".collection")
@@ -238,9 +361,13 @@ try {
                 }
                 await block.evaluate((el) => (el.style.fontSize = "200%"));
                 assert.ok(
-                    await links.evaluateAll((els) =>
-                        els.every((e) => e.scrollWidth <= e.clientWidth + 1),
-                    ),
+                    await block
+                        .locator("a, .tile, .prize-terms")
+                        .evaluateAll((els) =>
+                            els.every(
+                                (e) => e.scrollWidth <= e.clientWidth + 1,
+                            ),
+                        ),
                 );
                 await page.setViewportSize({ width: 1440, height: 920 });
                 await page.setContent(
@@ -267,7 +394,7 @@ try {
                     viewport: { width: 390, height: 800 },
                 });
                 timed.on("pageerror", (e) => errors.push(e.message));
-                const end = Date.parse(nav ? f.ends : f.expires);
+                const end = Date.parse(nav || game ? f.ends : f.expires);
                 await timed.clock.install({ time: new Date(end - 5000) });
                 await timed.clock.pauseAt(new Date(end - 2000));
                 await timed.goto(

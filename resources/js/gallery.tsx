@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { modules, type Data } from "./model";
+import { populate } from "./gallery-content";
 import { Page } from "./render";
 import register from "../../validation/VARIANTS.csv?raw";
 
@@ -65,6 +66,39 @@ function sample(m: Data, variant: string) {
                 title: { en, am: ["የሳምንቱ መጨረሻ", "የቤተሰብ ቀን", "መመሪያዎች"][i] },
             }),
         );
+    if (m.id === "M05") {
+        n.content.title = {
+            en: "Highland trail challenge",
+            am: "የደጋ መንገድ ውድድር",
+        };
+        n.content.terms = {
+            en: "One entry per participant.",
+            am: "ለእያንዳንዱ ተወዳዳሪ አንድ ጊዜ ብቻ።",
+        };
+        n.content.image = { kind: "image", decorative: true };
+        n.content.prizes = ["500.00", "300.00", "200.00"].map((amount, i) => ({
+            id: "tier_" + i,
+            label: {
+                en: ["First place", "Second place", "Third place"][i],
+                am: ["አንደኛ ደረጃ", "ሁለተኛ ደረጃ", "ሦስተኛ ደረጃ"][i],
+            },
+            amount,
+            currency: "ETB",
+        }));
+        n.actions[0].label = { en: "View event details", am: "ዝርዝሩን ይመልከቱ" };
+    }
+    if (m.id === "M06") {
+        n.content.heading = { en: "Explore the collection", am: "ስብስቡን ያስሱ" };
+        n.content.items = Array.from({ length: 8 }, (_, i) => ({
+            ...n.content.items[0],
+            id: "trail_" + i,
+            title: {
+                en: "Highland trail " + (i + 1),
+                am: "የደጋ መንገድ " + (i + 1),
+            },
+            provider: { en: "Trail studio", am: "የመንገድ ስቱዲዮ" },
+        }));
+    }
     if (m.id === "M03") {
         n.content.items = Array.from({ length: 8 }, (_, i) => ({
             ...n.content.items[0],
@@ -95,7 +129,9 @@ export function Gallery() {
     const [width, resize] = useState(390);
     const [lang, language] = useState("en");
     const [style, design] = useState<Data>({});
+    const [start] = useState(Date.now);
     const n = sample(family, variant);
+    const datasets = populate(n, start);
     n.style = { ...n.style, ...style };
     return (
         <div style={{ minWidth: 0 }}>
@@ -236,6 +272,7 @@ export function Gallery() {
                         key={family.id + variant + lang}
                         snapshot={{
                             document: n,
+                            datasets,
                             revision: "sample",
                             sampleArtwork: true,
                         }}

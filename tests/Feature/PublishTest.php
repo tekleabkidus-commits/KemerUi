@@ -315,6 +315,7 @@ class PublishTest extends BrandCase
         $page->nodes = [];
         $upload = fn ($file) => $this->postJson($this->url.'/media/uploads', ['file' => $file])->assertOk()->json('id');
         $image = $upload(UploadedFile::fake()->image('cover.png', 480, 240));
+        DB::table('media')->whereId($image)->update(['metadata' => json_encode(['rights' => 'Synthetic test artwork'])]);
         $ffmpeg = new Process(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=160x90:d=0.5', '-c:v', 'libx264', '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4', 'pipe:1']);
         $video = $upload(UploadedFile::fake()->createWithContent('clip.mp4', $ffmpeg->mustRun()->getOutput()));
         $dest = $load('brand_destinations_draft');

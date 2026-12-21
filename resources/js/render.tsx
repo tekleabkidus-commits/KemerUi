@@ -331,6 +331,7 @@ function Block({ n, ctx }: Data) {
         [dismiss, hide] = useState(false);
     const [limit, more] = useState(n.content?.page_size || 1000);
     const dialog = useRef<HTMLDialogElement>(null);
+    const rail = useRef<HTMLDivElement>(null);
     const v = n.variant,
         c = n.content || {},
         r = n.responsive?.[band] || {},
@@ -580,6 +581,7 @@ function Block({ n, ctx }: Data) {
         ) : (
             <div
                 className="collection"
+                ref={v === "horizontal_rail" ? rail : undefined}
                 role={key === "leaderboard" ? "list" : undefined}
                 onFocus={(e) => {
                     if (v === "rail" || v === "horizontal_rail")
@@ -650,9 +652,12 @@ function Block({ n, ctx }: Data) {
                   ? c.mobile_columns || 1
                   : c.desktop_columns || 3);
     if (
-        (["icon_navigation", "promotion_collection"].includes(key) &&
+        (["icon_navigation", "promotion_collection", "game_showcase"].includes(
+            key,
+        ) &&
             !items.length &&
             !select) ||
+        (key === "tournament_showcase" && !shown(c, now)) ||
         (key === "faq" &&
             !c.items?.some(
                 (x: Data) => l(x.question) && l(x.answer)?.children?.length,
@@ -794,45 +799,80 @@ function Block({ n, ctx }: Data) {
                         {link(c.show_all_action)}
                     </>
                 );
-            case "game_showcase":
+            case "game_showcase": {
+                const move = (direction: number) => {
+                    const track = rail.current;
+                    if (!track) return;
+                    track.scrollBy({
+                        left: direction * Math.max(1, track.clientWidth * 0.8),
+                        behavior: "instant",
+                    });
+                };
                 return (
                     <>
                         {heading(c.heading)}
+                        {v === "horizontal_rail" &&
+                            items.length > 1 &&
+                            items.some((item: Data) => find(item.action)) && (
+                                <div className="row rail-controls">
+                                    <button
+                                        type="button"
+                                        onClick={() => move(-1)}
+                                    >
+                                        {t("Previous", "ቀዳሚ")}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => move(1)}
+                                    >
+                                        {t("Next", "ቀጣይ")}
+                                    </button>
+                                </div>
+                            )}
                         {collection(items, (x) => (
                             <>
-                                {icon(x)}
                                 {image(x.image)}
-                                <small>{l(x.badge)}</small>
-                                <p>{l(x.provider) || l(x.summary)}</p>
-                                {link(
-                                    x.action,
-                                    l(x.title) || l(x.label),
-                                    x.highlight ? "primary" : "soft",
+                                {l(x.badge) && <small>{l(x.badge)}</small>}
+                                {l(x.provider) &&
+                                    l(x.provider) !== l(x.title) && (
+                                        <span>{l(x.provider)}</span>
+                                    )}
+                                {link(x.action, l(x.title), "soft") || (
+                                    <span>
+                                        {l(x.title)} ·{" "}
+                                        {t("Unavailable", "አይገኝም")}
+                                    </span>
                                 )}
                             </>
                         ))}
-                        {link(c.show_all_action)}
                     </>
                 );
+            }
             case "tournament_showcase":
                 return (
-                    shown(c, now) && (
-                        <>
+                    <>
+                        <div className="prize-summary">
                             {image(c.image)}
-                            {heading(c.title)}
-                            <p>{l(c.description)}</p>
-                            {collection(c.prizes || [], (x) => (
-                                <>
-                                    {l(x.label)}{" "}
-                                    <strong>
-                                        {x.amount} {x.currency}
-                                    </strong>
-                                </>
-                            ))}
-                            {link(c.action)}
-                            {rich(l(c.terms))}
-                        </>
-                    )
+                            <div>
+                                {heading(c.title)}
+                                {l(c.description) && <p>{l(c.description)}</p>}
+                            </div>
+                        </div>
+                        {collection(c.prizes || [], (x) => (
+                            <>
+                                <span>{l(x.label)}</span>{" "}
+                                <strong>
+                                    {x.amount} {x.currency}
+                                </strong>
+                            </>
+                        ))}
+                        {l(c.terms) && (
+                            <p className="prize-terms">
+                                <b>{t("Terms", "ውሎች")}</b> {l(c.terms)}
+                            </p>
+                        )}
+                        {link(c.action)}
+                    </>
                 );
             case "payment_actions":
                 return (

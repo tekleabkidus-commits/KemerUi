@@ -148,6 +148,40 @@ class Contract
                             }
                         }
                     }
+                    if (in_array($type, ['tournament_showcase', 'game_showcase'])) {
+                        $games = $type === 'game_showcase';
+                        $rows = $games ? $c->items : [$c];
+                        $images = [];
+                        foreach ($rows as $row) {
+                            foreach ($row->title as $title) {
+                                abort_if(trim($title) === '', 422, 'Provide a visible showcase title.');
+                            }
+                            if (isset($row->image)) {
+                                $image = $row->image;
+                                abort_unless($image->kind === 'image' && Str::isUuid($image->asset_id), 422, 'Select showcase artwork.');
+                                if (! ($image->decorative ?? false)) {
+                                    abort_unless((array) ($image->alt ?? []), 422, 'Describe the image or mark it decorative.');
+                                    foreach ($image->alt as $alt) {
+                                        abort_if(trim($alt) === '', 422, 'Describe the image or mark it decorative.');
+                                    }
+                                }
+                                $images[$image->asset_id] = true;
+                            }
+                        }
+                        if ($images) {
+                            $artwork = DB::table('media')->whereBrand($brand)->whereIn('id', array_keys($images))
+                                ->whereState('ready')->where('mime', 'like', 'image/%')->get();
+                            abort_if(count($artwork) !== count($images), 422, 'Choose ready showcase images.');
+                            foreach ($artwork as $asset) {
+                                abort_if($games && trim(json_decode($asset->metadata)->rights ?? '') === '', 422, 'Record artwork rights in Media before publishing a game showcase.');
+                            }
+                        }
+                        foreach ($c->prizes ?? [] as $prize) {
+                            foreach ($prize->label as $label) {
+                                abort_if(trim($label) === '', 422, 'Provide a visible prize label.');
+                            }
+                        }
+                    }
                     if ($type === 'step_guide') {
                         $guides[] = $n->id;
                     }

@@ -21,10 +21,30 @@ imagepng($art);
 $upload = UploadedFile::fake()->createWithContent('hills.png', ob_get_clean());
 $asset = (new Media)->upload(Request::create('/', 'POST', [], [], ['file' => $upload]), $brand)['id'];
 (new ProcessMedia($asset))->handle();
-$variants = $nav ? ['rail', 'grid', 'pill'] : ['cards_grid', 'cards_carousel', 'compact_list'];
-$template = $load($nav ? 'modules/M03_icon_navigation' : 'modules/M04_promotion_collection');
+$tournament = $argv[1] === 'tournaments';
+$game = $argv[1] === 'games';
+[$source, $variants] = match ($argv[1]) {
+    'navigation' => ['M03_icon_navigation', ['rail', 'grid', 'pill']],
+    'promotions' => ['M04_promotion_collection', ['cards_grid', 'cards_carousel', 'compact_list']],
+    'tournaments' => ['M05_tournament_showcase', ['prize_hero', 'compact_card', 'tier_list']],
+    'games' => ['M06_game_showcase', ['art_grid', 'horizontal_rail', 'provider_logos']],
+};
+$template = $load('modules/'.$source);
 $label = $nav ? 'label' : 'title';
-$template->content->items[0]->$label->am = 'ምሳሌ';
+$artwork = (object) ['asset_id' => $asset, 'kind' => 'image', 'decorative' => true];
+if ($tournament) {
+    $template->content->title->am = 'ውድድር';
+    $template->content->prizes[0]->label->am = 'ሽልማት';
+} else {
+    $template->content->items[0]->$label->am = 'ምሳሌ';
+}
+if ($game) {
+    $template->content->items[0]->image = $artwork;
+    $reject($template);
+    $request = Request::create('/', 'PATCH', ['rights' => 'Synthetic artwork created for testing']);
+    $request->headers->set('If-Match', '"v1"');
+    (new Media)->metadata($request, $brand, $asset);
+}
 $template->actions[0]->label->am = 'መረጃ';
 $expires = now()->addDay()->toAtomString();
 $keys = array_keys(json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true));
@@ -50,52 +70,56 @@ foreach ($variants as $variant) {
     $full->visibility->expiry_behavior = $variant === 'grid' ? 'message' : 'hide';
     $full->actions[] = (object) ['id' => 'learn', 'type' => 'open_url', 'payload' => (object) ['url' => 'https://demo.example/updated'], 'target' => 'new_tab', 'label' => (object) ['en' => 'Learn', 'am' => 'ይማሩ']];
     $c = $full->content;
-    $c->desktop_columns = $nav ? 5 : 3;
-    $c->mobile_columns = $nav ? 3 : 1;
-    $c->items = [];
-    for ($i = 1; $i <= ($nav ? 24 : 30); $i++) {
-        $row = $copy($minimal->content->items[0]);
-        $row->id = "item_$i";
-        $row->$label = (object) ['en' => "Explore the highland trails $i", 'am' => "የደጋ የእግር ጉዞ መንገዶችን ያስሱ $i"];
-        $row->badge = (object) ['en' => "New $i", 'am' => "አዲስ $i"];
-        if ($i % 2) {
-            $row->action = 'learn';
+    if ($game || $tournament) {
+        require __DIR__.'/seed-showcases.php';
+    } else {
+        $c->desktop_columns = $nav ? 5 : 3;
+        $c->mobile_columns = $nav ? 3 : 1;
+        $c->items = [];
+        for ($i = 1; $i <= ($nav ? 24 : 30); $i++) {
+            $row = $copy($minimal->content->items[0]);
+            $row->id = "item_$i";
+            $row->$label = (object) ['en' => "Explore the highland trails $i", 'am' => "የደጋ የእግር ጉዞ መንገዶችን ያስሱ $i"];
+            $row->badge = (object) ['en' => "New $i", 'am' => "አዲስ $i"];
+            if ($i % 2) {
+                $row->action = 'learn';
+            }
+            $image = (object) ['asset_id' => $asset, 'kind' => $nav ? 'icon' : 'image', 'decorative' => true];
+            if ($nav) {
+                $row->highlight = $i === 1;
+                $row->icon = $i === 2 ? (object) ['source' => 'asset', 'media' => $image] : (object) ['source' => 'bundled', 'key' => $keys[($i + 2) % count($keys)]];
+            } else {
+                $row->image = $image;
+                $row->summary = (object) ['en' => 'Explore the weekend programme', 'am' => 'የሳምንቱን መርሃ ግብር ያስሱ'];
+                $row->starts_at = ($i === 4 ? now()->addHours(12) : now()->subDay())->toAtomString();
+                $row->ends_at = $i === 5 ? now()->subHour()->toAtomString() : $expires;
+            }
+            $c->items[] = $row;
         }
-        $image = (object) ['asset_id' => $asset, 'kind' => $nav ? 'icon' : 'image', 'decorative' => true];
-        if ($nav) {
-            $row->highlight = $i === 1;
-            $row->icon = $i === 2 ? (object) ['source' => 'asset', 'media' => $image] : (object) ['source' => 'bundled', 'key' => $keys[($i + 2) % count($keys)]];
-        } else {
-            $row->image = $image;
-            $row->summary = (object) ['en' => 'Explore the weekend programme', 'am' => 'የሳምንቱን መርሃ ግብር ያስሱ'];
-            $row->starts_at = ($i === 4 ? now()->addHours(12) : now()->subDay())->toAtomString();
-            $row->ends_at = $i === 5 ? now()->subHour()->toAtomString() : $expires;
+        Contract::check('modules', $full, $brand, true);
+        $extra = $copy($full);
+        $extra->content->items[] = $copy($c->items[0]);
+        last($extra->content->items)->id = 'extra';
+        $reject($extra);
+        foreach (['empty', 'duplicate', 'blank', 'long', 'badge', 'columns', 'required', 'invalid'] as $bad) {
+            $wrong = $copy($full);
+            $item = $wrong->content->items[0];
+            match ($bad) {
+                'empty' => $wrong->content->items = [],
+                'duplicate' => $item->id = 'item_2',
+                'blank' => $item->$label->am = ' ',
+                'long' => $item->$label->en = str_repeat('x', $nav ? 41 : 101),
+                'badge' => $item->badge->am = str_repeat('ሀ', $nav ? 17 : 25),
+                'columns' => $wrong->content->mobile_columns = 7,
+                'required' => $item->action = '',
+                'invalid' => $nav ? $item->icon->key = 'not_bundled' : $item->ends_at = $item->starts_at,
+            };
+            $reject($wrong);
         }
-        $c->items[] = $row;
+        $c->items = array_slice($c->items, 0, $nav ? 20 : 5);
     }
-    Contract::check('modules', $full, $brand, true);
-    $extra = $copy($full);
-    $extra->content->items[] = $copy($c->items[0]);
-    last($extra->content->items)->id = 'extra';
-    $reject($extra);
-    foreach (['empty', 'duplicate', 'blank', 'long', 'badge', 'columns', 'required', 'invalid'] as $bad) {
-        $wrong = $copy($full);
-        $item = $wrong->content->items[0];
-        match ($bad) {
-            'empty' => $wrong->content->items = [],
-            'duplicate' => $item->id = 'item_2',
-            'blank' => $item->$label->am = ' ',
-            'long' => $item->$label->en = str_repeat('x', $nav ? 41 : 101),
-            'badge' => $item->badge->am = str_repeat('ሀ', $nav ? 17 : 25),
-            'columns' => $wrong->content->mobile_columns = 7,
-            'required' => $item->action = '',
-            'invalid' => $nav ? $item->icon->key = 'not_bundled' : $item->ends_at = $item->starts_at,
-        };
-        $reject($wrong);
-    }
-    $c->items = array_slice($c->items, 0, $nav ? 20 : 5);
     $module = $save('modules', $full, $module);
-    ensureFixture(count(Delivery::live($linked->id)[1]->document->nodes[0]->content->items) === 1, 'Draft leaked into follower');
+    ensureFixture(Delivery::live($linked->id)[1]->document->nodes[0]->content == $minimal->content, 'Draft leaked into follower');
     $release($module);
     ensureFixture(Delivery::live($linked->id)[1]->document->nodes[0]->content == $c, 'Linked publication lost the edit');
     $page->nodes = [$copy($full), Documents::rekey($copy($full))];

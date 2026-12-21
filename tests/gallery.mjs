@@ -81,6 +81,18 @@ try {
         }
     }
     assert.equal(count, 86);
+    await choose("Module family", "M05");
+    assert.equal(await page.locator(".tournament_showcase strong").count(), 3);
+    assert.match(await page.locator(".prize-terms").innerText(), /ለእያንዳንዱ/);
+    await choose("Module family", "M06");
+    await choose("Layout variant", "horizontal_rail");
+    assert.equal(await page.locator(".game_showcase .tile").count(), 8);
+    await page.locator(".rail-controls button").last().click();
+    await page.waitForFunction(
+        () =>
+            document.querySelector(".horizontal_rail .collection").scrollLeft >
+            0,
+    );
     await choose("Module family", "M03");
     await choose("Layout variant", "grid");
     for (const w of [320, 360, 390, 430, 768, 1024, 1440]) {
@@ -120,7 +132,7 @@ try {
     assert.deepEqual(requests, []);
     assert.deepEqual(errors, []);
     console.log(
-        "Viewer gallery PASS · 28 families, 86 layouts, two languages, status matched register, M03 seven widths, text color and reset. No writes or external requests.",
+        "Viewer gallery PASS · 28 families, 86 layouts, two languages, status matched register, M05 terms and tiers, M06 rail, M03 seven widths, text color and reset. No writes or external requests.",
     );
 } finally {
     await browser.close();
