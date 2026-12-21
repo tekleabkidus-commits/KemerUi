@@ -1,8 +1,24 @@
+# Public continuation through 253ffbb
+
+Public main began at 175281a with 124 cases and 14 layouts passed. The new counts are **126 PASS, 4 BLOCKED and 45 NOT RUN** across 175 cases, with **20 of 86 variants** locally qualified in six of 28 families. The new register entries use their public test commit directly. Historical evidence and its [mapping](COMMIT_MAP.csv) are unchanged.
+
+The environment was a fresh synthetic installation with PHP 8.4, PostgreSQL 17, Redis, private local files and Chromium 156. No schema or dependency upgrade was required. The build passed with third-party directive warnings. The local storage, database and queue probe passed. Use README.md to reproduce the services. Browser seed scripts require an isolated local database.
+
+| Work and command | Evidence and limits |
+|---|---|
+| ed400e8 and bd8c9f9, `KEMER_TRACE_CONTRACTS=yes php vendor/bin/phpunit --colors=never` | [70 tests and 3,321 assertions](evidence/253ffbb/phpunit.txt). Success status, schema or empty body, request ID and cache policy for 95 of 96 operations. All operations exercised for 401 and all brand routes for out-of-scope 404 with the error schema. Includes stale review, conflicts, retry receipts, reviewed releases, recovery of missing original bytes and preserved download selection. Live refreshConnector success is blocked. These tests do not exhaust every failure or race. |
+| `KEMER_TEST_LOCAL=yes node tests/roles.mjs` | [Five roles and two workspaces](evidence/253ffbb/roles.txt) on the ed400e8 implementation. HTTPS to Telegram change and reload for Owner and Administrator. Read-only roles and denied direct actions verified. PHP tests cover local address and media checks, consumer inventory and sanitized denial logs. No external link was followed to claim approval. |
+| 253ffbb, `KEMER_TEST_LOCAL=yes node tests/collections.mjs` | [T-M03 and T-M04](evidence/253ffbb/collections.txt). Per layout, minimum and maximum data, nine invalid fixtures, draft write and readback, linked changes, independent copy, removal, style reset and previous output retained after rejected publication. Published pages and embeds in English and Amharic at seven widths plus a 360px frame, text at 200 percent, interaction and time changes. Fixed narrow pill wrapping. [Rail](evidence/253ffbb/rail-am.png) and [carousel](evidence/253ffbb/cards_carousel-en.png) examples. |
+| `npm run build` then `KEMER_TEST_LOCAL=yes node tests/gallery.mjs` | [Viewer journey](evidence/253ffbb/gallery.txt) and [screenshot](evidence/253ffbb/gallery.png) after rebuilding with the new register. All layouts use the production Page component with sample data. M03 viewport changes, color and reset were exercised. No writes or outbound calls. This is smoke evidence only. |
+| `npm test`, `node tests/responsive.mjs`, `node tests/behaviors.mjs` | [28 family renders](evidence/253ffbb/npm.txt), [86 layout fixtures in both languages](evidence/253ffbb/widths.txt), [focused interactions](evidence/253ffbb/behaviors.txt). These do not qualify other layouts. |
+
+T-DATA-01, T-DATA-02, T-EMB-06 and T-EMB-07 remain blocked. B00 hosted CI and support review, physical devices and assistive technology, external approvals, secure service configuration, restore and failure drills remain open. No staging or release acceptance.
+
 # Local verification after 96dd2bb
 
 The work branch matched the supplied handoff. Original specification text, the 232 requirement IDs and all 175 test IDs were compared to the attachment. No later changes existed when this run began. The original 12 passes were reviewed against their test methods and the suites were rerun. The initial checkpoint rerun had 22 tests and 637 PHP assertions, 28 render passes and two successful locale width runs. The previous record of 619 assertions is historical.
 
-## Latest verification at dc6bd5e
+## Historical verification at dc6bd5e
 
 The 175 cases comprise **124 PASS, 4 BLOCKED and 47 NOT RUN in full**. The register gained T-M02 and retains all previous case IDs. [Four families and 14 layouts](VARIANTS.csv) meet local QA-003. The remaining 24 families and 72 layouts have partial evidence. The product is still a local development candidate. No staging account or hosted pipeline was used.
 

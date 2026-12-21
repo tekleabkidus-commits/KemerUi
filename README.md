@@ -35,9 +35,13 @@ php artisan schedule:work
 
 The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm run build after frontend changes. Restart long-running workers after a code or configuration change. Stop foreground commands with Ctrl+C. Stop local services with docker stop kemer-cache kemer-db and resume with bash scripts/services.sh. In this checkout the database is already migrated and keyed. Create an owner for your own workspace before first sign-in.
 
+## Module gallery
+
+Sign in, select a brand and open **Module gallery** at `/admin/brands/{brand}/gallery`. Choose a family, layout, width and language. Adjust colors and padding or reset the style. These illustrative examples use the shared renderer and local sample artwork. Changes stay in the preview. The register distinguishes browser smoke coverage from detailed local qualification. Use the editor and a private preview for actual brand content.
+
 ## Editorial workflow
 
-1. Choose **New brand** for a blank brand or select another brand in a workspace you own. Inspect the theme and select drafts and media. Selecting a draft includes its dependencies. Review each external link before enabling retention. Copies have no staff assignments or publications. Use **Brand setup** to inspect missing links, translation paths, domain policy and integration requirements. Check dependencies again before publishing. Under **Brand theme** choose the languages and colors. **Destinations** stores reviewed HTTPS links by key. Publish each resource via Review release and check Publish history. Keep deposit, withdrawal, login, games and support separate. Do not put provider secrets in content.
+1. Choose **New brand** for a blank brand or select another brand in a workspace you own. Inspect the theme and select drafts and media. Selecting a draft includes its dependencies. Review each external link before enabling retention. Copies have no staff assignments or publications. Use **Brand setup** to inspect missing links, translation paths, domain policy and integration requirements. Check dependencies again before publishing. Under **Brand theme** choose the languages and colors. **Destinations** stores named HTTPS links, brand pages, Telegram links, section and dialog targets, and specific download variants. Expand **Where destinations are used** before renaming or removing a key. **Check destination** tests local references or syntax without opening the target. Review external approvals separately. Publish each resource via Review release and check Publish history. Keep deposit, withdrawal, login, games and support separate. Do not put provider secrets in content.
 2. Upload through **Media**. Wait for ready variants. Edit details records rights, folders, tags, localized alt text and focal points. Linked updates change drafts only. You can also upload directly from a module image selector. Use an image selector, ratio and focal controls to change a single draft use. Used on lists references and offers a separate replacement across drafts of matching format. Releases retain their existing files.
 3. Create and publish a **Standard footer** with content modules. To make it the default select it under Brand theme and publish the settings. On each page use Page settings to choose brand_default, selected or none. For a quick start without a footer choose none. Module-only embeds never add a footer.
 4. Create a page, add Hero banner and enter a headline. The text-only variant needs no image. Choose a language to edit and enable Amharic in page settings when needed. Check translations or allow fallback. Select a node in the outline to edit, move or duplicate it. A selected group accepts new children. Wait for Saved. Preview creates a private 30-minute snapshot for authorized reviewers. Use Revoke to end access early.
@@ -71,6 +75,8 @@ KEMER_TEST_LOCAL=yes node tests/staff.mjs
 KEMER_TEST_LOCAL=yes node tests/scopes.mjs
 KEMER_TEST_LOCAL=yes node tests/roles.mjs
 KEMER_TEST_LOCAL=yes node tests/slider.mjs
+KEMER_TEST_LOCAL=yes node tests/collections.mjs
+KEMER_TEST_LOCAL=yes node tests/gallery.mjs
 bash scripts/restore-local.sh
 python3 scripts/check-registers.py
 ```

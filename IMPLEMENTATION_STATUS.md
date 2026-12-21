@@ -4,11 +4,11 @@
 
 | Field | Observed value |
 |---|---|
-| Last updated | 2026-12-21 UTC, preservation check after c85923b |
+| Last updated | 2026-12-21 UTC, public continuation through 253ffbb |
 | Repository | tekleabkidus-commits/KemerUi at /workspace/KemerUi |
-| Branch and base | Local work was clean at c85923b08261dd6c9def89b745d526bf7cbb6389. No newer work was present. Original implementation 80de43d and prior handoff 96dd2bb remain in the private history. No AGENTS.md found. |
-| GitHub target | origin/main on tekleabkidus-commits/KemerUi. Preflight remote HEAD was 2f34c7315c31d559cf00092fcff591e08b73b121. See section 11 for equivalent commits and recovery. |
-| Code candidate | dc6bd5e application, 3325208 role matrix, f961416 archive, 01947a9 CI. See section 11 for history. |
+| Branch and base | main from 175281a1c21475e3f589dab82aa4ca7701bc3461. No newer changes at preflight or applicable project AGENTS.md. |
+| GitHub target | origin/main matched the preservation checkpoint before upload. Keep the private history separate. Resolve older IDs via [public_copy_commit](validation/COMMIT_MAP.csv). |
+| Code candidate | ed400e8 destination review, audit, API and staff gallery, bd8c9f9 media retries and variant selection, 253ffbb M03 and M04. |
 | Specification | Modular_CMS_Codex_Documentation.zip v1.0. Chapters in docs/specs, prompts in docs/MILESTONE_PROMPTS.md, supplied contracts and examples in contracts |
 | Current milestone | B00–B11 have local work. B00 lacks hosted CI and support qualification. B01 is the first incomplete product gate |
 | Environment | Local PHP 8.4.27, Laravel 13.48.0, Node 24.22.3, PostgreSQL 17.12, Redis 7, local private files, loopback port 8000 |
@@ -16,11 +16,11 @@
 
 ## 2. Current outcome
 
-Staff can create brands, upload media, edit and persist drafts, publish a version, embed it, inspect a job, withdraw and roll back. The integration test publishes one page containing every family with synthetic data. Manual source snapshots and encrypted inbox writes have backend coverage. The 86 variant keys have smoke coverage. The main risks are incomplete contract parity, variation in field behavior, access lifecycle gaps and untested failure modes at scale. Brand setup now reviews draft dependencies and locale coverage. The next permission checks are in section 11. Physical device, full contract and operations gates remain open.
+Staff can create brands, upload media, edit and persist drafts, publish a version, embed it, inspect a job, withdraw and roll back. The integration test publishes one page containing every family with synthetic data. Manual source snapshots and encrypted inbox writes have backend coverage. The 86 variant keys have smoke coverage. The main risks are incomplete contract parity, variation in field behavior, access lifecycle gaps and untested failure modes at scale. Brand setup now reviews draft dependencies and locale coverage. Section 11 lists the current priorities. Physical device, full contract and operations gates remain open.
 
 ## 3. Authorization and environment actions
 
-Local coding, tests, local commits, Docker services and synthetic data are authorized. The owner authorized a fast-forward GitHub handoff to the configured branch and private recovery files. The preservation pass changes registers, traceability checks and documentation only. It grants no deployment authorization. The test mailer retains no sent mail.
+The continuation uses an isolated synthetic installation with private local storage. A new key was generated once on the empty install. Retain the matching APP_KEY for any recovered or existing encrypted state. No production deployment, outbound destination probes or live provider operations were performed.
 
 ## 4. Milestone status
 
@@ -29,10 +29,10 @@ Commits identify the start of each implementation. Later commits extend the earl
 | Milestone | State | Implementation and evidence | Remaining work |
 |---|---|---|---|
 | B00 | IMPLEMENTED | 1bd7583, c1c3b0b, migrations, CI definition, bootstrap test, services probe | Run hosted CI and verify support lifecycle and deployment matrix |
-| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d, 454322f, 48f3220, 0ab5fcb, 6203112, 022c54e, f961416, 3325208. Reviewed brand withdrawal and private restoration, five-role invitation and URL matrix, scoped navigation, setup overview, MFA, device replacement, invitation renewal, ownership, permissions and selective brand copies | Last-owner recovery signoff, SMTP, destination types beyond HTTPS, audit of denied attempts and domain verification |
+| B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d, 454322f, 48f3220, 0ab5fcb, 6203112, 022c54e, f961416, 3325208. Reviewed brand withdrawal and private restoration, five-role invitation and URL matrix, scoped navigation, setup overview, MFA, device replacement, invitation renewal, ownership, permissions and selective brand copies. ed400e8 adds typed destinations, direct draft and live consumers, local checks and scope denial auditing | Last-owner recovery signoff, SMTP, target verification in page context, approved host integration and domain verification |
 | B02 | IN PROGRESS | 31ea284, 4465c89. Upload grants, variants, rights and tags, linked changes, failed processing and rollback | S3, picker device review, processor isolation and recovery |
 | B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest, d3b4334 keyboard and concurrency, 05d416a locale reports and mobile browser | Further conflict UI, field-level diagnostics, move-to-group UI, richer document editing, complete language controls and pagination |
-| B04 | IN PROGRESS | 3ea3c24, d298156, dc6bd5e. M01, M02, M08 and M09 QA-003, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
+| B04 | IN PROGRESS | 3ea3c24, d298156, dc6bd5e, 253ffbb. M01–04, M08 and M09 QA-003, M01–10 smoke and publication | Full controls, gestures, item boundaries, focus, variant differences |
 | B05 | IN PROGRESS | e43ddd5, same renderer, M11–20 smoke and publication | Full media alternatives, responsive layouts, countdown states, keyboard and legal review gates |
 | B06 | IN PROGRESS | 50b5f9d, 8376135, 5c79b80. Follow, exact pins, cross-brand review, footer modes | Schema-level cross-resource constraints, transitive usage and locale propagation, nested pin edge cases |
 | B07 | IN PROGRESS | 50b5f9d, dd2dadc, c09d55b, 5c79b80. Pinned inventory, validation failure, real contention, crash, retry and rollback | Builds under brand lock. Improve lock duration, rejoin preview enforcement, job recovery and immutable artifact/version reader compatibility |
@@ -47,14 +47,14 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 6. Complete module coverage
 
-[Variant register](validation/VARIANTS.csv) lists every key and the focused cases passed and outstanding by family. The examples below describe further qualification areas. M01, M02, M08 and M09 meet the local QA-003 gates for all 14 of their variants. The 24 other families and 72 other variants require further work. Device and cross-browser qualification is separate.
+[Variant register](validation/VARIANTS.csv) lists every key and the focused cases passed and outstanding by family. The examples below describe further qualification areas. M01–04, M08 and M09 meet the local QA-003 gates for all 20 of their variants. The 22 other families and 66 other variants require further work. Device and cross-browser qualification is separate.
 
 | Module | Milestone | Implementation | Outstanding evidence or limitation |
 |---|---|---|---|
 | M01 hero | B04 | IMPLEMENTED | Five local QA-003 layouts, phone and desktop artwork, 200 percent Amharic type. Screen readers and target browsers open |
 | M02 banner_slider | B04 | IMPLEMENTED | Three local QA-003 layouts. Browser touch events, autoplay, hover, focus and expiry checked. Physical devices and assistive technology open |
-| M03 icon_navigation | B04 | IN PROGRESS | Keyboard rail tested. Icon library and full layouts pending |
-| M04 promotion_collection | B04 | IN PROGRESS | Expiry during a carousel transition and item actions |
+| M03 icon_navigation | B04 | IMPLEMENTED | Rail, grid and pill qualified locally. Twenty links, icon choices, changed actions, expiry, touch and keyboard. Physical device and screen reader review open |
+| M04 promotion_collection | B04 | IMPLEMENTED | Grid, carousel and compact list qualified locally. Schedules, image fallback, actions and expiry checked. Device review open |
 | M05 tournament_showcase | B04 | IN PROGRESS | Terms, tier hierarchy and date states |
 | M06 game_showcase | B04 | IN PROGRESS | Launch routing and logo sizing |
 | M07 payment_actions | B04 | IN PROGRESS | Guide focus return and destination distinction |
@@ -82,7 +82,7 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 7. Verification runs
 
-The [continuation record](validation/CONTINUATION.md) covers 63 PHP tests, 2,935 assertions, 28 render tests, 49 browser assertion groups, 14 variant journeys and seven widths in two locales. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 124 PASS, 4 BLOCKED, 47 NOT RUN in full. Retain [historical evidence](validation/RUN.md) for 80de43d.
+The [continuation record](validation/CONTINUATION.md) covers 70 PHP tests with 3,321 assertions, 28 render tests, focused browser checks, six new layout journeys and two-language width and gallery checks. The [acceptance register](validation/ACCEPTANCE_TESTS.csv) records 126 PASS, 4 BLOCKED, 45 NOT RUN in full. Retain [historical evidence](validation/RUN.md) and the original commit mapping.
 
 ## 8. Migrations, configuration and compatibility
 
@@ -104,7 +104,13 @@ Migrations 000003–000009 add staff MFA and invitations, API receipts, metadata
 
 ## 11. Continuation record
 
-### Preserve and resume this implementation
+### Next three tasks after 253ffbb
+
+1. Complete the remaining B01 destination checks in consuming page context, including missing node targets and redirects, and verify denial records after permission changes. Obtain operator review for last-owner recovery and SMTP.
+2. Extend the management API failure matrix and race tests. Keep the live connector success path gated on an approved provider contract and transport.
+3. Qualify M05 tournament and M06 game showcases using the real published renderer. Check localized terms, tiers, actions, media, keyboard behavior and expiry. Continue all remaining families including the eight advanced types.
+
+### Historical preservation checkpoint at 175281a
 
 Start with `git status -sb`, `git log -5 --oneline` and `python3 scripts/check-registers.py`. Use the existing checkout with its newer changes intact. GitHub is public. The private branch keeps the original committer addresses. The GitHub copy uses the repository owner's GitHub no-reply identity for the 53 local commits following the common initial commit. The public equivalent of c85923b is e9fe8e336767479cb226bf9a24ba91c6f126ff16. Both histories have the same application trees. The preservation commit follows that checkpoint on each history. Use the remote main branch as the basis for subsequent GitHub work. Keep the original work history private.
 
@@ -112,7 +118,7 @@ Start with `git status -sb`, `git log -5 --oneline` and `python3 scripts/check-r
 
 [Recovery instructions](docs/RECOVERY.md) cover the Git bundle, source ZIP, fresh database setup and the separate encrypted development snapshot. Confirm the remote SHA against the handoff receipt before resuming. If the remote has advanced, inspect it and retain newer work.
 
-### Implementation history and next three tasks
+### Earlier implementation history and superseded task list
 
 Branch work from 96dd2bb. Commits 4eb3eef access, bfe5ad3 API, 31ea284 media, e8b6e52 placements and public delivery, 092df0a module behavior, 073eeec browser wait, 59aeebb first evidence, c121b8d staff and retries, 50b5f9d pins and footer isolation, 8376135 copies, dd2dadc delivery, 4465c89 media and diagnostics, 1296085 interim evidence, c09d55b live authority and worker contention, 3ea3c24 projection and module changes, c5fc211 width fixture and 55e5b6d expanded evidence tooling. The 341678d evidence checkpoint was followed by 454322f reviewed brand copies, 48f3220 MFA replacement, 0ab5fcb invitation renewal, d298156 five hero layouts, d3b4334 editor journeys, 5c79b80 rollback inventory and 9adad87 large-type checks. Checkpoint 1f888fc preceded 6203112 setup overview, 05d416a localization, b13d64e receipt handling, 9bd4d0b active form policy and 01947a9 CI definition. Checkpoint 5e8bfa0 was followed by 022c54e scoped links and suspension checks. Checkpoint d46f03a precedes f961416 brand lifecycle, 3325208 permission journeys and dc6bd5e M02. Original evidence checkpoint c85923b follows dc6bd5e. Use git log -39 --oneline and git status -sb before editing. Never reset later work. From the repository root run source .runtime/activate if available, php artisan migrate:status, php artisan cms:check, then the commands in validation/CONTINUATION.md. Start services per README.md when needed.
 
@@ -143,6 +149,8 @@ KEMER_TEST_LOCAL=yes node tests/staff.mjs
 KEMER_TEST_LOCAL=yes node tests/scopes.mjs
 KEMER_TEST_LOCAL=yes node tests/roles.mjs
 KEMER_TEST_LOCAL=yes node tests/slider.mjs
+KEMER_TEST_LOCAL=yes node tests/collections.mjs
+KEMER_TEST_LOCAL=yes node tests/gallery.mjs
 python3 scripts/check-registers.py
 ```
 

@@ -1,0 +1,8 @@
+navigation minimum, maximum, nine invalid fixtures per layout, draft edit and readback, linked publication, copy, removal, style reset and failed publication with retained live content passed
+icon_navigation rail PASS standalone, linked and independent embeds, en/am, seven widths and 360px nested frame, 200% text, expiry and interaction checks
+icon_navigation grid PASS standalone, linked and independent embeds, en/am, seven widths and 360px nested frame, 200% text, expiry and interaction checks
+icon_navigation pill PASS standalone, linked and independent embeds, en/am, seven widths and 360px nested frame, 200% text, expiry and interaction checks
+promotions minimum, maximum, nine invalid fixtures per layout, draft edit and readback, linked publication, copy, removal, style reset and failed publication with retained live content passed
+promotion_collection cards_grid PASS standalone, linked and independent embeds, en/am, seven widths and 360px nested frame, 200% text, expiry and interaction checks
+promotion_collection cards_carousel PASS standalone, linked and independent embeds, en/am, seven widths and 360px nested frame, 200% text, expiry and interaction checks
+promotion_collection compact_list PASS standalone, linked and independent embeds, en/am, seven widths and 360px nested frame, 200% text, expiry and interaction checks

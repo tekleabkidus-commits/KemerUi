@@ -1,0 +1,40 @@
+
+> test
+> node --import tsx --test tests/catalogue.mjs
+
+✔ M01 hero (16.762259ms)
+✔ M02 banner_slider (1.812141ms)
+✔ M03 icon_navigation (3.595714ms)
+✔ M04 promotion_collection (1.253694ms)
+✔ M05 tournament_showcase (1.51006ms)
+✔ M06 game_showcase (1.046894ms)
+✔ M07 payment_actions (1.69983ms)
+✔ M08 step_guide (1.447506ms)
+✔ M09 faq (1.877692ms)
+✔ M10 rich_text (1.406417ms)
+✔ M11 image_gallery (2.80916ms)
+✔ M12 video (1.359036ms)
+✔ M13 announcement (1.725744ms)
+✔ M14 countdown (53.031558ms)
+✔ M15 support_panel (1.943174ms)
+✔ M16 social_strip (1.277921ms)
+✔ M17 tabs (2.862836ms)
+✔ M18 comparison_table (2.179933ms)
+✔ M19 app_download (1.667308ms)
+✔ M20 legal (1.156517ms)
+✔ M21 leaderboard (1.19051ms)
+✔ M22 results_feed (1.21495ms)
+✔ M23 statistics (3.000148ms)
+✔ M24 agent_directory (2.864022ms)
+✔ M25 location_directory (1.962482ms)
+✔ M26 form (1.694349ms)
+✔ M27 popup (1.756835ms)
+✔ M28 sticky_actions (1.398239ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1121.161706
