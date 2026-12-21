@@ -25,6 +25,8 @@ public function test_atomic_footer(){
  $page->footer=(object)['mode'=>'selected','footer_id'=>basename($f)];
  $p=$this->make('pages',$page);
  $first=$this->release($p);$this->assertEquals('published',$first['status']);
+ $this->withoutVite()->get("/p/".basename($p))->assertOk()->assertSee("Synthetic standard footer");
+ $this->get("/embed/pages/".basename($p))->assertOk();
  $page->nodes=[];
  $this->putJson($p.'/draft',['document'=>$page],['If-Match'=>'"v1"'])->assertOk();
  $this->assertEquals('failed',$this->release($p)['status']);

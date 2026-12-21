@@ -1,0 +1,36 @@
+<?php
+namespace App;
+use Illuminate\Support\Facades\{DB,Storage};
+use Illuminate\Http\Request;
+class Delivery{
+ public static function live($id){
+ $d=DB::table('documents as d')->join('brands as b','b.id','d.brand')->where('d.id',$id)->first(['b.*','d.kind']);
+ abort_unless($d&&$d->live,404);
+ $entry=Resolver::manifest($d->id,$d->live)[$id]??null;
+ abort_unless($entry&&in_array($entry->kind,['pages','modules']),404);
+ $s=json_decode(Storage::get($entry->artifact)??'null');
+ abort_unless($s,503);
+ $vis=$s->document->settings->visibility??null;
+ abort_if(($vis->enabled??true)===false||isset($vis->ends_at)&&now()->gte($vis->ends_at)||isset($vis->starts_at)&&now()->lt($vis->starts_at),410);
+ return [$d,$s];
+ }
+ public function show(Request $r,$id){
+ [$b,$snapshot]=self::live($id);
+ $frame=$r->is('embed/*');
+ abort_unless($b->kind===($r->is('embed/modules/*')?'modules':'pages'),404);
+ $flag=$frame?'embed':'standalone';
+ abort_unless($snapshot->document->settings->delivery->$flag??true,404);
+ $snapshot->release=$b->live;$snapshot->public_id=$id;
+ $snapshot->origins=$frame?array_merge([rtrim(config('app.url'),'/')],json_decode($b->origins)):[];
+ return $this->view($snapshot,$frame?"'self' ".implode(' ',json_decode($b->origins)):"'none'");
+ }
+ public function preview($grant){
+ $p=DB::table('previews')->whereId($grant)->where('expires','>',now())->first();
+ abort_unless($p,404);
+ Scope::check($p->brand);Scope::check($p->brand,'read',$p->actor);
+ return $this->view(json_decode($p->snapshot),"'none'");
+ }
+ private function view($snapshot,$ancestors){
+ return response()->view('page',compact('snapshot'))->withHeaders(['Content-Security-Policy'=>"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors $ancestors; base-uri 'none'; object-src 'none'; form-action 'self'",'Cache-Control'=>'private, no-store','Referrer-Policy'=>'no-referrer','X-Content-Type-Options'=>'nosniff']);
+ }
+}

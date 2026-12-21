@@ -29,7 +29,8 @@ Route::get('releases',[Publishing::class,'history']);
  Route::post('{kind}/{id}/{action}',[Publishing::class,'submit'])->whereIn('kind',Documents::KINDS)->whereUuid('id')->whereIn('action',['archive','publications','rollbacks']);
 Route::get('{kind}',[Documents::class,'index'])->whereIn('kind',array_diff(Documents::KINDS,['destinations','settings']));
  Route::post('{kind}',[Documents::class,'write'])->whereIn('kind',Documents::KINDS);
- foreach(['{kind}/{id}/draft','{kind}/draft','{kind}'] as $path){
+Route::get('destinations',fn($brand)=>(new Documents)->read($brand,'destinations')); Route::put('destinations',fn($brand)=>(new Documents)->write(request(),$brand,'destinations'));
+ foreach(['{kind}/{id}/draft','{kind}/draft'] as $path){
  Route::get($path,[Documents::class,'read'])->whereIn('kind',Documents::KINDS);
  Route::put($path,[Documents::class,'write'])->whereIn('kind',Documents::KINDS);
  }
@@ -38,3 +39,5 @@ Route::get('{kind}',[Documents::class,'index'])->whereIn('kind',array_diff(Docum
  });
 });
 Route::get("media/{id}/{file}",[Media::class,"file"])->whereUuid("id")->whereNumber("file");
+Route::get('preview/{grant}',[Delivery::class,'preview'])->whereUuid('grant')->middleware('auth');
+foreach(['p','embed/pages','embed/modules'] as $prefix)Route::get($prefix.'/{id}',[Delivery::class,'show'])->whereUuid('id')->withoutMiddleware('web');
