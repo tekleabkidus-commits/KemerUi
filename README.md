@@ -72,6 +72,7 @@ KEMER_TEST_LOCAL=yes KEMER_SCREENSHOT=/tmp/large-am.png node tests/hero.mjs
 KEMER_TEST_LOCAL=yes node tests/forms.mjs
 KEMER_TEST_LOCAL=yes node tests/editor.mjs
 KEMER_TEST_LOCAL=yes node tests/core-editor.mjs
+KEMER_TEST_LOCAL=yes node tests/video.mjs
 KEMER_TEST_LOCAL=yes node tests/rollback.mjs
 KEMER_TEST_LOCAL=yes node tests/evidence.mjs
 KEMER_TEST_LOCAL=yes npm run browser

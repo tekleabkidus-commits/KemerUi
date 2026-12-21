@@ -343,7 +343,9 @@ try {
     assert.match(await text(".video"), /Video unavailable/);
     assert.match(await text(".video"), /Walk summary/);
     assert.equal(await loc(".video video, .video iframe").count(), 0);
-    pass("12-01");
+    console.log(
+        "M12 unavailable provider fallback checked. Approved provider rejection pending.",
+    );
     await page.evaluate(() =>
         Object.defineProperty(window, "localStorage", {
             get() {
