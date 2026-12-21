@@ -76,7 +76,10 @@ function Login() {
                 ...fields,
                 token,
             });
-            if (!recover) location.href = "/admin";
+            if (!recover)
+                location.href = location.pathname.startsWith("/admin/brands/")
+                    ? location.pathname
+                    : "/admin";
             else if (token) location.href = "/admin/login";
             else say(result.message);
         } catch (error) {
@@ -1711,6 +1714,34 @@ async function start() {
     if (location.pathname === "/admin/profile")
         return root.render(<Access mode="profile" />);
     const session = await api("session");
+    const requested = location.pathname.match(
+        /^\/admin\/brands\/([^/]+)(?:\/([^/]+))?/,
+    );
+    if (requested) {
+        const selected = session.brands.find(
+            (b: Data) => b.id === requested[1],
+        );
+        const section = requested[2];
+        const unavailable =
+            !selected ||
+            (section === "members" &&
+                !["Owner", "Administrator"].includes(selected.role)) ||
+            (section === "audit-events" && selected.role === "Viewer") ||
+            (section === "submissions" && !selected.inbox);
+        if (unavailable)
+            return root.render(
+                <main className="login">
+                    <div role="alert">
+                        <h1>Brand or section unavailable</h1>
+                        <p>
+                            Check the link or ask your workspace owner for
+                            access.
+                        </p>
+                        <a href="/admin">Return to studio</a>
+                    </div>
+                </main>,
+            );
+    }
     if (session.user.preferences.reduce_motion)
         document.documentElement.classList.add("reduce-motion");
     root.render(<Studio session={session} />);

@@ -60,7 +60,12 @@ export function Access({
                     save(result.recovery_codes);
                     set(undefined);
                     say("");
-                } else location.replace("/admin");
+                } else
+                    location.replace(
+                        location.pathname.startsWith("/admin/brands/")
+                            ? location.pathname
+                            : "/admin",
+                    );
             }
         } catch (e) {
             say(String(e));
@@ -218,7 +223,15 @@ export function Access({
                                 </li>
                             ))}
                         </ul>
-                        <a href="/admin">Continue to studio</a>
+                        <a
+                            href={
+                                location.pathname.startsWith("/admin/brands/")
+                                    ? location.pathname
+                                    : "/admin"
+                            }
+                        >
+                            Continue to studio
+                        </a>
                     </>
                 ) : (
                     <>
