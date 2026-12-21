@@ -302,7 +302,9 @@ try {
     gallery.content.items.forEach(
         (x, i) => (x.image = { asset_id: "phone", alt: { en: "Photo " + i } }),
     );
-    video.content.source_kind = "provider";
+    video.content.source_kind = "approved_provider";
+    video.content.provider_video_id = "unapproved";
+    video.content.description = { en: "Walk summary" };
     delete video.content.video_asset;
     announcement.content.dismissible = true;
     await render([gallery, video, announcement], { media: { phone: variant } });
@@ -339,6 +341,8 @@ try {
         "M11 masonry keyboard order checked. Screen reader acceptance pending.",
     );
     assert.match(await text(".video"), /Video unavailable/);
+    assert.match(await text(".video"), /Walk summary/);
+    assert.equal(await loc(".video video, .video iframe").count(), 0);
     pass("12-01");
     await page.evaluate(() =>
         Object.defineProperty(window, "localStorage", {

@@ -1,3 +1,4 @@
+import { VideoPlayer } from "./video-player";
 import bundledIcons from "../../contracts/bundled_icons.json";
 import { Contact } from "./form";
 import {
@@ -1197,40 +1198,38 @@ function Block({ n, ctx }: Data) {
                     </>
                 );
             }
-            case "video":
+            case "video": {
+                const clip = c.source_kind === "uploaded" && src(c.video_asset);
                 return (
                     <>
-                        {heading(c.title)}
-                        {src(c.video_asset) ? (
-                            <video
-                                controls
-                                playsInline
-                                loop={c.loop}
-                                preload="metadata"
+                        <div>
+                            {heading(c.title)}
+                            {l(c.description) && <p>{l(c.description)}</p>}
+                        </div>
+                        {clip ? (
+                            <VideoPlayer
+                                key={clip + lang}
+                                src={clip}
                                 poster={src(c.poster)}
-                                src={src(c.video_asset)}
-                            >
-                                {Object.entries(c.captions || {}).map(
-                                    ([code, id]) => (
-                                        <track
-                                            key={code}
-                                            srcLang={code}
-                                            kind="captions"
-                                            src={"/media/" + id + "/0"}
-                                            default={code === lang}
-                                        />
-                                    ),
-                                )}
-                            </video>
+                                title={l(c.title)}
+                                dimensions={
+                                    s.media?.[c.video_asset.asset_id]?.[0]
+                                }
+                                captions={c.captions}
+                                lang={lang}
+                                loop={c.loop}
+                            />
                         ) : (
-                            <>
+                            <div>
                                 {image(c.poster)}
-                                <p>{t("Video unavailable", "ቪዲዮ አይገኝም")}</p>
-                            </>
+                                <p role="status">
+                                    {t("Video unavailable", "ቪዲዮ አይገኝም")}
+                                </p>
+                            </div>
                         )}
-                        {l(c.description)}
                     </>
                 );
+            }
             case "announcement": {
                 if (!select && c.dismissible)
                     try {

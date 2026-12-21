@@ -79,6 +79,11 @@ if (in_array($argv[1] ?? '', ['navigation', 'promotions', 'tournaments', 'games'
 
     return;
 }
+if (($argv[1] ?? '') === 'videos') {
+    require __DIR__.'/seed-videos.php';
+
+    return;
+}
 if (($argv[1] ?? '') === 'forms') {
     require __DIR__.'/seed-form.php';
 

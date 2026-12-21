@@ -35,6 +35,23 @@ class Contract
         abort_unless(Str::isUuid($id) && DB::table('media')->whereBrand($brand)->whereId($id)->whereState('ready')->where('mime', 'like', 'image/%')->exists(), 422, 'Select a ready image for this icon.');
     }
 
+    private static function video(object $content, string $brand): void
+    {
+        abort_unless($content->source_kind === 'uploaded' && isset($content->video_asset) && ! isset($content->provider_video_id), 422, 'Select an uploaded video. No provider adapter is approved.');
+        $first = function ($id) use ($brand) {
+            self::reference($brand, 'media', $id);
+
+            return json_decode(DB::table('media')->whereBrand($brand)->whereId($id)->value('variants'))[0] ?? null;
+        };
+        $clip = $first($content->video_asset->asset_id);
+        abort_unless(($clip->type ?? null) === 'video/mp4', 422, 'Select a processed video.');
+        abort_unless(str_starts_with($first($content->poster->asset_id)->type ?? '', 'image/'), 422, 'Select a processed poster image.');
+        foreach ($content->captions ?? [] as $id) {
+            abort_unless(($first($id)->type ?? null) === 'text/vtt', 422, 'Select a processed WebVTT caption file.');
+        }
+        abort_if(($clip->has_audio ?? false) && ! (array) ($content->captions ?? []), 422, 'Attach captions for the audio track before publication.');
+    }
+
     public static function check($kind, $doc, $brand, $strict = false)
     {
         abort_unless(is_object($doc), 422, 'Supply a document.');
@@ -192,6 +209,9 @@ class Contract
                     }
                     if ($type === 'step_guide') {
                         $guides[] = $n->id;
+                    }
+                    if ($type === 'video') {
+                        self::video($c, $brand);
                     }
                     if ($type === 'rich_text') {
                         if (isset($c->icon)) {

@@ -45,7 +45,7 @@ class ProcessMedia implements ShouldQueue
                 }
                 (new Process(['ffmpeg', '-v', 'error', ...$args, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-f', 'mp4', $src.'.0']))->mustRun();
                 $stream = collect($info->streams)->firstWhere('codec_type', 'video');
-                $list = [['file' => 0, 'type' => 'video/mp4', 'width' => $stream->width, 'height' => $stream->height]];
+                $list = [['file' => 0, 'type' => 'video/mp4', 'has_audio' => in_array('audio', array_column($info->streams, 'codec_type'), true), 'width' => $stream->width, 'height' => $stream->height]];
             } elseif ($ext === 'vtt') {
                 $raw = str_replace("\r", '', file_get_contents($src));
                 if (! str_starts_with($raw, "WEBVTT\n\n") || str_contains($raw, '<') || ! mb_check_encoding($raw, 'UTF-8')) {
