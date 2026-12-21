@@ -45,6 +45,16 @@ $brand = DB::transaction(function () use ($users, $scopes, $matrix) {
 
     return $brand;
 });
+if (($argv[1] ?? '') === 'paging') {
+    $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+    $page->settings->title = (object) ['en' => 'Stored English title'];
+    $page->nodes = [];
+    foreach (range(1, 27) as $i) {
+        $input = ['name' => $i === 1 ? 'QA%_ original' : "QA item $i", 'document' => $page];
+        $r = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($input));
+        (new Documents)->write($r, $brand, 'pages');
+    }
+}
 if (in_array($argv[1] ?? '', ['published', 'core', 'content', 'keyboard'], true)) {
     Queue::fake();
     $load = fn ($file) => json_decode(file_get_contents(base_path("contracts/examples/$file.json")));

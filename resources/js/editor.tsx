@@ -12,6 +12,63 @@ import {
     Undo2,
     Redo2,
 } from "lucide-react";
+function Languages({ document: d, brand, save }: Data) {
+    const supported: string[] = brand?.locales || ["en", "am"];
+    return (
+        <fieldset>
+            <legend>Enabled languages</legend>
+            {["en", "am"].map((code) => {
+                const enabled = d.locales.includes(code);
+                const unavailable = !supported.includes(code);
+                return (
+                    <label key={code}>
+                        <input
+                            type="checkbox"
+                            checked={enabled}
+                            disabled={
+                                enabled ? d.locales.length === 1 : unavailable
+                            }
+                            onChange={() => {
+                                const locales = enabled
+                                    ? d.locales.filter(
+                                          (l: string) => l !== code,
+                                      )
+                                    : [...d.locales, code];
+                                const next = locales.includes(d.default_locale)
+                                    ? d.default_locale
+                                    : locales[0];
+                                save({
+                                    ...d,
+                                    locales,
+                                    default_locale: next,
+                                    ...(brand
+                                        ? {
+                                              settings: {
+                                                  ...d.settings,
+                                                  locale_fallback: {
+                                                      enabled:
+                                                          d.settings
+                                                              .locale_fallback
+                                                              ?.enabled ??
+                                                          false,
+                                                      fallback_locale: next,
+                                                  },
+                                              },
+                                          }
+                                        : {}),
+                                });
+                            }}
+                        />
+                        {code === "en" ? "Enable English" : "Enable Amharic"}
+                        {unavailable && (
+                            <small>Unavailable in brand settings</small>
+                        )}
+                    </label>
+                );
+            })}
+        </fieldset>
+    );
+}
 export function Editor({ initial, ctx, close, release }: Data) {
     const [offline, setOffline] = useState(!navigator.onLine);
     useEffect(() => {
@@ -955,45 +1012,11 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                             }
                                             ctx={fx}
                                         />
-                                        <label>
-                                            <input
-                                                type="checkbox"
-                                                checked={d.locales.includes(
-                                                    "am",
-                                                )}
-                                                onChange={(e) =>
-                                                    save({
-                                                        ...d,
-                                                        locales: e.target
-                                                            .checked
-                                                            ? ["en", "am"]
-                                                            : ["en"],
-                                                        default_locale: e.target
-                                                            .checked
-                                                            ? d.default_locale
-                                                            : "en",
-                                                        settings: {
-                                                            ...d.settings,
-                                                            locale_fallback: {
-                                                                ...d.settings
-                                                                    .locale_fallback,
-                                                                enabled:
-                                                                    d.settings
-                                                                        .locale_fallback
-                                                                        ?.enabled ??
-                                                                    false,
-                                                                fallback_locale:
-                                                                    e.target
-                                                                        .checked
-                                                                        ? d.default_locale
-                                                                        : "en",
-                                                            },
-                                                        },
-                                                    })
-                                                }
-                                            />
-                                            Enable Amharic
-                                        </label>
+                                        <Languages
+                                            document={d}
+                                            save={save}
+                                            brand={ctx.settings}
+                                        />
                                         <Select
                                             title="Default page language"
                                             items={d.locales}
@@ -1105,25 +1128,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                 )}
                                 {kind === "settings" && (
                                     <>
-                                        <label>
-                                            <input
-                                                type="checkbox"
-                                                checked={d.locales.includes(
-                                                    "am",
-                                                )}
-                                                onChange={(e) =>
-                                                    save({
-                                                        ...d,
-                                                        locales: e.target
-                                                            .checked
-                                                            ? ["en", "am"]
-                                                            : ["en"],
-                                                        default_locale: "en",
-                                                    })
-                                                }
-                                            />
-                                            Enable Amharic
-                                        </label>
+                                        <Languages document={d} save={save} />
                                         <Select
                                             title="Default locale"
                                             value={d.default_locale}

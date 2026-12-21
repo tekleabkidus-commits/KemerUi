@@ -20,6 +20,27 @@ class DraftTest extends BrandCase
         $this->postJson($this->url.'/pages', $p)->assertUnprocessable();
     }
 
+    public function test_studio_paged_results_are_scoped_stable_and_keep_picker_arrays()
+    {
+        foreach (['pages', 'templates'] as $kind) {
+            $url = $this->url.'/'.$kind;
+            $a = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+            $a->nodes = [];
+            $b = json_decode(json_encode($a));
+            $b->locales = ['am'];
+            $b->default_locale = 'am';
+            $b->settings->locale_fallback->fallback_locale = 'am';
+            $this->postJson($url, ['name' => 'zulu', 'document' => $a])->assertOk();
+            $this->postJson($url, ['name' => 'Alpha%_', 'document' => $b])->assertOk();
+            $this->getJson($url)->assertOk()->assertJsonCount(2);
+            $this->getJson($url.'?page=1&sort=name')->assertJsonPath('items.0.name', 'Alpha%_');
+            $this->getJson($url.'?page=7&search=%25_')->assertJsonPath('page', 1)->assertJsonPath('total', 1);
+            $this->getJson($url.'?page=1&language=am')->assertJsonPath('items.0.name', 'Alpha%_')->assertJsonPath('total', 1);
+            $this->getJson($url.'?page=0')->assertUnprocessable();
+            $this->getJson($url.'?page=1&sort=unknown')->assertUnprocessable();
+        }
+    }
+
     public function test_theme_and_unsafe_destination()
     {
         $settings = $this->getJson($this->url.'/settings/draft')->json('document');

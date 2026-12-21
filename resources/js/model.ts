@@ -50,7 +50,7 @@ export function copy(doc: Data) {
     collect(doc);
     return JSON.parse(JSON.stringify(doc, (_, v) => map.get(v) ?? v));
 }
-export function blank(kind: string, name: string, type: string) {
+export function blank(kind: string, name: string, type: string, locale = "en") {
     if (kind === "modules") return node(type);
     if (kind === "datasets") return { kind: type, records: [] };
     if (kind === "form-definitions")
@@ -67,11 +67,11 @@ export function blank(kind: string, name: string, type: string) {
         };
     return {
         schema_version: "1.0",
-        default_locale: "en",
-        locales: ["en"],
+        default_locale: locale,
+        locales: [locale],
         settings: {
-            title: { en: name },
-            locale_fallback: { enabled: false, fallback_locale: "en" },
+            title: { [locale]: name },
+            locale_fallback: { enabled: false, fallback_locale: locale },
         },
         footer: { mode: kind === "pages" ? "brand_default" : "none" },
         nodes:

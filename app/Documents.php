@@ -39,6 +39,28 @@ class Documents
         Scope::check($brand);
         $q = DB::table('documents')->whereBrand($brand)->whereKind($kind)->orderByDesc('updated_at')->orderBy('id');
 
+        // Keep the unpaged array for explicit dependency pickers. The
+        // Studio page and template lists only fetch their current window.
+        if (request()->has('page') && in_array($kind, ['pages', 'templates'], true)) {
+            $input = request()->validate(['page' => 'required|integer|min:1|max:1000000', 'search' => 'nullable|string|max:200',
+                'sort' => 'sometimes|in:recent,name', 'language' => 'nullable|in:en,am']);
+            if (($input['sort'] ?? 'recent') === 'name') {
+                $q->reorder()->orderByRaw('lower(name)')->orderBy('id');
+            }
+            if ($input['language'] ?? null) {
+                $q->whereJsonContains('document->locales', $input['language']);
+            }
+            if (($search = trim($input['search'] ?? '')) !== '') {
+                $q->whereRaw("strpos(lower(concat_ws(' ',name,slug,id::text)),lower(?)) > 0", [$search]);
+            }
+            $total = (clone $q)->count();
+            $pages = max(1, (int) ceil($total / 25));
+            $page = min((int) $input['page'], $pages);
+            $items = $q->forPage($page, 25)->get()->map(fn ($d) => self::decode($d));
+
+            return compact('items', 'page', 'pages', 'total');
+        }
+
         return $q->get()->map(fn ($d) => self::decode($d));
     }
 

@@ -220,17 +220,30 @@ function Studio({ session: initialSession }: Data) {
         [dialog, show] = useState<Data | null>(null),
         [msg, say] = useState(""),
         [q, query] = useState(""),
+        [page, turn] = useState(1),
+        [sort, order] = useState("recent"),
+        [language, filterLanguage] = useState(""),
+        [windowInfo, windowChanged] = useState<Data | null>(null),
         [generation, refresh] = useState(0);
     const base = "brands/" + brand?.id + "/",
         admin = ["Administrator", "Owner"].includes(brand?.role),
         publish = admin || brand?.role === "Publisher",
         edit = admin || brand?.role === "Editor" || brand?.also_editor;
+    const paged = ["pages", "templates"].includes(kind);
+    const listQuery = paged
+        ? "?" +
+          new URLSearchParams({ page: String(page), search: q, sort, language })
+        : "";
     const canEdit = ["settings", "destinations"].includes(kind) ? admin : edit;
     const reload = () => refresh((i) => i + 1);
     const go = (k: string, b = brand, search = "") => {
         tab(k);
         choose(b);
         query(search);
+        order("recent");
+        filterLanguage("");
+        turn(1);
+        windowChanged(null);
         rows([]);
         if (b.id !== brand?.id) {
             prepare({});
@@ -293,7 +306,10 @@ function Studio({ session: initialSession }: Data) {
                                 ? []
                                 : [kind]),
                         ]),
-                    ].map(async (k) => [k, await api(base + k)]),
+                    ].map(async (k) => [
+                        k,
+                        await api(base + k + (k === kind ? listQuery : "")),
+                    ]),
                 ),
             );
             if (kind === "destinations") {
@@ -302,6 +318,15 @@ function Studio({ session: initialSession }: Data) {
                 ).catch(() => null);
             }
             if (!live) return;
+            if (paged) {
+                const result = data[kind];
+                windowChanged({
+                    page: result.page,
+                    pages: result.pages,
+                    total: result.total,
+                });
+                data[kind] = result.items;
+            }
             const h = data.releases;
             log(h);
             const result =
@@ -333,15 +358,16 @@ function Studio({ session: initialSession }: Data) {
                 loading = false;
             }
         }
-        void refreshList();
+        const start = setTimeout(refreshList, paged && q ? 200 : 0);
         const timer = setInterval(() => {
             if (!document.hidden) void refreshList();
         }, 6000);
         return () => {
             live = false;
+            clearTimeout(start);
             clearInterval(timer);
         };
-    }, [base, kind, generation, editor]);
+    }, [base, kind, generation, editor, listQuery]);
     const ctx = {
         ...context,
         preferences: session.user.preferences,
@@ -462,19 +488,21 @@ function Studio({ session: initialSession }: Data) {
         "datasets",
         "form-definitions",
     ].includes(kind);
-    const filtered = list.filter((x) =>
-        JSON.stringify([
-            x.name,
-            x.email,
-            x.slug,
-            x.event,
-            x.id,
-            x.metadata?.folder,
-            x.metadata?.tags,
-        ])
-            .toLowerCase()
-            .includes(q.toLowerCase()),
-    );
+    const filtered = paged
+        ? list
+        : list.filter((x) =>
+              JSON.stringify([
+                  x.name,
+                  x.email,
+                  x.slug,
+                  x.event,
+                  x.id,
+                  x.metadata?.folder,
+                  x.metadata?.tags,
+              ])
+                  .toLowerCase()
+                  .includes(q.toLowerCase()),
+          );
     const Icon = icons[kind];
     const origin = location.origin;
     return (
@@ -887,11 +915,92 @@ function Studio({ session: initialSession }: Data) {
                                 aria-label="Search"
                                 placeholder="Search by name or ID"
                                 value={q}
-                                onChange={(e) => query(e.target.value)}
+                                maxLength={200}
+                                onChange={(e) => {
+                                    query(e.target.value);
+                                    if (paged) {
+                                        turn(1);
+                                        rows([]);
+                                        windowChanged(null);
+                                    }
+                                }}
                             />
-                            <small>{filtered.length} results</small>
+                            {paged && (
+                                <>
+                                    <label>
+                                        Sort by
+                                        <select
+                                            value={sort}
+                                            onChange={(e) => {
+                                                order(e.target.value);
+                                                turn(1);
+                                                rows([]);
+                                                windowChanged(null);
+                                            }}
+                                        >
+                                            <option value="recent">
+                                                Recently updated
+                                            </option>
+                                            <option value="name">Name</option>
+                                        </select>
+                                    </label>
+                                    <label>
+                                        Filter by language
+                                        <select
+                                            value={language}
+                                            onChange={(e) => {
+                                                filterLanguage(e.target.value);
+                                                turn(1);
+                                                rows([]);
+                                                windowChanged(null);
+                                            }}
+                                        >
+                                            <option value="">
+                                                All languages
+                                            </option>
+                                            <option value="en">English</option>
+                                            <option value="am">አማርኛ</option>
+                                        </select>
+                                    </label>
+                                </>
+                            )}
+                            <small role="status">
+                                {paged
+                                    ? windowInfo
+                                        ? windowInfo.total === 1
+                                            ? "1 result"
+                                            : windowInfo.total + " results"
+                                        : "Loading…"
+                                    : filtered.length + " results"}
+                            </small>
+                            {paged && windowInfo && windowInfo.pages > 1 && (
+                                <>
+                                    <button
+                                        disabled={windowInfo.page === 1}
+                                        onClick={() =>
+                                            turn(windowInfo.page - 1)
+                                        }
+                                    >
+                                        Previous page
+                                    </button>
+                                    <span aria-live="polite">
+                                        Page {windowInfo.page} of{" "}
+                                        {windowInfo.pages}
+                                    </span>
+                                    <button
+                                        disabled={
+                                            windowInfo.page === windowInfo.pages
+                                        }
+                                        onClick={() =>
+                                            turn(windowInfo.page + 1)
+                                        }
+                                    >
+                                        Next page
+                                    </button>
+                                </>
+                            )}
                         </div>
-                        {!filtered.length && !msg && (
+                        {(!paged || windowInfo) && !filtered.length && !msg && (
                             <div className="empty">
                                 <Icon />
                                 <h2>
@@ -1704,6 +1813,7 @@ function Studio({ session: initialSession }: Data) {
                                               kind,
                                               name,
                                               String(f.get("type")),
+                                              context.settings?.default_locale,
                                           ),
                                 );
                             }}
