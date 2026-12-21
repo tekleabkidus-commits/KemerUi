@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Resolver;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
@@ -29,6 +30,100 @@ class PublishTest extends BrandCase
         $this->postJson($url, ['different' => 1], $key)->assertConflict();
 
         return $this->getJson($this->url.'/jobs/'.$id)->assertOk()->json();
+    }
+
+    public function test_footer_membership_default_change_and_rejoin()
+    {
+        Storage::fake();
+        $this->withoutVite();
+        $load = fn ($name) => json_decode(file_get_contents(base_path("contracts/examples/$name.json")));
+        $d = $load('standard_footer_publish_input');
+        $d->nodes[0]->content->heading->en = 'First footer';
+        $f = $this->make('footers', $d);
+        $this->release($f);
+        $d->nodes[0]->content->heading->en = 'Other footer';
+        $other = $this->make('footers', $d);
+        $this->release($other);
+        $settings = $this->getJson($this->url.'/settings/draft')->json();
+        $url = $this->url.'/settings/'.$settings['id'];
+        $settings['document']['default_footer_id'] = basename($f);
+        $this->putJson($url.'/draft', $settings, ['If-Match' => '"v1"'])->assertOk();
+        $this->release($url);
+        $page = $load('page_shared_bindings');
+        $page->nodes = [$load('modules/M09_faq')];
+        foreach (['brand_default', 'selected', 'none'] as $mode) {
+            $page->footer = (object) ['mode' => $mode];
+            if ($mode === 'selected') {
+                $page->footer->footer_id = basename($f);
+            }
+            $path = $this->make('pages', $page);
+            $paths[$mode] = $path;
+            $first[$mode] = $this->release($path)['release'];
+        }
+        $show = fn ($mode) => $this->get('/p/'.basename($paths[$mode]))->assertOk();
+        $d->nodes[0]->content->heading->en = 'New footer';
+        $this->putJson($f.'/draft', ['document' => $d], ['If-Match' => '"v1"'])->assertOk();
+        foreach (['brand_default', 'selected'] as $mode) {
+            $show($mode)->assertSee('First footer')->assertDontSee('New footer');
+        }
+        $this->release($f);
+        foreach (['brand_default', 'selected'] as $mode) {
+            $show($mode)->assertSee('New footer')->assertDontSee('First footer');
+        }
+        $show('none')->assertDontSee('New footer')->assertDontSee('First footer');
+        $this->release($paths['selected'], ['release_id' => $first['selected']], 'rollbacks');
+        $d->nodes[0]->content->heading->en = 'Latest footer';
+        $this->putJson($f.'/draft', ['document' => $d], ['If-Match' => '"v2"'])->assertOk();
+        $this->release($f);
+        $show('selected')->assertSee('First footer');
+        $show('brand_default')->assertSee('Latest footer');
+        $this->release($paths['selected'], ['rejoin' => true]);
+        $show('selected')->assertSee('Latest footer');
+        $settings['document']['default_footer_id'] = basename($other);
+        $this->putJson($url.'/draft', $settings, ['If-Match' => '"v2"'])->assertOk();
+        $this->release($url);
+        $show('brand_default')->assertSee('Other footer');
+        $show('selected')->assertSee('Latest footer')->assertDontSee('Other footer');
+        $show('none')->assertDontSee('Other footer');
+    }
+
+    public function test_pending_unrelated_candidates_merge()
+    {
+        Storage::fake();
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $page->nodes = [json_decode(file_get_contents(base_path('contracts/examples/modules/M10_rich_text.json')))];
+        $a = $this->make('pages', $page);
+        $b = $this->make('pages', $page);
+        Queue::fake();
+        $one = $this->release($a);
+        $two = $this->release($b);
+        $duplicate = $this->release($a);
+        foreach ([$one, $two, $duplicate] as $job) {
+            (new Activate($job['id']))->handle();
+        }
+        $this->getJson($this->url.'/jobs/'.$duplicate['id'])->assertJsonPath('status', 'conflict');
+        $this->getJson($this->url.'/releases')->assertJsonCount(2, 'entries');
+        $this->assertDatabaseCount('releases', 2);
+    }
+
+    public function test_graph_limits()
+    {
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $page->nodes = [];
+        $node = json_decode(file_get_contents(base_path('contracts/examples/modules/M10_rich_text.json')));
+        for ($i = 0; $i < 100; $i++) {
+            $node->id = 'content_'.$i;
+            $page->nodes[] = clone $node;
+        }
+        $this->make('pages', $page);
+        $node->id = 'overflow';
+        $page->nodes[] = $node;
+        $this->postJson($this->url.'/pages', ['name' => 'Too long', 'document' => $page])->assertUnprocessable();
+        $wrap = fn ($n) => (object) ['kind' => 'group', 'id' => (string) Str::uuid(), 'children' => [$n]];
+        $page->nodes = [$wrap($wrap($node))];
+        $this->make('pages', $page);
+        $page->nodes = [$wrap($page->nodes[0])];
+        $this->postJson($this->url.'/pages', ['name' => 'Too deep', 'document' => $page])->assertUnprocessable();
     }
 
     public function test_form_and_inbox()
@@ -294,10 +389,10 @@ class PublishTest extends BrandCase
         $page->nodes = [];
         $this->putJson($p.'/draft', ['document' => $page], ['If-Match' => '"v1"'])->assertOk();
         $this->assertEquals('failed', $this->release($p)['status']);
-        $this->assertEquals($first['release'],DB::table('brands')->whereId($this->brand)->value('live'));
-        $this->assertEquals('published',$this->release($f)['status']);
-        $this->getJson($p.'/draft')->assertJsonPath('document.nodes',[]);
-        $this->assertEquals('published',$this->release($p,['release_id' => $first['release']],'rollbacks')['status']);
+        $this->assertEquals($first['release'], DB::table('brands')->whereId($this->brand)->value('live'));
+        $this->assertEquals('published', $this->release($f)['status']);
+        $this->getJson($p.'/draft')->assertJsonPath('document.nodes', []);
+        $this->assertEquals('published', $this->release($p, ['release_id' => $first['release']], 'rollbacks')['status']);
         $this->getJson($f.'/impact')->assertJsonCount(1,'affected');
     }
 }
