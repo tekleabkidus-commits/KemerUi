@@ -30,7 +30,10 @@ class BrandSetup
             try {
                 // Evaluate the requested draft against immutable live dependencies.
                 // No operations are created and nothing is written to the object store.
-                (new Resolver($brand, $manifest))->build($entry);
+                $snapshot = (new Resolver($brand, $manifest))->build($entry);
+                foreach ($snapshot->translation_fallbacks ?? [] as $warning) {
+                    $warnings[] = preg_replace('/^document\./', '', $warning);
+                }
             } catch (HttpException $e) {
                 if (! in_array($e->getStatusCode(), [409, 422])) {
                     throw $e;

@@ -38,13 +38,13 @@ class LocaleReview
         $fallback = ($page->settings->locale_fallback->enabled ?? false) ? $page->default_locale : null;
         // Never rewrite the source draft, a shared dependency or the retained manifest.
         if ($fallback) {
-            foreach (['document', 'footer'] as $section) {
+            foreach (['document', 'footer', 'actions', 'datasets', 'forms'] as $section) {
                 $snapshot->$section = json_decode(json_encode($snapshot->$section, JSON_THROW_ON_ERROR));
             }
         }
         $issues = [];
         $warnings = [];
-        foreach (['document', 'footer'] as $section) {
+        foreach (['document', 'footer', 'actions', 'datasets', 'forms'] as $section) {
             self::inspect($snapshot->$section, $page->locales, $fallback, $section, $issues, $warnings, true);
         }
         if (! $preview && $issues) {

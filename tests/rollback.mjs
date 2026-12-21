@@ -115,6 +115,43 @@ try {
     console.log(
         "T-PUB-09 PASS expired offer hidden and current offer present on both followers after footer and module publication and after page rollback",
     );
+    await row.getByRole("button", { name: "Open", exact: true }).click();
+    await click("Review release");
+    await click("Prepare private review");
+    const privateLink = p.getByRole("link", { name: "Open private preview" });
+    await privateLink.waitFor();
+    const proposed = history.entries[data.two].bindings;
+    const review = await p.locator("dialog fieldset").innerText();
+    for (const binding of proposed)
+        assert.ok(review.includes(binding.revision));
+    const popup = p.waitForEvent("popup");
+    await privateLink.click();
+    const candidate = await popup;
+    await candidate.getByText("Revised question", { exact: true }).waitFor();
+    await candidate.getByText("New terms", { exact: true }).waitFor();
+    await candidate.close();
+    await p.getByRole("checkbox", { name: /I reviewed/ }).check();
+    const accepted = p.waitForResponse((r) =>
+        r.url().endsWith("/publications"),
+    );
+    await click("Confirm publication");
+    const rejoin = await accepted;
+    assert.equal(rejoin.status(), 202);
+    const again = (await rejoin.json()).job_id;
+    for (let i = 0; i < 30; i++) {
+        const status = await get("jobs/" + again);
+        if (status.status === "published") break;
+        assert.equal(status.status, "queued", status.reason);
+        await p.waitForTimeout(350);
+    }
+    const restored = await get("releases");
+    assert.equal(restored.entries[data.one].pinned, false);
+    assert.equal(restored.entries[data.two].revision, data.other);
+    await check(data.one);
+    await check(data.two);
+    console.log(
+        "PUB-013 PASS reviewed all proposed bindings and opened private candidate before confirmation. Page rejoined latest shared footer and module. Sibling revision and draft preserved.",
+    );
 } finally {
     await browser.close();
 }

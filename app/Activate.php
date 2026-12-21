@@ -42,6 +42,9 @@ class Activate implements ShouldQueue
                     }
                 } else {
                     $id = $entry->id;
+                    if ($c->action === 'publications' && ($entries[$id]->pinned ?? false)) {
+                        abort_unless(isset($c->rejoinReview), 409, 'Review current dependencies before rejoining.');
+                    }
                     $scope = Publishing::impactOf($entries, $entry);
                     if ($c->base !== $b->live) {
                         $this->checkMerge($op, $c, Resolver::manifest($brand, $c->base), $entries);
@@ -111,6 +114,18 @@ class Activate implements ShouldQueue
                     $this->campaign($entries[$entry->id]);
                 }
                 Scope::check($brand, 'publish', $op->actor);
+                if (($entry->kind ?? null) === 'pages' && $c->action === 'publications') {
+                    $page = DB::table('documents')->whereBrand($brand)->whereId($entry->id);
+                    $state = (clone $page)->lockForUpdate()->firstOrFail();
+                    if ($c->restoreDelivery ?? false) {
+                        abort_unless($state->disabled && $state->version === $entry->version && $c->base === $b->live,
+                            409, 'Delivery review changed. Review the page again.');
+                        $page->update(['disabled' => false]);
+                        Scope::audit($brand, 'page.delivery_restored', $entry->id, $entry->version, $op->actor);
+                    } else {
+                        abort_if($state->disabled, 409, 'Page disabled. Review restoration separately.');
+                    }
+                }
                 DB::table('releases')->insert(['id' => $release, 'brand' => $brand, 'actor' => $op->actor, 'manifest' => json_encode((object) $entries, JSON_THROW_ON_ERROR), 'target' => $entry->id ?? 'brand']);
                 DB::table('brands')->whereId($brand)->update(['live' => $release]);
                 DB::table('operations')->whereId($this->id)->update(['status' => 'published', 'release' => $release]);

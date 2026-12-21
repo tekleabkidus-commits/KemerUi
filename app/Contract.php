@@ -17,8 +17,10 @@ class Contract
         }
         $result = (new Validator)->validate($doc, $schema);
         if ($result->hasError()) {
-            $errors = (new ErrorFormatter)->formatFlat($result->error());
-            abort(422, substr(implode(' ', array_slice($errors, -4)), 0, 450));
+            $formatter = new ErrorFormatter;
+            $errors = $formatter->formatFlat($result->error(), fn ($error) =>
+                $formatter->formatErrorKey($error).' · '.$formatter->formatErrorMessage($error));
+            abort(422, mb_substr(implode(' ', array_reverse(array_slice($errors, -4))), 0, 450));
         }
     }
 

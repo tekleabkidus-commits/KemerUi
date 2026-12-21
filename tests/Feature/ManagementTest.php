@@ -333,6 +333,22 @@ class ManagementTest extends BrandCase
         $this->getJson($manifest)->assertJsonCount(0, 'pages');
         $this->getJson("/public/v1/status/$id")->assertJsonPath('state', 'disabled');
         $this->get("/p/$id")->assertStatus(410);
+        $studio = $this->url.'/pages/'.$id;
+        $review = $this->getJson($studio.'/impact')->assertJsonPath('disabled', true)->json();
+        $this->postJson($studio.'/publications', $review, $this->key())->assertConflict();
+        $stale = $this->release($studio, ['restore_delivery' => true]);
+        $this->putJson($studio.'/draft', ['document' => $this->doc()], ['If-Match' => '"v2"'])->assertOk();
+        (new Activate($stale['id']))->handle();
+        $this->getJson($this->url.'/jobs/'.$stale['id'])->assertJsonPath('status', 'conflict');
+        $this->get("/p/$id")->assertStatus(410);
+        $restore = $this->release($studio, ['restore_delivery' => true]);
+        $this->get("/p/$id")->assertStatus(410);
+        (new Activate($restore['id']))->handle();
+        $this->get("/p/$id")->assertOk();
+        $this->get("/embed/pages/$id")->assertOk();
+        $this->get("/embed/pages/$id?placement_id=$pid")->assertStatus(410);
+        $this->getJson($manifest)->assertJsonPath('pages.0.public_id', $id);
+        $this->assertDatabaseHas('audit', ['brand' => $this->brand, 'target' => $id, 'event' => 'page.delivery_restored']);
     }
 
     public function test_provider_boundary_rejects_unsafe_input()

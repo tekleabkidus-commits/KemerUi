@@ -1248,15 +1248,17 @@ function Studio({ session: initialSession }: Data) {
                                             "tag " + (live ? "live" : "")
                                         }
                                     >
-                                        {live
-                                            ? (live.pinned
-                                                  ? "Pinned"
-                                                  : live.version === x.version
-                                                    ? "Published"
-                                                    : "Draft changes") +
-                                              " · v" +
-                                              live.version
-                                            : "Draft"}
+                                        {kind === "pages" && x.disabled
+                                            ? "Delivery disabled"
+                                            : live
+                                              ? (live.pinned
+                                                    ? "Pinned"
+                                                    : live.version === x.version
+                                                      ? "Published"
+                                                      : "Draft changes") +
+                                                " · v" +
+                                                live.version
+                                              : "Draft"}
                                     </span>
                                     {live?.pinned && (
                                         <details>
@@ -1265,6 +1267,7 @@ function Studio({ session: initialSession }: Data) {
                                         </details>
                                     )}
                                     {live &&
+                                        !x.disabled &&
                                         ["modules", "pages"].includes(kind) && (
                                             <button
                                                 onClick={() =>
@@ -1407,6 +1410,8 @@ function Studio({ session: initialSession }: Data) {
                                             reason:
                                                 v.get("reason") || undefined,
                                             release_id: dialog.release_id,
+                                            restore_delivery:
+                                                v.has("restore_delivery"),
                                             rejoin: v.has("rejoin"),
                                             preview_grant:
                                                 dialog.preview?.grant_id,
@@ -1477,6 +1482,20 @@ function Studio({ session: initialSession }: Data) {
                                         />
                                     </label>
                                 )}
+                            {dialog.review.disabled &&
+                                dialog.action === "publications" && (
+                                    <label>
+                                        <input
+                                            name="restore_delivery"
+                                            type="checkbox"
+                                            required
+                                        />
+                                        Restore delivery at this page’s existing
+                                        public and embed addresses when this
+                                        version publishes. Disabled placements
+                                        stay disabled.
+                                    </label>
+                                )}
                             {dialog.review.pinned &&
                                 dialog.action === "publications" && (
                                     <fieldset>
@@ -1484,18 +1503,26 @@ function Studio({ session: initialSession }: Data) {
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                attempt(async () => {
-                                                    const preview = await api(
-                                                        dialog.path +
-                                                            "/previews",
-                                                        "POST",
-                                                        { rejoin: true },
-                                                    );
-                                                    show({
-                                                        ...dialog,
-                                                        preview,
-                                                    });
-                                                })
+                                                api(
+                                                    dialog.path + "/previews",
+                                                    "POST",
+                                                    { rejoin: true },
+                                                )
+                                                    .then((preview) =>
+                                                        show(
+                                                            (
+                                                                current: Data | null,
+                                                            ) =>
+                                                                current ===
+                                                                dialog
+                                                                    ? {
+                                                                          ...dialog,
+                                                                          preview,
+                                                                      }
+                                                                    : current,
+                                                        ),
+                                                    )
+                                                    .catch(alert)
                                             }
                                         >
                                             Prepare private review
