@@ -1,14 +1,35 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chromium } from "playwright";
 
 if (process.env.KEMER_TEST_LOCAL !== "yes")
     throw Error("Use disposable local services");
-const origin = "http://127.0.0.1:8000";
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
+// Keep each browser run off the single shared Studio development server.
+const server = spawn(
+    "php",
+    [
+        "-d",
+        "opcache.enable_cli=1",
+        "-S",
+        "127.0.0.1:0",
+        "../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+    ],
+    {
+        cwd: "public",
+        env: { ...process.env, APP_DEBUG: "false" },
+        stdio: ["ignore", "ignore", "pipe"],
+    },
+);
+let origin;
 const suites = {
+    rankings: ["table", "podium", "cards"],
+    results: ["list", "cards", "table"],
+    agents: ["cards", "list", "featured"],
+    metrics: ["tiles", "strip", "large"],
+    popups: ["modal", "bottom_sheet", "side_drawer"],
     panels: ["underline", "pills", "vertical"],
     comparison: ["table", "cards", "benefits"],
     downloads: ["split", "compact", "qr"],
@@ -163,6 +184,78 @@ async function exercise(page, block, group, variant, am) {
             await links.getAttribute("href"),
             "https://demo.example/trail",
         );
+    } else if (group === "popups") {
+        const trigger = block.locator(":scope > button");
+        await trigger.press("Enter");
+        const dialog = block.getByRole("dialog");
+        await dialog.waitFor();
+        assert.match(await dialog.innerText(), am ? /የደህንነት/ : /safety guide/);
+        assert.equal(
+            await dialog.locator("a").getAttribute("href"),
+            "https://demo.example/help",
+        );
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        assert.ok(
+            await trigger.evaluate((el) => el === document.activeElement),
+        );
+    } else if (group === "agents") {
+        const count = block.locator(".result-count");
+        assert.match(await count.innerText(), /2 \/ 7/);
+        assert.equal(await links.count(), 2);
+        assert.match(await block.innerText(), am ? /ያልታወቀ/ : /unknown/);
+        assert.equal(
+            await links.first().getAttribute("href"),
+            "https://demo.example/agent_1",
+        );
+        await block.locator("input").fill(am ? "ደቡብ" : "South");
+        assert.match(await count.innerText(), /2 \/ 4/);
+        await block
+            .getByRole("button", { name: am ? "ተጨማሪ" : "More" })
+            .press("Enter");
+        assert.match(await count.innerText(), /4 \/ 4/);
+        assert.equal(
+            await links.last().getAttribute("href"),
+            "https://demo.example/agent_7",
+        );
+        await block.locator("input").fill("absent");
+        assert.equal(await links.count(), 0);
+        await block
+            .getByRole("button", { name: am ? "አጽዳ" : "Reset" })
+            .press("Enter");
+        assert.match(await count.innerText(), /2 \/ 7/);
+    } else if (["rankings", "results", "metrics"].includes(group)) {
+        const tiles = block.locator(".tile");
+        assert.equal(await tiles.count(), group === "metrics" ? 8 : 5);
+        assert.match(await block.innerText(), am ? /የቆየ/ : /Stale/);
+        if (group === "results") {
+            const payload = await page.locator("#data").textContent();
+            assert.equal(payload.includes("Walker 1"), variant === "list");
+            assert.equal(payload.includes("W***1"), variant !== "list");
+            assert.equal(await block.locator("time[datetime]").count(), 5);
+            assert.match(await tiles.last().innerText(), /5.00 ETB/);
+        } else if (group === "metrics") {
+            assert.match(
+                await tiles.first().innerText(),
+                am ? /0 ኪ.ሜ/ : /0 km/,
+            );
+            assert.match(
+                await tiles.last().innerText(),
+                am ? /የጉዞ ጥናት/ : /Trail survey/,
+            );
+            assert.equal(
+                await block.evaluate(
+                    (el) => el.getAnimations({ subtree: true }).length,
+                ),
+                0,
+            );
+        } else {
+            assert.deepEqual(
+                (await block.locator("strong").allTextContents()).slice(0, 2),
+                ["1. Walker 1", "1. Walker 2"],
+            );
+            assert.equal(await block.locator("[role=listitem]").count(), 5);
+        }
     } else if (group === "panels") {
         const tabs = block.getByRole("tab");
         const list = block.getByRole("tablist");
@@ -342,6 +435,10 @@ async function timing(f, locale, selector) {
         await page.clock.runFor(1000);
         await block.waitFor();
     }
+    if (f.type === "popup") {
+        await block.locator(":scope > button").press("Enter");
+        await block.locator("dialog[open]").waitFor();
+    }
     if (f.type === "image_gallery") {
         await block.locator(".thumbnail").first().press("Enter");
         await block.locator("dialog[open]").waitFor();
@@ -370,6 +467,21 @@ async function timing(f, locale, selector) {
     await page.close();
 }
 try {
+    origin = await new Promise((resolve, reject) => {
+        const timeout = setTimeout(
+            () => reject(Error("Local server startup timed out")),
+            15000,
+        );
+        server.once("error", reject);
+        server.once("exit", () => reject(Error("Local server stopped")));
+        server.stderr.on("data", (line) => {
+            const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+            if (url) {
+                clearTimeout(timeout);
+                resolve(url);
+            }
+        });
+    });
     const selected = process.argv.slice(2);
     for (const group of selected.length ? selected : Object.keys(suites)) {
         assert.ok(Object.hasOwn(suites, group));
@@ -471,7 +583,9 @@ try {
             console.log(
                 f.type,
                 f.variant,
-                ["images", "movies"].includes(group) ? "LOCAL" : "PASS",
+                ["images", "movies", "rankings"].includes(group)
+                    ? "LOCAL"
+                    : "PASS",
                 "en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry",
             );
         }
@@ -485,5 +599,6 @@ try {
             );
     }
 } finally {
+    server.kill();
     await browser.close();
 }

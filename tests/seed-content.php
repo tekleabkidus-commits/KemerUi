@@ -15,6 +15,12 @@ $group = $argv[1];
     'comparison' => ['M18_comparison_table', ['table', 'cards', 'benefits']],
     'downloads' => ['M19_app_download', ['split', 'compact', 'qr']],
     'policy' => ['M20_legal', ['compact', 'full', 'links']],
+    'manual-editor' => ['M23_statistics', []],
+    'rankings' => ['M21_leaderboard', ['table', 'podium', 'cards']],
+    'results' => ['M22_results_feed', ['list', 'cards', 'table']],
+    'metrics' => ['M23_statistics', ['tiles', 'strip', 'large']],
+    'agents' => ['M24_agent_directory', ['cards', 'list', 'featured']],
+    'popups' => ['M27_popup', ['modal', 'bottom_sheet', 'side_drawer']],
     'images' => ['M11_image_gallery', ['grid', 'masonry', 'carousel']],
     'movies' => ['M12_video', ['player', 'split', 'poster']],
     'notices' => ['M13_announcement', ['static', 'ticker', 'dismissible']],
@@ -34,7 +40,24 @@ $body = function ($en, $am) use ($load, $copy) {
 
     return $body;
 };
-if ($group === 'panels') {
+if ($group === 'manual-editor') {
+    require __DIR__.'/seed-manual.php';
+    $editor = json_decode(stream_get_contents(STDIN));
+    $actor = App\Models\User::create(['email' => $editor->email, 'name' => 'QA Editor', 'password' => $editor->password]);
+    Illuminate\Support\Facades\DB::table('members')->insert(['brand' => $brand, 'staff' => $actor->id, 'role' => 'Editor']);
+    $page = $load('page_shared_bindings');
+    $page->nodes = array_map($manual, ['rankings', 'results', 'metrics', 'agents', 'popups']);
+    $entry = $save('pages', $page);
+    $release($entry);
+    echo json_encode(['id' => $entry->id, 'brand' => $brand]);
+
+    return;
+}
+$advanced = in_array($group, ['rankings', 'results', 'metrics', 'agents', 'popups'], true);
+if ($advanced) {
+    require __DIR__.'/seed-manual.php';
+    $template = $manual($group);
+} elseif ($group === 'panels') {
     foreach ($c->tabs as $i => $tab) {
         $tab->label = $text("Stop $i", "ማረፊያ $i");
         $template->children[$i]->content->body = $body("Trail $i", "ጉዞ $i");
@@ -115,7 +138,12 @@ foreach ($variants as $variant) {
     $full->visibility->expiry_behavior = 'hide';
     $c = $full->content;
     $label = $text('Trail updates', 'የጉዞ መረጃ');
-    if ($group === 'panels') {
+    if ($advanced) {
+        $full->content = $manualFull($group, $c, $variant);
+        if ($group === 'popups') {
+            $full->actions = [$action('help')];
+        }
+    } elseif ($group === 'panels') {
         $c->heading = $label;
         $c->activation = $variant === 'pills' ? 'automatic' : 'manual';
         $c->tabs = $full->children = [];
@@ -214,6 +242,7 @@ foreach ($variants as $variant) {
         $bad = $copy($full);
         $x = $bad->content;
         match ($group) {
+            'rankings', 'results', 'agents', 'metrics', 'popups' => $invalidate($group, $x, $i),
             'images' => match ($i) {
                 1 => $x->items = [],
                 2 => $x->items[] = (object) (['id' => 'extra'] + (array) $x->items[0]),
@@ -297,6 +326,8 @@ foreach ($variants as $variant) {
         'images' => $wrong->content->items[0]->image->alt->am = ' ',
         'panels' => $wrong->content->tabs[0]->label->am = ' ',
         'comparison' => $wrong->content->rows[0]->cells[0]->am = ' ',
+        'rankings', 'results', 'agents' => $wrong->content->title->am = ' ',
+        'metrics' => $wrong->content->metrics[0]->label->am = ' ',
         'movies' => $wrong->content->captions->am = $asset,
         default => $wrong->actions = [],
     };

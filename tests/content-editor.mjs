@@ -8,11 +8,18 @@ const users = Array.from({ length: 2 }, () => ({
     email: randomUUID() + "@example.org",
     password: randomUUID(),
 }));
+const manual = process.argv[2] === "manual";
 const { id, brand } = JSON.parse(
-    execFileSync("php", ["tests/seed-staff.php", "content"], {
-        input: JSON.stringify(users),
-        encoding: "utf8",
-    }),
+    execFileSync(
+        "php",
+        manual
+            ? ["tests/seed-families.php", "manual-editor"]
+            : ["tests/seed-staff.php", "content"],
+        {
+            input: JSON.stringify(manual ? users[0] : users),
+            encoding: "utf8",
+        },
+    ),
 );
 const origin = "http://127.0.0.1:8000";
 const base = "/api/v1/studio/brands/" + brand + "/pages";
@@ -28,7 +35,10 @@ async function login(actor) {
     await p.getByLabel("Password", { exact: true }).fill(actor.password);
     await button(p, "Sign in").press("Enter");
     await button(p, "Open").press("Enter");
-    await p.locator(".canvas .image_gallery").first().waitFor();
+    await p
+        .locator(manual ? ".canvas .leaderboard" : ".canvas .image_gallery")
+        .first()
+        .waitFor();
     return p;
 }
 const saved = (p) => p.getByText("Draft · Saved", { exact: true }).waitFor();
@@ -48,24 +58,42 @@ try {
         name: "Variant",
         exact: true,
     });
-    const choices = {
-        image_gallery: ["carousel", "grid", "masonry"],
-        video: ["poster", "player", "split"],
-        announcement: ["ticker", "static", "dismissible"],
-        countdown: ["card", "digits", "inline"],
-        support_panel: ["compact", "large_card", "channel_grid"],
-        social_strip: ["chips", "single_strip", "cards"],
-        tabs: ["pills", "underline", "vertical"],
-        comparison_table: ["table", "benefits", "cards"],
-        app_download: ["compact", "split", "qr"],
-        legal: ["links", "compact", "full"],
-    };
+    const choices = manual
+        ? {
+              leaderboard: ["cards", "table", "podium"],
+              results_feed: ["table", "list", "cards"],
+              statistics: ["large", "tiles", "strip"],
+              agent_directory: ["list", "cards", "featured"],
+              popup: ["bottom_sheet", "modal", "side_drawer"],
+          }
+        : {
+              image_gallery: ["carousel", "grid", "masonry"],
+              video: ["poster", "player", "split"],
+              announcement: ["ticker", "static", "dismissible"],
+              countdown: ["card", "digits", "inline"],
+              support_panel: ["compact", "large_card", "channel_grid"],
+              social_strip: ["chips", "single_strip", "cards"],
+              tabs: ["pills", "underline", "vertical"],
+              comparison_table: ["table", "benefits", "cards"],
+              app_download: ["compact", "split", "qr"],
+              legal: ["links", "compact", "full"],
+          };
     for (const [type, layouts] of Object.entries(choices)) {
         const section = p.locator(".canvas ." + type);
-        await section
-            .locator(type === "announcement" ? "p" : "h2")
-            .first()
-            .click();
+        if (type === "popup") {
+            await section.locator(":scope > button").click();
+            await p.keyboard.press("Escape");
+        } else
+            await section
+                .locator(
+                    type === "announcement"
+                        ? "p"
+                        : type === "statistics"
+                          ? "h3"
+                          : "h2",
+                )
+                .first()
+                .click();
         for (const variant of layouts) {
             await select.selectOption(variant);
             await p.locator(".canvas ." + type + "." + variant).waitFor();
@@ -99,6 +127,16 @@ try {
             await track.selectOption(id);
             await inspector.getByLabel(/Loop/).check();
         }
+        if (type === "leaderboard")
+            await inspector.getByLabel(/Max rows/).fill("4");
+        if (type === "results_feed")
+            await inspector.getByLabel(/Show amount/).check();
+        if (type === "statistics")
+            await inspector.getByLabel(/Animate/).check();
+        if (type === "agent_directory")
+            await inspector.getByLabel(/Page size/).fill("3");
+        if (type === "popup")
+            await inspector.getByLabel(/Frequency hours/).fill("2");
         if (type === "tabs")
             await inspector
                 .getByLabel(/^Initial tab id/)
@@ -138,35 +176,44 @@ try {
             item.variant,
         );
     }
-    const [images, video, notice, clock, help, social] = await draft(p);
-    assert.equal(images.content.desktop_columns, 4);
-    assert.equal(images.content.lightbox, true);
-    assert.deepEqual(images.content.items[0].image.alt, {
-        am: "እይታ",
-        en: "North ridge",
-    });
-    assert.ok(
-        video.content.loop &&
-            video.content.captions.am &&
-            video.content.captions.en,
-    );
-    assert.equal(notice.content.dismissible, true);
-    assert.equal(notice.content.persistence_hours, 3);
-    assert.equal(clock.content.show_days, false);
-    assert.equal(help.content.heading.en, "Ask a guide");
-    assert.equal(social.content.heading.en, "Route news");
-    const [tabs, table, download, legal] = (await draft(p)).slice(6);
-    assert.equal(tabs.content.initial_tab_id, tabs.content.tabs[1].id);
-    assert.equal(table.content.columns[0].id, "alt");
-    assert.deepEqual(table.content.rows[0].cells, [
-        { en: "Five miles", am: "አራት ማይል" },
-        { en: "Example cell" },
-    ]);
-    assert.equal(download.content.show_qr, true);
-    assert.equal(
-        legal.content.body.en.children[0].children[0].text,
-        "Always use marked paths.",
-    );
+    if (manual) {
+        const [rank, results, stats, directory, popup] = await draft(p);
+        assert.equal(rank.content.max_rows, 4);
+        assert.equal(results.content.show_amount, true);
+        assert.equal(stats.content.animate, true);
+        assert.equal(directory.content.page_size, 3);
+        assert.equal(popup.content.frequency_hours, 2);
+    } else {
+        const [images, video, notice, clock, help, social] = await draft(p);
+        assert.equal(images.content.desktop_columns, 4);
+        assert.equal(images.content.lightbox, true);
+        assert.deepEqual(images.content.items[0].image.alt, {
+            am: "እይታ",
+            en: "North ridge",
+        });
+        assert.ok(
+            video.content.loop &&
+                video.content.captions.am &&
+                video.content.captions.en,
+        );
+        assert.equal(notice.content.dismissible, true);
+        assert.equal(notice.content.persistence_hours, 3);
+        assert.equal(clock.content.show_days, false);
+        assert.equal(help.content.heading.en, "Ask a guide");
+        assert.equal(social.content.heading.en, "Route news");
+        const [tabs, table, download, legal] = (await draft(p)).slice(6);
+        assert.equal(tabs.content.initial_tab_id, tabs.content.tabs[1].id);
+        assert.equal(table.content.columns[0].id, "alt");
+        assert.deepEqual(table.content.rows[0].cells, [
+            { en: "Five miles", am: "አራት ማይል" },
+            { en: "Example cell" },
+        ]);
+        assert.equal(download.content.show_qr, true);
+        assert.equal(
+            legal.content.body.en.children[0].children[0].text,
+            "Always use marked paths.",
+        );
+    }
     await p.reload();
     await button(p, "Open").click();
     for (const [type, layouts] of Object.entries(choices))
@@ -179,32 +226,45 @@ try {
     await copy.goto(new URL(preview, origin).href);
     for (const [type, layouts] of Object.entries(choices))
         await copy.locator(".cms ." + type + "." + layouts.at(-1)).waitFor();
-    assert.equal(
-        await copy.locator(".image_gallery .thumbnail img").getAttribute("alt"),
-        "North ridge",
-    );
-    assert.ok(
-        await copy.locator("video").evaluate((el) => el.paused && el.loop),
-    );
-    assert.match(
-        await copy.locator(".comparison_table").innerText(),
-        /Alternative · Five miles/,
-    );
-    assert.match(
-        await copy.locator(".legal").innerText(),
-        /Always use marked paths/,
-    );
-    assert.equal(await copy.locator(".app_download canvas").count(), 1);
-    await copy.goto(origin + "/p/" + id);
-    await copy.locator(".image_gallery.grid").waitFor();
-    assert.equal(
-        await copy.locator(".image_gallery img").getAttribute("alt"),
-        "View",
-    );
-    assert.equal(await copy.locator(".announcement button").count(), 0);
-    console.log(
-        "PASS draft reload and private snapshot matched all ten chosen layouts. Localized image text and caption edits kept the other language. Live page retained previous settings.",
-    );
+    if (manual) {
+        assert.equal(await copy.locator(".leaderboard .tile").count(), 4);
+        assert.equal(await copy.locator(".agent_directory .tile").count(), 3);
+        await copy.goto(origin + "/p/" + id);
+        await copy.locator(".leaderboard.table .tile").first().waitFor();
+        assert.equal(await copy.locator(".leaderboard .tile").count(), 7);
+        console.log(
+            "PASS manual data and popup settings persisted, private preview matched chosen layouts and live retained previous settings.",
+        );
+    } else {
+        assert.equal(
+            await copy
+                .locator(".image_gallery .thumbnail img")
+                .getAttribute("alt"),
+            "North ridge",
+        );
+        assert.ok(
+            await copy.locator("video").evaluate((el) => el.paused && el.loop),
+        );
+        assert.match(
+            await copy.locator(".comparison_table").innerText(),
+            /Alternative · Five miles/,
+        );
+        assert.match(
+            await copy.locator(".legal").innerText(),
+            /Always use marked paths/,
+        );
+        assert.equal(await copy.locator(".app_download canvas").count(), 1);
+        await copy.goto(origin + "/p/" + id);
+        await copy.locator(".image_gallery.grid").waitFor();
+        assert.equal(
+            await copy.locator(".image_gallery img").getAttribute("alt"),
+            "View",
+        );
+        assert.equal(await copy.locator(".announcement button").count(), 0);
+        console.log(
+            "PASS draft reload and private snapshot matched all ten chosen layouts. Localized image text and caption edits kept the other language. Live page retained previous settings.",
+        );
+    }
 } finally {
     await browser.close();
 }
