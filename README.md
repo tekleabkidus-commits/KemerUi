@@ -1,1 +1,64 @@
 # KemerUi
+
+Kemer Studio is a local implementation of the Modular CMS v1 specification. See [implementation status](IMPLEMENTATION_STATUS.md) for acceptance limits and [deployment](docs/OPERATIONS.md) for release gates. No public deployment or default account is included.
+
+## Start locally
+
+Use Node 24 with npm, PHP 8.4 with Composer 2, PDO PostgreSQL, GD, intl, curl, XML, mbstring, zip, fileinfo, FFmpeg with H.264 and ffprobe, Docker and OpenSSL. Commands below assume the project root. On the provided Debian 13 amd64 cloud computer, this optional setup installs PHP and Composer under the ignored .runtime directory.
+
+```bash
+bash scripts/debian-tools.sh
+source .runtime/activate
+```
+
+In subsequent shells with that runtime, only repeat the source command. On a clean development machine, run the following once.
+
+```bash
+bash scripts/services.sh
+composer install --no-interaction
+php artisan key:generate
+php artisan migrate
+npm ci
+npm run build
+php artisan cms:owner your-address@example.org "Editorial team"
+```
+
+Replace the email before running. The prompt accepts a private password of at least 14 characters. Each call creates a **new workspace** with a new owner. There is no public registration. Never rotate APP_KEY as a routine setup step on an existing installation. Encrypted sessions and submissions depend on it. The setup script creates .env only when absent, generates a local database password, and starts PostgreSQL and Redis on loopback ports 5432 and 6379. It expects those ports and the container names kemer-db and kemer-cache to be reserved for this project. For existing infrastructure, copy .env.example to .env and configure isolated production and test databases manually instead.
+
+Run in three terminals with the same PHP and Node paths.
+
+```bash
+bash scripts/serve.sh
+php artisan queue:work --tries=2 --timeout=75
+php artisan schedule:work
+```
+
+The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm run build after frontend changes. Restart long-running workers after a code or configuration change. Stop foreground commands with Ctrl+C. Stop local services with docker stop kemer-cache kemer-db and resume with bash scripts/services.sh. In this checkout the database is already migrated and keyed. Create an owner for your own workspace before first sign-in.
+
+## Editorial workflow
+
+1. Create a brand. Under **Brand theme** choose the languages and colors. **Destinations** stores reviewed HTTPS links by key. Publish each resource via Review release and check Publish history. Keep deposit, withdrawal, login, games and support separate. Do not put provider secrets in content.
+2. Upload through **Media**. Wait for ready variants. Use an image selector, ratio and focal controls to change a single draft use. Used on lists references and offers a separate replacement across drafts of matching format. Releases retain their existing files.
+3. Create and publish a **Standard footer** with content modules. To make it the default select it under Brand theme and publish the settings. On each page use Page settings to choose brand_default, selected or none. For a quick start without a footer choose none. Module-only embeds never add a footer.
+4. Create a page, add Hero banner and enter a headline. The text-only variant needs no image. Choose a language to edit and enable Amharic in page settings when needed. Check translations or allow fallback. Select a node in the outline to edit, move or duplicate it. A selected group accepts new children. Wait for Saved. Preview creates a private 30-minute snapshot for authorized reviewers. Use Revoke to end access early.
+5. Publish shared modules before using Follow. Copy makes a local instance. Pin freezes a release. Save template creates a draft copy. Publish its version before applying it. The reference homepage layout is a starting structure without approved media or links.
+6. Use **Review release** to see affected resources, then confirm. For a scheduled release use Addis Ababa local time. Inspect Publish history for confirmation or errors. Retry after correcting the cause. Published pages and modules expose Embed with selectable language, standalone or module URL, auto-height snippet and plain iframe. Add approved HTTPS host origins under Staff & domains first. Host integration still needs acceptance.
+7. For recovery use Rollback on a live page and choose a release that contains it. Its old dependencies stay pinned. Preview a saved draft against current dependencies and confirm rejoining when publishing again. Restore brand in Publish history replaces the entire active composition with a new release. Withdrawal makes the public page unavailable while preserving revisions.
+8. Manual data uses **Datasets** and a separately published snapshot. Bind it to the matching module. Forms require an approved privacy destination, definition, consent policy and CMS_FORMS_ENABLED. Inbox read permission is separate. No live feed or provider account is bundled.
+
+## Verification
+
+Run only on isolated development data. PHPUnit refreshes the kemer_test database. Never point it at a shared database. Browser tests use Chromium at /usr/bin/chromium or CHROMIUM and the built server and worker above. They create synthetic workspaces and releases.
+
+```bash
+composer check-platform-reqs
+php artisan cms:check
+php vendor/bin/phpunit --colors=never
+npm run build
+npm test
+node tests/responsive.mjs
+KEMER_TEST_LOCAL=yes npm run browser
+bash scripts/restore-local.sh
+```
+
+See [evidence](validation/RUN.md), the [requirements](validation/Modular_CMS_Requirements.csv) and the [acceptance register](validation/ACCEPTANCE_TESTS.csv). The original schemas, fixtures and proposed API are retained in contracts. They describe the target. Differences from the running system are recorded in the status file.
