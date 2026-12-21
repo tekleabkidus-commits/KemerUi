@@ -71,6 +71,44 @@ try {
                         '.cms[lang="' + lang + '"] .' + m.type_key + "." + key,
                     )
                     .waitFor({ state: "attached" });
+                if (m.id === "M07") {
+                    assert.deepEqual(
+                        await page
+                            .locator(".payment_actions a")
+                            .evaluateAll((links) => links.map((a) => a.href)),
+                        [
+                            "https://demo.example/deposit",
+                            "https://demo.example/withdraw",
+                        ],
+                    );
+                    assert.equal(
+                        await page
+                            .locator(".payment_actions a .symbol")
+                            .count(),
+                        2,
+                    );
+                    assert.match(
+                        await page
+                            .locator(".payment_actions a")
+                            .last()
+                            .innerText(),
+                        lang === "am" ? /ያውጡ/ : /Withdraw/,
+                    );
+                }
+                if (m.id === "M10") {
+                    assert.equal(
+                        await page
+                            .locator(".rich_text h2,.rich_text .prose h3")
+                            .count(),
+                        2,
+                    );
+                    assert.match(
+                        await page
+                            .locator(".rich_text .prose aside p")
+                            .innerText(),
+                        lang === "am" ? /ውሃ/ : /water/,
+                    );
+                }
                 assert.deepEqual(
                     errors,
                     [],
@@ -132,7 +170,7 @@ try {
     assert.deepEqual(requests, []);
     assert.deepEqual(errors, []);
     console.log(
-        "Viewer gallery PASS · 28 families, 86 layouts, two languages, status matched register, M05 terms and tiers, M06 rail, M03 seven widths, text color and reset. No writes or external requests.",
+        "Viewer gallery PASS · 28 families, 86 layouts, two languages, status matched register, M05 terms and tiers, M06 rail, M07 separate targets, M10 headings and callout, M03 seven widths, text color and reset. No writes or external requests.",
     );
 } finally {
     await browser.close();

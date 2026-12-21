@@ -15,6 +15,8 @@ try {
         promotions: ["cards_grid", "cards_carousel", "compact_list"],
         tournaments: ["prize_hero", "compact_card", "tier_list"],
         games: ["art_grid", "horizontal_rail", "provider_logos"],
+        payments: ["two_buttons", "stacked", "compact_strip"],
+        editorial: ["plain", "callout", "split"],
     };
     const selected = process.argv.slice(2);
     for (const group of selected.length ? selected : Object.keys(suites)) {
@@ -22,7 +24,9 @@ try {
         const variants = suites[group];
         const nav = group === "navigation",
             game = group === "games",
-            prize = group === "tournaments";
+            prize = group === "tournaments",
+            payment = group === "payments",
+            editorial = group === "editorial";
         const fixtures = JSON.parse(
             execFileSync("php", ["tests/seed-families.php", group], {
                 encoding: "utf8",
@@ -61,9 +65,36 @@ try {
                         await page.locator(".cms").getAttribute("lang"),
                         locale,
                     );
+                    if (payment) {
+                        assert.deepEqual(
+                            await links.evaluateAll((a) =>
+                                a.map((el) => el.href),
+                            ),
+                            ["deposit", "withdraw", "help", "limits"].map(
+                                (k) => "https://demo.example/" + k,
+                            ),
+                        );
+                        assert.match(
+                            await links.nth(0).innerText(),
+                            locale === "am" ? /ያስገቡ/ : /Deposit/,
+                        );
+                        assert.match(
+                            await links.nth(1).innerText(),
+                            locale === "am" ? /ያውጡ/ : /Withdraw/,
+                        );
+                        assert.equal(
+                            await block
+                                .locator(
+                                    "a button, button a, button button, form, input",
+                                )
+                                .count(),
+                            0,
+                        );
+                        return;
+                    }
                     assert.match(
                         await links.first().innerText(),
-                        prize
+                        prize || editorial
                             ? locale === "am"
                                 ? /ይማሩ/
                                 : /Learn/
@@ -81,6 +112,30 @@ try {
                     await block.evaluate((el) => getComputedStyle(el).color),
                     "rgb(23, 36, 60)",
                 );
+                if (payment) {
+                    const guide = block.locator(
+                        'button[aria-haspopup="dialog"]',
+                    );
+                    await guide.focus();
+                    await page.keyboard.press("Enter");
+                    await block.locator("dialog[open] .step_guide").waitFor();
+                    assert.ok(
+                        await block
+                            .locator("dialog button")
+                            .evaluate((el) => el === document.activeElement),
+                    );
+                    await page.keyboard.press("Escape");
+                    await block
+                        .locator("dialog[open]")
+                        .waitFor({ state: "detached" });
+                    assert.ok(
+                        await guide.evaluate(
+                            (el) => el === document.activeElement,
+                        ),
+                    );
+                    await guide.tap();
+                    await block.locator("dialog[open] button").tap();
+                }
                 await navigate("/p/" + f.linked);
                 assert.equal(
                     await block.evaluate((el) => getComputedStyle(el).color),
@@ -90,7 +145,15 @@ try {
                 await navigate("/embed/modules/" + f.id);
                 assert.equal(
                     await links.count(),
-                    nav ? 20 : game ? 60 : prize || carousel ? 1 : 3,
+                    nav
+                        ? 20
+                        : game
+                          ? 60
+                          : payment
+                            ? 4
+                            : prize || editorial || carousel
+                              ? 1
+                              : 3,
                 );
                 await block
                     .locator("img")
@@ -121,9 +184,10 @@ try {
                                             x.offsetWidth >= 44)),
                             ),
                         columns: el.querySelector(".collection")
-                            ? getComputedStyle(
-                                  el.querySelector(".collection"),
-                              ).gridTemplateColumns.split(" ").length
+                            ? getComputedStyle(el.querySelector(".collection"))
+                                  .gridTemplateColumns.split(" ")
+                                  .filter((track) => parseFloat(track) > 0)
+                                  .length
                             : 0,
                         padding: getComputedStyle(el).paddingTop,
                     }));
@@ -156,6 +220,50 @@ try {
                                   : game
                                     ? 4
                                     : 3,
+                        );
+                    if (editorial) {
+                        assert.deepEqual(
+                            await block
+                                .getByRole("heading")
+                                .evaluateAll((els) =>
+                                    els.map((x) => x.tagName),
+                                ),
+                            ["H3", "H4"],
+                        );
+                        assert.equal(
+                            await block
+                                .locator("ul > li, aside.callout, em strong")
+                                .count(),
+                            3,
+                        );
+                        assert.match(
+                            await block
+                                .locator("header .tone-label")
+                                .innerText(),
+                            locale === "am" ? /ማስጠንቀቂያ/ : /Warning/,
+                        );
+                        if (variant === "split")
+                            assert.equal(
+                                await block.evaluate(
+                                    (el) => getComputedStyle(el).display,
+                                ),
+                                width >= 768 ? "grid" : "block",
+                            );
+                    }
+                    if (payment && variant !== "compact_strip")
+                        assert.equal(
+                            metrics.columns,
+                            variant === "stacked" || width < 768
+                                ? 1
+                                : Math.min(
+                                      4,
+                                      Math.floor(
+                                          (width -
+                                              (width < 1024 ? 32 : 48) +
+                                              14) /
+                                              238,
+                                      ),
+                                  ),
                         );
                     if (variant === "provider_logos")
                         assert.ok(
@@ -196,7 +304,42 @@ try {
                 }
                 await page.setViewportSize({ width: 320, height: 820 });
                 await page.locator(selector + '[data-band="mobile"]').waitFor();
-                if (prize) {
+                if (payment || editorial) {
+                    await links.first().focus();
+                    if (payment) await page.keyboard.press("Tab");
+                    const selected = links.nth(payment ? 1 : 0);
+                    assert.ok(
+                        await selected.evaluate(
+                            (el) =>
+                                el === document.activeElement &&
+                                !el.closest("[hidden]"),
+                        ),
+                    );
+                    await page.evaluate(() =>
+                        document.addEventListener(
+                            "click",
+                            (e) => {
+                                e.preventDefault();
+                                window.lastLink = e.target.closest("a")?.href;
+                            },
+                            { capture: true },
+                        ),
+                    );
+                    await page.keyboard.press("Enter");
+                    assert.equal(
+                        await page.evaluate(() => window.lastLink),
+                        payment
+                            ? "https://demo.example/withdraw"
+                            : "https://demo.example/updated",
+                    );
+                    await links.first().tap();
+                    assert.equal(
+                        await page.evaluate(() => window.lastLink),
+                        payment
+                            ? "https://demo.example/deposit"
+                            : "https://demo.example/updated",
+                    );
+                } else if (prize) {
                     const copy = await block.innerText();
                     assert.match(
                         copy,
@@ -362,7 +505,7 @@ try {
                 await block.evaluate((el) => (el.style.fontSize = "200%"));
                 assert.ok(
                     await block
-                        .locator("a, .tile, .prize-terms")
+                        .locator("a, .tile, .prize-terms, .prose")
                         .evaluateAll((els) =>
                             els.every(
                                 (e) => e.scrollWidth <= e.clientWidth + 1,
@@ -394,7 +537,9 @@ try {
                     viewport: { width: 390, height: 800 },
                 });
                 timed.on("pageerror", (e) => errors.push(e.message));
-                const end = Date.parse(nav || game ? f.ends : f.expires);
+                const end = Date.parse(
+                    nav || game || payment || editorial ? f.ends : f.expires,
+                );
                 await timed.clock.install({ time: new Date(end - 5000) });
                 await timed.clock.pauseAt(new Date(end - 2000));
                 await timed.goto(
@@ -416,6 +561,14 @@ try {
                 await timed.close();
                 assert.deepEqual(errors, []);
             }
+            if (payment)
+                console.log(
+                    "AT-M07-01 PASS distinct synthetic deposit and withdrawal destinations, keyboard and touch. Guide dialog returned focus.",
+                );
+            if (editorial)
+                console.log(
+                    "AT-M10-03 PASS section and child headings, list, marks, callout, localized tone and inline link.",
+                );
             console.log(
                 type,
                 variant,

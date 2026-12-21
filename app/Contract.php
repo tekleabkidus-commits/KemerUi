@@ -22,6 +22,19 @@ class Contract
         }
     }
 
+    private static function icon(object $icon, string $brand): void
+    {
+        if ($icon->source === 'bundled') {
+            static $icons;
+            $icons ??= json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true);
+            abort_unless(isset($icons[$icon->key]), 422, 'Select a bundled icon.');
+
+            return;
+        }
+        $id = $icon->media->asset_id;
+        abort_unless(Str::isUuid($id) && DB::table('media')->whereBrand($brand)->whereId($id)->whereState('ready')->where('mime', 'like', 'image/%')->exists(), 422, 'Select a ready image for this icon.');
+    }
+
     public static function check($kind, $doc, $brand, $strict = false)
     {
         abort_unless(is_object($doc), 422, 'Supply a document.');
@@ -84,14 +97,8 @@ class Contract
                     }
                 }
                 if ($strict && $type === 'icon_navigation') {
-                    $icons = json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true);
                     foreach ($n->content->items as $item) {
-                        if ($item->icon->source === 'bundled') {
-                            abort_unless(isset($icons[$item->icon->key]), 422, 'Select a bundled icon.');
-                        } else {
-                            $id = $item->icon->media->asset_id;
-                            abort_unless(Str::isUuid($id) && DB::table('media')->whereBrand($brand)->whereId($id)->whereState('ready')->where('mime', 'like', 'image/%')->exists(), 422, 'Select a ready image for this icon.');
-                        }
+                        self::icon($item->icon, $brand);
                         foreach ($item->label as $label) {
                             abort_if(trim($label) === '' || mb_strlen($label) > 40, 422, 'Provide a visible navigation label of up to 40 characters.');
                         }
@@ -185,7 +192,29 @@ class Contract
                     if ($type === 'step_guide') {
                         $guides[] = $n->id;
                     }
+                    if ($type === 'rich_text') {
+                        if (isset($c->icon)) {
+                            self::icon($c->icon, $brand);
+                        }
+                        foreach ($c->body as $translation) {
+                            $text = '';
+                            self::visit($translation, function ($token) use (&$text) {
+                                if (($token->type ?? null) === 'text') {
+                                    $text .= $token->text;
+                                }
+                            });
+                            abort_if(trim($text) === '' || mb_strlen($text) > 20000, 422, 'Provide up to 20,000 characters of meaningful text per language.');
+                        }
+                    }
                     if ($type === 'payment_actions') {
+                        foreach ($c->actions_list as $item) {
+                            foreach ($item->label as $label) {
+                                abort_if(trim($label) === '', 422, 'Label each account action.');
+                            }
+                            if (isset($item->icon)) {
+                                self::icon($item->icon, $brand);
+                            }
+                        }
                         $guideRefs = array_merge($guideRefs, array_column($c->actions_list, 'guide_module_id'));
                     }
                     if ($type === 'popup' && $c->trigger !== 'manual') {

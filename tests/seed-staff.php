@@ -45,7 +45,7 @@ $brand = DB::transaction(function () use ($users, $scopes, $matrix) {
 
     return $brand;
 });
-if (($argv[1] ?? '') === 'published') {
+if (in_array($argv[1] ?? '', ['published', 'core'], true)) {
     Queue::fake();
     $load = fn ($file) => json_decode(file_get_contents(base_path("contracts/examples/$file.json")));
     $page = $load('page_shared_bindings');
@@ -55,6 +55,29 @@ if (($argv[1] ?? '') === 'published') {
     $hero->actions = $load('modules/M03_icon_navigation')->actions;
     $hero->content->buttons = [(object) ['id' => 'first', 'action' => $hero->actions[0]->id, 'treatment' => 'primary', 'label' => (object) ['en' => 'Published link']]];
     $page->nodes = [$hero];
+    if ($argv[1] === 'core') {
+        $payment = $load('modules/M07_payment_actions');
+        $payment->content->heading = (object) ['en' => 'Payment options'];
+        $payment->content->actions_list = [];
+        $payment->actions = [];
+        foreach (['deposit', 'withdraw', 'alternative'] as $i => $key) {
+            $label = (object) ['en' => ucfirst($key)];
+            $payment->actions[] = (object) ['id' => $key, 'type' => 'open_url', 'label' => $label, 'target' => 'new_tab', 'payload' => (object) ['url' => "https://demo.example/$key"]];
+            if ($i < 2) {
+                $payment->content->actions_list[] = (object) ['id' => 'item_'.$key, 'action' => $key, 'label' => $label, 'emphasis' => $i ? 'secondary' : 'primary'];
+            }
+        }
+        $text = $load('modules/M10_rich_text');
+        $text->content->heading = (object) ['en' => 'Travel notes'];
+        $text->actions = $load('modules/M07_payment_actions')->actions;
+        $body = $text->content->body->en;
+        $body->children[0]->children[0]->marks = ['strong'];
+        $body->children[0]->children[] = (object) ['type' => 'link', 'action_id' => $text->actions[0]->id,
+            'children' => [(object) ['type' => 'text', 'text' => 'Learn']]];
+        $body->children[] = (object) ['type' => 'heading', 'level' => 4,
+            'children' => [(object) ['type' => 'text', 'text' => 'Packing']]];
+        $page->nodes = [$payment, $text];
+    }
     $r = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['name' => 'Keyboard QA', 'document' => $page]));
     $id = (new Documents)->write($r, $brand, 'pages')->getData()->id;
     $pub = new Publishing;

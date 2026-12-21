@@ -482,6 +482,11 @@ function Block({ n, ctx }: Data) {
             </a>
         );
     };
+    const outer =
+        key === "rich_text" && l(c.heading)
+            ? n.accessibility?.heading_level || 2
+            : 1;
+    let previousHeading = outer;
     function rich(o: any): ReactNode {
         if (!o) return null;
         const body = o.children?.map((i: any, j: number) => (
@@ -500,12 +505,23 @@ function Block({ n, ctx }: Data) {
                 );
             case "paragraph":
                 return <p>{body}</p>;
-            case "heading":
-                return createElement(
-                    "h" + ([2, 3, 4].includes(o.level) ? o.level : 3),
-                    {},
-                    body,
-                );
+            case "heading": {
+                if (outer === 6)
+                    return (
+                        <p>
+                            <strong>{body}</strong>
+                        </p>
+                    );
+                const requested = [2, 3, 4].includes(o.level) ? o.level : 3;
+                previousHeading =
+                    key === "rich_text"
+                        ? Math.min(
+                              previousHeading + 1,
+                              Math.max(outer + 1, requested),
+                          )
+                        : requested;
+                return createElement("h" + previousHeading, {}, body);
+            }
             case "bullet_list":
             case "unordered_list":
                 return <ul>{body}</ul>;
@@ -514,7 +530,12 @@ function Block({ n, ctx }: Data) {
             case "list_item":
                 return <li>{body}</li>;
             case "callout":
-                return <aside>{body}</aside>;
+                return (
+                    <aside className={"callout " + o.tone}>
+                        {toneLabel(o.tone)}
+                        {body}
+                    </aside>
+                );
             case "strong":
                 return <strong>{body}</strong>;
             case "emphasis":
@@ -524,6 +545,16 @@ function Block({ n, ctx }: Data) {
             default:
                 return body;
         }
+    }
+    function toneLabel(tone: string) {
+        const name = (
+            {
+                warning: t("Warning", "ማስጠንቀቂያ"),
+                success: t("Success", "ተሳክቷል"),
+                information: t("Information", "መረጃ"),
+            } as Data
+        )[tone];
+        return name ? <strong className="tone-label">{name}</strong> : null;
     }
     function src(o: Data) {
         const list = s.media?.[o?.asset_id];
@@ -927,17 +958,38 @@ function Block({ n, ctx }: Data) {
                         {heading(c.heading)}
                         {collection(c.actions_list || [], (x) => (
                             <>
-                                {icon(x)}
-                                {link(x.action, l(x.label), x.emphasis)}
+                                {link(
+                                    x.action,
+                                    <>
+                                        {x.icon && (
+                                            <span aria-hidden="true">
+                                                {icon(x)}
+                                            </span>
+                                        )}
+                                        <span>{l(x.label)}</span>
+                                    </>,
+                                    x.emphasis,
+                                )}
                                 {x.guide_module_id && (
                                     <button
                                         type="button"
                                         aria-haspopup="dialog"
+                                        aria-label={
+                                            t("Guide for ", "መመሪያ · ") +
+                                            l(x.label)
+                                        }
                                         onClick={() => {
-                                            const el = document.getElementById(
-                                                x.guide_module_id,
-                                            );
-                                            if (!el) return;
+                                            const el =
+                                                ctx.root.current?.querySelector(
+                                                    "section.step_guide#" +
+                                                        CSS.escape(
+                                                            x.guide_module_id,
+                                                        ),
+                                                );
+                                            if (!el?.getClientRects().length) {
+                                                set("unavailable");
+                                                return;
+                                            }
                                             set(x.guide_module_id);
                                             dialog.current?.showModal();
                                         }}
@@ -947,7 +999,12 @@ function Block({ n, ctx }: Data) {
                                 )}
                             </>
                         ))}
-                        {l(c.supporting_text)}
+                        {active === "unavailable" && (
+                            <p role="status">
+                                {t("Guide unavailable", "መመሪያ አይገኝም")}
+                            </p>
+                        )}
+                        {l(c.supporting_text) && <p>{l(c.supporting_text)}</p>}
                         <dialog
                             ref={dialog}
                             aria-label={t("Guide", "መመሪያ")}
@@ -1035,9 +1092,16 @@ function Block({ n, ctx }: Data) {
             case "rich_text":
                 return (
                     <>
-                        {icon(c)}
-                        {heading(c.heading)}
-                        {rich(l(c.body))}
+                        {(c.icon || l(c.heading) || c.tone !== "neutral") && (
+                            <header>
+                                {c.icon && (
+                                    <span aria-hidden="true">{icon(c)}</span>
+                                )}
+                                {toneLabel(c.tone)}
+                                {heading(c.heading)}
+                            </header>
+                        )}
+                        <div className="prose">{rich(l(c.body))}</div>
                     </>
                 );
             case "image_gallery":

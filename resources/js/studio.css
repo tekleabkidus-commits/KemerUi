@@ -565,3 +565,16 @@ pre {
 
 .gallery-controls label:first-child select { max-width: 100%; }
 .gallery-controls label { max-width: 100%; }
+.studio .rich-body, .studio .rich-field {
+    min-inline-size: 0;
+    padding: 0.55rem;
+}
+.studio .rich-field .rich-field {
+    border: 0;
+    margin: 0;
+    padding-inline: 0;
+}
+.studio .rich-body button[aria-pressed="true"] {
+    background: #284ab8;
+    color: white;
+}

@@ -21,18 +21,27 @@ imagepng($art);
 $upload = UploadedFile::fake()->createWithContent('hills.png', ob_get_clean());
 $asset = (new Media)->upload(Request::create('/', 'POST', [], [], ['file' => $upload]), $brand)['id'];
 (new ProcessMedia($asset))->handle();
+$payment = $argv[1] === 'payments';
+$editorial = $argv[1] === 'editorial';
 $tournament = $argv[1] === 'tournaments';
 $game = $argv[1] === 'games';
 [$source, $variants] = match ($argv[1]) {
     'navigation' => ['M03_icon_navigation', ['rail', 'grid', 'pill']],
     'promotions' => ['M04_promotion_collection', ['cards_grid', 'cards_carousel', 'compact_list']],
     'tournaments' => ['M05_tournament_showcase', ['prize_hero', 'compact_card', 'tier_list']],
+    'payments' => ['M07_payment_actions', ['two_buttons', 'stacked', 'compact_strip']],
+    'editorial' => ['M10_rich_text', ['plain', 'callout', 'split']],
     'games' => ['M06_game_showcase', ['art_grid', 'horizontal_rail', 'provider_logos']],
 };
 $template = $load('modules/'.$source);
 $label = $nav ? 'label' : 'title';
 $artwork = (object) ['asset_id' => $asset, 'kind' => 'image', 'decorative' => true];
-if ($tournament) {
+if ($payment) {
+    $template->content->actions_list[0]->label->am = 'ገንዘብ ያስገቡ';
+} elseif ($editorial) {
+    $template->content->body->am = $copy($template->content->body->en);
+    $template->content->body->am->children[0]->children[0]->text = 'የሙከራ ጽሑፍ';
+} elseif ($tournament) {
     $template->content->title->am = 'ውድድር';
     $template->content->prizes[0]->label->am = 'ሽልማት';
 } else {
@@ -45,7 +54,9 @@ if ($game) {
     $request->headers->set('If-Match', '"v1"');
     (new Media)->metadata($request, $brand, $asset);
 }
-$template->actions[0]->label->am = 'መረጃ';
+if (! $editorial) {
+    $template->actions[0]->label->am = 'መረጃ';
+}
 $expires = now()->addDay()->toAtomString();
 $keys = array_keys(json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true));
 foreach ($variants as $variant) {
@@ -70,7 +81,9 @@ foreach ($variants as $variant) {
     $full->visibility->expiry_behavior = $variant === 'grid' ? 'message' : 'hide';
     $full->actions[] = (object) ['id' => 'learn', 'type' => 'open_url', 'payload' => (object) ['url' => 'https://demo.example/updated'], 'target' => 'new_tab', 'label' => (object) ['en' => 'Learn', 'am' => 'ይማሩ']];
     $c = $full->content;
-    if ($game || $tournament) {
+    if ($payment || $editorial) {
+        require __DIR__.'/seed-core.php';
+    } elseif ($game || $tournament) {
         require __DIR__.'/seed-showcases.php';
     } else {
         $c->desktop_columns = $nav ? 5 : 3;
@@ -127,6 +140,16 @@ foreach ($variants as $variant) {
     $independent = $save('pages', $page);
     $release($independent);
     array_shift($page->nodes);
+    if ($payment) {
+        $guide = $load('modules/M08_step_guide');
+        $guide->content->title->am = 'መመሪያ';
+        $step = $guide->content->steps[0];
+        $step->title->am = 'መመሪያ';
+        $step->body->am = $copy($step->body->en);
+        $step->body->am->children[0]->children[0]->text = 'መመሪያ';
+        $page->nodes[0]->content->actions_list[0]->guide_module_id = $guide->id;
+        $page->nodes[] = $guide;
+    }
     $independent = $save('pages', $page, $independent);
     $release($independent);
     $wrong = $copy($full);

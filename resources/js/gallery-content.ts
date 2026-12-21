@@ -30,6 +30,10 @@ export function populate(n: Data, start: number) {
     switch (n.type_key) {
         case "payment_actions": {
             c.heading = copy("Account options", "የመለያ አማራጮች");
+            c.supporting_text = copy(
+                "Choose an option to continue in the account service.",
+                "ለመቀጠል አንዱን አማራጭ ይምረጡ።",
+            );
             const labels = [
                 copy("Deposit", "ገንዘብ ያስገቡ"),
                 copy("Withdraw", "ገንዘብ ያውጡ"),
@@ -44,6 +48,7 @@ export function populate(n: Data, start: number) {
             }));
             c.actions_list = n.actions.map((a: Data, i: number) => ({
                 id: "link_" + i,
+                icon: { source: "bundled", key: i ? "shield" : "arrow" },
                 label: a.label,
                 action: a.id,
                 emphasis: i ? "secondary" : "primary",
@@ -78,9 +83,31 @@ export function populate(n: Data, start: number) {
             ];
             break;
         case "rich_text":
+            c.heading = meeting;
+            c.icon = { source: "bundled", key: "information" };
+            c.tone = "information";
+            for (const lang of ["en", "am"] as const) {
+                const note = lang === "am" ? "ምን ይዘው ይምጡ" : "What to bring";
+                c.body[lang] = {
+                    type: "doc",
+                    children: [
+                        ...directions[lang].children,
+                        {
+                            type: "heading",
+                            level: 3,
+                            children: [{ type: "text", text: note }],
+                        },
+                        {
+                            type: "callout",
+                            tone: "information",
+                            children: supplies[lang].children,
+                        },
+                    ],
+                };
+            }
+            break;
         case "popup":
-            if (n.type_key === "popup") c.title = meeting;
-            else c.heading = meeting;
+            c.title = meeting;
             c.body = directions;
             break;
         case "image_gallery":

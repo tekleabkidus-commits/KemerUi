@@ -1,3 +1,4 @@
+import { RichBody } from "./rich-body";
 import bundledIcons from "../../contracts/bundled_icons.json";
 import { MediaChoices } from "./media";
 import { label, defaults, type Data } from "./model";
@@ -147,6 +148,19 @@ export function Fields({ fields, v, set, ctx }: Data) {
                         + Add item
                     </button>
                 </details>
+            );
+        } else if (
+            t === "rich_text_doc" &&
+            ctx.node?.type_key === "rich_text"
+        ) {
+            control = (
+                <RichBody
+                    key={lang + ctx.node.id}
+                    value={x}
+                    change={change}
+                    lang={lang}
+                    actions={actions}
+                />
             );
         } else if (t === "localized_string" || t === "rich_text_doc") {
             const rich = t === "rich_text_doc";
@@ -373,10 +387,16 @@ export function Fields({ fields, v, set, ctx }: Data) {
             );
         } else if (t === "node_ref")
             control = pick(
-                ctx.all.map(({ n }: Data, i: number) => ({
-                    id: n.id,
-                    name: i + 1 + " " + label(n.type_key || n.kind),
-                })),
+                ctx.all
+                    .filter(
+                        ({ n }: Data) =>
+                            k !== "guide_module_id" ||
+                            n.type_key === "step_guide",
+                    )
+                    .map(({ n }: Data, i: number) => ({
+                        id: n.id,
+                        name: i + 1 + " " + label(n.type_key || n.kind),
+                    })),
             );
         else if (k === "form_definition_id")
             control = pick(ctx.forms, x, (id: string) => {

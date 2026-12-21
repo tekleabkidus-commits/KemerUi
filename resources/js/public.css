@@ -651,3 +651,56 @@
         grid-template-columns: 25% 1fr;
     }
 }
+.cms .payment_actions .tile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.cms .payment_actions .tile > :is(a, .primary, .secondary) {
+    flex: 1 1 9em;
+    gap: 0.5em;
+    text-align: center;
+}
+.cms .payment_actions .tile .symbol {
+    flex-shrink: 0;
+}
+.cms .payment_actions .secondary {
+    border: 1px solid currentColor;
+}
+.cms .payment_actions.compact_strip .tile {
+    flex: 1 1 12em;
+}
+.cms .payment_actions dialog {
+    max-inline-size: min(36rem, 94%);
+    max-block-size: 85dvh;
+    overflow: auto;
+}
+.cms .rich_text .prose {
+    max-inline-size: 70ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.cms .rich_text .prose a {
+    text-decoration: underline;
+}
+.cms .rich_text .prose :is(ul, ol) {
+    padding-inline-start: 1.5em;
+}
+.cms .rich_text .tone-label {
+    display: block;
+    font-size: 0.92em;
+}
+.cms .rich_text.callout {
+    margin-block: 0.6em;
+    background: var(--alt);
+}
+@container (min-width: 768px) {
+    .cms .rich_text.split {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: 2em;
+    }
+    .cms .rich_text.split .prose:only-child {
+        grid-column: 1 / -1;
+    }
+}
