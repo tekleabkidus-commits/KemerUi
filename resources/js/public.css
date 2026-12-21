@@ -1,0 +1,32 @@
+@import "@fontsource/noto-sans-ethiopic/400.css";
+.cms{container-type:inline-size;margin:auto;font:16px/1.55 system-ui,"Noto Sans Ethiopic";overflow-wrap:anywhere;--space:18px;--gap:14px;--primary:#2949c8;--on:white;--surface:white;--line:#dfe4ee;--alt:#eff3f9}
+.cms *{box-sizing:border-box;min-width:0}
+.cms section{padding:var(--space);margin-inline:auto}
+.cms .chosen{outline:3px solid #376dff;outline-offset:-3px}
+.cms img,.cms video{max-width:100%;width:100%;height:auto;display:block;border-radius:inherit}
+.cms h2,.cms h3,.cms p{margin:.45em 0}
+.cms .row,.cms .collection,.cms .columns>.structure,.cms .row>.structure{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:var(--gap)}
+.cms div.row,.cms .chips .collection,.cms .compact_strip .collection{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cms .tile,.cms .callout,.cms details,.cms .banner{padding:var(--space);background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.cms a,.cms button,.cms summary{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;min-height:44px;max-width:100%;font:inherit;font-weight:600;background:var(--alt);color:inherit;border-radius:10px;border:0;cursor:pointer;text-decoration:none}
+.cms .primary,.cms [aria-selected=true],.cms [aria-current=true]{color:var(--on);background:var(--primary)}
+.cms summary{width:100%;justify-content:space-between;background:transparent}.cms summary:after{content:'+'}.cms details[open] summary:after{content:'−'}
+.cms :focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.cms .rail .collection,.cms .horizontal_rail .collection{display:flex;overflow:auto;scroll-snap-type:x mandatory;padding:6px}
+.cms :is(.rail,.horizontal_rail) .tile{flex:none;width:min(210px,80%);scroll-snap-align:start}
+.cms :is(.stacked,.compact_list,.tier_list,.list) .collection{grid-template-columns:1fr}
+.cms .symbol{display:inline-block;font-size:1.5em;width:1.6em}
+.cms .banner{display:grid;align-items:center;gap:var(--gap);overflow:hidden}
+.cms .image_overlay .banner:has(img){padding:0;gap:0;color:white}
+.cms .image_overlay .banner:has(img)>*{grid-area:1/1;height:100%;object-fit:cover}
+.cms .image_overlay .banner>div{padding:var(--space);display:grid;align-content:center;position:relative}
+.cms .full_bleed,.cms .full_bleed .banner{border:0;border-radius:0;padding:0}
+.cms .provider_logos img{object-fit:contain!important}
+.cms .pill a{border-radius:40px}.cms .pill .tile,.cms .compact_strip .tile{background:none;border:none;padding:0}
+.cms .compact_card,.cms .compact{--space:8px}
+.cms .prize_hero strong{display:block;font-size:1.8em}
+.cms footer{border-top:1px solid var(--line);margin-top:24px}
+@container(min-width:768px){.cms :is(.split,.image_left,.image_right) .banner,.cms .split:not(.banner_slider){display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}.cms .image_right .banner img{order:1}.cms .cards ol{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}}
+@container(max-width:767px){.cms .columns>.structure,.cms .row>.structure{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.cms .fade{animation:fade .4s ease}.cms .slide{animation:slide .4s ease}}
+@keyframes fade{from{opacity:.2}}@keyframes slide{from{transform:translateX(10px)}}
