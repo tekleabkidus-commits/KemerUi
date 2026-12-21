@@ -2,6 +2,35 @@
 
 The work branch matched the supplied handoff. Original specification text, the 232 requirement IDs and all 175 test IDs were compared to the attachment. No later changes existed when this run began. The original 12 passes were reviewed against their test methods and the suites were rerun. The initial checkpoint rerun had 22 tests and 637 PHP assertions, 28 render passes and two successful locale width runs. The previous record of 619 assertions is historical.
 
+## Candidate 3ea3c24
+
+Application code at 3ea3c24, responsive fixture correction at c5fc211, additional verification scripts at 55e5b6d. All evidence below used this same application build. Environment was local PHP 8.4.27, Laravel 13, PostgreSQL 17.12, Redis 7, private local Flysystem, Node 24.22.3 and Chromium 156.0.8078.79. Source data was synthetic. No staging, live vendor, mailbox or hosted CI tests were performed.
+
+| Procedure | Actual local evidence |
+|---|---|
+| php vendor/bin/phpunit --colors=never | [47 tests and 1,503 assertions](evidence/3ea3c24/phpunit.txt), then [49 tests and 2,445 assertions](evidence/3ea3c24/phpunit-expanded.txt) with ContractCoverageTest at 55e5b6d. Anonymous requests covered 96 management operations. Foreign-brand requests covered all 92 brand-scoped operations. Both checks include error shape and request ID. Successful input and output conformance still needs a complete operation matrix. |
+| php artisan cms:check and php artisan cms:integrations | [PostgreSQL, private store and queue](evidence/3ea3c24/services.txt) and [missing external settings](evidence/3ea3c24/integrations.txt). |
+| npm run build and npm test | [TypeScript and Vite](evidence/3ea3c24/build.txt) with Lucide directive warnings. [28 render smoke checks](evidence/3ea3c24/render.txt). |
+| node tests/behaviors.mjs | [49 focused assertion groups](evidence/3ea3c24/behaviors.txt). AT-M11-02 still lacks screen-reader testing and AT-M12-01 lacks provider rejection. Both are excluded from full passes. |
+| node tests/responsive.mjs | [First attempt](evidence/3ea3c24/widths-first-attempt.txt) displayed 83 of 86 sections in Amharic. Three empty FAQs hid because the fixture set Amharic as the default despite relying on English fallback. [Corrected fixture](evidence/3ea3c24/widths.txt) uses English as the default, explicitly requests each locale and checks the translated headline, fallback question, overflow and Escape focus. |
+| KEMER_TEST_LOCAL=yes node tests/families.mjs | [Six variant checks](evidence/3ea3c24/families.txt). Each starts from a persisted, published module and follows the same occurrence on a page. PHP checks typed minimum and maximum counts, invalid inputs, repeated items and versioned edits. Browser checks cover the published result. |
+| KEMER_TEST_LOCAL=yes npm run browser | [Owner sign-in, enrollment, private preview, live release, interrupted response, all three footer modes, module and page embeds, keyboard resize, locale, origin rejection and teardown](evidence/3ea3c24/lifecycle.txt). |
+| KEMER_TEST_LOCAL=yes node tests/staff.mjs | [Two-editor recovery, offline retry, mobile publication denial and live role change](evidence/3ea3c24/staff.txt). |
+| KEMER_TEST_LOCAL=yes php tests/concurrency.php | [Competing workers and process termination](evidence/3ea3c24/concurrency.txt). An observed PostgreSQL lock wait proves actual overlap. A separate worker exited immediately after the pointer SQL statement, before commit. The old artifact still resolved and retry plus replay created one successful release. The test runs a local activation handler in each process. |
+| bash scripts/restore-local.sh | [Restored 141 referenced object paths](evidence/3ea3c24/restore.txt). Compared the isolated database and copied private store with the synthetic source. The output omits local temporary directory and DB names. This does not qualify the production backup chain, key recovery, S3 or RTO/RPO. |
+| KEMER_TEST_LOCAL=yes node tests/evidence.mjs | [Chromium, gzip measurements and frame checks](evidence/3ea3c24/screenshots.txt) at 55e5b6d. Local loader and renderer gzip sizes were 1,737 and 85,804 bytes. Critical media and field metrics remain unmeasured. |
+
+### QA-003 family results
+
+The local M08 step guide and M09 FAQ matrices combine tests/seed-families.php, tests/families.mjs, tests/behaviors.mjs, tests/delivery.mjs and PublishTest. Each of the six layouts was saved, reloaded, changed and republished. Checks cover ID order, independent duplication and removal, a reset color inheriting the theme, per-band padding, linked updates, failed publication isolation, both language modes, seven widths and public delivery. Browser checks use loopback with no external requests to destination services. Add, duplicate and remove use server document writes. The keyboard-only authoring journey is a separate open case. Empty sections hide in the renderer. Invalid answers and guide bodies fail publication. Optional guide screenshot failures preserve the written instructions. FAQs have no external data loading state. The guide dialog also has a keyboard focus test. Physical devices, screen-reader and other browser qualification remain open under QA-004.
+
+- M08 covers vertical, cards and compact. The cards use a one-column mobile grid. Ordered steps follow saved IDs. The fixtures exercise 12 and 13 steps, image alternatives and removal, 200 percent long Amharic text and actions.
+- M09 covers single_open, multiple_open and grouped. The fixtures exercise 50 and 51 questions, stale open IDs, empty and oversized answers, group headings outside controls, expanded state, control IDs, links, Enter, Space, touch and resizing. Screenshots show [390 English](evidence/3ea3c24/faq-390-en.png), [390 Amharic](evidence/3ea3c24/faq-390-am.png), [360 English frame](evidence/3ea3c24/faq-frame-360-en.png) and [360 Amharic frame](evidence/3ea3c24/faq-frame-360-am.png). Both 360 px frames were mounted inside a 1440 px host.
+- The remaining families have individual evidence as recorded in the case register. A layout smoke pass confers no family acceptance. Recheck after any renderer, catalogue, editor, validation or publication change.
+
+The initial M08 test fixture omitted the normalized decorative flag and used padding values outside the contract enum. The snapshot assertion omitted the schema default for expiry behavior. Tests now use the documented values and validate normalization before comparison.
+
+
 ## Candidate 4465c89
 
 The full local suite used the environment described below. The owner journey used the development HTTP server, PostgreSQL, Redis and the queue worker. Requests were confined to loopback. The generated public pages and iframes used synthetic fixture content. The new tests retain two separately authenticated editor sessions. They read back both the original and recovered copy from storage. The following logs were captured from the committed code.

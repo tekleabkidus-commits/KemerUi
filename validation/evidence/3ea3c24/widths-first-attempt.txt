@@ -1,0 +1,24 @@
+en 86 fixture sections, seven widths and Escape/focus PASS
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: am 320: 320,83
++ actual - expected
+
+  [
+    320,
++   83
+-   86
+  ]
+
+    at file:///workspace/KemerUi/tests/responsive.mjs:74:20 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ 320, 83 ],
+  expected: [ 320, 86 ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

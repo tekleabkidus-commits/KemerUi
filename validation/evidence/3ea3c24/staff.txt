@@ -1,0 +1,5 @@
+T-AUTH-01 PASS mobile editor saved, no release button, direct authenticated API returned 403
+T-DRAFT-01 PASS two editor sessions, stale save rejected and independent copy recovered
+Autosave retry preserved the local edit after interrupted PUT
+T-DRAFT-02 PASS offline status, keyboard retry, saving and persisted edit
+UX-A05 PASS live Publisher demotion removed review from the open editor and denied direct publication

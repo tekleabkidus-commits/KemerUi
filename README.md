@@ -48,7 +48,7 @@ The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm r
 
 ## Verification
 
-Run only on isolated development data. PHPUnit refreshes the kemer_test database. Never point it at a shared database. Browser tests use Chromium at /usr/bin/chromium or CHROMIUM and the built server and worker above. They create synthetic workspaces and releases.
+Run only on isolated development data. PHPUnit refreshes the kemer_test database. Never point it at a shared database. Browser tests use Chromium at /usr/bin/chromium or CHROMIUM and the built server and worker above. They create synthetic workspaces and releases. Run the concurrency check with the local scheduler stopped so its paused worker controls activation. Leave the queue worker running for cms:check and the browser journey. Run the restore drill with no active writers. It creates an isolated PostgreSQL database and a private copy under the system temporary directory. The screenshot command writes into storage/app/private/test-evidence by default.
 
 ```bash
 composer check-platform-reqs
@@ -59,9 +59,13 @@ npm run build
 npm test
 node tests/behaviors.mjs
 node tests/responsive.mjs
+KEMER_TEST_LOCAL=yes php tests/concurrency.php
+KEMER_TEST_LOCAL=yes node tests/families.mjs
+KEMER_TEST_LOCAL=yes node tests/evidence.mjs
 KEMER_TEST_LOCAL=yes npm run browser
 KEMER_TEST_LOCAL=yes node tests/staff.mjs
 bash scripts/restore-local.sh
+python3 scripts/check-registers.py
 ```
 
 See [evidence](validation/CONTINUATION.md), the [requirements](validation/Modular_CMS_Requirements.csv) and the [acceptance register](validation/ACCEPTANCE_TESTS.csv). The original schemas, fixtures and proposed API are retained in contracts. They describe the target. Differences from the running system are recorded in the status file.

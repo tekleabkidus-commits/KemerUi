@@ -34,3 +34,11 @@ New pinned occurrences reference module revision IDs. The resolver still accepts
 ### Images and linked changes
 
 Media PATCH with replacement_scope set to linked_uses propagates supplied alt translations and focal points to matching draft references within one transaction. Decorative usages keep their alternative-text policy. Metadata edits alone are the default. ETag conflicts return 412. Review affected drafts before publishing. Studio PATCH media/{id} adds rights and folder fields. Replacing the underlying file is a separate usage-review operation with a new asset ID. Crop ratios and focal coordinates are presentation settings stored in immutable publication snapshots. The renderer applies them to private-store derivatives at the selected responsive width.
+
+### Projection and permission behavior
+
+The studio refreshes role information every ten seconds while visible and on refocus. Service checks apply immediately. A Publisher demoted to Editor can keep the editor open. A revoked brand or invalidated session interrupts the screen. Confirm sign-in again if a role change introduces a new MFA requirement.
+
+Result publication omits the unselected identity field. An alias display excludes masked_identifier. A masked display excludes public_alias and requires a nonempty approved value containing an asterisk or bullet. This local validation convention needs confirmation from the data owner. It cannot certify anonymization. Amounts are removed with their currency when hidden. Both fields are required for display. Preserve original observation and event instants on refetch. Manual fixture tests demonstrate these properties for local snapshots only. Existing retained releases are immutable. Review and republish any older results content before real use. Do not restore releases with unreviewed legacy data projections.
+
+Leaderboard order is ascending published rank with ascending stable record ID as the tie breaker. The same ordering applies in either language. Row order follows the rendered list.
