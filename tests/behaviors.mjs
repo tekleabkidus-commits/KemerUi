@@ -283,11 +283,14 @@ try {
     await key("Enter");
     await focus(".payment_actions dialog[open] button");
     await key("Escape");
+    await loc(".payment_actions dialog[open]").waitFor({ state: "detached" });
     await focus(trigger);
     pass("07-02", "07-03");
-    await loc(".step_guide").evaluate((e) => (e.style.fontSize = "200%"));
-    await fits(".step_guide li");
-    assert.match(await text(".step_guide"), /መመሪያ/);
+    // The close event removes a separate guide copy asynchronously.
+    const standalone = "#" + guide.id + ".step_guide";
+    await loc(standalone).evaluate((e) => (e.style.fontSize = "200%"));
+    await fits(standalone + " li");
+    assert.match(await text(standalone), /መመሪያ/);
     await fits(".rich_text");
     await fits("html");
     pass("08-02", "10-02");
