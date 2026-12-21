@@ -42,7 +42,6 @@ const draft = async (p) =>
     (await read(p, base + "/" + id + "/draft")).document.nodes;
 try {
     const p = await login(users[0]);
-    p.setDefaultTimeout(8500);
     const inspect = p.locator(".inspector");
     const variant = inspect.getByRole("combobox", {
         name: "Variant",
