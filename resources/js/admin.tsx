@@ -1,137 +1,1215 @@
-import {useState,useEffect,type FormEvent} from 'react'
-import {createRoot} from 'react-dom/client'
-import {Layers,Files,Shapes,PanelsTopLeft,Image,PanelBottom,Palette,Link,History,Users,Shield,Inbox,Database,ClipboardList,LogOut,Plus,Search,ChevronRight} from 'lucide-react'
-import {api,label,blank,copy,modules,type Data} from './model'
-import {Editor} from './editor'
-import {Select} from './fields'
-import './public.css'
-import './studio.css'
-const icons:Data={pages:Files,modules:Shapes,templates:PanelsTopLeft,media:Image,footers:PanelBottom,settings:Palette,destinations:Link,datasets:Database,'form-definitions':ClipboardList,submissions:Inbox,releases:History,members:Users,'audit-events':Shield}
-const names:Data={settings:'Brand theme',footers:'Standard footers',members:'Staff & domains',submissions:'Inbox',releases:'Publish history',modules:'Shared modules'}
-const title=(key:string)=>names[key]||label(key)
-function Logo(){return <div className="logo"><Layers/>Kemer <span>Studio</span></div>}
-function Login(){
- const token=location.pathname.split('/admin/reset/')[1]
- const [recover,toggle]=useState(!!token),[msg,say]=useState('')
- async function submit(e:FormEvent<HTMLFormElement>){
- e.preventDefault()
- const fields=Object.fromEntries(new FormData(e.currentTarget))
- try{const result=await api(recover?'recovery':'session','POST',{...fields,token})
- if(!recover)location.href='/admin'
- else if(token)location.href='/admin/login'
- else say(result.message)}catch(error){say(String(error))}
- }
- return <main className="login"><form onSubmit={submit}><Logo/><h1>{recover?token?'Set password':'Recover access':'Staff sign in'}</h1>
- <p>{recover?'Use your staff email address.':'Manage your pages, media and releases.'}</p>
- <label>Email address<input required type="email" name="email" autoComplete="email" defaultValue={new URLSearchParams(location.search).get('email')||''}/></label>
- {(!recover||token)&&<label>Password<input required name="password" type="password" autoComplete={token?'new-password':'current-password'}/></label>}
- {token&&<label>Confirm password<input required type="password" name="password_confirmation"/></label>}
- <p role="alert">{msg}</p><button className="primary">{recover?token?'Save password':'Send recovery link':'Sign in'}<ChevronRight/></button>
- <button type="button" className="link" onClick={()=>{if(token)location.href='/';else toggle(!recover);say('')}}>{recover?'Back to sign in':'Forgot your password?'}</button></form></main>
+import { useState, useEffect, type FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import {
+    Layers,
+    Files,
+    Shapes,
+    PanelsTopLeft,
+    Image,
+    PanelBottom,
+    Palette,
+    Link,
+    History,
+    Users,
+    Shield,
+    Inbox,
+    Database,
+    ClipboardList,
+    LogOut,
+    Plus,
+    Search,
+    ChevronRight,
+} from "lucide-react";
+import { api, label, blank, copy, modules, type Data } from "./model";
+import { Editor } from "./editor";
+import { Select } from "./fields";
+import "./public.css";
+import "./studio.css";
+const icons: Data = {
+    pages: Files,
+    modules: Shapes,
+    templates: PanelsTopLeft,
+    media: Image,
+    footers: PanelBottom,
+    settings: Palette,
+    destinations: Link,
+    datasets: Database,
+    "form-definitions": ClipboardList,
+    submissions: Inbox,
+    releases: History,
+    members: Users,
+    "audit-events": Shield,
+};
+const names: Data = {
+    settings: "Brand theme",
+    footers: "Standard footers",
+    members: "Staff & domains",
+    submissions: "Inbox",
+    releases: "Publish history",
+    modules: "Shared modules",
+};
+const title = (key: string) => names[key] || label(key);
+function Logo() {
+    return (
+        <div className="logo">
+            <Layers />
+            Kemer <span>Studio</span>
+        </div>
+    );
 }
-const logout=()=>api('session','DELETE').then(()=>location.href='/').catch(alert)
-function NewBrand({session}:Data){
- return <form onSubmit={async e=>{e.preventDefault()
- try{const b=await api('brands','POST',Object.fromEntries(new FormData(e.currentTarget)));location.href='/admin/brands/'+b.id+'/pages'}catch(e){alert(e)}}}>
- <h2>New brand</h2><label>Workspace<select name="workspace">{session.workspaces.map((w:Data)=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><label>Brand name<input name="name" required/></label>
- <label>Starting theme<select name="clone"><option value="">Neutral</option>{session.brands.filter((b:Data)=>b.role==='Owner').map((b:Data)=><option key={b.id} value={b.id}>Copy theme from {b.name}</option>)}</select></label><button className="primary">Create brand</button></form>
+function Login() {
+    const token = location.pathname.split("/admin/reset/")[1];
+    const [recover, toggle] = useState(!!token),
+        [msg, say] = useState("");
+    async function submit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const fields = Object.fromEntries(new FormData(e.currentTarget));
+        try {
+            const result = await api(recover ? "recovery" : "session", "POST", {
+                ...fields,
+                token,
+            });
+            if (!recover) location.href = "/admin";
+            else if (token) location.href = "/admin/login";
+            else say(result.message);
+        } catch (error) {
+            say(String(error));
+        }
+    }
+    return (
+        <main className="login">
+            <form onSubmit={submit}>
+                <Logo />
+                <h1>
+                    {recover
+                        ? token
+                            ? "Set password"
+                            : "Recover access"
+                        : "Staff sign in"}
+                </h1>
+                <p>
+                    {recover
+                        ? "Use your staff email address."
+                        : "Manage your pages, media and releases."}
+                </p>
+                <label>
+                    Email address
+                    <input
+                        required
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        defaultValue={
+                            new URLSearchParams(location.search).get("email") ||
+                            ""
+                        }
+                    />
+                </label>
+                {(!recover || token) && (
+                    <label>
+                        Password
+                        <input
+                            required
+                            name="password"
+                            type="password"
+                            autoComplete={
+                                token ? "new-password" : "current-password"
+                            }
+                        />
+                    </label>
+                )}
+                {token && (
+                    <label>
+                        Confirm password
+                        <input
+                            required
+                            type="password"
+                            name="password_confirmation"
+                        />
+                    </label>
+                )}
+                <p role="alert">{msg}</p>
+                <button className="primary">
+                    {recover
+                        ? token
+                            ? "Save password"
+                            : "Send recovery link"
+                        : "Sign in"}
+                    <ChevronRight />
+                </button>
+                <button
+                    type="button"
+                    className="link"
+                    onClick={() => {
+                        if (token) location.href = "/";
+                        else toggle(!recover);
+                        say("");
+                    }}
+                >
+                    {recover ? "Back to sign in" : "Forgot your password?"}
+                </button>
+            </form>
+        </main>
+    );
 }
-function Studio({session}:Data){
- const parts=location.pathname.split('/')
- const [brand,choose]=useState<Data>(session.brands.find((b:Data)=>b.id===parts[3])||session.brands[0])
- const [kind,tab]=useState(icons[parts[4]]?parts[4]:'pages'),[list,rows]=useState<Data[]>([]),[history,log]=useState<Data>({}),[context,prepare]=useState<Data>({}),[editor,open]=useState<Data|null>(null),[dialog,show]=useState<Data|null>(null),[msg,say]=useState(''),[q,query]=useState(''),[generation,refresh]=useState(0)
- const base='brands/'+brand?.id+'/',admin=['Administrator','Owner'].includes(brand?.role),publish=admin||brand?.role==='Publisher',edit=admin||brand?.role==='Editor'
- const canEdit=['settings','destinations'].includes(kind)?admin:edit
- const reload=()=>refresh(i=>i+1)
- const go=(k:string,b=brand)=>{tab(k);choose(b);query('');rows([]);open(null);show(null);say('');window.history.replaceState(null,'','/admin/brands/'+b.id+'/'+k)}
- const attempt=async(fn:()=>Promise<any>)=>{try{await fn();show(null);reload()}catch(e){alert(String(e))}}
- useEffect(()=>{
- if(!brand||editor)return
- let live=true
- async function load(){
- const keys=['modules','footers','media','settings/draft','destinations','datasets','form-definitions','releases']
- const data:Data=Object.fromEntries(await Promise.all([...new Set([...keys,...(['settings','destinations'].includes(kind)?[]:[kind])])].map(async k=>[k,await api(base+k)])))
- if(!live)return
- const h=data.releases
- log(h)
- const result=kind==='settings'?[data['settings/draft']]:kind==='destinations'?[data.destinations]:kind==='releases'?h.releases:data[kind]
- rows(result)
- prepare({...data,settings:data['settings/draft'].document,actions:data.destinations.document.actions,forms:data['form-definitions'],live:h.live})
- say('')
- }
- load().catch(e=>{if(live)say(String(e))})
- const timer=setInterval(()=>{if(!document.hidden)load().catch(()=>say('Connection lost. Retrying…'))},6000)
- return ()=>{live=false;clearInterval(timer)}
- },[base,kind,generation,editor])
- const ctx={...context,base,edit:canEdit,publish}
- async function review(item:Data,action='publications',release_id?:string){
- const path=base+item.kind+'/'+item.id
- try{show({item,path,action,release_id,review:await api(path+'/impact')})}catch(e){alert(e)}
- }
- if(editor&&!dialog)return <Editor initial={editor} ctx={ctx} release={review} close={()=>{open(null);reload()}}/>
- const create=(type:string,name:string,doc:Data)=>attempt(async()=>{const item=await api(base+type,'POST',{name,document:doc});go(type);open(item)})
- const normal=['pages','modules','templates','footers','datasets','form-definitions'].includes(kind)
- const filtered=list.filter(x=>JSON.stringify([x.name,x.email,x.slug,x.event,x.id]).toLowerCase().includes(q.toLowerCase()))
- const Icon=icons[kind]
- const origin=location.origin
- return <div className="studio"><nav><Logo/>{brand&&<select aria-label="Brand" value={brand.id} onChange={e=>go('pages',session.brands.find((b:Data)=>b.id===e.target.value))}>{session.brands.map((b:Data)=><option key={b.id} value={b.id}>{b.name}</option>)}</select>}
- {!!session.workspaces.length&&<button className="link" onClick={()=>show({brand:true})}><Plus/>New brand</button>}
- {brand&&<div className="navitems">{Object.keys(icons).filter(k=>!(['members','audit-events'].includes(k)&&!admin)&&!(k==='submissions'&&!brand.inbox)).map(k=>{const I=icons[k];return <button key={k} className={kind===k?'active':''} onClick={()=>go(k)}><I/>{title(k)}</button>})}</div>}
- <button onClick={logout}><LogOut/>Sign out</button></nav>
- <main><header><small>{brand?.name||'Workspace'} / {brand?.role}</small><span>{session.user.email}</span></header>
- {!brand?<div className="empty">{session.workspaces.length?<NewBrand session={session}/>:'No assigned brands. Contact your workspace owner.'}</div>:<>
- <div className="heading"><h1>{title(kind)}</h1>{normal&&canEdit&&<button className="primary" onClick={()=>show({new:true})}><Plus/>Create {kind==='form-definitions'?'form':kind.slice(0,-1)}</button>}</div>
- {msg&&<p role="alert">{msg}</p>}
- {kind==='media'&&edit&&<label>Upload image, icon, MP4 or WebVTT<input type="file" onChange={e=>{const file=e.target.files?.[0];if(file){const data=new FormData();data.append('file',file);attempt(()=>api(base+'media/uploads','POST',data))}}}/></label>}
- {kind==='members'&&<><form className="bar" onSubmit={e=>{e.preventDefault();const v=new FormData(e.currentTarget);attempt(()=>api(base+'invitations','POST',{...Object.fromEntries(v),inbox:v.has('inbox')}))}}><input type="email" name="email" aria-label="Staff email" placeholder="Staff email" required/><select name="role" aria-label="Role">{['Viewer','Editor','Publisher',...(brand.role==='Owner'?['Administrator']:[])].map(v=><option key={v}>{v}</option>)}</select>{brand.role==='Owner'&&<label><input type="checkbox" name="inbox"/>Read inbox</label>}<button>Invite</button></form>
- <form key={brand.id} onSubmit={e=>{e.preventDefault();const origins=String(new FormData(e.currentTarget).get('hosts')).trim().split(/\s+/).filter(Boolean);attempt(async()=>{await api(base+'origins','PUT',{origins});brand.origins=JSON.stringify(origins);alert('Allowed frame origins saved')})}}><label>Approved HTTPS frame origins, one per line<textarea name="hosts" defaultValue={JSON.parse(brand.origins).join('\n')}/></label><button>Save origins</button></form></>}
- {kind==='releases'&&<><h2>Operations</h2>{history.jobs?.map((j:Data)=><article key={j.id}><span className="tag">{j.status}</span>{j.reason} {j.due&&new Date(j.due).toLocaleString('en',{timeZone:'Africa/Addis_Ababa'})} {j.id}{publish&&j.status==='scheduled'&&<button onClick={()=>attempt(()=>api(base+'jobs/'+j.id+'/cancel','POST'))}>Cancel schedule</button>}</article>)}<h2>Brand releases</h2></>}
- <div className="bar"><Search/><input aria-label="Search" placeholder="Search by name or ID" value={q} onChange={e=>query(e.target.value)}/><small>{filtered.length} results</small></div>
- {!filtered.length&&!msg&&<div className="empty"><Icon/><h2>{q?'No matches':'No '+title(kind).toLowerCase()+' yet'}</h2>{normal&&edit?'Create your first draft to get started.':''}</div>}
- {filtered.map((x,i)=>{
- const live=history.entries?.[x.id],path=base+kind+'/'+x.id
- if(kind==='media')return <article key={x.id}>{x.state==='ready'&&x.mime.startsWith('image/')&&<img width={86} src={'/media/'+x.id+'/'+x.variants[0].file}/>}<strong>{x.name}</strong>{x.state} · {x.variants.map((v:Data)=>v.width).join(' / ')} {edit&&<button onClick={()=>attempt(()=>api(path+(x.state==='failed'?'/retry':'/archive'),'POST'))}>{x.state==='failed'?'Retry':'Archive'}</button>}</article>
- if(kind==='members')return <article key={x.staff}>{x.email} · {x.role}<button onClick={()=>confirm('Revoke access for '+x.email+'?')&&attempt(()=>api(base+'members/'+x.staff,'DELETE'))}>Revoke</button></article>
- if(kind==='releases')return <article key={x.id}><strong>{x.created_at}</strong>{x.id===history.live?'Live':x.id}{publish&&<button onClick={()=>confirm('Restore this entire brand release?')&&attempt(()=>api(base+'releases/rollbacks','POST',{release_id:x.id,base_release_id:history.live}))}>Restore brand</button>}</article>
- if(['audit-events','submissions'].includes(kind))return <article key={i}><pre>{JSON.stringify(x,null,2)}</pre></article>
- return <article key={x.id}><Icon/><strong>{x.name}<small>{x.slug||x.document.locales?.join(' · ')} · Draft v{x.version}</small></strong>
- <span className={'tag '+(live?'live':'')}>{live?(live.pinned?'Pinned':live.version===x.version?'Published':'Draft changes')+' · v'+live.version:'Draft'}</span>
- {live&&['modules','pages'].includes(kind)&&<button onClick={()=>show({embed:x})}>Embed</button>}
- {normal&&edit&&<button onClick={()=>show({copy:x})}>Duplicate</button>}
- {kind==='pages'&&edit&&<button onClick={()=>create('templates',x.name+' template',copy(x.document))}>Save template</button>}
- {kind==='templates'&&edit&&live&&<button onClick={()=>create('pages',x.name+' copy',copy(live.document))}>Apply version {live.version}</button>}
- {publish&&live&&kind==='pages'&&<><button onClick={()=>show({rollback:x})}>Rollback</button><button onClick={()=>review(x,'archive')}>Withdraw</button></>}
- <button onClick={()=>open(x)}>Open <ChevronRight/></button></article>})}</>}</main>
- {dialog&&<dialog ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>show(null)}><button className="close" onClick={()=>show(null)}>Close</button>
- {dialog.review&&<form onSubmit={e=>{e.preventDefault()
- const v=new FormData(e.currentTarget),date=v.get('due')
- const {requested_version,impact_token}=dialog.review
- attempt(async()=>{await api(dialog.path+'/'+dialog.action,'POST',{requested_version,impact_token,release_id:dialog.release_id,rejoin:v.has('rejoin'),scheduled_at:date?new Date(date+'+03:00').toISOString():null});go('releases')})
- }}>
- <h2>{dialog.item.name} · v{dialog.review.requested_version}</h2>
- <p>{brand.name} · {dialog.action}</p>
- <p>Affected resources</p><ul>{dialog.review.affected.map((a:string,i:number)=><li key={i}>{a}</li>)}</ul>
- <details><summary>Current live document</summary><pre>{JSON.stringify(dialog.review.previous,null,2)}</pre></details>
- <details><summary>Draft</summary><pre>{JSON.stringify(dialog.item.document,null,2)}</pre></details>
- {dialog.review.pinned&&dialog.action==='publications'&&<label><input type="checkbox" name="rejoin" required/>Rejoin current shared dependencies</label>}
- {dialog.action==='publications'&&<label>Schedule in Addis Ababa or leave empty to publish now<input type="datetime-local" name="due"/></label>}
- <button className="primary">Confirm {dialog.action==='publications'?'publication':dialog.action==='archive'?'withdrawal':'rollback'}</button></form>}
-{dialog.brand&&<NewBrand session={session}/>}
- {(dialog.new||dialog.copy)&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),name=String(f.get('name'));create(kind,name,dialog.copy?copy(dialog.copy.document):blank(kind,name,String(f.get('type'))))}}>
- <h2>{dialog.copy?'Independent copy':'Create draft'}</h2>
- <label>Name<input name="name" required defaultValue={dialog.copy?dialog.copy.name+' copy':''}/></label>
- {kind==='modules'&&<label>Family<select name="type">{modules.map(m=><option key={m.id} value={m.type_key}>{m.name}</option>)}</select></label>}
- {kind==='datasets'&&<label>Record type<select name="type"><option>leaderboard</option><option>results</option><option>agents</option></select></label>}<button className="primary">Create draft</button></form>}
- {dialog.embed&&<Embed item={dialog.embed} origin={origin}/>}
- {dialog.rollback&&<><h2>Pin a previous page</h2><p>Choose a release containing this page. Future shared updates will skip the page until you rejoin.</p>{history.releases.map((h:Data)=><button key={h.id} onClick={()=>review(dialog.rollback,'rollbacks',h.id)}>{h.created_at} · {h.id}</button>)}</>}
- </dialog>}
- </div>
+const logout = () =>
+    api("session", "DELETE")
+        .then(() => (location.href = "/"))
+        .catch(alert);
+function NewBrand({ session }: Data) {
+    return (
+        <form
+            onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                    const b = await api(
+                        "brands",
+                        "POST",
+                        Object.fromEntries(new FormData(e.currentTarget)),
+                    );
+                    location.href = "/admin/brands/" + b.id + "/pages";
+                } catch (e) {
+                    alert(e);
+                }
+            }}
+        >
+            <h2>New brand</h2>
+            <label>
+                Workspace
+                <select name="workspace">
+                    {session.workspaces.map((w: Data) => (
+                        <option key={w.id} value={w.id}>
+                            {w.name}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label>
+                Brand name
+                <input name="name" required />
+            </label>
+            <label>
+                Starting theme
+                <select name="clone">
+                    <option value="">Neutral</option>
+                    {session.brands
+                        .filter((b: Data) => b.role === "Owner")
+                        .map((b: Data) => (
+                            <option key={b.id} value={b.id}>
+                                Copy theme from {b.name}
+                            </option>
+                        ))}
+                </select>
+            </label>
+            <button className="primary">Create brand</button>
+        </form>
+    );
 }
-function Embed({item,origin}:Data){
- const [lang,set]=useState('en'),page=item.kind==='pages'
- const url=origin+'/embed/'+item.kind+'/'+item.id+'?locale='+lang
- const direct=page?origin+'/p/'+item.id+'?locale='+lang:url
- const code='<div data-modular-cms data-'+(page?'page':'module')+'-id="'+item.id+'" data-locale="'+lang+'"><a href="'+direct+'">Open '+(page?'page':'module')+'</a></div>\n<script defer src="'+origin+'/embed/v1/loader.js"></script>'
- return <><h2>Embed {item.name}</h2><Select title="Language" value={lang} items={['en','am']} onChange={set}/><a href={direct} target="_blank" rel="noopener">Open published content</a><label>Automatic height<textarea aria-label="Automatic height" readOnly rows={6} value={code}/></label><label>Plain iframe<textarea readOnly value={'<iframe title="Content" width="100%" height="600" src="'+url+'"></iframe>'}/></label><p>Allow the host origin under Staff & domains. Install the script once.</p></>
+function Studio({ session }: Data) {
+    const parts = location.pathname.split("/");
+    const [brand, choose] = useState<Data>(
+        session.brands.find((b: Data) => b.id === parts[3]) ||
+            session.brands[0],
+    );
+    const [kind, tab] = useState(icons[parts[4]] ? parts[4] : "pages"),
+        [list, rows] = useState<Data[]>([]),
+        [history, log] = useState<Data>({}),
+        [context, prepare] = useState<Data>({}),
+        [editor, open] = useState<Data | null>(null),
+        [dialog, show] = useState<Data | null>(null),
+        [msg, say] = useState(""),
+        [q, query] = useState(""),
+        [generation, refresh] = useState(0);
+    const base = "brands/" + brand?.id + "/",
+        admin = ["Administrator", "Owner"].includes(brand?.role),
+        publish = admin || brand?.role === "Publisher",
+        edit = admin || brand?.role === "Editor";
+    const canEdit = ["settings", "destinations"].includes(kind) ? admin : edit;
+    const reload = () => refresh((i) => i + 1);
+    const go = (k: string, b = brand) => {
+        tab(k);
+        choose(b);
+        query("");
+        rows([]);
+        open(null);
+        show(null);
+        say("");
+        window.history.replaceState(
+            null,
+            "",
+            "/admin/brands/" + b.id + "/" + k,
+        );
+    };
+    const attempt = async (fn: () => Promise<any>) => {
+        try {
+            await fn();
+            show(null);
+            reload();
+        } catch (e) {
+            alert(String(e));
+        }
+    };
+    useEffect(() => {
+        if (!brand || editor) return;
+        let live = true;
+        async function load() {
+            const keys = [
+                "modules",
+                "footers",
+                "media",
+                "settings/draft",
+                "destinations",
+                "datasets",
+                "form-definitions",
+                "releases",
+            ];
+            const data: Data = Object.fromEntries(
+                await Promise.all(
+                    [
+                        ...new Set([
+                            ...keys,
+                            ...(["settings", "destinations"].includes(kind)
+                                ? []
+                                : [kind]),
+                        ]),
+                    ].map(async (k) => [k, await api(base + k)]),
+                ),
+            );
+            if (!live) return;
+            const h = data.releases;
+            log(h);
+            const result =
+                kind === "settings"
+                    ? [data["settings/draft"]]
+                    : kind === "destinations"
+                      ? [data.destinations]
+                      : kind === "releases"
+                        ? h.releases
+                        : data[kind];
+            rows(result);
+            prepare({
+                ...data,
+                settings: data["settings/draft"].document,
+                actions: data.destinations.document.actions,
+                forms: data["form-definitions"],
+                live: h.live,
+            });
+            say("");
+        }
+        load().catch((e) => {
+            if (live) say(String(e));
+        });
+        const timer = setInterval(() => {
+            if (!document.hidden)
+                load().catch(() => say("Connection lost. Retrying…"));
+        }, 6000);
+        return () => {
+            live = false;
+            clearInterval(timer);
+        };
+    }, [base, kind, generation, editor]);
+    const ctx = { ...context, base, edit: canEdit, publish };
+    async function review(
+        item: Data,
+        action = "publications",
+        release_id?: string,
+    ) {
+        const path = base + item.kind + "/" + item.id;
+        try {
+            const review = await api(path + "/impact");
+            if (review.requested_version !== item.version)
+                throw Error("Draft changed. Reload before reviewing.");
+            if (editor) open(item);
+            show({ item, path, action, release_id, review });
+        } catch (e) {
+            alert(e);
+        }
+    }
+    if (editor && !dialog)
+        return (
+            <Editor
+                initial={editor}
+                ctx={ctx}
+                release={review}
+                close={() => {
+                    open(null);
+                    reload();
+                }}
+            />
+        );
+    const create = (type: string, name: string, doc: Data) =>
+        attempt(async () => {
+            const item = await api(base + type, "POST", {
+                name,
+                document: doc,
+            });
+            go(type);
+            open(item);
+        });
+    const normal = [
+        "pages",
+        "modules",
+        "templates",
+        "footers",
+        "datasets",
+        "form-definitions",
+    ].includes(kind);
+    const filtered = list.filter((x) =>
+        JSON.stringify([x.name, x.email, x.slug, x.event, x.id])
+            .toLowerCase()
+            .includes(q.toLowerCase()),
+    );
+    const Icon = icons[kind];
+    const origin = location.origin;
+    return (
+        <div className="studio">
+            <nav>
+                <Logo />
+                {brand && (
+                    <select
+                        aria-label="Brand"
+                        value={brand.id}
+                        onChange={(e) =>
+                            go(
+                                "pages",
+                                session.brands.find(
+                                    (b: Data) => b.id === e.target.value,
+                                ),
+                            )
+                        }
+                    >
+                        {session.brands.map((b: Data) => (
+                            <option key={b.id} value={b.id}>
+                                {b.name}
+                            </option>
+                        ))}
+                    </select>
+                )}
+                {!!session.workspaces.length && (
+                    <button
+                        className="link"
+                        onClick={() => show({ brand: true })}
+                    >
+                        <Plus />
+                        New brand
+                    </button>
+                )}
+                {brand && (
+                    <div className="navitems">
+                        {Object.keys(icons)
+                            .filter(
+                                (k) =>
+                                    !(
+                                        ["members", "audit-events"].includes(
+                                            k,
+                                        ) && !admin
+                                    ) && !(k === "submissions" && !brand.inbox),
+                            )
+                            .map((k) => {
+                                const I = icons[k];
+                                return (
+                                    <button
+                                        key={k}
+                                        className={kind === k ? "active" : ""}
+                                        onClick={() => go(k)}
+                                    >
+                                        <I />
+                                        {title(k)}
+                                    </button>
+                                );
+                            })}
+                    </div>
+                )}
+                <button onClick={logout}>
+                    <LogOut />
+                    Sign out
+                </button>
+            </nav>
+            <main>
+                <header>
+                    <small>
+                        {brand?.name || "Workspace"} / {brand?.role}
+                    </small>
+                    <span>{session.user.email}</span>
+                </header>
+                {!brand ? (
+                    <div className="empty">
+                        {session.workspaces.length ? (
+                            <NewBrand session={session} />
+                        ) : (
+                            "No assigned brands. Contact your workspace owner."
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        <div className="heading">
+                            <h1>{title(kind)}</h1>
+                            {normal && canEdit && (
+                                <button
+                                    className="primary"
+                                    onClick={() => show({ new: true })}
+                                >
+                                    <Plus />
+                                    Create{" "}
+                                    {kind === "form-definitions"
+                                        ? "form"
+                                        : kind.slice(0, -1)}
+                                </button>
+                            )}
+                        </div>
+                        {msg && <p role="alert">{msg}</p>}
+                        {kind === "media" && edit && (
+                            <label>
+                                Upload image, icon, MP4 or WebVTT
+                                <input
+                                    type="file"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                            const data = new FormData();
+                                            data.append("file", file);
+                                            attempt(() =>
+                                                api(
+                                                    base + "media/uploads",
+                                                    "POST",
+                                                    data,
+                                                ),
+                                            );
+                                        }
+                                    }}
+                                />
+                            </label>
+                        )}
+                        {kind === "members" && (
+                            <>
+                                <form
+                                    className="bar"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        const v = new FormData(e.currentTarget);
+                                        attempt(() =>
+                                            api(base + "invitations", "POST", {
+                                                ...Object.fromEntries(v),
+                                                inbox: v.has("inbox"),
+                                            }),
+                                        );
+                                    }}
+                                >
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        aria-label="Staff email"
+                                        placeholder="Staff email"
+                                        required
+                                    />
+                                    <select name="role" aria-label="Role">
+                                        {[
+                                            "Viewer",
+                                            "Editor",
+                                            "Publisher",
+                                            ...(brand.role === "Owner"
+                                                ? ["Administrator"]
+                                                : []),
+                                        ].map((v) => (
+                                            <option key={v}>{v}</option>
+                                        ))}
+                                    </select>
+                                    {brand.role === "Owner" && (
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                name="inbox"
+                                            />
+                                            Read inbox
+                                        </label>
+                                    )}
+                                    <button>Invite</button>
+                                </form>
+                                <form
+                                    key={brand.id}
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        const origins = String(
+                                            new FormData(e.currentTarget).get(
+                                                "hosts",
+                                            ),
+                                        )
+                                            .trim()
+                                            .split(/\s+/)
+                                            .filter(Boolean);
+                                        attempt(async () => {
+                                            await api(base + "origins", "PUT", {
+                                                origins,
+                                            });
+                                            brand.origins =
+                                                JSON.stringify(origins);
+                                            alert(
+                                                "Allowed frame origins saved",
+                                            );
+                                        });
+                                    }}
+                                >
+                                    <label>
+                                        Approved HTTPS frame origins, one per
+                                        line
+                                        <textarea
+                                            name="hosts"
+                                            defaultValue={JSON.parse(
+                                                brand.origins,
+                                            ).join("\n")}
+                                        />
+                                    </label>
+                                    <button>Save origins</button>
+                                </form>
+                            </>
+                        )}
+                        {kind === "releases" && (
+                            <>
+                                <h2>Operations</h2>
+                                {history.jobs?.map((j: Data) => (
+                                    <article key={j.id}>
+                                        <span className="tag">{j.status}</span>
+                                        {j.reason}{" "}
+                                        {j.due &&
+                                            new Date(j.due).toLocaleString(
+                                                "en",
+                                                {
+                                                    timeZone:
+                                                        "Africa/Addis_Ababa",
+                                                },
+                                            )}{" "}
+                                        {j.id}
+                                        {publish &&
+                                            j.status === "scheduled" && (
+                                                <button
+                                                    onClick={() =>
+                                                        attempt(() =>
+                                                            api(
+                                                                base +
+                                                                    "jobs/" +
+                                                                    j.id +
+                                                                    "/cancel",
+                                                                "POST",
+                                                            ),
+                                                        )
+                                                    }
+                                                >
+                                                    Cancel schedule
+                                                </button>
+                                            )}
+                                    </article>
+                                ))}
+                                <h2>Brand releases</h2>
+                            </>
+                        )}
+                        <div className="bar">
+                            <Search />
+                            <input
+                                aria-label="Search"
+                                placeholder="Search by name or ID"
+                                value={q}
+                                onChange={(e) => query(e.target.value)}
+                            />
+                            <small>{filtered.length} results</small>
+                        </div>
+                        {!filtered.length && !msg && (
+                            <div className="empty">
+                                <Icon />
+                                <h2>
+                                    {q
+                                        ? "No matches"
+                                        : "No " +
+                                          title(kind).toLowerCase() +
+                                          " yet"}
+                                </h2>
+                                {normal && edit
+                                    ? "Create your first draft to get started."
+                                    : ""}
+                            </div>
+                        )}
+                        {filtered.map((x, i) => {
+                            const live = history.entries?.[x.id],
+                                path = base + kind + "/" + x.id;
+                            if (kind === "media")
+                                return (
+                                    <article key={x.id}>
+                                        {x.state === "ready" &&
+                                            x.mime.startsWith("image/") && (
+                                                <img
+                                                    width={86}
+                                                    src={
+                                                        "/media/" +
+                                                        x.id +
+                                                        "/" +
+                                                        x.variants[0].file
+                                                    }
+                                                />
+                                            )}
+                                        <strong>{x.name}</strong>
+                                        {x.state} ·{" "}
+                                        {x.variants
+                                            .map((v: Data) => v.width)
+                                            .join(" / ")}{" "}
+                                        <button
+                                            onClick={() =>
+                                                api(path + "/usage")
+                                                    .then((usage) =>
+                                                        show({
+                                                            usage,
+                                                            asset: x,
+                                                            path,
+                                                        }),
+                                                    )
+                                                    .catch(alert)
+                                            }
+                                        >
+                                            Used on
+                                        </button>
+                                        {edit && (
+                                            <button
+                                                onClick={() =>
+                                                    attempt(() =>
+                                                        api(
+                                                            path +
+                                                                (x.state ===
+                                                                "failed"
+                                                                    ? "/retry"
+                                                                    : "/archive"),
+                                                            "POST",
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                {x.state === "failed"
+                                                    ? "Retry"
+                                                    : "Archive"}
+                                            </button>
+                                        )}
+                                    </article>
+                                );
+                            if (kind === "members")
+                                return (
+                                    <article key={x.staff}>
+                                        {x.email} · {x.role}
+                                        <button
+                                            onClick={() =>
+                                                confirm(
+                                                    "Revoke access for " +
+                                                        x.email +
+                                                        "?",
+                                                ) &&
+                                                attempt(() =>
+                                                    api(
+                                                        base +
+                                                            "members/" +
+                                                            x.staff,
+                                                        "DELETE",
+                                                    ),
+                                                )
+                                            }
+                                        >
+                                            Revoke
+                                        </button>
+                                    </article>
+                                );
+                            if (kind === "releases")
+                                return (
+                                    <article key={x.id}>
+                                        <strong>{x.created_at}</strong>
+                                        {x.id === history.live ? "Live" : x.id}
+                                        {publish && (
+                                            <button
+                                                onClick={() =>
+                                                    confirm(
+                                                        "Restore this entire brand release?",
+                                                    ) &&
+                                                    attempt(() =>
+                                                        api(
+                                                            base +
+                                                                "releases/rollbacks",
+                                                            "POST",
+                                                            {
+                                                                release_id:
+                                                                    x.id,
+                                                                base_release_id:
+                                                                    history.live,
+                                                            },
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                Restore brand
+                                            </button>
+                                        )}
+                                    </article>
+                                );
+                            if (["audit-events", "submissions"].includes(kind))
+                                return (
+                                    <article key={i}>
+                                        <pre>{JSON.stringify(x, null, 2)}</pre>
+                                    </article>
+                                );
+                            return (
+                                <article key={x.id}>
+                                    <Icon />
+                                    <strong>
+                                        {x.name}
+                                        <small>
+                                            {x.slug ||
+                                                x.document.locales?.join(
+                                                    " · ",
+                                                )}{" "}
+                                            · Draft v{x.version}
+                                        </small>
+                                    </strong>
+                                    <span
+                                        className={
+                                            "tag " + (live ? "live" : "")
+                                        }
+                                    >
+                                        {live
+                                            ? (live.pinned
+                                                  ? "Pinned"
+                                                  : live.version === x.version
+                                                    ? "Published"
+                                                    : "Draft changes") +
+                                              " · v" +
+                                              live.version
+                                            : "Draft"}
+                                    </span>
+                                    {live &&
+                                        ["modules", "pages"].includes(kind) && (
+                                            <button
+                                                onClick={() =>
+                                                    show({ embed: x })
+                                                }
+                                            >
+                                                Embed
+                                            </button>
+                                        )}
+                                    {live && (
+                                        <button
+                                            onClick={() =>
+                                                api(path + "/revisions")
+                                                    .then((versions) =>
+                                                        show({ versions }),
+                                                    )
+                                                    .catch(alert)
+                                            }
+                                        >
+                                            Versions
+                                        </button>
+                                    )}
+                                    {normal && edit && (
+                                        <button
+                                            onClick={() => show({ copy: x })}
+                                        >
+                                            Duplicate
+                                        </button>
+                                    )}
+                                    {kind === "pages" && edit && (
+                                        <button
+                                            onClick={() =>
+                                                create(
+                                                    "templates",
+                                                    x.name + " template",
+                                                    copy(x.document),
+                                                )
+                                            }
+                                        >
+                                            Save template
+                                        </button>
+                                    )}
+                                    {kind === "templates" && edit && live && (
+                                        <button
+                                            onClick={() =>
+                                                attempt(async () => {
+                                                    const item = await api(
+                                                        base + "pages",
+                                                        "POST",
+                                                        {
+                                                            title:
+                                                                x.name +
+                                                                " copy",
+                                                            template_id: x.id,
+                                                            template_version_id:
+                                                                live.revision,
+                                                        },
+                                                    );
+                                                    go("pages");
+                                                    open(item);
+                                                })
+                                            }
+                                        >
+                                            Apply version {live.version}
+                                        </button>
+                                    )}
+                                    {publish && live && kind === "pages" && (
+                                        <>
+                                            <button
+                                                onClick={() =>
+                                                    show({ rollback: x })
+                                                }
+                                            >
+                                                Rollback
+                                            </button>
+                                            <button
+                                                onClick={() =>
+                                                    review(x, "archive")
+                                                }
+                                            >
+                                                Withdraw
+                                            </button>
+                                        </>
+                                    )}
+                                    <button onClick={() => open(x)}>
+                                        Open <ChevronRight />
+                                    </button>
+                                </article>
+                            );
+                        })}
+                    </>
+                )}
+            </main>
+            {dialog && (
+                <dialog
+                    ref={(el) => {
+                        if (el && !el.open) el.showModal();
+                    }}
+                    onCancel={() => show(null)}
+                >
+                    <button className="close" onClick={() => show(null)}>
+                        Close
+                    </button>
+                    {dialog.review && (
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                const v = new FormData(e.currentTarget),
+                                    date = v.get("due");
+                                const { requested_version, impact_token } =
+                                    dialog.review;
+                                attempt(async () => {
+                                    await api(
+                                        dialog.path + "/" + dialog.action,
+                                        "POST",
+                                        {
+                                            requested_version,
+                                            impact_token,
+                                            release_id: dialog.release_id,
+                                            rejoin: v.has("rejoin"),
+                                            scheduled_at: date
+                                                ? new Date(
+                                                      date + "+03:00",
+                                                  ).toISOString()
+                                                : null,
+                                        },
+                                    );
+                                    go("releases");
+                                });
+                            }}
+                        >
+                            <h2>
+                                {dialog.item.name} · v
+                                {dialog.review.requested_version}
+                            </h2>
+                            <p>
+                                {brand.name} · {dialog.action}
+                            </p>
+                            <p>Affected resources</p>
+                            <ul>
+                                {dialog.review.affected.map(
+                                    (a: string, i: number) => (
+                                        <li key={i}>{a}</li>
+                                    ),
+                                )}
+                            </ul>
+                            <details>
+                                <summary>Current live document</summary>
+                                <pre>
+                                    {JSON.stringify(
+                                        dialog.review.previous,
+                                        null,
+                                        2,
+                                    )}
+                                </pre>
+                            </details>
+                            <details>
+                                <summary>Draft</summary>
+                                <pre>
+                                    {JSON.stringify(
+                                        dialog.item.document,
+                                        null,
+                                        2,
+                                    )}
+                                </pre>
+                            </details>
+                            {dialog.review.pinned &&
+                                dialog.action === "publications" && (
+                                    <label>
+                                        <input
+                                            type="checkbox"
+                                            name="rejoin"
+                                            required
+                                        />
+                                        Rejoin current shared dependencies
+                                    </label>
+                                )}
+                            {dialog.action === "publications" && (
+                                <label>
+                                    Schedule in Addis Ababa or leave empty to
+                                    publish now
+                                    <input type="datetime-local" name="due" />
+                                </label>
+                            )}
+                            <button className="primary">
+                                Confirm{" "}
+                                {dialog.action === "publications"
+                                    ? "publication"
+                                    : dialog.action === "archive"
+                                      ? "withdrawal"
+                                      : "rollback"}
+                            </button>
+                        </form>
+                    )}
+                    {dialog.versions && (
+                        <>
+                            <h2>Publication history</h2>
+                            {dialog.versions.map((v: Data) => (
+                                <details key={v.release}>
+                                    <summary>
+                                        {v.at} · Draft v{v.entry.version}
+                                    </summary>
+                                    <pre>
+                                        {JSON.stringify(
+                                            v.entry.document,
+                                            null,
+                                            2,
+                                        )}
+                                    </pre>
+                                </details>
+                            ))}
+                        </>
+                    )}
+                    {dialog.usage && (
+                        <>
+                            <h2>{dialog.asset.name}</h2>
+                            <h3>Direct draft uses</h3>
+                            {Object.values(dialog.usage.drafts).map(
+                                (d: any, i) => (
+                                    <p key={i}>
+                                        {d.kind} · {d.name} v{d.version}
+                                    </p>
+                                ),
+                            )}
+                            <h3>Published uses</h3>
+                            <p>{dialog.usage.live.join(", ") || "None"}</p>
+                            {edit && (
+                                <Select
+                                    title="Replace linked drafts with"
+                                    items={context.media.filter(
+                                        (m: Data) =>
+                                            m.id !== dialog.asset.id &&
+                                            m.mime === dialog.asset.mime &&
+                                            m.state === "ready",
+                                    )}
+                                    onChange={(replacement: string) => {
+                                        if (
+                                            replacement &&
+                                            confirm(
+                                                "Update all listed drafts? Live releases will keep their existing files.",
+                                            )
+                                        )
+                                            attempt(() =>
+                                                api(
+                                                    dialog.path + "/usage",
+                                                    "POST",
+                                                    {
+                                                        replacement,
+                                                        token: dialog.usage
+                                                            .token,
+                                                    },
+                                                ),
+                                            );
+                                    }}
+                                />
+                            )}
+                        </>
+                    )}
+                    {dialog.brand && <NewBrand session={session} />}
+                    {(dialog.new || dialog.copy) && (
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                const f = new FormData(e.currentTarget),
+                                    name = String(f.get("name"));
+                                create(
+                                    kind,
+                                    name,
+                                    dialog.copy
+                                        ? copy(dialog.copy.document)
+                                        : blank(
+                                              kind,
+                                              name,
+                                              String(f.get("type")),
+                                          ),
+                                );
+                            }}
+                        >
+                            <h2>
+                                {dialog.copy
+                                    ? "Independent copy"
+                                    : "Create draft"}
+                            </h2>
+                            <label>
+                                Name
+                                <input
+                                    name="name"
+                                    required
+                                    defaultValue={
+                                        dialog.copy
+                                            ? dialog.copy.name + " copy"
+                                            : ""
+                                    }
+                                />
+                            </label>
+                            {kind === "pages" && !dialog.copy && (
+                                <label>
+                                    Starting layout
+                                    <select name="type">
+                                        <option value="">Blank</option>
+                                        <option value="home">
+                                            Reference homepage · unpublished
+                                            layout
+                                        </option>
+                                    </select>
+                                </label>
+                            )}
+                            {kind === "modules" && (
+                                <label>
+                                    Family
+                                    <select name="type">
+                                        {modules.map((m) => (
+                                            <option
+                                                key={m.id}
+                                                value={m.type_key}
+                                            >
+                                                {m.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                            {kind === "datasets" && (
+                                <label>
+                                    Record type
+                                    <select name="type">
+                                        <option>leaderboard</option>
+                                        <option>results</option>
+                                        <option>agents</option>
+                                    </select>
+                                </label>
+                            )}
+                            <button className="primary">Create draft</button>
+                        </form>
+                    )}
+                    {dialog.embed && (
+                        <Embed item={dialog.embed} origin={origin} />
+                    )}
+                    {dialog.rollback && (
+                        <>
+                            <h2>Pin a previous page</h2>
+                            <p>
+                                Choose a release containing this page. Future
+                                shared updates will skip the page until you
+                                rejoin.
+                            </p>
+                            {history.releases.map((h: Data) => (
+                                <button
+                                    key={h.id}
+                                    onClick={() =>
+                                        review(
+                                            dialog.rollback,
+                                            "rollbacks",
+                                            h.id,
+                                        )
+                                    }
+                                >
+                                    {h.created_at} · {h.id}
+                                </button>
+                            ))}
+                        </>
+                    )}
+                </dialog>
+            )}
+        </div>
+    );
 }
-api('session').then(session=>createRoot(document.getElementById('root')!).render(<Studio session={session}/>)).catch(()=>createRoot(document.getElementById('root')!).render(<Login/>))
+function Embed({ item, origin }: Data) {
+    const [lang, set] = useState("en"),
+        page = item.kind === "pages";
+    const url =
+        origin + "/embed/" + item.kind + "/" + item.id + "?locale=" + lang;
+    const direct = page ? origin + "/p/" + item.id + "?locale=" + lang : url;
+    const code =
+        "<div data-modular-cms data-" +
+        (page ? "page" : "module") +
+        '-id="' +
+        item.id +
+        '" data-locale="' +
+        lang +
+        '"><a href="' +
+        direct +
+        '">Open ' +
+        (page ? "page" : "module") +
+        '</a></div>\n<script defer src="' +
+        origin +
+        '/embed/v1/loader.js"></script>';
+    return (
+        <>
+            <h2>Embed {item.name}</h2>
+            <Select
+                title="Language"
+                value={lang}
+                items={["en", "am"]}
+                onChange={set}
+            />
+            <a href={direct} target="_blank" rel="noopener">
+                Open published content
+            </a>
+            <label>
+                Automatic height
+                <textarea
+                    aria-label="Automatic height"
+                    readOnly
+                    rows={6}
+                    value={code}
+                />
+            </label>
+            <label>
+                Plain iframe
+                <textarea
+                    readOnly
+                    value={
+                        '<iframe title="Content" width="100%" height="600" src="' +
+                        url +
+                        '"></iframe>'
+                    }
+                />
+            </label>
+            <p>
+                Allow the host origin under Staff & domains. Install the script
+                once.
+            </p>
+        </>
+    );
+}
+api("session")
+    .then((session) =>
+        createRoot(document.getElementById("root")!).render(
+            <Studio session={session} />,
+        ),
+    )
+    .catch(() =>
+        createRoot(document.getElementById("root")!).render(<Login />),
+    );

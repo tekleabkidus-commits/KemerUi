@@ -1,89 +1,156 @@
 <?php
+
 namespace App;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-class Publishing{
-public static function impactOf($entries,$entry){
- $scope=[$entry->id=>$entries[$entry->id]->revision??null];
- foreach($entries as $id=>$e){
- if($e->pinned)continue;
- $global=in_array($entry->kind,['settings','destinations'])&&in_array($e->kind,['pages','modules','footers']);
- if($entry->kind==='settings'&&isset($entries[$entry->id])){
- $old=clone $entries[$entry->id]->document;$new=clone $entry->document;
- unset($old->default_footer_id,$new->default_footer_id);
- if($old==$new)$global=($e->document->footer->mode??null)==='brand_default';
- }
- if($global||isset($e->deps->{$entry->id}))$scope[$id]=$e->revision;
- }
- ksort($scope);
- return $scope;
-}
-public function impact($brand,$kind,$id){
- $b=Scope::check($brand);
- $entry=Resolver::entry(Documents::find($brand,$kind,$id));
- $entries=Resolver::manifest($brand,$b->live);
- $scope=self::impactOf($entries,$entry);
- return ['base_release_id'=>$b->live,'requested_version'=>$entry->version,'impact_token'=>hash('sha256',json_encode([$b->live,$entry->id,$entry->version,$scope])),'affected'=>array_map(fn($k)=>$entries[$k]->name??$entry->name,array_keys($scope)),'previous'=>$entries[$id]->document??null,'pinned'=>$entries[$id]->pinned??false];
-}
-public function preview($brand,$kind,$id){
- $b=Scope::check($brand);
- $d=Documents::find($brand,$kind,$id);
- $snapshot=(new Resolver($brand,Resolver::manifest($brand,$b->live),true))->build(Resolver::entry($d));
- $grant=(string)Str::uuid();
- DB::table('previews')->insert(['id'=>$grant,'brand'=>$brand,'snapshot'=>json_encode($snapshot),'actor'=>auth()->id(),'expires'=>now()->addMinutes(30)]);
- return ['grant_id'=>$grant,'url'=>'/preview/'.$grant];
-}
-public function revoke($brand,$grant){
- Scope::check($brand);
- DB::table('previews')->whereBrand($brand)->whereActor(auth()->id())->whereId($grant)->delete();
- return response()->noContent();
-}
-public function submit(Request $r,$brand,$kind,$id,$action){
- $b=Scope::check($brand,'publish');
- $actor=auth()->id();$key=$r->header('Idempotency-Key');
- abort_unless(is_string($key)&&strlen($key)>0&&strlen($key)<=128,400,'Provide Idempotency-Key.');
- $digest=hash('sha256',$r->path().$r->getContent());
- $op=DB::transaction(function()use($r,$brand,$kind,$id,$action,$actor,$key,$digest){
- $b=DB::table('brands')->whereId($brand)->lockForUpdate()->first();
- $prior=DB::table('operations')->whereBrand($brand)->whereActor($actor)->whereRequestKey($key)->first();
- if($prior){abort_if($prior->digest!==$digest,409,'Key reused for a different request.');return $prior->id;}
- $r->validate(['release_id'=>'required_if:rollback,true|nullable|uuid','scheduled_at'=>'nullable|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.v\Z|after:now']);
- $base=$b->live;
- $entry=null;
- if($kind!=='releases'){
- $entry=Resolver::entry(Documents::find($brand,$kind,$id));
- $review=$this->impact($brand,$kind,$id);
- abort_if($r->impact_token!==$review['impact_token']||$r->requested_version!==$entry->version,409,'Inputs changed. Review again.');
- if($review['pinned']&&$action==='publications')abort_unless($r->boolean('rejoin'),409,'Confirm rejoining published dependencies.');
- }else abort_if($r->base_release_id!==$base,409,'Release changed.');
- $source=$r->release_id;
- if($action==='rollbacks')abort_unless($source&&in_array($kind,['pages','releases']),422,'Choose a release.');
- $candidate=json_encode(compact('entry','action','base','source'));
- $op=(string)Str::uuid();
- DB::table('operations')->insert(['id'=>$op,'brand'=>$brand,'actor'=>$actor,'request_key'=>$key,'digest'=>$digest,'candidate'=>$candidate,'due'=>$r->scheduled_at,'status'=>$r->scheduled_at?'scheduled':'queued']);
- return $op;
- });
- $job=DB::table('operations')->whereId($op)->first();
- if($job->status==='queued')Activate::dispatch($op);
- return response()->json(['job_id'=>$op,'base_release_id'=>json_decode($job->candidate)->base,'requested_version'=>$r->requested_version,'status_url'=>"/api/v1/brands/$brand/jobs/$op"],202);
-}
-public function rollback(Request $r,$brand){return $this->submit($r,$brand,'releases',null,'rollbacks');}
-public function cancel($brand,$id){
- Scope::check($brand,'publish');
- abort_unless(DB::table('operations')->whereBrand($brand)->whereId($id)->whereIn('status',['queued','scheduled'])->update(['status'=>'cancelled']),409);
- Scope::audit($brand,'cancel',$id);return response()->noContent();
-}
-public function history($brand){
- $b=Scope::check($brand);
- $entries=Resolver::manifest($brand,$b->live);
- $releases=DB::table('releases')->whereBrand($brand)->latest()->limit(100)->get(['id','actor','target','created_at']);
- $jobs=DB::table('operations')->whereBrand($brand)->latest()->limit(100)->get(['id','status','reason','due','release','created_at']);
- return ['live'=>$b->live,'entries'=>$entries,'releases'=>$releases,'jobs'=>$jobs];
-}
-public function job($brand,$id){
- Scope::check($brand);
- return DB::table('operations')->whereBrand($brand)->whereId($id)->firstOrFail(['id','status','reason','release','due']);
-}
+class Publishing
+{
+    public static function impactOf($entries, $entry)
+    {
+        $scope = [$entry->id => $entries[$entry->id]->revision ?? null];
+        foreach ($entries as $id => $e) {
+            if ($e->pinned) {
+                continue;
+            }
+            $global = in_array($entry->kind, ['settings', 'destinations']) && in_array($e->kind, ['pages', 'modules', 'footers']);
+            if ($entry->kind === 'settings' && isset($entries[$entry->id])) {
+                $old = clone $entries[$entry->id]->document;
+                $new = clone $entry->document;
+                unset($old->default_footer_id,$new->default_footer_id);
+                if ($old == $new) {
+                    $global = ($e->document->footer->mode ?? null) === 'brand_default';
+                }
+            }
+            if ($global || isset($e->deps->{$entry->id})) {
+                $scope[$id] = $e->revision;
+            }
+        }
+        ksort($scope);
+
+        return $scope;
+    }
+
+    public function impact($brand, $kind, $id)
+    {
+        $b = Scope::check($brand);
+        $entry = Resolver::entry(Documents::find($brand, $kind, $id));
+        $entries = Resolver::manifest($brand, $b->live);
+        $scope = self::impactOf($entries, $entry);
+
+        return ['base_release_id' => $b->live, 'requested_version' => $entry->version, 'impact_token' => hash('sha256', json_encode([$b->live, $entry->id, $entry->version, $scope])), 'affected' => array_map(fn ($k) => $entries[$k]->name ?? $entry->name, array_keys($scope)), 'previous' => $entries[$id]->document ?? null, 'pinned' => $entries[$id]->pinned ?? false];
+    }
+
+    public function preview($brand, $kind, $id)
+    {
+        $b = Scope::check($brand);
+        $d = Documents::find($brand, $kind, $id);
+        $snapshot = (new Resolver($brand, Resolver::manifest($brand, $b->live), true))->build(Resolver::entry($d));
+        $grant = (string) Str::uuid();
+        DB::table('previews')->insert(['id' => $grant, 'brand' => $brand, 'snapshot' => json_encode($snapshot), 'actor' => auth()->id(), 'expires' => now()->addMinutes(30)]);
+
+        return ['grant_id' => $grant, 'url' => '/preview/'.$grant];
+    }
+
+    public function revoke($brand, $grant)
+    {
+        Scope::check($brand);
+        DB::table('previews')->whereBrand($brand)->whereActor(auth()->id())->whereId($grant)->delete();
+
+        return response()->noContent();
+    }
+
+    public function submit(Request $r, $brand, $kind, $id, $action)
+    {
+        $b = Scope::check($brand, 'publish');
+        $actor = auth()->id();
+        $key = $r->header('Idempotency-Key');
+        abort_unless(is_string($key) && strlen($key) > 0 && strlen($key) <= 128, 400, 'Provide Idempotency-Key.');
+        $digest = hash('sha256', $r->path().$r->getContent());
+        $op = DB::transaction(function () use ($r, $brand, $kind, $id, $action, $actor, $key, $digest) {
+            $b = DB::table('brands')->whereId($brand)->lockForUpdate()->first();
+            $prior = DB::table('operations')->whereBrand($brand)->whereActor($actor)->whereRequestKey($key)->first();
+            if ($prior) {
+                abort_if($prior->digest !== $digest, 409, 'Key reused for a different request.');
+
+                return $prior->id;
+            }
+            $r->validate(['release_id' => 'required_if:rollback,true|nullable|uuid', 'scheduled_at' => 'nullable|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.v\Z|after:now']);
+            $base = $b->live;
+            $entry = null;
+            if ($kind !== 'releases') {
+                $entry = Resolver::entry(Documents::find($brand, $kind, $id));
+                $review = $this->impact($brand, $kind, $id);
+                abort_if($r->impact_token !== $review['impact_token'] || $r->requested_version !== $entry->version, 409, 'Inputs changed. Review again.');
+                if ($review['pinned'] && $action === 'publications') {
+                    abort_unless($r->boolean('rejoin'), 409, 'Confirm rejoining published dependencies.');
+                }
+            } else {
+                abort_if($r->base_release_id !== $base, 409, 'Release changed.');
+            }
+            $source = $r->release_id;
+            if ($action === 'rollbacks') {
+                abort_unless($source && in_array($kind, ['pages', 'releases']), 422, 'Choose a release.');
+            }
+            $candidate = json_encode(compact('entry', 'action', 'base', 'source'));
+            $op = (string) Str::uuid();
+            DB::table('operations')->insert(['id' => $op, 'brand' => $brand, 'actor' => $actor, 'request_key' => $key, 'digest' => $digest, 'candidate' => $candidate, 'due' => $r->scheduled_at, 'status' => $r->scheduled_at ? 'scheduled' : 'queued']);
+
+            return $op;
+        });
+        $job = DB::table('operations')->whereId($op)->first();
+        if ($job->status === 'queued') {
+            Activate::dispatch($op);
+        }
+
+        return response()->json(['job_id' => $op, 'base_release_id' => json_decode($job->candidate)->base, 'requested_version' => $r->requested_version, 'status_url' => "/api/v1/brands/$brand/jobs/$op"], 202);
+    }
+
+    public function rollback(Request $r, $brand)
+    {
+        return $this->submit($r, $brand, 'releases', null, 'rollbacks');
+    }
+
+    public function cancel($brand, $id)
+    {
+        Scope::check($brand, 'publish');
+        abort_unless(DB::table('operations')->whereBrand($brand)->whereId($id)->whereIn('status', ['queued', 'scheduled'])->update(['status' => 'cancelled']), 409);
+        Scope::audit($brand, 'cancel', $id);
+
+        return response()->noContent();
+    }
+
+    public function versions($brand, $kind, $id)
+    {
+        Scope::check($brand);
+        Documents::find($brand, $kind, $id);
+        $versions = [];
+        foreach (DB::table('releases')->whereBrand($brand)->latest()->cursor() as $release) {
+            $e = json_decode($release->manifest)->$id ?? null;
+            if ($e && ! isset($versions[$e->revision])) {
+                $versions[$e->revision] = ['release' => $release->id, 'at' => $release->created_at, 'entry' => $e];
+            }
+        }
+
+        return array_values($versions);
+    }
+
+    public function history($brand)
+    {
+        $b = Scope::check($brand);
+        $entries = Resolver::manifest($brand, $b->live);
+        $releases = DB::table('releases')->whereBrand($brand)->latest()->limit(100)->get(['id', 'actor', 'target', 'created_at']);
+        $jobs = DB::table('operations')->whereBrand($brand)->latest()->limit(100)->get(['id', 'status', 'reason', 'due', 'release', 'created_at']);
+
+        return ['live' => $b->live, 'entries' => $entries, 'releases' => $releases, 'jobs' => $jobs];
+    }
+
+    public function job($brand,$id)
+    {
+        Scope::check($brand);
+
+        return DB::table('operations')->whereBrand($brand)->whereId($id)->firstOrFail(['id', 'status', 'reason', 'release', 'due']);
+    }
 }

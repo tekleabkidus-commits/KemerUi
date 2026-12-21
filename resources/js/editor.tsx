@@ -1,88 +1,954 @@
-import {useState,useEffect,useRef} from 'react'
-import {api,label,copy,node,modules,type Data} from './model'
-import {Records,Fields,Json,Select,Style} from './fields'
-import {Page} from './render'
-import {ChevronUp,ChevronDown,Trash2,Copy,Undo2,Redo2} from 'lucide-react'
-export function Editor({initial,ctx,close,release}:Data){
- const [item,change]=useState<Data>(initial),[lang,language]=useState('en'),[width,size]=useState(768),[filter,search]=useState(''),[selected,select]=useState(''),[status,state]=useState('Saved'),[retry,again]=useState(0)
- const saved=useRef(initial),current=useRef(item),busy=useRef(false),undo=useRef<Data[]>([]),redo=useRef<Data[]>([])
- const {kind,id,document:d}=item, single=kind==='modules'
- const path=ctx.base+kind+'/'+id
- const update=(n:Data)=>{if(!ctx.edit)return;current.current=n;change(n);state('Pending')}
- const edit=(n:Data)=>{undo.current.push(item);if(undo.current.length>80)undo.current.shift();redo.current=[];update(n)}
- const save=(document:Data)=>edit({...item,document})
- useEffect(()=>{
- if(!ctx.edit||saved.current===item)return
- const before=(e:BeforeUnloadEvent)=>e.preventDefault()
- window.addEventListener('beforeunload',before)
- const t=setTimeout(async()=>{
- if(busy.current)return
- busy.current=true;state('Saving…')
- try{
- const result=await api(path+'/draft','PUT',{name:item.name,slug:item.slug,document:d},saved.current.etag)
- saved.current={...item,etag:result.etag,version:result.version}
- if(current.current===item)state('Saved')
- else{state('Pending');again(i=>i+1)}
- }catch(e){state(String(e))}finally{busy.current=false}
- },2000)
- return ()=>{clearTimeout(t);window.removeEventListener('beforeunload',before)}
- },[item,retry])
- const nodes:Data[]=single?[d]:d.nodes||[]
- const all:Data[]=[]
- function flatten(a:Data[],parent='',depth=0){a.forEach((n,i)=>{all.push({n,parent,depth,i,a});flatten(n.children||[],n.id,depth+1)})}
- flatten(nodes)
- const target=all.find(t=>t.n.id===selected)??(single?all[0]:null)
- const n=target?.n,m=modules.find(t=>t.type_key===n?.type_key)
- const patch=(a:Data[],key:string,f:(list:Data[])=>Data[]):Data[]=>!key?f(a):a.map(v=>v.children?{...v,children:v.id===key?f(v.children):patch(v.children,key,f)}:v)
- const modify=(key:string,f:(list:Data[])=>Data[])=>save(single?patch(nodes,key,f)[0]:{...d,nodes:patch(nodes,key,f)})
- const replace=(next:Data)=>modify(target!.parent,a=>a.map(v=>v===n?next:v))
- const add=(v:Data)=>{modify(n?.children?n.id:'',a=>[...a,v]);select(v.id)}
- const move=(t:Data,i:number)=>modify(t.parent,a=>{let b=[...a];b.splice(t.i,1);b.splice(i,0,t.n);return b})
- const fx={...ctx,lang,actions:[...ctx.actions,...n?.actions||[]]}
- const isPage=Array.isArray(d.nodes)||single
- const page=single?{nodes,footer:{mode:'none'}}:d
- const footer=ctx.footers.find((f:Data)=>f.id===(d.footer?.mode==='selected'?d.footer.footer_id:ctx.settings.default_footer_id))
- const preview={document:page,settings:ctx.settings,actions:ctx.actions,media:Object.fromEntries(ctx.media.map((v:Data)=>[v.id,v.variants])),footer:d.footer?.mode!=='none'&&footer?.document,shared:Object.fromEntries(ctx.modules.map((v:Data)=>[v.id,v.document]))}
- return <div className="editor">
- <header><button onClick={()=>{if(status==='Saved'||confirm('Leave and discard unsaved changes?'))close()}}>‹ {label(kind)}</button><strong>{item.name}</strong><small role="status">Draft · {status}</small>
- {status.startsWith('Error')&&<><button onClick={()=>again(i=>i+1)}>Retry</button><button onClick={()=>{navigator.clipboard.writeText(JSON.stringify(item)).then(()=>alert('Local draft copied'))}}>Copy local draft</button></>}
- <button title="Undo" disabled={!undo.current.length} onClick={()=>{redo.current.push(item);update(undo.current.pop()!)}}><Undo2/></button><button title="Redo" disabled={!redo.current.length} onClick={()=>{undo.current.push(item);update(redo.current.pop()!)}}><Redo2/></button>
- <select aria-label="Locale" value={lang} onChange={e=>language(e.target.value)}><option value="en">English</option><option value="am">አማርኛ</option></select>
- {isPage&&<><select aria-label="Width" value={width} onChange={e=>size(+e.target.value)}>{[320,360,390,430,768,1024,1440].map(w=><option value={w} key={w}>{w} px</option>)}</select><button disabled={status!=='Saved'} onClick={()=>api(path+'/previews','POST').then(x=>window.open(x.url,'_blank','noopener')).catch(alert)}>Preview</button></>}
- {ctx.publish&&<button className="primary" disabled={status!=='Saved'} onClick={()=>release(saved.current)}>Review release</button>}
- </header>
- <div className={isPage?'workspace':'settings'}>
- {isPage&&<><aside><h3>{single?'Module':'Outline'}</h3>
- {!single&&<button onClick={()=>select('')}>Page settings</button>}
- {all.map(t=><div key={t.n.id} style={{paddingLeft:t.depth*10}} className={'line '+(n===t.n?'active':'')} draggable={ctx.edit&&!single} onDragStart={e=>e.dataTransfer.setData('text/plain',t.n.id)} onDragOver={e=>e.preventDefault()} onDrop={e=>{const src=all.find(q=>q.n.id===e.dataTransfer.getData('text/plain'));if(src&&src.parent===t.parent)move(src,t.i)}}>
- <button onClick={()=>select(t.n.id)}>{label(t.n.type_key||t.n.kind)}</button>
- {ctx.edit&&!single&&<><button title="Move up" disabled={!t.i} onClick={()=>move(t,t.i-1)}><ChevronUp/></button><button title="Move down" disabled={t.i===t.a.length-1} onClick={()=>move(t,t.i+1)}><ChevronDown/></button></>}</div>)}
- {!single&&ctx.edit&&<><h3>Add {n?.children?'inside selection':'to page'}</h3><input placeholder="Find a module" value={filter} onChange={e=>search(e.target.value)}/>
- <div className="library">{[...modules,...['section','row','columns','group','spacer','divider'].map(type_key=>({type_key,name:label(type_key)}))].filter(t=>t.name.toLowerCase().includes(filter.toLowerCase())).map(t=><button key={t.type_key} onClick={()=>add(node(t.type_key))}>+ {t.name}</button>)}</div>
- {ctx.modules.map((v:Data)=><div key={v.id}><p>{v.name}</p><button onClick={()=>add(copy(v.document))}>Copy</button><button onClick={()=>add({id:crypto.randomUUID(),kind:'shared_module',mode:'follow',shared_module_id:v.id})}>Follow</button></div>)}</>}
- </aside>
- <div className="canvas"><small>{width}px · Draft preview · {d.settings?.locale_fallback?.enabled?'Fallback on':'No fallback'}</small><div style={{width,margin:'14px auto'}}>{nodes.length?<Page snapshot={preview} lang={lang} selected={selected} select={select}/>:<p className="empty">Add a module from the library to start.</p>}</div></div></>}
- <aside className="inspector"><fieldset disabled={!ctx.edit}><h3>{label(n?.type_key||n?.kind||kind)}</h3>
- {n&&!single&&<><button title="Duplicate" onClick={()=>{const dup=copy(n);modify(target!.parent,a=>[...a,dup]);select(dup.id)}}><Copy/></button><button title="Remove" onClick={()=>{modify(target!.parent,a=>a.filter(v=>v!==n));select('')}}><Trash2/></button></>}
- {(!n||single)&&<><label>Name<input value={item.name} onChange={e=>edit({...item,name:e.target.value})}/></label>{kind==='pages'&&<label>Slug<input value={item.slug||''} onChange={e=>edit({...item,slug:e.target.value})}/></label>}</>}
- {n?<>
- {m&&<><Select title="Variant" value={n.variant} items={m.variants.map((v:Data)=>({id:v.key,name:v.label}))} onChange={(variant:string)=>variant&&replace({...n,variant})}/>
- <Fields fields={m.fields} v={n.content} set={(content:Data)=>replace({...n,content})} ctx={fx}/>
- <Style v={n} set={replace} ctx={{...fx,node:true}}/>
- <details><summary>Visibility</summary><Fields fields={[{key:'starts_at',type:'timestamp'},{key:'ends_at',type:'timestamp'}]} v={n.visibility||{}} set={(visibility:Data)=>replace({...n,visibility})} ctx={fx}/></details></>}
- {n.kind==='shared_module'&&<><Select title="Binding" items={['follow','pinned']} value={n.mode} onChange={(mode:string)=>replace({...n,mode,revision_id:mode==='pinned'?ctx.live:undefined})}/><small>Pin freezes the current release. Canvas shows draft content. Check private preview for published dependencies.</small></>}
- {n.layout&&<Fields fields={['height','gap','columns','padding'].map(key=>({key,type:'integer'}))} v={n.layout} set={(layout:Data)=>replace({...n,layout})} ctx={fx}/>}
- <Json value={n} set={replace} title="Advanced module fields"/>
- </>:<>
- {(kind==="datasets"||kind==="form-definitions")&&<Records v={d} set={save} ctx={fx}/>}
- {d.settings&&<><Fields fields={[{key:'title',type:'localized_string'},{key:'max_width',type:'integer'}]} v={d.settings} set={(settings:Data)=>save({...d,settings})} ctx={fx}/>
- <label><input type="checkbox" checked={d.locales.includes('am')} onChange={e=>save({...d,locales:e.target.checked?['en','am']:['en']})}/>Enable Amharic</label>
- <label><input type="checkbox" checked={!!d.settings.locale_fallback?.enabled} onChange={e=>save({...d,settings:{...d.settings,locale_fallback:{enabled:e.target.checked,fallback_locale:d.default_locale}}})}/>Allow fallback to default language</label>
- <Style v={{style:d.settings.theme_overrides}} ctx={fx} set={(v:Data)=>save({...d,settings:{...d.settings,theme_overrides:v.style}})}/>
- {kind!=='footers'&&<><Select title="Footer" value={d.footer.mode} items={['brand_default','selected','none']} onChange={(mode:string)=>mode&&save({...d,footer:{mode}})}/>{d.footer.mode==='selected'&&<Select title="Selected footer" items={ctx.footers} value={d.footer.footer_id} onChange={(footer_id:string)=>save({...d,footer:{mode:'selected',footer_id}})}/>}</>}</>}
- {kind==='settings'&&<><Select title="Brand default footer" value={d.default_footer_id} items={ctx.footers} onChange={(id:string)=>save({...d,default_footer_id:id||null})}/><Fields fields={Object.keys(d.theme.colors).map(key=>({key,type:'color',required:true}))} v={d.theme.colors} ctx={fx} set={(colors:Data)=>save({...d,theme:{...d.theme,colors}})}/></>}
- {kind==='destinations'&&<>{d.actions.map((a:Data,i:number)=><fieldset key={i}><Fields fields={[{key:'idKey',type:'string',required:true},{key:'label',type:'localized_string',required:true},{key:'url',type:'string',required:true}]} v={{idKey:a.id,label:a.label,url:a.payload.url}} ctx={fx} set={(v:Data)=>save({actions:d.actions.map((o:Data,j:number)=>i===j?{...o,id:v.idKey,label:v.label,payload:{url:v.url}}:o)})}/><button onClick={()=>save({actions:d.actions.filter((_:any,j:number)=>i!==j)})}>Remove</button></fieldset>)}<button onClick={()=>save({actions:[...d.actions,{id:'',type:'open_url',target:'new_tab',label:{},payload:{url:''}}]})}>Add destination</button></>}
- <Json value={d} set={save}/>
- </>}
- </fieldset></aside></div></div>
+import { useState, useEffect, useRef } from "react";
+import { api, label, copy, node, modules, type Data } from "./model";
+import { Records, Fields, Json, Select, Style } from "./fields";
+import { Page } from "./render";
+import {
+    ChevronUp,
+    ChevronDown,
+    Trash2,
+    Copy,
+    Undo2,
+    Redo2,
+} from "lucide-react";
+export function Editor({ initial, ctx, close, release }: Data) {
+    const [grant, review] = useState<Data | null>(null);
+    const [item, change] = useState<Data>(initial),
+        [lang, language] = useState("en"),
+        [width, size] = useState(innerWidth < 768 ? 320 : 768),
+        [filter, search] = useState(""),
+        [selected, select] = useState(""),
+        [status, state] = useState("Saved"),
+        [retry, again] = useState(0);
+    const saved = useRef(initial),
+        current = useRef(item),
+        busy = useRef(false),
+        undo = useRef<Data[]>([]),
+        redo = useRef<Data[]>([]);
+    const { kind, id, document: d } = item,
+        single = kind === "modules";
+    const path = ctx.base + kind + "/" + id;
+    const update = (n: Data) => {
+        if (!ctx.edit) return;
+        current.current = n;
+        change(n);
+        state("Pending");
+    };
+    const edit = (n: Data) => {
+        undo.current.push(item);
+        if (undo.current.length > 80) undo.current.shift();
+        redo.current = [];
+        update(n);
+    };
+    const save = (document: Data) => edit({ ...item, document });
+    useEffect(() => {
+        if (!ctx.edit || saved.current === item || status === "Saved") return;
+        const before = (e: BeforeUnloadEvent) => {
+            if (saved.current.version === item.version && status === "Saved")
+                return;
+            e.preventDefault();
+        };
+        window.addEventListener("beforeunload", before);
+        const t = setTimeout(async () => {
+            if (busy.current) return;
+            busy.current = true;
+            state("Saving…");
+            try {
+                const result = await api(
+                    path + "/draft",
+                    "PUT",
+                    { name: item.name, slug: item.slug, document: d },
+                    saved.current.etag,
+                );
+                saved.current = {
+                    ...item,
+                    etag: result.etag,
+                    version: result.version,
+                };
+                if (current.current === item) state("Saved");
+                else {
+                    state("Pending");
+                    again((i) => i + 1);
+                }
+            } catch (e) {
+                state(String(e));
+            } finally {
+                busy.current = false;
+            }
+        }, 2000);
+        return () => {
+            clearTimeout(t);
+            window.removeEventListener("beforeunload", before);
+        };
+    }, [item, retry, status === "Saved"]);
+    const nodes: Data[] = single ? [d] : d.nodes || [];
+    const all: Data[] = [];
+    function flatten(a: Data[], parent = "", depth = 0) {
+        a.forEach((n, i) => {
+            all.push({ n, parent, depth, i, a });
+            flatten(n.children || [], n.id, depth + 1);
+        });
+    }
+    flatten(nodes);
+    const target =
+        all.find((t) => t.n.id === selected) ?? (single ? all[0] : null);
+    const n = target?.n,
+        m = modules.find((t) => t.type_key === n?.type_key);
+    const patch = (
+        a: Data[],
+        key: string,
+        f: (list: Data[]) => Data[],
+    ): Data[] =>
+        !key
+            ? f(a)
+            : a.map((v) =>
+                  v.children
+                      ? {
+                            ...v,
+                            children:
+                                v.id === key
+                                    ? f(v.children)
+                                    : patch(v.children, key, f),
+                        }
+                      : v,
+              );
+    const modify = (key: string, f: (list: Data[]) => Data[]) =>
+        save(
+            single
+                ? patch(nodes, key, f)[0]
+                : { ...d, nodes: patch(nodes, key, f) },
+        );
+    const replace = (next: Data) =>
+        modify(target!.parent, (a) => a.map((v) => (v === n ? next : v)));
+    const add = (v: Data) => {
+        modify(n?.children ? n.id : "", (a) => [...a, v]);
+        select(v.id);
+    };
+    const move = (t: Data, i: number) =>
+        modify(t.parent, (a) => {
+            let b = [...a];
+            b.splice(t.i, 1);
+            b.splice(i, 0, t.n);
+            return b;
+        });
+    const fx = {
+        ...ctx,
+        lang,
+        node: n,
+        all,
+        actions: [...ctx.actions, ...(n?.actions || [])],
+    };
+    const isPage = Array.isArray(d.nodes) || single;
+    const page = single ? { nodes, footer: { mode: "none" } } : d;
+    const footer = ctx.footers.find(
+        (f: Data) =>
+            f.id ===
+            (d.footer?.mode === "selected"
+                ? d.footer.footer_id
+                : ctx.settings.default_footer_id),
+    );
+    const preview = {
+        document: page,
+        settings: ctx.settings,
+        actions: ctx.actions,
+        media: Object.fromEntries(
+            ctx.media.map((v: Data) => [v.id, v.variants]),
+        ),
+        datasets: Object.fromEntries(
+            ctx.datasets.map((v: Data) => [v.id, v.document]),
+        ),
+        forms: Object.fromEntries(ctx.forms.map((v: Data) => [v.id, v])),
+        footer: d.footer?.mode !== "none" && footer?.document,
+        shared: Object.fromEntries(
+            ctx.modules.map((v: Data) => [v.id, v.document]),
+        ),
+    };
+    return (
+        <div className="editor">
+            <header>
+                <button
+                    onClick={() => {
+                        if (
+                            status === "Saved" ||
+                            confirm("Leave and discard unsaved changes?")
+                        )
+                            close();
+                    }}
+                >
+                    ‹ {label(kind)}
+                </button>
+                <strong>{item.name}</strong>
+                <small role="status">Draft · {status}</small>
+                {status.startsWith("Error") && (
+                    <>
+                        <button onClick={() => again((i) => i + 1)}>
+                            Retry
+                        </button>
+                        <button
+                            onClick={() => {
+                                navigator.clipboard
+                                    .writeText(JSON.stringify(item))
+                                    .then(() => alert("Local draft copied"));
+                            }}
+                        >
+                            Copy local draft
+                        </button>
+                        {!["settings", "destinations"].includes(kind) && (
+                            <button
+                                onClick={() =>
+                                    api(ctx.base + kind, "POST", {
+                                        name: item.name + " copy",
+                                        document: copy(d),
+                                    })
+                                        .then(() => close())
+                                        .catch(alert)
+                                }
+                            >
+                                Save independent copy
+                            </button>
+                        )}
+                        <button
+                            onClick={() => {
+                                if (confirm("Discard local edits and reload?"))
+                                    close();
+                            }}
+                        >
+                            Reload list
+                        </button>
+                    </>
+                )}
+                <button
+                    title="Undo"
+                    disabled={!undo.current.length}
+                    onClick={() => {
+                        redo.current.push(item);
+                        update(undo.current.pop()!);
+                    }}
+                >
+                    <Undo2 />
+                </button>
+                <button
+                    title="Redo"
+                    disabled={!redo.current.length}
+                    onClick={() => {
+                        undo.current.push(item);
+                        update(redo.current.pop()!);
+                    }}
+                >
+                    <Redo2 />
+                </button>
+                <select
+                    aria-label="Locale"
+                    value={lang}
+                    onChange={(e) => language(e.target.value)}
+                >
+                    <option value="en">English</option>
+                    <option value="am">አማርኛ</option>
+                </select>
+                {isPage && (
+                    <>
+                        <select
+                            aria-label="Width"
+                            value={width}
+                            onChange={(e) => size(+e.target.value)}
+                        >
+                            {[320, 360, 390, 430, 768, 1024, 1440].map((w) => (
+                                <option value={w} key={w}>
+                                    {w} px
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            disabled={status !== "Saved"}
+                            onClick={() =>
+                                api(path + "/previews", "POST")
+                                    .then(review)
+                                    .catch(alert)
+                            }
+                        >
+                            Preview
+                        </button>
+                    </>
+                )}
+                {ctx.publish && (
+                    <button
+                        className="primary"
+                        disabled={status !== "Saved"}
+                        onClick={() => release(saved.current)}
+                    >
+                        Review release
+                    </button>
+                )}
+                {grant && (
+                    <>
+                        <a target="_blank" rel="noopener" href={grant.url}>
+                            Open private snapshot · 30 min
+                        </a>
+                        <button
+                            onClick={() =>
+                                api(
+                                    ctx.base + "previews/" + grant.grant_id,
+                                    "DELETE",
+                                )
+                                    .then(() => review(null))
+                                    .catch(alert)
+                            }
+                        >
+                            Revoke
+                        </button>
+                    </>
+                )}
+            </header>
+            <div className={isPage ? "workspace" : "settings"}>
+                {isPage && (
+                    <>
+                        <aside>
+                            <h3>{single ? "Module" : "Outline"}</h3>
+                            {!single && (
+                                <button onClick={() => select("")}>
+                                    Page settings
+                                </button>
+                            )}
+                            {all.map((t) => (
+                                <div
+                                    key={t.n.id}
+                                    style={{ paddingLeft: t.depth * 10 }}
+                                    className={
+                                        "line " + (n === t.n ? "active" : "")
+                                    }
+                                    draggable={ctx.edit && !single}
+                                    onDragStart={(e) =>
+                                        e.dataTransfer.setData(
+                                            "text/plain",
+                                            t.n.id,
+                                        )
+                                    }
+                                    onDragOver={(e) => e.preventDefault()}
+                                    onDrop={(e) => {
+                                        const src = all.find(
+                                            (q) =>
+                                                q.n.id ===
+                                                e.dataTransfer.getData(
+                                                    "text/plain",
+                                                ),
+                                        );
+                                        if (src && src.parent === t.parent)
+                                            move(src, t.i);
+                                    }}
+                                >
+                                    <button onClick={() => select(t.n.id)}>
+                                        {label(t.n.type_key || t.n.kind)}
+                                    </button>
+                                    {ctx.edit && !single && (
+                                        <>
+                                            <button
+                                                title="Move up"
+                                                disabled={!t.i}
+                                                onClick={() => move(t, t.i - 1)}
+                                            >
+                                                <ChevronUp />
+                                            </button>
+                                            <button
+                                                title="Move down"
+                                                disabled={
+                                                    t.i === t.a.length - 1
+                                                }
+                                                onClick={() => move(t, t.i + 1)}
+                                            >
+                                                <ChevronDown />
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            ))}
+                            {(!single || n?.children) && ctx.edit && (
+                                <>
+                                    <h3>
+                                        Add{" "}
+                                        {n?.children
+                                            ? "inside selection"
+                                            : "to page"}
+                                    </h3>
+                                    <input
+                                        placeholder="Find a module"
+                                        value={filter}
+                                        onChange={(e) => search(e.target.value)}
+                                    />
+                                    <div className="library">
+                                        {[
+                                            ...modules,
+                                            ...[
+                                                "section",
+                                                "row",
+                                                "columns",
+                                                "group",
+                                                "spacer",
+                                                "divider",
+                                            ].map((type_key) => ({
+                                                type_key,
+                                                name: label(type_key),
+                                            })),
+                                        ]
+                                            .filter((t) =>
+                                                t.name
+                                                    .toLowerCase()
+                                                    .includes(
+                                                        filter.toLowerCase(),
+                                                    ),
+                                            )
+                                            .map((t) => (
+                                                <button
+                                                    key={t.type_key}
+                                                    onClick={() =>
+                                                        add(node(t.type_key))
+                                                    }
+                                                >
+                                                    + {t.name}
+                                                </button>
+                                            ))}
+                                    </div>
+                                    {ctx.modules.map((v: Data) => (
+                                        <div key={v.id}>
+                                            <p>{v.name}</p>
+                                            <button
+                                                onClick={() =>
+                                                    add(copy(v.document))
+                                                }
+                                            >
+                                                Copy
+                                            </button>
+                                            <button
+                                                onClick={() =>
+                                                    add({
+                                                        id: crypto.randomUUID(),
+                                                        kind: "shared_module",
+                                                        mode: "follow",
+                                                        shared_module_id: v.id,
+                                                    })
+                                                }
+                                            >
+                                                Follow
+                                            </button>
+                                        </div>
+                                    ))}
+                                </>
+                            )}
+                        </aside>
+                        <div className="canvas">
+                            <small>
+                                {width}px · Draft preview ·{" "}
+                                {d.settings?.locale_fallback?.enabled
+                                    ? "Fallback on"
+                                    : "No fallback"}
+                            </small>
+                            <div style={{ width, margin: "14px auto" }}>
+                                {nodes.length ? (
+                                    <Page
+                                        snapshot={preview}
+                                        lang={lang}
+                                        selected={selected}
+                                        select={select}
+                                    />
+                                ) : (
+                                    <p className="empty">
+                                        Add a module from the library to start.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    </>
+                )}
+                <aside className="inspector">
+                    <fieldset disabled={!ctx.edit}>
+                        <h3>{label(n?.type_key || n?.kind || kind)}</h3>
+                        {n && (!single || target?.parent) && (
+                            <>
+                                <button
+                                    title="Duplicate"
+                                    onClick={() => {
+                                        const dup = copy(n);
+                                        modify(target!.parent, (a) => [
+                                            ...a,
+                                            dup,
+                                        ]);
+                                        select(dup.id);
+                                    }}
+                                >
+                                    <Copy />
+                                </button>
+                                <button
+                                    title="Remove"
+                                    onClick={() => {
+                                        modify(target!.parent, (a) =>
+                                            a.filter((v) => v !== n),
+                                        );
+                                        select("");
+                                    }}
+                                >
+                                    <Trash2 />
+                                </button>
+                            </>
+                        )}
+                        {(!n || single) && (
+                            <>
+                                <label>
+                                    Name
+                                    <input
+                                        value={item.name}
+                                        onChange={(e) =>
+                                            edit({
+                                                ...item,
+                                                name: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </label>
+                                {kind === "pages" && (
+                                    <label>
+                                        Slug
+                                        <input
+                                            value={item.slug || ""}
+                                            onChange={(e) =>
+                                                edit({
+                                                    ...item,
+                                                    slug: e.target.value,
+                                                })
+                                            }
+                                        />
+                                    </label>
+                                )}
+                            </>
+                        )}
+                        {n ? (
+                            <>
+                                {m && (
+                                    <>
+                                        <Select
+                                            title="Variant"
+                                            value={n.variant}
+                                            items={m.variants.map(
+                                                (v: Data) => ({
+                                                    id: v.key,
+                                                    name: v.label,
+                                                }),
+                                            )}
+                                            onChange={(variant: string) =>
+                                                variant &&
+                                                replace({
+                                                    ...n,
+                                                    variant,
+                                                    content: {
+                                                        ...n.content,
+                                                        ...(variant === "qr"
+                                                            ? { show_qr: true }
+                                                            : {}),
+                                                        ...(variant ===
+                                                        "dismissible"
+                                                            ? {
+                                                                  dismissible: true,
+                                                              }
+                                                            : {}),
+                                                    },
+                                                })
+                                            }
+                                        />
+                                        <Fields
+                                            fields={m.fields}
+                                            v={n.content}
+                                            set={(content: Data) =>
+                                                replace({ ...n, content })
+                                            }
+                                            ctx={fx}
+                                        />
+                                        <Style
+                                            v={n}
+                                            set={replace}
+                                            ctx={{ ...fx, node: true }}
+                                        />
+                                        <details>
+                                            <summary>Visibility</summary>
+                                            <Fields
+                                                fields={[
+                                                    {
+                                                        key: "starts_at",
+                                                        type: "timestamp",
+                                                    },
+                                                    {
+                                                        key: "ends_at",
+                                                        type: "timestamp",
+                                                    },
+                                                ]}
+                                                v={n.visibility || {}}
+                                                set={(visibility: Data) =>
+                                                    replace({
+                                                        ...n,
+                                                        visibility,
+                                                    })
+                                                }
+                                                ctx={fx}
+                                            />
+                                        </details>
+                                    </>
+                                )}
+                                {n.kind === "shared_module" && (
+                                    <>
+                                        <Select
+                                            title="Binding"
+                                            items={["follow", "pinned"]}
+                                            value={n.mode}
+                                            onChange={(mode: string) =>
+                                                replace({
+                                                    ...n,
+                                                    mode,
+                                                    revision_id:
+                                                        mode === "pinned"
+                                                            ? ctx.live
+                                                            : undefined,
+                                                })
+                                            }
+                                        />
+                                        <small>
+                                            Pin freezes the current release.
+                                            Canvas shows draft content. Check
+                                            private preview for published
+                                            dependencies.
+                                        </small>
+                                    </>
+                                )}
+                                {n.layout && (
+                                    <Fields
+                                        fields={[
+                                            "height",
+                                            "gap",
+                                            "columns",
+                                            "padding",
+                                        ].map((key) => ({
+                                            key,
+                                            type: "integer",
+                                        }))}
+                                        v={n.layout}
+                                        set={(layout: Data) =>
+                                            replace({ ...n, layout })
+                                        }
+                                        ctx={fx}
+                                    />
+                                )}
+                                <Json
+                                    value={n}
+                                    set={replace}
+                                    title="Advanced module fields"
+                                />
+                            </>
+                        ) : (
+                            <>
+                                {(kind === "datasets" ||
+                                    kind === "form-definitions") && (
+                                    <Records v={d} set={save} ctx={fx} />
+                                )}
+                                {d.settings && (
+                                    <>
+                                        <Fields
+                                            fields={[
+                                                {
+                                                    key: "title",
+                                                    type: "localized_string",
+                                                },
+                                                {
+                                                    key: "max_width",
+                                                    type: "integer",
+                                                },
+                                            ]}
+                                            v={d.settings}
+                                            set={(settings: Data) =>
+                                                save({ ...d, settings })
+                                            }
+                                            ctx={fx}
+                                        />
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                checked={d.locales.includes(
+                                                    "am",
+                                                )}
+                                                onChange={(e) =>
+                                                    save({
+                                                        ...d,
+                                                        locales: e.target
+                                                            .checked
+                                                            ? ["en", "am"]
+                                                            : ["en"],
+                                                    })
+                                                }
+                                            />
+                                            Enable Amharic
+                                        </label>
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                checked={
+                                                    !!d.settings.locale_fallback
+                                                        ?.enabled
+                                                }
+                                                onChange={(e) =>
+                                                    save({
+                                                        ...d,
+                                                        settings: {
+                                                            ...d.settings,
+                                                            locale_fallback: {
+                                                                enabled:
+                                                                    e.target
+                                                                        .checked,
+                                                                fallback_locale:
+                                                                    d.default_locale,
+                                                            },
+                                                        },
+                                                    })
+                                                }
+                                            />
+                                            Allow fallback to default language
+                                        </label>
+                                        <Style
+                                            v={{
+                                                style: d.settings
+                                                    .theme_overrides,
+                                            }}
+                                            ctx={fx}
+                                            set={(v: Data) =>
+                                                save({
+                                                    ...d,
+                                                    settings: {
+                                                        ...d.settings,
+                                                        theme_overrides:
+                                                            v.style,
+                                                    },
+                                                })
+                                            }
+                                        />
+                                        {kind !== "footers" && (
+                                            <>
+                                                <Select
+                                                    title="Footer"
+                                                    value={d.footer.mode}
+                                                    items={[
+                                                        "brand_default",
+                                                        "selected",
+                                                        "none",
+                                                    ]}
+                                                    onChange={(mode: string) =>
+                                                        mode &&
+                                                        save({
+                                                            ...d,
+                                                            footer: { mode },
+                                                        })
+                                                    }
+                                                />
+                                                {d.footer.mode ===
+                                                    "selected" && (
+                                                    <Select
+                                                        title="Selected footer"
+                                                        items={ctx.footers}
+                                                        value={
+                                                            d.footer.footer_id
+                                                        }
+                                                        onChange={(
+                                                            footer_id: string,
+                                                        ) =>
+                                                            save({
+                                                                ...d,
+                                                                footer: {
+                                                                    mode: "selected",
+                                                                    footer_id,
+                                                                },
+                                                            })
+                                                        }
+                                                    />
+                                                )}
+                                            </>
+                                        )}
+                                    </>
+                                )}
+                                {kind === "settings" && (
+                                    <>
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                checked={d.locales.includes(
+                                                    "am",
+                                                )}
+                                                onChange={(e) =>
+                                                    save({
+                                                        ...d,
+                                                        locales: e.target
+                                                            .checked
+                                                            ? ["en", "am"]
+                                                            : ["en"],
+                                                        default_locale: "en",
+                                                    })
+                                                }
+                                            />
+                                            Enable Amharic
+                                        </label>
+                                        <Select
+                                            title="Default locale"
+                                            value={d.default_locale}
+                                            items={d.locales}
+                                            onChange={(
+                                                default_locale: string,
+                                            ) =>
+                                                default_locale &&
+                                                save({ ...d, default_locale })
+                                            }
+                                        />
+                                        <Page
+                                            lang={lang}
+                                            snapshot={{
+                                                settings: d,
+                                                document: {
+                                                    nodes: [
+                                                        {
+                                                            ...node("hero"),
+                                                            content: {
+                                                                headline: {
+                                                                    en: "Theme preview",
+                                                                    am: "የገጽ ቅድመ እይታ",
+                                                                },
+                                                                buttons: [],
+                                                            },
+                                                        },
+                                                    ],
+                                                },
+                                            }}
+                                        />
+                                        <Select
+                                            title="Brand default footer"
+                                            value={d.default_footer_id}
+                                            items={ctx.footers}
+                                            onChange={(id: string) =>
+                                                save({
+                                                    ...d,
+                                                    default_footer_id:
+                                                        id || null,
+                                                })
+                                            }
+                                        />
+                                        <Fields
+                                            fields={Object.keys(
+                                                d.theme.colors,
+                                            ).map((key) => ({
+                                                key,
+                                                type: "color",
+                                                required: true,
+                                            }))}
+                                            v={d.theme.colors}
+                                            ctx={fx}
+                                            set={(colors: Data) =>
+                                                save({
+                                                    ...d,
+                                                    theme: {
+                                                        ...d.theme,
+                                                        colors,
+                                                    },
+                                                })
+                                            }
+                                        />
+                                    </>
+                                )}
+                                {kind === "destinations" && (
+                                    <>
+                                        {d.actions.map((a: Data, i: number) => (
+                                            <fieldset key={i}>
+                                                <Fields
+                                                    fields={[
+                                                        {
+                                                            key: "idKey",
+                                                            type: "string",
+                                                            required: true,
+                                                        },
+                                                        {
+                                                            key: "label",
+                                                            type: "localized_string",
+                                                            required: true,
+                                                        },
+                                                        {
+                                                            key: "url",
+                                                            type: "string",
+                                                            required: true,
+                                                        },
+                                                    ]}
+                                                    v={{
+                                                        idKey: a.id,
+                                                        label: a.label,
+                                                        url: a.payload.url,
+                                                    }}
+                                                    ctx={fx}
+                                                    set={(v: Data) =>
+                                                        save({
+                                                            actions:
+                                                                d.actions.map(
+                                                                    (
+                                                                        o: Data,
+                                                                        j: number,
+                                                                    ) =>
+                                                                        i === j
+                                                                            ? {
+                                                                                  ...o,
+                                                                                  id: v.idKey,
+                                                                                  label: v.label,
+                                                                                  payload:
+                                                                                      {
+                                                                                          url: v.url,
+                                                                                      },
+                                                                              }
+                                                                            : o,
+                                                                ),
+                                                        })
+                                                    }
+                                                />
+                                                <button
+                                                    onClick={() =>
+                                                        save({
+                                                            actions:
+                                                                d.actions.filter(
+                                                                    (
+                                                                        _: any,
+                                                                        j: number,
+                                                                    ) =>
+                                                                        i !== j,
+                                                                ),
+                                                        })
+                                                    }
+                                                >
+                                                    Remove
+                                                </button>
+                                            </fieldset>
+                                        ))}
+                                        <button
+                                            onClick={() =>
+                                                save({
+                                                    actions: [
+                                                        ...d.actions,
+                                                        {
+                                                            id: "",
+                                                            type: "open_url",
+                                                            target: "new_tab",
+                                                            label: {},
+                                                            payload: {
+                                                                url: "",
+                                                            },
+                                                        },
+                                                    ],
+                                                })
+                                            }
+                                        >
+                                            Add destination
+                                        </button>
+                                    </>
+                                )}
+                                <Json value={d} set={save} />
+                            </>
+                        )}
+                    </fieldset>
+                </aside>
+            </div>
+        </div>
+    );
 }

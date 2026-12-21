@@ -1,160 +1,1165 @@
-import {Contact} from './form'
-import {useState,useRef,useEffect,type CSSProperties,type ReactNode} from 'react'
-import type {Data} from './model'
-import QRCode from 'qrcode'
-const icons:Data={star:'★',arrow:'→',home:'⌂',help:'?',phone:'☎',mail:'✉',heart:'♥',shield:'◈',gift:'✦',check:'✓'}
-const shown=(x:Data,now:number)=>(!x.starts_at||Date.parse(x.starts_at)<=now)&&(!x.ends_at||Date.parse(x.ends_at)>now)
-function style(v:Data={}):CSSProperties{
- const p=v.padding
- return {color:v.text_color,backgroundColor:v.background_color,borderColor:v.border_color,fontSize:v.font_size,fontWeight:v.font_weight,lineHeight:v.line_height,maxWidth:v.max_width,minHeight:v.min_height,gap:v.gap,padding:typeof p==='object'&&p?[p.top,p.right,p.bottom,p.left].join('px ')+'px':p,borderRadius:({none:0,small:4,medium:10,large:20,pill:50} as Data)[v.radius],textAlign:v.alignment==='stretch'?undefined:v.alignment,'--primary':v.accent_color,'--space':v.density==='compact'?'8px':v.density==='spacious'?'26px':undefined,'--gap':v.gap!=null?v.gap+'px':undefined} as CSSProperties
+import { Contact } from "./form";
+import {
+    useState,
+    useRef,
+    useEffect,
+    type CSSProperties,
+    type ReactNode,
+} from "react";
+import type { Data } from "./model";
+import QRCode from "qrcode";
+const icons: Data = {
+    information: "ⓘ",
+    star: "★",
+    arrow: "→",
+    home: "⌂",
+    help: "?",
+    phone: "☎",
+    mail: "✉",
+    heart: "♥",
+    shield: "◈",
+    gift: "✦",
+    check: "✓",
+};
+const shown = (x: Data, now: number) =>
+    (!x.starts_at || Date.parse(x.starts_at) <= now) &&
+    (!x.ends_at || Date.parse(x.ends_at) > now);
+function style(v: Data = {}): CSSProperties {
+    const p = v.padding;
+    const result: Data = {
+        color: v.text_color,
+        backgroundColor: v.background_color,
+        borderColor: v.border_color,
+        fontSize: v.font_size,
+        fontWeight: v.font_weight,
+        lineHeight: v.line_height,
+        maxWidth: v.max_width,
+        minHeight: v.min_height,
+        gap: v.gap,
+        padding:
+            typeof p === "object" && p
+                ? [p.top, p.right, p.bottom, p.left].join("px ") + "px"
+                : p,
+        borderRadius: (
+            { none: 0, small: 4, medium: 10, large: 20, pill: 50 } as Data
+        )[v.radius],
+        fontFamily: v.font_family,
+        textAlign: v.alignment === "stretch" ? undefined : v.alignment,
+        "--primary": v.accent_color,
+        "--space":
+            v.density === "compact"
+                ? "8px"
+                : v.density === "spacious"
+                  ? "26px"
+                  : undefined,
+        "--gap": v.gap != null ? v.gap + "px" : undefined,
+    };
+    return Object.fromEntries(
+        Object.entries(result).filter(([, x]) => x != null),
+    ) as CSSProperties;
 }
-function Carousel({items,render,c,t}:Data){
- const [id,set]=useState(''),[pause,stop]=useState(false),start=useRef(0)
- const i=Math.max(0,items.findIndex((x:Data)=>x.id===id))
- function go(delta:number){if(items.length)set(items[(i+delta+items.length)%items.length].id)}
- useEffect(()=>{if(c.autoplay&&!pause&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let timer=setTimeout(()=>go(1),c.interval_ms);return()=>clearTimeout(timer)}},[id,pause,c.autoplay,c.interval_ms,items.length])
- if(!items.length)return null
- return <div aria-roledescription="carousel" onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{let dx=start.current-e.changedTouches[0].clientX;if(Math.abs(dx)>40)go(Math.sign(dx))}} onKeyDown={e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)}} onFocus={()=>stop(true)}>
- <div key={items[i].id} className={c.transition} style={{animationDuration:c.transition_ms+'ms'}}>{render(items[i])}</div>
- <div className="row"><button aria-label={t('Previous','ቀዳሚ')} onClick={()=>go(-1)}>‹</button>{c.show_dots?items.map((x:Data,j:number)=><button aria-current={i===j} key={x.id} onClick={()=>set(x.id)}>{j+1}</button>):<span>{i+1} / {items.length}</span>}<button aria-label={t('Next','ቀጣይ')} onClick={()=>go(1)}>›</button>{c.autoplay&&<button onClick={()=>stop(!pause)}>{pause?t('Play','አጫውት'):t('Pause','አቁም')}</button>}</div></div>
+function Carousel({ items, render, c, t }: Data) {
+    const [id, set] = useState(""),
+        [pause, stop] = useState(false),
+        start = useRef(0);
+    const i = Math.max(
+        0,
+        items.findIndex((x: Data) => x.id === id),
+    );
+    function go(delta: number) {
+        if (items.length)
+            set(items[(i + delta + items.length) % items.length].id);
+    }
+    useEffect(() => {
+        if (
+            c.autoplay &&
+            !pause &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+            let timer = setTimeout(() => go(1), c.interval_ms);
+            return () => clearTimeout(timer);
+        }
+    }, [id, pause, c.autoplay, c.interval_ms, items.length]);
+    if (!items.length) return null;
+    return (
+        <div
+            aria-roledescription="carousel"
+            onTouchStart={(e) => (start.current = e.touches[0].clientX)}
+            onTouchEnd={(e) => {
+                let dx = start.current - e.changedTouches[0].clientX;
+                if (Math.abs(dx) > 40) go(Math.sign(dx));
+            }}
+            onKeyDown={(e) => {
+                if (e.key === "ArrowRight") go(1);
+                if (e.key === "ArrowLeft") go(-1);
+            }}
+            onFocus={() => stop(true)}
+        >
+            <div
+                key={items[i].id}
+                className={c.transition}
+                style={{ animationDuration: c.transition_ms + "ms" }}
+            >
+                {render(items[i])}
+            </div>
+            <div className="row">
+                <button
+                    aria-label={t("Previous", "ቀዳሚ")}
+                    onClick={() => go(-1)}
+                >
+                    ‹
+                </button>
+                {c.show_dots ? (
+                    items.map((x: Data, j: number) => (
+                        <button
+                            aria-current={i === j}
+                            key={x.id}
+                            onClick={() => set(x.id)}
+                        >
+                            {j + 1}
+                        </button>
+                    ))
+                ) : (
+                    <span>
+                        {i + 1} / {items.length}
+                    </span>
+                )}
+                <button aria-label={t("Next", "ቀጣይ")} onClick={() => go(1)}>
+                    ›
+                </button>
+                {c.autoplay && (
+                    <button onClick={() => stop(!pause)}>
+                        {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
+                    </button>
+                )}
+            </div>
+        </div>
+    );
 }
-export function Page({snapshot,lang,selected,select}:Data){
- const root=useRef<HTMLDivElement>(null),[width,size]=useState(390),[now,time]=useState(Date.now)
- useEffect(()=>{const r=new ResizeObserver(([entry])=>size(entry.contentRect.width));r.observe(root.current!);let timer=setInterval(()=>time(Date.now()),1000);return()=>{r.disconnect();clearInterval(timer)}},[])
- const {settings={},document:d}=snapshot,theme=settings.theme||{},p=theme.colors||{}
- const locale=d.locales?.includes(lang)||!d.locales?lang:d.default_locale
- const css={'--surface':p.surface,'--primary':p.primary,'--on':p.on_primary,'--line':p.border,'--alt':p.surface_alt,backgroundColor:d.settings?.background_color||p.background,color:p.text,fontFamily:theme.font_family?.join(','),maxWidth:d.settings?.max_width||theme.max_content_width_px,...style(d.settings?.theme_overrides)}
- const ctx={snapshot,lang:locale,selected,select,now,width,band:width<768?'mobile':width<1024?'tablet':'desktop',fallback:d.settings?.locale_fallback?.enabled?d.default_locale:null}
- const render=(n:Data)=><Block key={n.id} n={n} ctx={ctx}/>
- return <div ref={root} style={css} className="cms" lang={locale}>{(d.nodes||[d]).map(render)}{snapshot.footer&&<footer>{snapshot.footer.nodes.map(render)}</footer>}</div>
+export function Page({ snapshot, lang, selected, select }: Data) {
+    const root = useRef<HTMLDivElement>(null),
+        [width, size] = useState(390),
+        [now, time] = useState(Date.now);
+    useEffect(() => {
+        const r = new ResizeObserver(([entry]) =>
+            size(entry.contentRect.width),
+        );
+        r.observe(root.current!);
+        let timer = setInterval(() => time(Date.now()), 1000);
+        return () => {
+            r.disconnect();
+            clearInterval(timer);
+        };
+    }, []);
+    const { settings = {}, document: d } = snapshot,
+        theme = settings.theme || {},
+        p = theme.colors || {};
+    const locale =
+        d.locales?.includes(lang) || !d.locales ? lang : d.default_locale;
+    const css = {
+        "--surface": p.surface,
+        "--primary": p.primary,
+        "--on": p.on_primary,
+        "--line": p.border,
+        "--alt": p.surface_alt,
+        backgroundColor: d.settings?.background_color || p.background,
+        color: p.text,
+        fontFamily: theme.font_family?.join(","),
+        maxWidth: d.settings?.max_width || theme.max_content_width_px,
+        ...style(d.settings?.theme_overrides),
+    };
+    const ctx = {
+        snapshot,
+        lang: locale,
+        selected,
+        select,
+        now,
+        width,
+        band: width < 768 ? "mobile" : width < 1024 ? "tablet" : "desktop",
+        fallback: d.settings?.locale_fallback?.enabled
+            ? d.default_locale
+            : null,
+    };
+    const render = (n: Data) => <Block key={n.id} n={n} ctx={ctx} />;
+    return (
+        <div ref={root} style={css} className="cms" lang={locale}>
+            {(d.nodes || [d]).map(render)}
+            {snapshot.footer && (
+                <footer>{snapshot.footer.nodes.map(render)}</footer>
+            )}
+        </div>
+    );
 }
-function Block({n,ctx}:Data){
- const {snapshot:s,lang,now,select,selected,band,fallback}=ctx
- const [active,set]=useState(''),[dismiss,hide]=useState(false)
- const [limit,more]=useState(n.content?.page_size||1000)
- const dialog=useRef<HTMLDialogElement>(null)
- const v=n.variant,c=n.content||{},r=n.responsive?.[band]||{},vis=n.visibility||{},key=n.type_key||n.kind
- const t=(en:string,am:string)=>lang==='am'?am:en
- const l=(o:any)=>typeof o==='string'?o:o?.[lang]??o?.[fallback]??''
- const find=(id:string)=>[...n.actions||[],...s.actions||[]].find(a=>a.id===id)
- const link=(id:string,title?:ReactNode,treatment='primary')=>{
- const a=find(id)
- if(!a?.payload?.url?.startsWith('https://'))return select&&id?<small>{id} · Unresolved</small>:null
- return <a className={treatment} href={a.payload.url} target={a.target==='new_tab'?'_blank':'_top'} rel="noopener noreferrer" onClick={e=>{if(select)e.preventDefault()}}>{title||l(a.label)}</a>
- }
- function rich(o:any):ReactNode{
- if(!o)return null
- const body=o.children?.map((i:any,j:number)=><span key={j}>{rich(i)}</span>)
- switch(o.type){
- case 'text':return o.text
- case 'paragraph':return <p>{body}</p>
- case 'heading':return <h3>{body}</h3>
- case 'strong':return <strong>{body}</strong>
- case 'emphasis':return <em>{body}</em>
- case 'link':return link(o.action||o.action_ref,body)
- default:return body
- }
- }
- function src(o:Data){const list=s.media?.[o?.asset_id];return list?.length?'/media/'+o.asset_id+'/'+list.at(-1).file:undefined}
- function image(o:Data,mobile?:Data){
- if(mobile&&band==='mobile')o=mobile
- if(!o)return null
- const variants=s.media?.[o.asset_id],f=r.crop_position||o.focal_point||{x:.5,y:.5},ratio=r.image_ratio||o.ratio
- if(!variants?.length)return select?<small>Choose ready media</small>:null
- return <img loading="lazy" src={src(o)} width={variants[0].width} height={variants[0].height} srcSet={variants.map((a:Data)=>'/media/'+o.asset_id+'/'+a.file+' '+a.width+'w').join(',')} sizes={ctx.width+'px'} alt={o.decorative?'':l(o.alt)} style={{aspectRatio:ratio?.replace(':','/'),objectFit:o.fit||'cover',objectPosition:f.x*100+'% '+f.y*100+'%'}}/>
- }
- const icon=(a:Data)=>a?.icon&&<span className="symbol" style={{fontSize:n.style?.icon_size}}>{a.icon.media?image(a.icon.media):icons[a.icon.key]}</span>
- const buttons=(a:Data[]=[])=>!!a.length&&<div className="row">{a.map(x=><span key={x.id}>{link(x.action,l(x.label),x.treatment)}</span>)}</div>
- const heading=(a:any)=>l(a)?<h2>{l(a)}</h2>:null
- const collection=(a:Data[],render:(x:Data,i:number)=>ReactNode)=>['carousel','cards_carousel'].includes(v)?<Carousel items={a} render={render} c={c} t={t}/>:<div className="collection">{a.map((x,i)=><div key={x.id||i} className="tile">{render(x,i)}</div>)}</div>
- const items=(c.items||[]).filter((x:Data)=>shown(x,now))
- const children=(ids?:string[])=> (n.children||[]).filter((a:Data)=>!ids||ids.includes(a.id)).map((a:Data)=><Block key={a.id} n={a} ctx={ctx}/>)
- const banner=(x:Data)=><div className="banner">{v!=='text_only'&&image(x.image,x.mobile_image)}<div style={v==='image_overlay'?{background:'rgba(0,0,0,'+x.overlay_opacity+')'}:{}}>{l(x.badge)}{v!=='image_only'&&<>{heading(x.headline)}<p>{l(x.body)}</p></>}{buttons(x.buttons)}</div></div>
- const storageKey=[s.revision,n.id].join('.')
- const columns=r.stacking==='vertical'?1:r.columns||n.layout?.columns||(band==='mobile'?c.mobile_columns||1:c.desktop_columns||3)
- if(dismiss||vis.enabled===false||!shown(vis,now)||r.visible===false||vis.devices&&!vis.devices.includes(band)||vis.locales&&!vis.locales.includes(lang))return null
- function content():ReactNode{
- switch(key){
- case 'shared_module':{const mod=s.shared?.[n.id]||s.shared?.[n.shared_module_id];return mod?<Block n={mod} ctx={{...ctx,select:undefined}}/>:select?'Publish the shared module first':null}
- case 'spacer':return <div style={{height:band==='mobile'?n.layout?.mobile_height??n.layout?.height:n.layout?.height}}/>
- case 'divider':return <hr/>
- case 'section':case 'group':case 'columns':case 'row':return <div className="structure">{children()}</div>
- case 'hero':return banner(c)
- case 'banner_slider':return <Carousel items={(c.slides||[]).filter((x:Data)=>shown(x,now))} c={c} render={banner} t={t}/>
- case 'icon_navigation':case 'promotion_collection':case 'game_showcase':return <>{heading(c.heading)}{collection(items,x=><>{icon(x)}{image(x.image)}<small>{l(x.badge)}</small><p>{l(x.provider)||l(x.summary)}</p>{link(x.action,l(x.title)||l(x.label),x.highlight?'primary':'soft')}</>)}{link(c.show_all_action)}</>
- case 'tournament_showcase':return shown(c,now)&&<>{image(c.image)}{heading(c.title)}<p>{l(c.description)}</p>{collection(c.prizes||[],x=><>{l(x.label)} <strong>{x.amount} {x.currency}</strong></>)}{link(c.action)}{rich(l(c.terms))}</>
- case 'payment_actions':return <>{heading(c.heading)}{collection(c.actions_list||[],x=><>{icon(x)}{link(x.action,l(x.label),x.emphasis)}{x.guide_module_id&&<a href={'#'+x.guide_module_id}>{t('Guide','መመሪያ')}</a>}</>)}{l(c.supporting_text)}</>
- case 'step_guide':return <>{heading(c.title)}{l(c.intro)}<ol>{c.steps?.map((x:Data)=><li key={x.id}><h3>{l(x.title)}</h3>{image(x.image)}{rich(l(x.body))}{link(x.action)}</li>)}</ol>{buttons(c.buttons)}</>
- case 'faq':return <>{heading(c.heading)}{items.map((x:Data)=><details key={x.id} name={v==='single_open'?n.id:undefined} open={c.initially_open_ids?.includes(x.id)||undefined}><summary>{v==='grouped'&&l(x.group)} {l(x.question)}</summary>{rich(l(x.answer))}</details>)}</>
- case 'rich_text':return <>{icon(c)}{heading(c.heading)}{rich(l(c.body))}</>
- case 'image_gallery':return <>{heading(c.heading)}{collection(items,x=><>{c.lightbox?<button aria-label={l(x.image?.alt)||t('Enlarge','አጉላ')} onClick={()=>{set(x.id);dialog.current?.showModal()}}>{image(x.image)}</button>:image(x.image)}{l(x.caption)}</>)}<dialog ref={dialog}><button onClick={()=>dialog.current?.close()}>× {t('Close','ዝጋ')}</button>{image(items.find((x:Data)=>x.id===active)?.image)}</dialog></>
- case 'video':return <>{heading(c.title)}{src(c.video_asset)?<video controls playsInline loop={c.loop} preload="metadata" poster={src(c.poster)} src={src(c.video_asset)}>{Object.entries(c.captions||{}).map(([code,id])=><track key={code} srcLang={code} kind="captions" src={'/media/'+id+'/0'} default={code===lang}/>)}</video>:<>{image(c.poster)}<p>{t('Video unavailable','ቪዲዮ አይገኝም')}</p></>}{l(c.description)}</>
- case 'announcement':{
- if(!select)try{if(Number(localStorage.getItem(storageKey))>now)return null}catch{}
- return <>{c.messages?.map((x:Data)=><p key={x.id}>{x.action?link(x.action,l(x.text)):l(x.text)}</p>)}{c.dismissible&&<button onClick={()=>{hide(true);if(!select)try{localStorage.setItem(storageKey,String(now+c.persistence_hours*3600000))}catch{}}}>{t('Dismiss','ዝጋ')}</button>}</>}
- case 'countdown':{
- if(!c.ends_at||Date.parse(c.starts_at)>now)return null
- let left=Math.ceil((Date.parse(c.ends_at)-now)/1000)
- if(left<=0)return c.expiry_action==='hide'?null:l(c.ended_text)
- let parts=[Math.floor(left/3600),Math.floor(left/60)%60,left%60]
- if(c.show_days){parts[0]%=24;parts.unshift(Math.floor(left/86400))}
- return <>{heading(c.title)}<time dateTime={c.ends_at}>{parts.map(x=>String(x).padStart(2,'0')).join(' : ')}</time>{link(c.action)}</>}
- case 'support_panel':case 'social_strip':return <>{heading(c.heading)}{l(c.description)}{collection(c.channels||[],x=><>{icon(x)}{link(x.action,l(x.label))}<p>{l(x.hours)||l(x.benefit)}</p></>)}{l(c.response_note)}</>
- case 'tabs':{
- const tab=active||c.initial_tab_id||c.tabs?.[0]?.id
- return <>{heading(c.heading)}<div role="tablist" className="row">{c.tabs?.map((x:Data,i:number)=><button role="tab" key={x.id} id={n.id+'-'+i} aria-controls={n.id+'-panel-'+i} aria-selected={tab===x.id} tabIndex={tab===x.id?0:-1} onClick={()=>set(x.id)} onKeyDown={e=>{
- if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Home','End'].includes(e.key))return
- e.preventDefault()
- const count=c.tabs.length,j=e.key==='Home'?0:e.key==='End'?count-1:(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+count)%count
- document.getElementById(n.id+'-'+j)?.focus();if(c.activation!=='manual')set(c.tabs[j].id)
- }}>{l(x.label)}</button>)}</div>{c.tabs?.map((x:Data,i:number)=><div key={x.id} role="tabpanel" hidden={tab!==x.id} id={n.id+'-panel-'+i} aria-labelledby={n.id+'-'+i}>{children(x.child_ids)}</div>)}</>}
- case 'comparison_table':return <>{heading(c.title)}{v==='cards'||band==='mobile'?collection(c.rows||[],x=><><strong>{l(x.label)}</strong>{x.cells?.map((cell:any,i:number)=><p key={i}>{l(c.columns?.[i]?.label)} · {l(cell)}</p>)}</>):<div style={{overflow:'auto'}} tabIndex={0}><table><thead><tr><td/>{c.columns?.map((a:Data)=><th key={a.id} scope="col">{l(a.label)}</th>)}</tr></thead><tbody>{c.rows?.map((a:Data)=><tr key={a.id}><th scope="row">{l(a.label)}</th>{a.cells?.map((cell:Data,i:number)=><td key={i}>{l(cell)}</td>)}</tr>)}</tbody></table></div>}{l(c.footnote)}</>
- case 'app_download':return <>{heading(c.title)}{image(c.image)}<p>{l(c.description)}</p>{link(c.download_action,l(c.platform_label))}{c.show_qr&&<Qr url={find(c.download_action)?.payload?.url}/>}{l(c.version_label)}{rich(l(c.instructions))}</>
- case 'legal':return <>{heading(c.title)}{rich(l(c.body))}{l(c.age_notice)} {l(c.effective_date_label)}{buttons(c.links)}</>
-case 'leaderboard':case 'results_feed':case 'statistics':case 'agent_directory':case 'location_directory':{
- const records:Data[]=[...(s.datasets?.[c.dataset_id]?.records||c.locations||c.metrics||[])]
- if(key==='leaderboard')records.sort((a,b)=>a.rank-b.rank||a.id.localeCompare(b.id))
- const search=c.search_enabled||!!c.filters?.length
- const filtered=records.filter(x=>!search||[l(x.display_name),l(x.name),l(x.region),l(x.address),x.payment_method_keys?.join(' ')].join(' ').toLowerCase().includes(active.toLowerCase()))
- const rows=filtered.slice(0,c.max_rows||c.max_items||limit)
- return <>{heading(c.title)}{search&&<label>{t('Search','ፈልግ')}<input value={active} onChange={e=>set(e.target.value)}/><button onClick={()=>set('')}>{t('Reset','አጽዳ')}</button></label>}
- {!rows.length?<p>{t('No records available','መረጃ አልተገኘም')}</p>:collection(rows,x=>{
- const stale=now-Date.parse(x.observed_at)>(n.data_source?.max_stale_seconds??300)*1000
- return <>{key==='leaderboard'&&<><strong>{x.rank}. {x.public_alias}</strong>{c.show_score&&<p>{l(c.score_label)} {x.score}</p>}</>}
- {key==='results_feed'&&<><strong>{l(x.event_label)}</strong>{c.identity_display==='approved_alias'&&<p>{x.public_alias}</p>}{c.show_amount&&<p>{x.amount} {x.currency}</p>}{c.show_event_time&&<time>{x.event_at}</time>}</>}
- {key==='statistics'&&<>{l(x.label)}<h3>{x.manual_value??'—'} {l(x.unit)}</h3>{l(x.source_label)}</>}
- {key==='agent_directory'&&<><strong>{l(x.display_name)}</strong><p>{l(x.region)}</p>{c.show_payment_methods&&x.payment_method_keys.join(', ')}{c.show_availability&&<p>{stale?'unknown':x.availability}</p>}{link(x.contact_action_id)}</>}
- {key==='location_directory'&&<><strong>{l(x.name)}</strong><address>{l(x.address)}</address><p>{l(x.hours)}</p>{link(x.directions_action)}</>}
- {x.observed_at&&(c.show_updated!==false||stale)&&<small>{stale?t('Stale','የቆየ'):''} {x.observed_at}</small>}</>
- })}
- {c.page_size&&filtered.length>limit&&<button onClick={()=>more(limit+c.page_size)}>{t('More','ተጨማሪ')}</button>}</>}
- case 'form':return <>{heading(c.title)}<Contact binding={s.forms?.[c.form_definition_id]} c={c} t={t} l={l} privacy={link(c.privacy_action)} preview={!s.public_id}/></>
-case 'popup':return <Popup config={c} variant={v} preview={!!select} storageKey={storageKey} trigger={l(c.title)} close={t('Close','ዝጋ')}>{heading(c.title)}{image(c.image)}{rich(l(c.body))}{buttons(c.buttons)}</Popup>
- case 'sticky_actions':return c.mobile_only&&band!=='mobile'?null:<div className="row">{c.items?.map((x:Data)=><span key={x.id}>{link(x.action,<>{icon(x)}{l(x.label)}</>)}</span>)}</div>
-// additional families
- }
- }
- return <section id={n.id} tabIndex={-1} className={[key,v,n.id===selected?'chosen':''].join(' ')} style={{...style(n.layout),...style({...n.style,...r}),'--offset':(c.offset_px||0)+'px','--columns':columns} as CSSProperties} onClick={e=>{if(select){e.stopPropagation();select(n.id)}}}>{content()}</section>
+function Block({ n, ctx }: Data) {
+    const { snapshot: s, lang, now, select, selected, band, fallback } = ctx;
+    const [active, set] = useState(""),
+        [dismiss, hide] = useState(false);
+    const [limit, more] = useState(n.content?.page_size || 1000);
+    const dialog = useRef<HTMLDialogElement>(null);
+    const v = n.variant,
+        c = n.content || {},
+        r = n.responsive?.[band] || {},
+        vis = n.visibility || {},
+        key = n.type_key || n.kind;
+    const t = (en: string, am: string) => (lang === "am" ? am : en);
+    const l = (o: any) =>
+        typeof o === "string" ? o : (o?.[lang] ?? o?.[fallback] ?? "");
+    const find = (id: string) => {
+        const a = [...(n.actions || []), ...(s.actions || [])].find(
+            (a) => a.id === id,
+        );
+        return a?.type === "brand_destination"
+            ? s.actions?.find((d: Data) => d.id === a.payload.destination_key)
+            : a;
+    };
+    const link = (id: string, title?: ReactNode, treatment = "primary") => {
+        const a = find(id);
+        let href = a?.payload?.url?.startsWith("https://")
+            ? a.payload.url
+            : null;
+        if (a?.type === "telegram")
+            href =
+                "https://t.me/" +
+                a.payload.username +
+                (a.payload.start
+                    ? "?start=" + encodeURIComponent(a.payload.start)
+                    : "");
+        if (a?.type === "open_page")
+            href =
+                (a.target === "embed" ? "/embed/pages/" : "/p/") +
+                a.payload.page_public_id +
+                "?locale=" +
+                (a.payload.locale || lang);
+        if (a?.type === "scroll_to") href = "#" + a.payload.node_id;
+        if (a?.type === "open_dialog")
+            return (
+                <button
+                    onClick={() =>
+                        document
+                            .getElementById(a.payload.node_id)
+                            ?.querySelector("dialog")
+                            ?.showModal()
+                    }
+                >
+                    {title || l(a.label)}
+                </button>
+            );
+        if (a?.type === "download") href = src(a.payload);
+        if (!href)
+            return select && id ? <small>{id} · Unresolved</small> : null;
+        return (
+            <a
+                className={treatment}
+                href={href}
+                target={
+                    a.target === "new_tab"
+                        ? "_blank"
+                        : a.target === "embed" || a.type === "scroll_to"
+                          ? "_self"
+                          : "_top"
+                }
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                    if (select) e.preventDefault();
+                }}
+            >
+                {title || l(a.label)}
+            </a>
+        );
+    };
+    function rich(o: any): ReactNode {
+        if (!o) return null;
+        const body = o.children?.map((i: any, j: number) => (
+            <span key={j}>{rich(i)}</span>
+        ));
+        switch (o.type) {
+            case "text":
+                return o.text;
+            case "paragraph":
+                return <p>{body}</p>;
+            case "heading":
+                return <h3>{body}</h3>;
+            case "strong":
+                return <strong>{body}</strong>;
+            case "emphasis":
+                return <em>{body}</em>;
+            case "link":
+                return link(o.action || o.action_ref, body);
+            default:
+                return body;
+        }
+    }
+    function src(o: Data) {
+        const list = s.media?.[o?.asset_id];
+        return list?.length
+            ? "/media/" + o.asset_id + "/" + list.at(-1).file
+            : undefined;
+    }
+    function image(o: Data, mobile?: Data) {
+        if (mobile && band === "mobile") o = mobile;
+        if (!o) return null;
+        const variants = s.media?.[o.asset_id],
+            f = r.crop_position || o.focal_point || { x: 0.5, y: 0.5 },
+            ratio = r.image_ratio || o.ratio;
+        if (!variants?.length)
+            return select ? <small>Choose ready media</small> : null;
+        return (
+            <img
+                loading="lazy"
+                src={src(o)}
+                width={variants[0].width}
+                height={variants[0].height}
+                srcSet={variants
+                    .map(
+                        (a: Data) =>
+                            "/media/" +
+                            o.asset_id +
+                            "/" +
+                            a.file +
+                            " " +
+                            a.width +
+                            "w",
+                    )
+                    .join(",")}
+                sizes={ctx.width + "px"}
+                alt={o.decorative ? "" : l(o.alt)}
+                style={{
+                    aspectRatio: ratio?.replace(":", "/"),
+                    objectFit: o.fit || "cover",
+                    objectPosition: f.x * 100 + "% " + f.y * 100 + "%",
+                }}
+            />
+        );
+    }
+    const icon = (a: Data) =>
+        a?.icon && (
+            <span className="symbol" style={{ fontSize: n.style?.icon_size }}>
+                {a.icon.media ? image(a.icon.media) : icons[a.icon.key]}
+            </span>
+        );
+    const buttons = (a: Data[] = []) =>
+        !!a.length && (
+            <div className="row">
+                {a.map((x) => (
+                    <span key={x.id}>
+                        {link(x.action, l(x.label), x.treatment)}
+                    </span>
+                ))}
+            </div>
+        );
+    const heading = (a: any) => (l(a) ? <h2>{l(a)}</h2> : null);
+    const collection = (
+        a: Data[],
+        render: (x: Data, i: number) => ReactNode,
+    ) =>
+        ["carousel", "cards_carousel"].includes(v) ? (
+            <Carousel items={a} render={render} c={c} t={t} />
+        ) : (
+            <div className="collection">
+                {a.map((x, i) => (
+                    <div key={x.id || i} className="tile">
+                        {render(x, i)}
+                    </div>
+                ))}
+            </div>
+        );
+    const items = (c.items || []).filter((x: Data) => shown(x, now));
+    const children = (ids?: string[]) =>
+        (n.children || [])
+            .filter((a: Data) => !ids || ids.includes(a.id))
+            .map((a: Data) => <Block key={a.id} n={a} ctx={ctx} />);
+    const banner = (x: Data) => (
+        <div className="banner">
+            {v !== "text_only" && image(x.image, x.mobile_image)}
+            <div
+                style={
+                    v === "image_overlay"
+                        ? {
+                              background:
+                                  "rgba(0,0,0," + x.overlay_opacity + ")",
+                          }
+                        : {}
+                }
+            >
+                {l(x.badge)}
+                {v !== "image_only" && (
+                    <>
+                        {heading(x.headline)}
+                        <p>{l(x.body)}</p>
+                    </>
+                )}
+                {buttons(x.buttons)}
+            </div>
+        </div>
+    );
+    const storageKey = [s.revision, n.id].join(".");
+    const columns =
+        r.stacking === "vertical"
+            ? 1
+            : r.columns ||
+              n.layout?.columns ||
+              (band === "mobile"
+                  ? c.mobile_columns || 1
+                  : c.desktop_columns || 3);
+    if (
+        dismiss ||
+        vis.enabled === false ||
+        !shown(vis, now) ||
+        r.visible === false ||
+        (vis.devices && !vis.devices.includes(band)) ||
+        (vis.locales && !vis.locales.includes(lang))
+    )
+        return null;
+    function content(): ReactNode {
+        switch (key) {
+            case "shared_module": {
+                const mod = s.shared?.[n.id] || s.shared?.[n.shared_module_id];
+                return mod ? (
+                    <Block n={mod} ctx={{ ...ctx, select: undefined }} />
+                ) : select ? (
+                    "Publish the shared module first"
+                ) : null;
+            }
+            case "spacer":
+                return (
+                    <div
+                        style={{
+                            height:
+                                band === "mobile"
+                                    ? (n.layout?.mobile_height ??
+                                      n.layout?.height)
+                                    : n.layout?.height,
+                        }}
+                    />
+                );
+            case "divider":
+                return <hr />;
+            case "section":
+            case "group":
+            case "columns":
+            case "row":
+                return <div className="structure">{children()}</div>;
+            case "hero":
+                return banner(c);
+            case "banner_slider":
+                return (
+                    <Carousel
+                        items={(c.slides || []).filter((x: Data) =>
+                            shown(x, now),
+                        )}
+                        c={c}
+                        render={banner}
+                        t={t}
+                    />
+                );
+            case "icon_navigation":
+            case "promotion_collection":
+            case "game_showcase":
+                return (
+                    <>
+                        {heading(c.heading)}
+                        {collection(items, (x) => (
+                            <>
+                                {icon(x)}
+                                {image(x.image)}
+                                <small>{l(x.badge)}</small>
+                                <p>{l(x.provider) || l(x.summary)}</p>
+                                {link(
+                                    x.action,
+                                    l(x.title) || l(x.label),
+                                    x.highlight ? "primary" : "soft",
+                                )}
+                            </>
+                        ))}
+                        {link(c.show_all_action)}
+                    </>
+                );
+            case "tournament_showcase":
+                return (
+                    shown(c, now) && (
+                        <>
+                            {image(c.image)}
+                            {heading(c.title)}
+                            <p>{l(c.description)}</p>
+                            {collection(c.prizes || [], (x) => (
+                                <>
+                                    {l(x.label)}{" "}
+                                    <strong>
+                                        {x.amount} {x.currency}
+                                    </strong>
+                                </>
+                            ))}
+                            {link(c.action)}
+                            {rich(l(c.terms))}
+                        </>
+                    )
+                );
+            case "payment_actions":
+                return (
+                    <>
+                        {heading(c.heading)}
+                        {collection(c.actions_list || [], (x) => (
+                            <>
+                                {icon(x)}
+                                {link(x.action, l(x.label), x.emphasis)}
+                                {x.guide_module_id && (
+                                    <a href={"#" + x.guide_module_id}>
+                                        {t("Guide", "መመሪያ")}
+                                    </a>
+                                )}
+                            </>
+                        ))}
+                        {l(c.supporting_text)}
+                    </>
+                );
+            case "step_guide":
+                return (
+                    <>
+                        {heading(c.title)}
+                        {l(c.intro)}
+                        <ol>
+                            {c.steps?.map((x: Data) => (
+                                <li key={x.id}>
+                                    <h3>{l(x.title)}</h3>
+                                    {image(x.image)}
+                                    {rich(l(x.body))}
+                                    {link(x.action)}
+                                </li>
+                            ))}
+                        </ol>
+                        {buttons(c.buttons)}
+                    </>
+                );
+            case "faq":
+                return (
+                    <>
+                        {heading(c.heading)}
+                        {items.map((x: Data) => (
+                            <details
+                                key={x.id}
+                                name={v === "single_open" ? n.id : undefined}
+                                open={
+                                    c.initially_open_ids?.includes(x.id) ||
+                                    undefined
+                                }
+                            >
+                                <summary>
+                                    {v === "grouped" && l(x.group)}{" "}
+                                    {l(x.question)}
+                                </summary>
+                                {rich(l(x.answer))}
+                            </details>
+                        ))}
+                    </>
+                );
+            case "rich_text":
+                return (
+                    <>
+                        {icon(c)}
+                        {heading(c.heading)}
+                        {rich(l(c.body))}
+                    </>
+                );
+            case "image_gallery":
+                return (
+                    <>
+                        {heading(c.heading)}
+                        {collection(items, (x) => (
+                            <>
+                                {c.lightbox ? (
+                                    <button
+                                        aria-label={
+                                            l(x.image?.alt) ||
+                                            t("Enlarge", "አጉላ")
+                                        }
+                                        onClick={() => {
+                                            set(x.id);
+                                            dialog.current?.showModal();
+                                        }}
+                                    >
+                                        {image(x.image)}
+                                    </button>
+                                ) : (
+                                    image(x.image)
+                                )}
+                                {l(x.caption)}
+                            </>
+                        ))}
+                        <dialog ref={dialog}>
+                            <button onClick={() => dialog.current?.close()}>
+                                × {t("Close", "ዝጋ")}
+                            </button>
+                            {image(
+                                items.find((x: Data) => x.id === active)?.image,
+                            )}
+                        </dialog>
+                    </>
+                );
+            case "video":
+                return (
+                    <>
+                        {heading(c.title)}
+                        {src(c.video_asset) ? (
+                            <video
+                                controls
+                                playsInline
+                                loop={c.loop}
+                                preload="metadata"
+                                poster={src(c.poster)}
+                                src={src(c.video_asset)}
+                            >
+                                {Object.entries(c.captions || {}).map(
+                                    ([code, id]) => (
+                                        <track
+                                            key={code}
+                                            srcLang={code}
+                                            kind="captions"
+                                            src={"/media/" + id + "/0"}
+                                            default={code === lang}
+                                        />
+                                    ),
+                                )}
+                            </video>
+                        ) : (
+                            <>
+                                {image(c.poster)}
+                                <p>{t("Video unavailable", "ቪዲዮ አይገኝም")}</p>
+                            </>
+                        )}
+                        {l(c.description)}
+                    </>
+                );
+            case "announcement": {
+                if (!select)
+                    try {
+                        if (Number(localStorage.getItem(storageKey)) > now)
+                            return null;
+                    } catch {}
+                return (
+                    <>
+                        {c.messages?.map((x: Data) => (
+                            <p key={x.id}>
+                                {x.action
+                                    ? link(x.action, l(x.text))
+                                    : l(x.text)}
+                            </p>
+                        ))}
+                        {c.dismissible && (
+                            <button
+                                onClick={() => {
+                                    hide(true);
+                                    if (!select)
+                                        try {
+                                            localStorage.setItem(
+                                                storageKey,
+                                                String(
+                                                    now +
+                                                        c.persistence_hours *
+                                                            3600000,
+                                                ),
+                                            );
+                                        } catch {}
+                                }}
+                            >
+                                {t("Dismiss", "ዝጋ")}
+                            </button>
+                        )}
+                    </>
+                );
+            }
+            case "countdown": {
+                if (!c.ends_at || Date.parse(c.starts_at) > now) return null;
+                let left = Math.ceil((Date.parse(c.ends_at) - now) / 1000);
+                if (left <= 0)
+                    return c.expiry_action === "hide" ? null : l(c.ended_text);
+                let parts = [
+                    Math.floor(left / 3600),
+                    Math.floor(left / 60) % 60,
+                    left % 60,
+                ];
+                if (c.show_days) {
+                    parts[0] %= 24;
+                    parts.unshift(Math.floor(left / 86400));
+                }
+                return (
+                    <>
+                        {heading(c.title)}
+                        <time dateTime={c.ends_at}>
+                            {parts
+                                .map((x) => String(x).padStart(2, "0"))
+                                .join(" : ")}
+                        </time>
+                        {link(c.action)}
+                    </>
+                );
+            }
+            case "support_panel":
+            case "social_strip":
+                return (
+                    <>
+                        {heading(c.heading)}
+                        {l(c.description)}
+                        {collection(c.channels || [], (x) => (
+                            <>
+                                {icon(x)}
+                                {link(x.action, l(x.label))}
+                                <p>{l(x.hours) || l(x.benefit)}</p>
+                            </>
+                        ))}
+                        {l(c.response_note)}
+                    </>
+                );
+            case "tabs": {
+                const tab = active || c.initial_tab_id || c.tabs?.[0]?.id;
+                return (
+                    <>
+                        {heading(c.heading)}
+                        <div role="tablist" className="row">
+                            {c.tabs?.map((x: Data, i: number) => (
+                                <button
+                                    role="tab"
+                                    key={x.id}
+                                    id={n.id + "-" + i}
+                                    aria-controls={n.id + "-panel-" + i}
+                                    aria-selected={tab === x.id}
+                                    tabIndex={tab === x.id ? 0 : -1}
+                                    onClick={() => set(x.id)}
+                                    onKeyDown={(e) => {
+                                        if (
+                                            ![
+                                                "ArrowRight",
+                                                "ArrowLeft",
+                                                "ArrowDown",
+                                                "ArrowUp",
+                                                "Home",
+                                                "End",
+                                            ].includes(e.key)
+                                        )
+                                            return;
+                                        e.preventDefault();
+                                        const count = c.tabs.length,
+                                            j =
+                                                e.key === "Home"
+                                                    ? 0
+                                                    : e.key === "End"
+                                                      ? count - 1
+                                                      : (i +
+                                                            ([
+                                                                "ArrowRight",
+                                                                "ArrowDown",
+                                                            ].includes(e.key)
+                                                                ? 1
+                                                                : -1) +
+                                                            count) %
+                                                        count;
+                                        document
+                                            .getElementById(n.id + "-" + j)
+                                            ?.focus();
+                                        if (c.activation !== "manual")
+                                            set(c.tabs[j].id);
+                                    }}
+                                >
+                                    {l(x.label)}
+                                </button>
+                            ))}
+                        </div>
+                        {c.tabs?.map((x: Data, i: number) => (
+                            <div
+                                key={x.id}
+                                role="tabpanel"
+                                hidden={tab !== x.id}
+                                id={n.id + "-panel-" + i}
+                                aria-labelledby={n.id + "-" + i}
+                            >
+                                {children(x.child_ids)}
+                            </div>
+                        ))}
+                    </>
+                );
+            }
+            case "comparison_table":
+                return (
+                    <>
+                        {heading(c.title)}
+                        {v === "cards" || band === "mobile" ? (
+                            collection(c.rows || [], (x) => (
+                                <>
+                                    <strong>{l(x.label)}</strong>
+                                    {x.cells?.map((cell: any, i: number) => (
+                                        <p key={i}>
+                                            {l(c.columns?.[i]?.label)} ·{" "}
+                                            {l(cell)}
+                                        </p>
+                                    ))}
+                                </>
+                            ))
+                        ) : (
+                            <div style={{ overflow: "auto" }} tabIndex={0}>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <td />
+                                            {c.columns?.map((a: Data) => (
+                                                <th key={a.id} scope="col">
+                                                    {l(a.label)}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {c.rows?.map((a: Data) => (
+                                            <tr key={a.id}>
+                                                <th scope="row">
+                                                    {l(a.label)}
+                                                </th>
+                                                {a.cells?.map(
+                                                    (cell: Data, i: number) => (
+                                                        <td key={i}>
+                                                            {l(cell)}
+                                                        </td>
+                                                    ),
+                                                )}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                        {l(c.footnote)}
+                    </>
+                );
+            case "app_download":
+                return (
+                    <>
+                        {heading(c.title)}
+                        {image(c.image)}
+                        <p>{l(c.description)}</p>
+                        {link(c.download_action, l(c.platform_label))}
+                        {c.show_qr && (
+                            <Qr url={find(c.download_action)?.payload?.url} />
+                        )}
+                        {l(c.version_label)}
+                        {rich(l(c.instructions))}
+                    </>
+                );
+            case "legal":
+                return (
+                    <>
+                        {heading(c.title)}
+                        {rich(l(c.body))}
+                        {l(c.age_notice)} {l(c.effective_date_label)}
+                        {buttons(c.links)}
+                    </>
+                );
+            case "leaderboard":
+            case "results_feed":
+            case "statistics":
+            case "agent_directory":
+            case "location_directory": {
+                const records: Data[] = [
+                    ...(s.datasets?.[c.dataset_id]?.records ||
+                        c.locations ||
+                        c.metrics ||
+                        []),
+                ];
+                if (key === "leaderboard")
+                    records.sort(
+                        (a, b) => a.rank - b.rank || a.id.localeCompare(b.id),
+                    );
+                const search = c.search_enabled || !!c.filters?.length;
+                const filtered = records.filter(
+                    (x) =>
+                        !search ||
+                        [
+                            l(x.display_name),
+                            l(x.name),
+                            l(x.region),
+                            l(x.address),
+                            x.payment_method_keys?.join(" "),
+                        ]
+                            .join(" ")
+                            .toLowerCase()
+                            .includes(active.toLowerCase()),
+                );
+                const rows = filtered.slice(
+                    0,
+                    c.max_rows || c.max_items || limit,
+                );
+                return (
+                    <>
+                        {heading(c.title)}
+                        {search && (
+                            <label>
+                                {t("Search", "ፈልግ")}
+                                <input
+                                    value={active}
+                                    onChange={(e) => set(e.target.value)}
+                                />
+                                <button onClick={() => set("")}>
+                                    {t("Reset", "አጽዳ")}
+                                </button>
+                            </label>
+                        )}
+                        {!rows.length ? (
+                            <p>{t("No records available", "መረጃ አልተገኘም")}</p>
+                        ) : (
+                            collection(rows, (x) => {
+                                const stale =
+                                    now - Date.parse(x.observed_at) >
+                                    (n.data_source?.max_stale_seconds ?? 300) *
+                                        1000;
+                                return (
+                                    <>
+                                        {key === "leaderboard" && (
+                                            <>
+                                                <strong>
+                                                    {x.rank}. {x.public_alias}
+                                                </strong>
+                                                {c.show_score && (
+                                                    <p>
+                                                        {l(c.score_label)}{" "}
+                                                        {x.score}
+                                                    </p>
+                                                )}
+                                            </>
+                                        )}
+                                        {key === "results_feed" && (
+                                            <>
+                                                <strong>
+                                                    {l(x.event_label)}
+                                                </strong>
+                                                {c.identity_display ===
+                                                    "approved_alias" && (
+                                                    <p>{x.public_alias}</p>
+                                                )}
+                                                {c.show_amount && (
+                                                    <p>
+                                                        {x.amount} {x.currency}
+                                                    </p>
+                                                )}
+                                                {c.show_event_time && (
+                                                    <time>{x.event_at}</time>
+                                                )}
+                                            </>
+                                        )}
+                                        {key === "statistics" && (
+                                            <>
+                                                {l(x.label)}
+                                                <h3>
+                                                    {x.manual_value ?? "—"}{" "}
+                                                    {l(x.unit)}
+                                                </h3>
+                                                {l(x.source_label)}
+                                            </>
+                                        )}
+                                        {key === "agent_directory" && (
+                                            <>
+                                                <strong>
+                                                    {l(x.display_name)}
+                                                </strong>
+                                                <p>{l(x.region)}</p>
+                                                {c.show_payment_methods &&
+                                                    x.payment_method_keys.join(
+                                                        ", ",
+                                                    )}
+                                                {c.show_availability && (
+                                                    <p>
+                                                        {stale
+                                                            ? "unknown"
+                                                            : x.availability}
+                                                    </p>
+                                                )}
+                                                {link(x.contact_action_id)}
+                                            </>
+                                        )}
+                                        {key === "location_directory" && (
+                                            <>
+                                                <strong>{l(x.name)}</strong>
+                                                <address>
+                                                    {l(x.address)}
+                                                </address>
+                                                <p>{l(x.hours)}</p>
+                                                {link(x.directions_action)}
+                                            </>
+                                        )}
+                                        {x.observed_at &&
+                                            (c.show_updated !== false ||
+                                                stale) && (
+                                                <small>
+                                                    {stale
+                                                        ? t("Stale", "የቆየ")
+                                                        : ""}{" "}
+                                                    {x.observed_at}
+                                                </small>
+                                            )}
+                                    </>
+                                );
+                            })
+                        )}
+                        {c.page_size && filtered.length > limit && (
+                            <button onClick={() => more(limit + c.page_size)}>
+                                {t("More", "ተጨማሪ")}
+                            </button>
+                        )}
+                    </>
+                );
+            }
+            case "form":
+                return (
+                    <>
+                        {heading(c.title)}
+                        <Contact
+                            binding={s.forms?.[c.form_definition_id]}
+                            c={c}
+                            t={t}
+                            l={l}
+                            privacy={link(c.privacy_action)}
+                            preview={!s.public_id}
+                        />
+                    </>
+                );
+            case "popup":
+                return (
+                    <Popup
+                        config={c}
+                        variant={v}
+                        preview={!!select}
+                        storageKey={storageKey}
+                        trigger={l(c.title)}
+                        close={t("Close", "ዝጋ")}
+                    >
+                        {heading(c.title)}
+                        {image(c.image)}
+                        {rich(l(c.body))}
+                        {buttons(c.buttons)}
+                    </Popup>
+                );
+            case "sticky_actions":
+                return c.mobile_only && band !== "mobile" ? null : (
+                    <div className="row">
+                        {c.items?.map((x: Data) => (
+                            <span key={x.id}>
+                                {link(
+                                    x.action,
+                                    <>
+                                        {icon(x)}
+                                        {l(x.label)}
+                                    </>,
+                                )}
+                            </span>
+                        ))}
+                    </div>
+                );
+            // additional families
+        }
+    }
+    return (
+        <section
+            id={n.id}
+            tabIndex={-1}
+            className={[key, v, n.id === selected ? "chosen" : ""].join(" ")}
+            style={
+                {
+                    ...style(n.layout),
+                    ...style({ ...n.style, ...r }),
+                    "--offset": (c.offset_px || 0) + "px",
+                    "--columns": columns,
+                } as CSSProperties
+            }
+            onClick={(e) => {
+                if (select) {
+                    e.stopPropagation();
+                    select(n.id);
+                }
+            }}
+        >
+            {content()}
+        </section>
+    );
 }
-function Qr({url}:Data){
- const canvas=useRef<HTMLCanvasElement>(null)
- useEffect(()=>{if(url&&canvas.current)QRCode.toCanvas(canvas.current,url,{width:162})},[url])
- return url?<canvas ref={canvas} aria-label="QR" style={{maxWidth:'100%'}}/>:null
+function Qr({ url }: Data) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    useEffect(() => {
+        if (url && canvas.current)
+            QRCode.toCanvas(canvas.current, url, { width: 162 });
+    }, [url]);
+    return url ? (
+        <canvas ref={canvas} aria-label="QR" style={{ maxWidth: "100%" }} />
+    ) : null;
 }
-function Popup({config:c,variant,preview,storageKey,trigger,children,close}:Data){
- const dialog=useRef<HTMLDialogElement>(null),button=useRef<HTMLButtonElement>(null),opened=useRef(false)
- useEffect(()=>{
- if(preview||c.trigger==='manual')return
- function launch(){
- if(opened.current||!dialog.current)return
- try{if(Number(localStorage.getItem(storageKey))>Date.now())return}catch{}
- dialog.current.showModal();opened.current=true
- try{localStorage.setItem(storageKey,String(Date.now()+c.frequency_hours*3600000))}catch{}
- }
- function scroll(){const max=document.documentElement.scrollHeight-window.innerHeight;if(max>0&&window.scrollY/max>=c.scroll_percent/100)launch()}
- const timer=c.trigger==='delay'?setTimeout(launch,1000*c.delay_seconds):undefined
- if(c.trigger==='scroll')window.addEventListener('scroll',scroll)
- return ()=>{clearTimeout(timer);window.removeEventListener('scroll',scroll)}
- },[preview,storageKey,c.trigger,c.delay_seconds,c.frequency_hours,c.scroll_percent])
- return <>{(preview||c.trigger==='manual')&&<button ref={button} onClick={()=>dialog.current?.showModal()}>{trigger}</button>}<dialog aria-label={trigger} className={variant} ref={dialog} onClose={()=>button.current?.focus()}><button onClick={()=>dialog.current?.close()}>× {close}</button>{children}</dialog></>
+function Popup({
+    config: c,
+    variant,
+    preview,
+    storageKey,
+    trigger,
+    children,
+    close,
+}: Data) {
+    const dialog = useRef<HTMLDialogElement>(null),
+        button = useRef<HTMLButtonElement>(null),
+        opened = useRef(false);
+    useEffect(() => {
+        if (preview || c.trigger === "manual") return;
+        function launch() {
+            if (opened.current || !dialog.current) return;
+            try {
+                if (Number(localStorage.getItem(storageKey)) > Date.now())
+                    return;
+            } catch {}
+            dialog.current.showModal();
+            opened.current = true;
+            try {
+                localStorage.setItem(
+                    storageKey,
+                    String(Date.now() + c.frequency_hours * 3600000),
+                );
+            } catch {}
+        }
+        function scroll() {
+            const max =
+                document.documentElement.scrollHeight - window.innerHeight;
+            if (max > 0 && window.scrollY / max >= c.scroll_percent / 100)
+                launch();
+        }
+        const timer =
+            c.trigger === "delay"
+                ? setTimeout(launch, 1000 * c.delay_seconds)
+                : undefined;
+        if (c.trigger === "scroll") window.addEventListener("scroll", scroll);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener("scroll", scroll);
+        };
+    }, [
+        preview,
+        storageKey,
+        c.trigger,
+        c.delay_seconds,
+        c.frequency_hours,
+        c.scroll_percent,
+    ]);
+    return (
+        <>
+            {(preview || c.trigger === "manual") && (
+                <button
+                    ref={button}
+                    onClick={() => dialog.current?.showModal()}
+                >
+                    {trigger}
+                </button>
+            )}
+            <dialog
+                aria-label={trigger}
+                className={variant}
+                ref={dialog}
+                onClose={() => button.current?.focus()}
+            >
+                <button onClick={() => dialog.current?.close()}>
+                    × {close}
+                </button>
+                {children}
+            </dialog>
+        </>
+    );
 }

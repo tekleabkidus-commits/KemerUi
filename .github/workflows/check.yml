@@ -17,6 +17,7 @@ jobs:
       DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -25,5 +26,5 @@ jobs:
         with:
           node-version: '24'
       - run: cp .env.example .env && composer install -n && php artisan key:generate
-      - run: npm ci && npm run build
+      - run: npm ci && npm run build && npm test
       - run: php vendor/bin/phpunit
