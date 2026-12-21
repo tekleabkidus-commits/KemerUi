@@ -86,10 +86,34 @@ export async function overlays({ page, render, module, loc, origin, pass }) {
         await render([n], { revision });
         await step(5100);
         assert.equal(await loc("dialog[open]").count(), 0);
+        n.content.trigger = "scroll";
+        n.content.scroll_percent = 50;
+        await render([n], { revision: "scroll-" + variant });
+        await page.evaluate(() => {
+            Object.defineProperty(window, "localStorage", {
+                get() {
+                    throw Error("Storage disabled");
+                },
+            });
+            document.body.style.height = "3000px";
+            window.scrollTo(0, 300);
+            window.dispatchEvent(new Event("scroll"));
+        });
+        assert.equal(await loc("dialog[open]").count(), 0);
+        const triggerScroll = () =>
+            page.evaluate(() => {
+                window.scrollTo(0, 1800);
+                window.dispatchEvent(new Event("scroll"));
+            });
+        await triggerScroll();
+        await loc("dialog[open]").waitFor();
+        await page.keyboard.press("Escape");
+        await triggerScroll();
+        assert.equal(await loc("dialog[open]").count(), 0);
     }
     pass("27-02", "27-03");
     console.log(
-        "Popup modal, sheet and drawer: 320px iframe en/am confinement, focus wrap, Escape, delay and frequency. Host scope unavailable, expired campaign suppressed.",
+        "Popup modal, sheet and drawer: 320px iframe en/am confinement, focus wrap, Escape, delay, frequency, scroll threshold and page-only cap with blocked storage. Host scope unavailable, expired campaign suppressed.",
     );
     const linkList = module(15, "compact");
     linkList.content.channels = Array.from({ length: 6 }, (_, i) => ({
