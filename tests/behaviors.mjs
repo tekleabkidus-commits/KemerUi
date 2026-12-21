@@ -334,7 +334,10 @@ try {
         await loc(".image_gallery .tile img").first().getAttribute("height"),
         "300",
     );
-    pass("11-01", "11-02");
+    pass("11-01");
+    console.log(
+        "M11 masonry keyboard order checked. Screen reader acceptance pending.",
+    );
     assert.match(await text(".video"), /Video unavailable/);
     pass("12-01");
     await page.evaluate(() =>
@@ -721,6 +724,95 @@ try {
             "B01 local destination PASS language, breakpoint, expiry, scroll and dialog focus",
         );
     }
+    // Hold back real Chromium image requests to measure each reserved box.
+    for (const layout of ["grid", "masonry", "carousel"]) {
+        for (const lang of ["en", "am"]) {
+            const m = module(11, layout);
+            const asset = "pending-" + layout + "-" + lang;
+            const item = m.content.items[0];
+            item.caption = { en: "Ridge", am: "ተራራ" };
+            item.image = { asset_id: asset, alt: item.caption, ratio: "1:1" };
+            m.content.lightbox = true;
+            m.visibility.ends_at = new Date(
+                (await page.evaluate(() => Date.now())) + 10000,
+            ).toISOString();
+            let releaseImage;
+            const ready = new Promise((resolve) => {
+                releaseImage = resolve;
+            });
+            const delayed = "**/media/" + asset + "/*";
+            await page.route(delayed, async (route) => {
+                await ready;
+                return route.fallback();
+            });
+            const media = { [asset]: variant };
+            await page.setViewportSize({
+                width: lang === "en" ? 1024 : 390,
+                height: 800,
+            });
+            try {
+                const pending = page.waitForRequest(delayed);
+                await render([m], { media }, lang);
+                await pending;
+                const photo = loc(".image_gallery .gallery-frame img").first();
+                const target = loc(".image_gallery .thumbnail");
+                const measure = () =>
+                    photo.evaluate((img) => [
+                        img.clientWidth,
+                        img.clientHeight,
+                    ]);
+                const [w, h] = await measure();
+                assert.ok(
+                    w > 0 &&
+                        h > 0 &&
+                        Math.abs(w / h - (layout === "masonry" ? 2 : 1)) < 0.03,
+                );
+                assert.equal(await photo.getAttribute("loading"), "lazy");
+                assert.equal(
+                    await photo.evaluate((img) => img.complete),
+                    false,
+                );
+                releaseImage();
+                await photo.evaluate((img) => img.decode());
+                assert.deepEqual(await measure(), [w, h]);
+                await target.focus();
+                await key("Enter");
+                const modal = loc(".image_gallery dialog[open]");
+                await modal.waitFor();
+                assert.equal(
+                    await modal.getAttribute("aria-label"),
+                    item.caption[lang],
+                );
+                await focus(".image_gallery dialog button");
+                await page.clock.fastForward(11000);
+                await modal.waitFor({ state: "detached" });
+                assert.equal(await loc(".image_gallery").count(), 0);
+            } finally {
+                releaseImage();
+                await page.unroute(delayed);
+            }
+            delete m.visibility.ends_at;
+            await page.route(delayed, (route) => route.abort());
+            await render([m], { media }, lang);
+            await loc(".gallery-frame [role=status]").waitFor();
+            assert.equal(
+                await loc(".image_gallery p").first().innerText(),
+                item.caption[lang],
+            );
+            assert.ok(
+                await loc(".gallery-frame").evaluate(
+                    (frame) => frame.clientHeight > 0,
+                ),
+            );
+            await page.unroute(delayed);
+        }
+    }
+    pass("11-03");
+    console.log(
+        "Grid, masonry, carousel in en/am retained dimensions before and after decode, kept captions on delivery failure and closed on expiry.",
+    );
+    await render([{ ...gallery, content: { ...gallery.content, items: [] } }]);
+    assert.equal(await loc(".image_gallery").count(), 0);
     console.log("Module interaction checks completed in Chromium");
 } finally {
     await browser.close();

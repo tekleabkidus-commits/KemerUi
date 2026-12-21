@@ -111,6 +111,8 @@ export function populate(n: Data, start: number) {
             c.body = directions;
             break;
         case "image_gallery":
+            c.lightbox = true;
+            c.heading = copy("Along the trail", "በመንገዱ ላይ");
             c.items = [
                 copy("Sunrise", "የፀሐይ መውጫ"),
                 copy("The valley", "ሸለቆው"),

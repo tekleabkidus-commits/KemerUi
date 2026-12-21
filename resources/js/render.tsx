@@ -377,6 +377,27 @@ function LocalTarget({ root, action, treatment, unavailable, children }: Data) {
     );
 }
 
+function GalleryFrame({
+    children,
+    message,
+}: {
+    children: ReactNode;
+    message: string;
+}) {
+    const [failed, mark] = useState(false);
+    return (
+        <span
+            className="gallery-frame"
+            data-failed={failed}
+            onErrorCapture={() => mark(true)}
+            onLoadCapture={() => mark(false)}
+        >
+            {children}
+            {failed && <span role="status">{message}</span>}
+        </span>
+    );
+}
+
 function Block({ n, ctx }: Data) {
     const { snapshot: s, lang, now, select, selected, band, fallback } = ctx;
     const [active, set] = useState(""),
@@ -570,7 +591,10 @@ function Block({ n, ctx }: Data) {
                 ? [{ width: 960, height: 540 }]
                 : s.media?.[o.asset_id],
             f = r.crop_position || o.focal_point || { x: 0.5, y: 0.5 },
-            ratio = r.image_ratio || o.ratio;
+            ratio =
+                key === "image_gallery" && v === "masonry"
+                    ? "original"
+                    : r.image_ratio || o.ratio;
         if (!variants?.length)
             return select ? <small>Choose ready media</small> : null;
         return (
@@ -613,9 +637,12 @@ function Block({ n, ctx }: Data) {
                 alt={o.decorative ? "" : l(o.alt)}
                 style={{
                     aspectRatio:
-                        ratio === "original"
-                            ? "auto"
-                            : ratio?.replace(":", "/"),
+                        key === "image_gallery" &&
+                        (!ratio || ratio === "original")
+                            ? variants[0].width + "/" + variants[0].height
+                            : ratio === "original"
+                              ? "auto"
+                              : ratio?.replace(":", "/"),
                     objectFit: o.fit || "cover",
                     objectPosition: f.x * 100 + "% " + f.y * 100 + "%",
                 }}
@@ -683,6 +710,15 @@ function Block({ n, ctx }: Data) {
             </div>
         );
     const items = (c.items || []).filter((x: Data) => shown(x, now));
+    const galleryImage = (item?: Data) =>
+        item?.image && (
+            <GalleryFrame
+                key={item.image.asset_id}
+                message={t("Image unavailable", "ምስሉ አይገኝም")}
+            >
+                {image(item.image)}
+            </GalleryFrame>
+        );
     const children = (ids?: string[]) =>
         (n.children || [])
             .filter((a: Data) => !ids || ids.includes(a.id))
@@ -730,9 +766,12 @@ function Block({ n, ctx }: Data) {
                   ? c.mobile_columns || 1
                   : c.desktop_columns || 3);
     if (
-        (["icon_navigation", "promotion_collection", "game_showcase"].includes(
-            key,
-        ) &&
+        ([
+            "icon_navigation",
+            "promotion_collection",
+            "game_showcase",
+            "image_gallery",
+        ].includes(key) &&
             !items.length &&
             !select) ||
         (key === "tournament_showcase" && !shown(c, now)) ||
@@ -1104,41 +1143,60 @@ function Block({ n, ctx }: Data) {
                         <div className="prose">{rich(l(c.body))}</div>
                     </>
                 );
-            case "image_gallery":
+            case "image_gallery": {
+                const enlarged = items.find((x: Data) => x.id === active);
                 return (
                     <>
                         {heading(c.heading)}
-                        {collection(items, (x) => (
+                        {collection(items, (x, i) => (
                             <>
                                 {c.lightbox ? (
                                     <button
+                                        type="button"
+                                        className="thumbnail"
+                                        aria-haspopup="dialog"
                                         aria-label={
                                             l(x.image?.alt) ||
-                                            t("Enlarge", "አጉላ")
+                                            l(x.caption) ||
+                                            t("Enlarge image ", "ምስል አጉላ ") +
+                                                (i + 1)
                                         }
                                         onClick={() => {
                                             set(x.id);
                                             dialog.current?.showModal();
                                         }}
                                     >
-                                        {image(x.image)}
+                                        {galleryImage(x)}
                                     </button>
                                 ) : (
-                                    image(x.image)
+                                    galleryImage(x)
                                 )}
-                                {l(x.caption)}
+                                {l(x.caption) && <p>{l(x.caption)}</p>}
                             </>
                         ))}
-                        <dialog ref={dialog}>
-                            <button onClick={() => dialog.current?.close()}>
+                        <dialog
+                            ref={dialog}
+                            aria-label={
+                                l(enlarged?.image?.alt) ||
+                                l(enlarged?.caption) ||
+                                t("Enlarged image", "የጎላ ምስል")
+                            }
+                            onClose={() => set("")}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => dialog.current?.close()}
+                            >
                                 × {t("Close", "ዝጋ")}
                             </button>
-                            {image(
-                                items.find((x: Data) => x.id === active)?.image,
+                            {galleryImage(enlarged)}
+                            {l(enlarged?.caption) && (
+                                <p>{l(enlarged?.caption)}</p>
                             )}
                         </dialog>
                     </>
                 );
+            }
             case "video":
                 return (
                     <>

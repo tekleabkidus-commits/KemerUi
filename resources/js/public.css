@@ -395,7 +395,29 @@
 .cms .agent_directory.featured .tile:first-child {
     grid-column: 1/-1;
 }
-.cms .image_gallery .tile button {
+.cms .image_gallery .gallery-frame {
+    display: grid;
+    border-radius: inherit;
+    background: var(--alt);
+    color: var(--ink, #17243c);
+}
+.cms .image_gallery .gallery-frame > * {
+    grid-area: 1 / 1;
+}
+.cms .image_gallery .gallery-frame[data-failed="true"] img {
+    visibility: hidden;
+}
+.cms .image_gallery .gallery-frame [role="status"] {
+    place-self: center;
+    padding: 0.25em;
+}
+.cms .image_gallery dialog[open] {
+    width: min(90%, 760px);
+}
+.cms .image_gallery dialog .gallery-frame {
+    margin-top: 0.5em;
+}
+.cms .image_gallery .thumbnail {
     padding: 0;
     display: block;
     width: 100%;
