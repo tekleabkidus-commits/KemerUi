@@ -17,6 +17,10 @@ class PublicApi
         $row = DB::table('integrations')->whereId($id)->whereKind('placements')->first();
         abort_unless($row, 404);
         $s = json_decode($row->settings);
+        abort_unless(Str::isUuid($s->target_public_id ?? '') &&
+            in_array($s->target_kind ?? null, ['page', 'module'], true) &&
+            DB::table('documents')->whereBrand($row->brand)->whereId($s->target_public_id)
+                ->whereKind($s->target_kind.'s')->exists(), 404);
         abort_if($target && $target !== $s->target_public_id, 404);
         abort_unless($row->state === 'active' && in_array($s->exact_origin, json_decode(DB::table('brands')->whereId($row->brand)->value('origins')), true), 410);
 

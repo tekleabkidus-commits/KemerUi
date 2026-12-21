@@ -71,7 +71,7 @@ class BrandLifecycleTest extends BrandCase
         $preview = $this->postJson($path.'/previews')->assertOk()->json('url');
         $manifest = '/public/v1/brands/'.$this->brand.'/manifest';
         $placement = (string) Str::uuid();
-        DB::table('integrations')->insert(['id' => $placement, 'brand' => $this->brand, 'kind' => 'placements', 'settings' => json_encode(['placement_key' => 'header', 'exact_origin' => 'https://host.example', 'target_public_id' => $id, 'capabilities' => ['resize']]), 'state' => 'active']);
+        DB::table('integrations')->insert(['id' => $placement, 'brand' => $this->brand, 'kind' => 'placements', 'settings' => json_encode(['target_kind' => 'page', 'placement_key' => 'header', 'exact_origin' => 'https://host.example', 'target_public_id' => $id, 'capabilities' => ['resize']]), 'state' => 'active']);
         $routes = ["/p/$id", "/embed/pages/$id", '/embed/modules/'.basename($module), $manifest, $preview];
         $actions = "/public/v1/placements/$placement/actions?release_id=$release";
         $media = "/media/$asset/320";
@@ -119,5 +119,41 @@ class BrandLifecycleTest extends BrandCase
         $this->get("/p/$id")->assertOk();
         $this->actingAs($viewer)->get($media)->assertOk();
         $this->assertDatabaseHas('audit', ['brand' => $this->brand, 'event' => 'brand.restore.draft']);
+    }
+
+    public function test_placement_and_event_writes_enforce_brand_and_resource_kind()
+    {
+        $other = $this->brandFor($this->owner);
+        $id = DB::table('documents')->whereBrand($this->brand)->whereKind('settings')->value('id');
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $page->nodes = [json_decode(file_get_contents(base_path('contracts/examples/modules/M09_faq.json')))];
+        $path = $this->make('pages', $page);
+        $release = $this->release($path)['release'];
+        $insert = function ($brand, $resource, $kind) {
+            $placement = (string) Str::uuid();
+            DB::table('integrations')->insert(['id' => $placement, 'brand' => $brand, 'kind' => 'placements',
+                'settings' => json_encode(['target_kind' => $kind, 'target_public_id' => $resource]), 'state' => 'active']);
+
+            return $placement;
+        };
+        $reject = function ($write) {
+            try {
+                DB::transaction($write);
+                $this->fail('Cross-resource write succeeded.');
+            } catch (\Illuminate\Database\QueryException $e) {
+                $this->assertSame('23514', $e->errorInfo[0]);
+            }
+        };
+        $reject(fn () => $insert($other, basename($path), 'page'));
+        $reject(fn () => $insert($this->brand, basename($path), 'module'));
+        $reject(fn () => $insert($this->brand, $id, 'setting'));
+        $pid = $insert($this->brand, basename($path), 'page');
+        $reject(fn () => DB::table('integrations')->whereId($pid)->update(['brand' => $other]));
+        $event = ['id' => 'demo', 'placement' => $pid, 'kind' => 'view', 'occurred_at' => now()];
+        $wrong = (string) Str::uuid();
+        DB::table('releases')->insert(['id' => $wrong, 'brand' => $other, 'manifest' => '{}']);
+        $reject(fn () => DB::table('public_events')->insert($event + ['release' => $wrong]));
+        DB::table('public_events')->insert($event + ['release' => $release]);
+        $this->assertDatabaseCount('public_events', 1);
     }
 }
