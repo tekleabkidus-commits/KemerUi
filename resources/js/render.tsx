@@ -129,13 +129,32 @@ case 'leaderboard':case 'results_feed':case 'statistics':case 'agent_directory':
  })}
  {c.page_size&&filtered.length>limit&&<button onClick={()=>more(limit+c.page_size)}>{t('More','ተጨማሪ')}</button>}</>}
  case 'form':return <>{heading(c.title)}<Contact binding={s.forms?.[c.form_definition_id]} c={c} t={t} l={l} privacy={link(c.privacy_action)} preview={!s.public_id}/></>
+case 'popup':return <Popup config={c} variant={v} preview={!!select} storageKey={storageKey} trigger={l(c.title)} close={t('Close','ዝጋ')}>{heading(c.title)}{image(c.image)}{rich(l(c.body))}{buttons(c.buttons)}</Popup>
+ case 'sticky_actions':return c.mobile_only&&band!=='mobile'?null:<div className="row">{c.items?.map((x:Data)=><span key={x.id}>{link(x.action,<>{icon(x)}{l(x.label)}</>)}</span>)}</div>
 // additional families
  }
  }
- return <section id={n.id} tabIndex={-1} className={[key,v,n.id===selected?'chosen':''].join(' ')} style={{...style(n.layout),...style({...n.style,...r}),'--columns':columns} as CSSProperties} onClick={e=>{if(select){e.stopPropagation();select(n.id)}}}>{content()}</section>
+ return <section id={n.id} tabIndex={-1} className={[key,v,n.id===selected?'chosen':''].join(' ')} style={{...style(n.layout),...style({...n.style,...r}),'--offset':(c.offset_px||0)+'px','--columns':columns} as CSSProperties} onClick={e=>{if(select){e.stopPropagation();select(n.id)}}}>{content()}</section>
 }
 function Qr({url}:Data){
  const canvas=useRef<HTMLCanvasElement>(null)
  useEffect(()=>{if(url&&canvas.current)QRCode.toCanvas(canvas.current,url,{width:162})},[url])
  return url?<canvas ref={canvas} aria-label="QR" style={{maxWidth:'100%'}}/>:null
+}
+function Popup({config:c,variant,preview,storageKey,trigger,children,close}:Data){
+ const dialog=useRef<HTMLDialogElement>(null),button=useRef<HTMLButtonElement>(null),opened=useRef(false)
+ useEffect(()=>{
+ if(preview||c.trigger==='manual')return
+ function launch(){
+ if(opened.current||!dialog.current)return
+ try{if(Number(localStorage.getItem(storageKey))>Date.now())return}catch{}
+ dialog.current.showModal();opened.current=true
+ try{localStorage.setItem(storageKey,String(Date.now()+c.frequency_hours*3600000))}catch{}
+ }
+ function scroll(){const max=document.documentElement.scrollHeight-window.innerHeight;if(max>0&&window.scrollY/max>=c.scroll_percent/100)launch()}
+ const timer=c.trigger==='delay'?setTimeout(launch,1000*c.delay_seconds):undefined
+ if(c.trigger==='scroll')window.addEventListener('scroll',scroll)
+ return ()=>{clearTimeout(timer);window.removeEventListener('scroll',scroll)}
+ },[preview,storageKey,c.trigger,c.delay_seconds,c.frequency_hours,c.scroll_percent])
+ return <>{(preview||c.trigger==='manual')&&<button ref={button} onClick={()=>dialog.current?.showModal()}>{trigger}</button>}<dialog aria-label={trigger} className={variant} ref={dialog} onClose={()=>button.current?.focus()}><button onClick={()=>dialog.current?.close()}>× {close}</button>{children}</dialog></>
 }

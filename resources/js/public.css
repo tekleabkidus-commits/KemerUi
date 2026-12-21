@@ -48,3 +48,10 @@
 .cms .podium .tile:first-child,.cms .featured .tile:first-child{background:var(--alt);font-size:1.25em}
 .cms .large h3{font-size:2em}.cms .table .collection{grid-template-columns:1fr}.cms .table .tile,.cms .strip .collection{display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}
 @container(min-width:768px){.cms .two_column form{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}}
+.cms dialog.bottom_sheet{margin:auto auto 0;border-radius:22px 22px 0 0;width:100%}
+.cms dialog.side_drawer{margin:0 0 0 auto;width:min(90%,430px);height:100%;max-height:100%;border-radius:0}
+.cms .sticky_actions:has(.row){position:sticky;bottom:var(--offset);z-index:2;background:var(--surface);padding-bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 -5px 25px #0001;max-height:40dvh;overflow:auto}
+.cms .sticky_actions:not(:has(.row)){display:none}
+.cms .sticky_actions.top:has(.row){top:var(--offset);bottom:auto;padding-top:calc(12px + env(safe-area-inset-top))}
+.cms .sticky_actions.floating:has(.row){width:fit-content;margin:0 12px 10px auto;border-radius:24px}
+.cms :focus-visible{scroll-margin-block:42dvh}
