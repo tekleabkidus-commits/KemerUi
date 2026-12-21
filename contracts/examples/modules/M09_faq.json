@@ -1,0 +1,41 @@
+{
+  "id": "node_m09",
+  "kind": "module",
+  "type_key": "faq",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "single_open",
+  "content": {
+    "items": [
+      {
+        "id": "m09_items_1_1",
+        "question": {
+          "en": "Example question"
+        },
+        "answer": {
+          "en": {
+            "type": "doc",
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Synthetic documentation fixture."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "initially_open_ids": []
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

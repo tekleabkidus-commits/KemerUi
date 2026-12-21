@@ -1,0 +1,31 @@
+{
+  "id": "node_m21",
+  "kind": "module",
+  "type_key": "leaderboard",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "table",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "dataset_id": "dataset_m21_synthetic",
+    "max_rows": 20,
+    "show_score": true,
+    "score_label": {
+      "en": "Example score label"
+    }
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [],
+  "data_source": {
+    "mode": "manual",
+    "max_stale_seconds": 300,
+    "refresh_seconds": 60,
+    "failure_mode": "message"
+  }
+}

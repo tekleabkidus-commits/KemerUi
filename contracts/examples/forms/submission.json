@@ -1,0 +1,9 @@
+{
+  "submission_id": "submission_example",
+  "form_revision_id": "form_revision_example_1",
+  "fields": {
+    "example_message": "Synthetic example only",
+    "topic": "general"
+  },
+  "consent": true
+}

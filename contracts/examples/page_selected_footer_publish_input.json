@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "default_locale": "en",
+  "locales": [
+    "en"
+  ],
+  "settings": {
+    "title": {
+      "en": "Synthetic CMS demonstration"
+    },
+    "metadata": {
+      "title": {
+        "en": "Synthetic CMS demonstration"
+      },
+      "description": {
+        "en": "Documentation fixture, not an operational website."
+      }
+    },
+    "max_width": 1248,
+    "locale_fallback": {
+      "enabled": false,
+      "fallback_locale": "en"
+    },
+    "delivery": {
+      "standalone": true,
+      "embed": true,
+      "robots_index": false
+    }
+  },
+  "footer": {
+    "mode": "selected",
+    "footer_id": "footer_example"
+  },
+  "nodes": [
+    {
+      "id": "node_m01",
+      "kind": "module",
+      "type_key": "hero",
+      "schema_version": "1.0",
+      "renderer_version": "renderer-example-1",
+      "variant": "image_overlay",
+      "content": {
+        "headline": {
+          "en": "Example headline"
+        },
+        "image": {
+          "asset_id": "asset_m01_image",
+          "variant_id": "variant_m01_image",
+          "kind": "image",
+          "alt": {
+            "en": "Synthetic image reference"
+          }
+        },
+        "buttons": [],
+        "overlay_opacity": 0.35
+      },
+      "style": {},
+      "responsive": {},
+      "visibility": {
+        "enabled": true
+      },
+      "actions": []
+    },
+    {
+      "id": "node_m03",
+      "kind": "module",
+      "type_key": "icon_navigation",
+      "schema_version": "1.0",
+      "renderer_version": "renderer-example-1",
+      "variant": "rail",
+      "content": {
+        "items": [
+          {
+            "id": "m03_items_1_1",
+            "label": {
+              "en": "Example label"
+            },
+            "icon": {
+              "source": "bundled",
+              "key": "information"
+            },
+            "action": "act_m03_information",
+            "highlight": false
+          }
+        ],
+        "desktop_columns": 8,
+        "mobile_columns": 4
+      },
+      "style": {},
+      "responsive": {},
+      "visibility": {
+        "enabled": true
+      },
+      "actions": [
+        {
+          "id": "act_m03_information",
+          "type": "open_url",
+          "label": {
+            "en": "Example information"
+          },
+          "payload": {
+            "url": "https://demo.example/information"
+          },
+          "target": "new_tab"
+        }
+      ]
+    },
+    {
+      "id": "node_m04",
+      "kind": "module",
+      "type_key": "promotion_collection",
+      "schema_version": "1.0",
+      "renderer_version": "renderer-example-1",
+      "variant": "cards_grid",
+      "content": {
+        "items": [
+          {
+            "id": "m04_items_1_1",
+            "title": {
+              "en": "Example title"
+            },
+            "action": "act_m04_information"
+          }
+        ],
+        "desktop_columns": 3,
+        "mobile_columns": 1
+      },
+      "style": {},
+      "responsive": {},
+      "visibility": {
+        "enabled": true
+      },
+      "actions": [
+        {
+          "id": "act_m04_information",
+          "type": "open_url",
+          "label": {
+            "en": "Example information"
+          },
+          "payload": {
+            "url": "https://demo.example/information"
+          },
+          "target": "new_tab"
+        }
+      ]
+    },
+    {
+      "id": "node_m09",
+      "kind": "module",
+      "type_key": "faq",
+      "schema_version": "1.0",
+      "renderer_version": "renderer-example-1",
+      "variant": "single_open",
+      "content": {
+        "items": [
+          {
+            "id": "m09_items_1_1",
+            "question": {
+              "en": "Example question"
+            },
+            "answer": {
+              "en": {
+                "type": "doc",
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Synthetic documentation fixture."
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "initially_open_ids": []
+      },
+      "style": {},
+      "responsive": {},
+      "visibility": {
+        "enabled": true
+      },
+      "actions": []
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "default_locale": "en",
+  "locales": [
+    "en"
+  ],
+  "settings": {
+    "title": {
+      "en": "Synthetic CMS demonstration"
+    },
+    "metadata": {
+      "title": {
+        "en": "Synthetic CMS demonstration"
+      },
+      "description": {
+        "en": "Documentation fixture, not an operational website."
+      }
+    },
+    "max_width": 1248,
+    "locale_fallback": {
+      "enabled": false,
+      "fallback_locale": "en"
+    },
+    "delivery": {
+      "standalone": true,
+      "embed": true,
+      "robots_index": false
+    }
+  },
+  "footer": {
+    "mode": "brand_default"
+  },
+  "nodes": [
+    {
+      "id": "node_draft_hero",
+      "kind": "module",
+      "type_key": "hero",
+      "schema_version": "1.0",
+      "renderer_version": "renderer-example-1",
+      "variant": "image_overlay",
+      "content": {
+        "headline": null,
+        "buttons": [],
+        "image": null,
+        "overlay_opacity": 0.35
+      }
+    }
+  ]
+}

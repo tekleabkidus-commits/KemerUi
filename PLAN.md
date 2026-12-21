@@ -1,0 +1,6 @@
+# Delivery plan
+At 2f34c73 on work only the KemerUi heading existed. No AGENTS.md, framework, tests, lockfiles or deployment existed. Retain the project identity. Use the supplied v1.0 schemas, catalogue and registers under contracts and validation. Keep third-party captures outside application assets.
+
+B00 establishes Laravel 13 on PHP 8.4, PostgreSQL 17, Redis 7, private Flysystem local/S3 and separate Vite entries. B01 scopes every brand through the workspace owner or explicit membership. B02 prepares immutable media. B03 uses versioned JSONB documents with HTTP preconditions. B04–05 use one schema-driven inspector and renderer. B06 binds shared sources and footers. B07 builds frozen artifacts before switching one brand pointer. B08 isolates frame transport. B09 adds reviewed data and forms. B10 adds frame-local overlays. B11 exercises delivery and recovery. Use the template in IMPLEMENTATION_STATUS.md for evidence.
+
+The prose names fallback policies but the page schema encodes locale_fallback.enabled and fallback_locale. Use the schema. Use Administrator for the scoped brand administrator. No external identity, URLs, consent policy, provider APIs, domain or SLA supplied. Keep those gates open.

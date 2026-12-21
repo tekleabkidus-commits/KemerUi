@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "status": "proposed-defaults",
+  "date": "2026-12-21",
+  "inheritance": [
+    "brand",
+    "page",
+    "module"
+  ],
+  "admin": {
+    "colors": {
+      "background": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "surface_alt": "#F1F5F9",
+      "text": "#111827",
+      "muted": "#475569",
+      "border": "#CBD5E1",
+      "primary": "#2563EB",
+      "on_primary": "#FFFFFF",
+      "focus": "#1D4ED8",
+      "success": "#15803D",
+      "warning": "#92400E",
+      "danger": "#B91C1C"
+    },
+    "font_family": [
+      "Inter",
+      "Noto Sans Ethiopic",
+      "system-ui",
+      "sans-serif"
+    ],
+    "panel_widths_px": {
+      "outline": 260,
+      "inspector": 320
+    },
+    "control_height_px": 44
+  },
+  "public_brand_preset": {
+    "name": "Reference navy and green; optional preset, not a mandatory brand identity",
+    "colors": {
+      "background": "#0D1B2B",
+      "surface": "#13293F",
+      "surface_alt": "#1A3450",
+      "text": "#FFFFFF",
+      "muted": "#C3D0DE",
+      "border": "#23405F",
+      "primary": "#34C558",
+      "on_primary": "#0D1B2B",
+      "accent": "#FFC531",
+      "on_accent": "#0D1B2B",
+      "danger": "#D62839",
+      "focus": "#FFFFFF"
+    },
+    "font_family": [
+      "Noto Sans Ethiopic",
+      "system-ui",
+      "Arial",
+      "sans-serif"
+    ],
+    "max_content_width_px": 1248
+  },
+  "typography": {
+    "body_px": 16,
+    "body_line_height": 1.5,
+    "small_px": 14,
+    "caption_min_px": 12,
+    "heading_scale_px": [
+      20,
+      24,
+      30,
+      38,
+      48
+    ],
+    "allowed_weights": [
+      400,
+      500,
+      600,
+      700,
+      800
+    ]
+  },
+  "spacing_px": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64
+  ],
+  "icon_size_range_px": [
+    16,
+    96
+  ],
+  "radii_px": {
+    "none": 0,
+    "small": 6,
+    "medium": 10,
+    "large": 16,
+    "pill": 999
+  },
+  "shadows": {
+    "none": "none",
+    "subtle": "0 2px 8px rgba(15,23,42,0.10)",
+    "raised": "0 12px 28px rgba(15,23,42,0.18)"
+  },
+  "motion": {
+    "none_ms": 0,
+    "gentle_ms": 120,
+    "standard_ms": 180,
+    "maximum_transition_ms": 600,
+    "reduced_motion_ms": 0,
+    "autoplay_default": false,
+    "slider_min_interval_ms": 5000
+  },
+  "responsive": {
+    "basis": "container-inline-size",
+    "mobile_max_exclusive_px": 768,
+    "tablet_min_px": 768,
+    "desktop_min_px": 1024,
+    "test_widths_px": [
+      320,
+      360,
+      390,
+      430,
+      768,
+      1024,
+      1440
+    ]
+  },
+  "layout": {
+    "desktop_grid_columns": 12,
+    "allowed_desktop_spans": [
+      12,
+      8,
+      6,
+      4,
+      3
+    ],
+    "max_content_modules": 100,
+    "max_nesting_depth": 3,
+    "default_gap_px": 16,
+    "mobile_default_gap_px": 12,
+    "max_spacer_desktop_px": 160,
+    "max_spacer_mobile_px": 96,
+    "media_min_height_range_desktop_px": [
+      80,
+      720
+    ],
+    "media_min_height_range_mobile_px": [
+      64,
+      480
+    ]
+  },
+  "media": {
+    "ratios": [
+      "21:9",
+      "16:9",
+      "3:2",
+      "1:1",
+      "4:5",
+      "9:16",
+      "original",
+      "auto"
+    ],
+    "variant_widths_px": [
+      320,
+      640,
+      960,
+      1440,
+      1920
+    ],
+    "no_upscale": true,
+    "raster_max_bytes": 10485760,
+    "raster_max_megapixels": 40,
+    "svg_max_bytes": 262144,
+    "video_max_bytes": 104857600,
+    "video_max_duration_seconds": 300,
+    "caption_max_bytes": 1048576,
+    "caption_initial_format": "WebVTT"
+  },
+  "accessibility": {
+    "target": "WCAG 2.2 AA",
+    "proposed_touch_target_px": 44,
+    "focus_ring_width_px": 3,
+    "focus_ring_offset_px": 2,
+    "required_tests": [
+      "keyboard",
+      "screen-reader",
+      "contrast",
+      "200-percent-text-zoom",
+      "reduced-motion",
+      "english-and-amharic"
+    ]
+  },
+  "notes": [
+    "Color presets require resolved contrast validation for each brand and module.",
+    "Numeric values are proposed defaults, not tested service capacities.",
+    "Registered fonts require verified license and actual deployment availability."
+  ]
+}

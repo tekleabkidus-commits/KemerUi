@@ -1,0 +1,47 @@
+{
+  "id": "node_m06",
+  "kind": "module",
+  "type_key": "game_showcase",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "art_grid",
+  "content": {
+    "items": [
+      {
+        "id": "m06_items_1_1",
+        "title": {
+          "en": "Example title"
+        },
+        "image": {
+          "asset_id": "asset_m06_items_1",
+          "variant_id": "variant_m06_items_1",
+          "kind": "image",
+          "alt": {
+            "en": "Synthetic image reference"
+          }
+        },
+        "action": "act_m06_information"
+      }
+    ],
+    "desktop_columns": 5,
+    "mobile_columns": 2
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [
+    {
+      "id": "act_m06_information",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    }
+  ]
+}

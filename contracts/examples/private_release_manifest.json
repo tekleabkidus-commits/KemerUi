@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "release_id": "release_example_1",
+  "brand_id": "brand_example",
+  "base_release_id": null,
+  "generated_at": "2026-12-21T09:00:00Z",
+  "theme_revision_id": "theme_revision_example_1",
+  "destination_revision_id": "dest_revision_example_1",
+  "default_footer_revision_id": "footer_revision_example_1",
+  "pages": [
+    {
+      "entity_id": "page_example",
+      "public_id": "page_home_example",
+      "revision_id": "page_revision_example_1",
+      "locale": "en",
+      "artifact_url": "https://cdn.example/releases/release_example_1/home/en.html",
+      "dependencies": {
+        "theme_revision_id": "theme_revision_example_1",
+        "destination_revision_id": "dest_revision_example_1",
+        "footer": {
+          "footer_id": "footer_example",
+          "revision_id": "footer_revision_example_1",
+          "pinned": false
+        },
+        "modules": [],
+        "datasets": [],
+        "forms": [],
+        "media_variant_ids": [
+          "variant_m01_image"
+        ],
+        "renderer_versions": [
+          "renderer-example-1"
+        ]
+      }
+    }
+  ],
+  "modules": [
+    {
+      "entity_id": "module_example",
+      "public_id": "module_public_example",
+      "revision_id": "module_revision_example_1",
+      "locale": "en",
+      "artifact_url": "https://cdn.example/releases/release_example_1/module/en.html",
+      "dependencies": {
+        "theme_revision_id": "theme_revision_example_1",
+        "destination_revision_id": "dest_revision_example_1",
+        "footer": null,
+        "modules": [],
+        "datasets": [],
+        "forms": [],
+        "media_variant_ids": [
+          "variant_m01_image"
+        ],
+        "renderer_versions": [
+          "renderer-example-1"
+        ]
+      }
+    }
+  ]
+}

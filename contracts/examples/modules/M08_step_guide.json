@@ -1,0 +1,44 @@
+{
+  "id": "node_m08",
+  "kind": "module",
+  "type_key": "step_guide",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "vertical",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "steps": [
+      {
+        "id": "m08_steps_1_1",
+        "title": {
+          "en": "Example title"
+        },
+        "body": {
+          "en": {
+            "type": "doc",
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Synthetic documentation fixture."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "buttons": []
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

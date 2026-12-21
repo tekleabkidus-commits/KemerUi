@@ -1,0 +1,37 @@
+{
+  "id": "node_m23",
+  "kind": "module",
+  "type_key": "statistics",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "tiles",
+  "content": {
+    "metrics": [
+      {
+        "key": "field_m23_1",
+        "label": {
+          "en": "Example label"
+        },
+        "manual_value": "100.00",
+        "source_label": {
+          "en": "Synthetic demonstration data"
+        },
+        "observed_at": "2026-12-21T09:00:00Z"
+      }
+    ],
+    "animate": false,
+    "show_updated": true
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [],
+  "data_source": {
+    "mode": "manual",
+    "max_stale_seconds": 300,
+    "refresh_seconds": 60,
+    "failure_mode": "message"
+  }
+}

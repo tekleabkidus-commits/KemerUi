@@ -1,0 +1,54 @@
+{
+  "form_definition_id": "form_definition_example",
+  "version": 1,
+  "etag": "\"form-definition-v1\"",
+  "document": {
+    "schema_version": "1.0",
+    "fields": [
+      {
+        "key": "example_message",
+        "input_type": "textarea",
+        "label": {
+          "en": "Example message"
+        },
+        "required": false,
+        "max_length": 1000,
+        "options": []
+      },
+      {
+        "key": "topic",
+        "input_type": "select",
+        "label": {
+          "en": "Example topic"
+        },
+        "required": true,
+        "options": [
+          {
+            "key": "general",
+            "label": {
+              "en": "General example"
+            }
+          },
+          {
+            "key": "technical",
+            "label": {
+              "en": "Technical example"
+            }
+          }
+        ]
+      }
+    ],
+    "privacy_action_id": "privacy_policy",
+    "retention_days": 90,
+    "consent": {
+      "mode": "required_checkbox",
+      "label": {
+        "en": "Synthetic consent label for the documented purpose"
+      }
+    },
+    "success_message": {
+      "en": "Synthetic submission acknowledgement"
+    }
+  },
+  "updated_at": "2026-12-21T09:00:00Z"
+}

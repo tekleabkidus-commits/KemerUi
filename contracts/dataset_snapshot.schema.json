@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.example/contracts/dataset_snapshot.schema.json",
+  "title": "Approved manual dataset snapshot",
+  "description": "Self-contained extraction aligned with OpenAPI 3.1. Synthetic fixtures demonstrate shape only.",
+  "x-document-status": "SPECIFICATION_ONLY_NOT_IMPLEMENTED",
+  "$ref": "#/$defs/DatasetSnapshot",
+  "$defs": {
+    "DatasetSnapshot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "source_draft_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "content": {
+          "$ref": "#/$defs/DatasetContent"
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approved_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "dataset_id",
+        "source_draft_version",
+        "content",
+        "approved_at",
+        "approved_by"
+      ],
+      "description": "Immutable approved manual projection. Source kind cannot change. Publication pins this snapshot and rebuilds affected consumers atomically."
+    },
+    "DatasetContent": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "leaderboard",
+            "results",
+            "agents"
+          ]
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/LeaderboardRecord"
+              },
+              {
+                "$ref": "#/$defs/ResultRecord"
+              },
+              {
+                "$ref": "#/$defs/AgentRecord"
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "records"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "leaderboard"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "records": {
+                "items": {
+                  "$ref": "#/$defs/LeaderboardRecord"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "results"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "records": {
+                "items": {
+                  "$ref": "#/$defs/ResultRecord"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "agents"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "records": {
+                "items": {
+                  "$ref": "#/$defs/AgentRecord"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "LeaderboardRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "public_alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "score": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rank",
+        "public_alias",
+        "score",
+        "observed_at"
+      ]
+    },
+    "ResultRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "public_alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "masked_identifier": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "event_label": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "am": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "event_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24,
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z]{3}$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "public_alias",
+        "event_label",
+        "event_at",
+        "observed_at"
+      ]
+    },
+    "AgentRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "display_name": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "am": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "region": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "am": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "payment_method_keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "contact_action_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "display_name",
+        "region",
+        "payment_method_keys",
+        "contact_action_id",
+        "availability",
+        "observed_at"
+      ]
+    }
+  }
+}

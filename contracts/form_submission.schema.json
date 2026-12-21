@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.example/contracts/form_submission.schema.json",
+  "title": "Public form submission envelope",
+  "description": "Self-contained extraction aligned with OpenAPI 3.1. Synthetic fixtures demonstrate shape only.",
+  "x-document-status": "SPECIFICATION_ONLY_NOT_IMPLEMENTED",
+  "$ref": "#/$defs/FormInput",
+  "$defs": {
+    "FormInput": {
+      "type": "object",
+      "properties": {
+        "submission_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "form_revision_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "fields": {
+          "type": "object",
+          "maxProperties": 12,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "boolean",
+              "null"
+            ],
+            "maxLength": 5000
+          }
+        },
+        "consent": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "submission_id",
+        "form_revision_id",
+        "fields"
+      ],
+      "description": "Server validates the exact approved form revision, canonical select option keys, field allowlist/limits, consent and current acceptance state. Arbitrary recipients/webhooks and credential collection are prohibited. Disabled until M26 acceptance."
+    }
+  }
+}

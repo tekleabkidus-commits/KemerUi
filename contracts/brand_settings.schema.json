@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.example/contracts/brand_settings.schema.json",
+  "title": "Versioned brand-settings draft",
+  "description": "Self-contained extraction aligned with OpenAPI 3.1. Synthetic fixtures demonstrate shape only.",
+  "x-document-status": "SPECIFICATION_ONLY_NOT_IMPLEMENTED",
+  "$ref": "#/$defs/BrandSettingsDraft",
+  "$defs": {
+    "BrandSettingsDraft": {
+      "type": "object",
+      "properties": {
+        "brand_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "etag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "settings": {
+          "$ref": "#/$defs/BrandSettingsInput"
+        },
+        "destination_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "brand_id",
+        "version",
+        "etag",
+        "settings",
+        "destination_version",
+        "updated_at"
+      ]
+    },
+    "BrandSettingsInput": {
+      "type": "object",
+      "properties": {
+        "default_locale": {
+          "type": "string",
+          "enum": [
+            "en",
+            "am"
+          ]
+        },
+        "locales": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "en",
+              "am"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "default_footer_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "theme": {
+          "$ref": "#/$defs/BrandTheme"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "default_locale",
+        "locales",
+        "default_footer_id",
+        "theme"
+      ],
+      "description": "Theme validates against the registered design-token schema. The default locale must belong to locales."
+    },
+    "BrandTheme": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "colors": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "surface": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "surface_alt": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "border": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "primary": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "on_primary": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "on_accent": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "danger": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            },
+            "focus": {
+              "type": "string",
+              "pattern": "^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "font_family": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[A-Za-z][A-Za-z0-9 -]*$"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "max_content_width_px": {
+          "type": "integer",
+          "minimum": 320,
+          "maximum": 1920
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "colors",
+        "font_family",
+        "max_content_width_px"
+      ]
+    }
+  }
+}

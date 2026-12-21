@@ -1,0 +1,41 @@
+{
+  "id": "node_m28",
+  "kind": "module",
+  "type_key": "sticky_actions",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "bottom",
+  "content": {
+    "items": [
+      {
+        "id": "m28_items_1_1",
+        "label": {
+          "en": "Example label"
+        },
+        "action": "act_m28_information"
+      }
+    ],
+    "scope": "embed",
+    "mobile_only": true,
+    "offset_px": 0,
+    "reserve_space": true
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [
+    {
+      "id": "act_m28_information",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    }
+  ]
+}

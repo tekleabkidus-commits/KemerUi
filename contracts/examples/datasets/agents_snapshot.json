@@ -1,0 +1,27 @@
+{
+  "id": "dataset_snapshot_m24_example",
+  "dataset_id": "dataset_m24_synthetic",
+  "source_draft_version": 1,
+  "content": {
+    "kind": "agents",
+    "records": [
+      {
+        "id": "row_agent_example",
+        "display_name": {
+          "en": "Synthetic agent"
+        },
+        "region": {
+          "en": "Example region"
+        },
+        "payment_method_keys": [
+          "example_method"
+        ],
+        "contact_action_id": "contact_example",
+        "availability": "unknown",
+        "observed_at": "2026-12-21T09:00:00Z"
+      }
+    ]
+  },
+  "approved_at": "2026-12-21T09:00:00Z",
+  "approved_by": "user_example"
+}

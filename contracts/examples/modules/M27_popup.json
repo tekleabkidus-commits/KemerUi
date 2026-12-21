@@ -1,0 +1,41 @@
+{
+  "id": "node_m27",
+  "kind": "module",
+  "type_key": "popup",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "modal",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "body": {
+      "en": {
+        "type": "doc",
+        "children": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "text": "Synthetic documentation fixture."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "buttons": [],
+    "trigger": "manual",
+    "delay_seconds": 10,
+    "scroll_percent": 50,
+    "frequency_hours": 24,
+    "scope": "embed"
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

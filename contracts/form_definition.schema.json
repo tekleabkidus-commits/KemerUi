@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.example/contracts/form_definition.schema.json",
+  "title": "Approved form-definition revision",
+  "description": "Self-contained extraction aligned with OpenAPI 3.1. Synthetic fixtures demonstrate shape only.",
+  "x-document-status": "SPECIFICATION_ONLY_NOT_IMPLEMENTED",
+  "$ref": "#/$defs/FormDefinitionRevision",
+  "$defs": {
+    "FormDefinitionRevision": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "form_definition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "source_draft_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "document": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/FormDefinitionContent"
+            },
+            {
+              "properties": {
+                "fields": {
+                  "minItems": 1
+                },
+                "privacy_action_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approved_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "form_definition_id",
+        "source_draft_version",
+        "document",
+        "approved_at",
+        "approved_by"
+      ],
+      "description": "Approved immutable revision. Publisher rejects empty field sets, missing privacy action, prohibited personal-data collection and consumer override mismatches."
+    },
+    "FormDefinitionContent": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormField"
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "privacy_action_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "retention_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 90
+        },
+        "consent": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "enum": [
+                "none",
+                "required_checkbox"
+              ]
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    },
+                    "am": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 240
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "required_checkbox"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              "then": {
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 240
+                      },
+                      "am": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 240
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "success_message": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "am": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "fields",
+        "privacy_action_id",
+        "retention_days",
+        "consent",
+        "success_message"
+      ]
+    },
+    "FormField": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "input_type": {
+          "enum": [
+            "text",
+            "email",
+            "textarea",
+            "select",
+            "checkbox"
+          ]
+        },
+        "label": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "am": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "max_length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "label": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  "am": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "input_type",
+        "label",
+        "required",
+        "options"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "input_type": {
+                "const": "select"
+              }
+            },
+            "required": [
+              "input_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "options": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "options": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

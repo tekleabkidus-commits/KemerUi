@@ -1,0 +1,39 @@
+{
+  "brand_id": "brand_example",
+  "version": 1,
+  "etag": "\"brand-settings-v1\"",
+  "settings": {
+    "default_locale": "en",
+    "locales": [
+      "en",
+      "am"
+    ],
+    "default_footer_id": "footer_example",
+    "theme": {
+      "name": "Reference navy and green; optional preset, not a mandatory brand identity",
+      "colors": {
+        "background": "#0D1B2B",
+        "surface": "#13293F",
+        "surface_alt": "#1A3450",
+        "text": "#FFFFFF",
+        "muted": "#C3D0DE",
+        "border": "#23405F",
+        "primary": "#34C558",
+        "on_primary": "#0D1B2B",
+        "accent": "#FFC531",
+        "on_accent": "#0D1B2B",
+        "danger": "#D62839",
+        "focus": "#FFFFFF"
+      },
+      "font_family": [
+        "Noto Sans Ethiopic",
+        "system-ui",
+        "Arial",
+        "sans-serif"
+      ],
+      "max_content_width_px": 1248
+    }
+  },
+  "destination_version": 1,
+  "updated_at": "2026-12-21T09:00:00Z"
+}

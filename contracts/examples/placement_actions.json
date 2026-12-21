@@ -1,0 +1,106 @@
+{
+  "placement_id": "placement_example",
+  "target_public_id": "page_home_example",
+  "release_id": "release_example_1",
+  "exact_origin": "https://host.example",
+  "actions": [
+    {
+      "id": "act_external",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    },
+    {
+      "id": "act_page",
+      "type": "open_page",
+      "label": {
+        "en": "Example page"
+      },
+      "payload": {
+        "page_public_id": "page_home_example",
+        "locale": "en"
+      },
+      "target": "embed"
+    },
+    {
+      "id": "act_brand",
+      "type": "brand_destination",
+      "label": {
+        "en": "Example support"
+      },
+      "payload": {
+        "destination_key": "support"
+      },
+      "target": "new_tab"
+    },
+    {
+      "id": "act_telegram",
+      "type": "telegram",
+      "label": {
+        "en": "Example channel"
+      },
+      "payload": {
+        "username": "example_channel"
+      },
+      "target": "new_tab"
+    },
+    {
+      "id": "act_scroll",
+      "type": "scroll_to",
+      "label": {
+        "en": "Example section"
+      },
+      "payload": {
+        "node_id": "node_m09"
+      },
+      "target": "embed"
+    },
+    {
+      "id": "act_dialog",
+      "type": "open_dialog",
+      "label": {
+        "en": "Example guide"
+      },
+      "payload": {
+        "node_id": "node_m27"
+      },
+      "target": "embed"
+    },
+    {
+      "id": "act_download",
+      "type": "download",
+      "label": {
+        "en": "Example document"
+      },
+      "payload": {
+        "asset_id": "asset_example",
+        "variant_id": "variant_example",
+        "filename": "example.png"
+      },
+      "target": "new_tab"
+    },
+    {
+      "id": "act_host",
+      "type": "host_action",
+      "label": {
+        "en": "Example account entry"
+      },
+      "payload": {
+        "capability": "open_supported_login_dialog"
+      },
+      "target": "host",
+      "adapter_key": "example_adapter"
+    }
+  ],
+  "capabilities": [
+    "resize",
+    "open_url",
+    "open_supported_login_dialog"
+  ],
+  "checked_at": "2026-12-21T09:00:00Z"
+}

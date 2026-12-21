@@ -1,0 +1,3967 @@
+{
+  "schema_version": "1.0",
+  "status": "specification-not-implementation",
+  "date": "2026-12-21",
+  "common_envelope": {
+    "required": [
+      "id",
+      "kind",
+      "type_key",
+      "schema_version",
+      "renderer_version",
+      "variant",
+      "content"
+    ],
+    "optional": [
+      "style",
+      "responsive",
+      "visibility",
+      "actions",
+      "accessibility",
+      "data_source",
+      "children"
+    ],
+    "kind": "module",
+    "validation": "children is allowed only for type_key=tabs and owns its child node definitions. Shared-module nodes instead use {id,kind:shared_module,shared_module_id,mode:follow|pinned,revision_id?}. The canonical page schema owns exact reference object shapes."
+  },
+  "reference_types": {
+    "localized_string": "An object keyed by enabled locale, such as en and am, containing plain text. Null means unset; an empty string is an intentional empty value, subject to required-field rules. Max characters applies per locale.",
+    "media_ref": "A brand-scoped asset reference with usage crop/fit/focal settings and localized alt or explicit decorative status. Publication freezes immutable processed variants; no arbitrary external URL is accepted as an uploaded asset.",
+    "icon_ref": "An approved bundled icon key or ready sanitized brand-scoped icon asset reference. A visible label or explicit accessible name is required for standalone controls.",
+    "action_ref": "Stable action key resolving to the node actions collection or an approved brand destination. Publication freezes the resolved destination/adapter contract; it is not executable script.",
+    "node_ref": "An allowed node ID in the same page graph; the resolver checks ownership, type compatibility and absence of cycles.",
+    "node_ref_array": "An ordered array of unique immediate child node IDs. For M17, IDs refer to its owned node.children and each child belongs to exactly one tab.",
+    "rich_text_doc": "A structured document allowing paragraphs, approved headings, lists, emphasis, strong text and approved links/callouts. No arbitrary HTML, CSS, scripts or iframe markup.",
+    "timestamp": "An ISO 8601 instant including offset, normalized to UTC storage. The displayed/editing zone is a separate IANA timezone.",
+    "timezone_id": "A validated IANA timezone ID, not a raw numeric offset substituted for a region.",
+    "decimal_string": "A validated nonnegative decimal string, normally at most two fraction digits; a dataset may define a documented alternate precision. Never use binary floating point to calculate financial amounts.",
+    "currency_code": "An approved ISO 4217 currency code. ETB is a proposed editable authoring default, not an assumption that every brand uses it.",
+    "dataset_ref": "A brand-scoped approved manual dataset reference with immutable publication snapshot, typed rows and a reviewed public projection.",
+    "locale_asset_map": "A map from enabled locale codes to approved caption assets; caption validation belongs to the video integration, not general unrestricted file upload.",
+    "localized_string_array": "An ordered array of localized_string values. Per-item limits apply to each language string.",
+    "string_array": "An array of unique strings unless the field explicitly allows duplicates."
+  },
+  "common_settings": {
+    "style": {
+      "inheritance": [
+        "brand",
+        "page",
+        "module"
+      ],
+      "unset": "inherit",
+      "zero": "explicit_override",
+      "fields": [
+        "background_color",
+        "text_color",
+        "accent_color",
+        "border_color",
+        "font_family",
+        "font_size",
+        "font_weight",
+        "line_height",
+        "icon_size",
+        "padding",
+        "gap",
+        "radius",
+        "shadow",
+        "max_width",
+        "min_height",
+        "density"
+      ],
+      "density_values": [
+        "compact",
+        "regular",
+        "spacious"
+      ],
+      "limits": "Registered fonts and token values; nonnegative spacing. Icon size 16–96 CSS px. Natural text height overrides media-height preferences. See design_tokens.json for proposed safe ranges."
+    },
+    "responsive": {
+      "bands": {
+        "mobile": {
+          "max_width_exclusive": 768
+        },
+        "tablet": {
+          "min_width": 768,
+          "max_width_exclusive": 1024
+        },
+        "desktop": {
+          "min_width": 1024
+        }
+      },
+      "fields": [
+        "columns",
+        "item_width",
+        "gap",
+        "padding",
+        "alignment",
+        "stacking",
+        "image_ratio",
+        "crop_position",
+        "visible"
+      ],
+      "inheritance": "Only present values override base settings. Band derives from actual container width, not host viewport."
+    },
+    "visibility": {
+      "fields": [
+        "enabled",
+        "locales",
+        "devices",
+        "starts_at",
+        "ends_at",
+        "expiry_behavior"
+      ],
+      "defaults": {
+        "enabled": true,
+        "devices": [
+          "mobile",
+          "tablet",
+          "desktop"
+        ],
+        "expiry_behavior": "hide"
+      },
+      "expiry_behavior_values": [
+        "hide",
+        "message"
+      ],
+      "validation": "Start precedes end; locales must be enabled. Required legal/essential content cannot be silently hidden without an accepted policy."
+    },
+    "accessibility": {
+      "fields": [
+        "label",
+        "heading_level",
+        "description"
+      ],
+      "heading_levels": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "validation": "Page title owns heading level 1; module structure must follow a coherent outline. Names and descriptions are localized."
+    },
+    "data_source": {
+      "modules": [
+        "leaderboard",
+        "results_feed",
+        "statistics",
+        "agent_directory"
+      ],
+      "fields": [
+        "mode",
+        "connector_id",
+        "max_stale_seconds",
+        "refresh_seconds",
+        "failure_mode"
+      ],
+      "mode_values": [
+        "manual",
+        "connector"
+      ],
+      "failure_mode_values": [
+        "hide",
+        "stale_labelled",
+        "message"
+      ],
+      "defaults": {
+        "mode": "manual",
+        "max_stale_seconds": 300,
+        "refresh_seconds": 60,
+        "failure_mode": "message"
+      },
+      "limits": {
+        "max_stale_seconds": {
+          "min": 0,
+          "max": 86400
+        },
+        "refresh_seconds": {
+          "min": 30,
+          "max": 3600
+        }
+      },
+      "validation": "Connector mode requires approved connector_id. Manual dataset content.dataset_id is required for M21/M22/M24; M23 uses its metric values and observed_at. Real source observation time is distinct from fetch or job time. Provider quotas may require stricter intervals."
+    }
+  },
+  "global_validation": [
+    "Required means required for publication; incomplete drafts may contain null or empty arrays and show validation messages.",
+    "Every array item ID, node ID and metric/field key is stable and unique in its defined scope.",
+    "Unknown type keys, variants and prohibited field structures fail publication.",
+    "Required localized content follows the page fallback policy and explicit approval for its target locales.",
+    "Maximum 100 expanded content modules per page and nesting depth three; shared expansion cannot bypass limits.",
+    "M17 owns children, assigns each immediate child exactly once and rejects descendant M17/M27/M28.",
+    "All schedules use actual instants; all public data states are honest about empty, failed and stale sources.",
+    "No production content, actual winners, integrations, compliance or measured performance is asserted by these examples.",
+    "All acceptance statuses start NOT RUN."
+  ],
+  "modules": [
+    {
+      "id": "M01",
+      "requirement_id": "MOD-001",
+      "type_key": "hero",
+      "name": "Hero banner",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "image_overlay",
+          "label": "Image Overlay"
+        },
+        {
+          "key": "image_left",
+          "label": "Image Left"
+        },
+        {
+          "key": "image_right",
+          "label": "Image Right"
+        },
+        {
+          "key": "image_only",
+          "label": "Image Only"
+        },
+        {
+          "key": "text_only",
+          "label": "Text Only"
+        }
+      ],
+      "default_variant": "image_overlay",
+      "purpose": "Lead a page with one clear campaign, proposition or navigation destination.",
+      "fields": [
+        {
+          "key": "headline",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "body",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 500
+          }
+        },
+        {
+          "key": "image",
+          "type": "media_ref",
+          "required": false,
+          "default": null,
+          "limits": {
+            "media_kind": "image"
+          },
+          "required_when": "variant != 'text_only'"
+        },
+        {
+          "key": "mobile_image",
+          "type": "media_ref",
+          "required": false,
+          "default": null,
+          "limits": {
+            "media_kind": "image"
+          }
+        },
+        {
+          "key": "badge",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 24
+          }
+        },
+        {
+          "key": "buttons",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 0,
+            "max_items": 2
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "treatment",
+              "type": "enum",
+              "required": true,
+              "default": "primary",
+              "limits": {
+                "values": [
+                  "primary",
+                  "secondary",
+                  "text"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "key": "overlay_opacity",
+          "type": "number",
+          "required": true,
+          "default": 0.35,
+          "limits": {
+            "min": 0,
+            "max": 0.85
+          }
+        }
+      ],
+      "responsive_behavior": "Desktop split variants use two columns; mobile stacks image and copy in configured reading order. Overlay copy retains padding, natural height and a contrast treatment. Image-only still exposes the accessible headline.",
+      "states": "Empty required copy or missing essential artwork blocks publication. Optional images may use a text variant. Expired campaigns follow common visibility settings and leave no empty fixed-height slot.",
+      "publish_validations": "Require headline in publishable locales, ready artwork for image variants, descriptive alt text unless decorative, and a resolved destination for every button. Do not encode essential terms only in artwork.",
+      "accessibility": "Use a semantic heading, real links/buttons and visible focus. Decorative art has empty alt; meaningful art has localized alt independent of the headline.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M01-01",
+          "scenario": "Switch between all variants without losing content or actions.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M01-02",
+          "scenario": "At 320 px long Amharic copy grows naturally and focal crops remain usable.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M01-03",
+          "scenario": "A button with an unresolved destination blocks publication.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "requirement_id": "MOD-002",
+      "type_key": "banner_slider",
+      "name": "Banner slider",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "full_bleed",
+          "label": "Full Bleed"
+        },
+        {
+          "key": "rounded",
+          "label": "Rounded"
+        },
+        {
+          "key": "split",
+          "label": "Split"
+        }
+      ],
+      "default_variant": "full_bleed",
+      "purpose": "Display several editorial banners within a stable, manually navigable carousel.",
+      "fields": [
+        {
+          "key": "slides",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 10
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "image",
+              "type": "media_ref",
+              "required": true,
+              "default": null,
+              "limits": {
+                "media_kind": "image"
+              }
+            },
+            {
+              "key": "mobile_image",
+              "type": "media_ref",
+              "required": false,
+              "default": null,
+              "limits": {
+                "media_kind": "image"
+              }
+            },
+            {
+              "key": "headline",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 100
+              }
+            },
+            {
+              "key": "body",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 300
+              }
+            },
+            {
+              "key": "buttons",
+              "type": "array",
+              "required": true,
+              "default": [],
+              "limits": {
+                "min_items": 0,
+                "max_items": 2
+              },
+              "item_fields": [
+                {
+                  "key": "id",
+                  "type": "string",
+                  "required": true,
+                  "default": null,
+                  "limits": {
+                    "max_chars": 64,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  }
+                },
+                {
+                  "key": "label",
+                  "type": "localized_string",
+                  "required": true,
+                  "default": null,
+                  "limits": {
+                    "max_chars": 40
+                  }
+                },
+                {
+                  "key": "action",
+                  "type": "action_ref",
+                  "required": true,
+                  "default": null,
+                  "limits": {}
+                },
+                {
+                  "key": "treatment",
+                  "type": "enum",
+                  "required": true,
+                  "default": "primary",
+                  "limits": {
+                    "values": [
+                      "primary",
+                      "secondary",
+                      "text"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "key": "starts_at",
+              "type": "timestamp",
+              "required": false,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "ends_at",
+              "type": "timestamp",
+              "required": false,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "autoplay",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "interval_ms",
+          "type": "integer",
+          "required": true,
+          "default": 6000,
+          "limits": {
+            "min": 5000,
+            "max": 20000
+          }
+        },
+        {
+          "key": "transition",
+          "type": "enum",
+          "required": true,
+          "default": "slide",
+          "limits": {
+            "values": [
+              "slide",
+              "fade"
+            ]
+          }
+        },
+        {
+          "key": "transition_ms",
+          "type": "integer",
+          "required": true,
+          "default": 180,
+          "limits": {
+            "min": 0,
+            "max": 600
+          }
+        },
+        {
+          "key": "show_arrows",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {
+            "const": true
+          }
+        },
+        {
+          "key": "show_dots",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Slides fill their container; split variants stack on mobile. Reserve artwork aspect ratio, allow text growth, and constrain swipe handling to the carousel rather than blocking page scroll.",
+      "states": "One valid slide renders without redundant controls. Zero valid slides is hidden publicly and flagged in the editor. Failed optional artwork uses its text equivalent; expired slides are omitted.",
+      "publish_validations": "Slides require unique stable IDs, ready media and ordered optional start/end instants. show_arrows MUST remain true: previous/next controls are mandatory whenever more than one eligible slide exists; dots remain optional. A single slide may suppress redundant controls. Autoplay requires a visible pause control and minimum five-second interval. Preserve current slide identity across nonstructural content refreshes.",
+      "accessibility": "Give controls explicit previous/next labels and slide position names. Pause on focus/hover and reduced motion; do not move keyboard focus when slides change. Hidden slides must not retain focusable controls.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M02-01",
+          "scenario": "Keyboard users reach every slide without a swipe; publication rejects show_arrows=false.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M02-02",
+          "scenario": "Reduced motion disables automatic motion and shows a stable first slide.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M02-03",
+          "scenario": "Removing an expired slide keeps the active surviving slide and correct dots.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "requirement_id": "MOD-003",
+      "type_key": "icon_navigation",
+      "name": "Product and icon navigation",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "rail",
+          "label": "Rail"
+        },
+        {
+          "key": "grid",
+          "label": "Grid"
+        },
+        {
+          "key": "pill",
+          "label": "Pill"
+        }
+      ],
+      "default_variant": "rail",
+      "purpose": "Offer compact links to products, pages or guides using recognizable icons and labels.",
+      "fields": [
+        {
+          "key": "items",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 24
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "icon",
+              "type": "icon_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "badge",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 16
+              }
+            },
+            {
+              "key": "highlight",
+              "type": "boolean",
+              "required": true,
+              "default": false,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "desktop_columns",
+          "type": "integer",
+          "required": true,
+          "default": 8,
+          "limits": {
+            "min": 2,
+            "max": 12
+          }
+        },
+        {
+          "key": "mobile_columns",
+          "type": "integer",
+          "required": true,
+          "default": 4,
+          "limits": {
+            "min": 2,
+            "max": 6
+          }
+        }
+      ],
+      "responsive_behavior": "Grid wraps into configured columns; rail uses a labelled horizontal scroll region on small containers. Labels wrap without shrinking below the type minimum; pills grow to their text.",
+      "states": "Unconfigured items block publication; individually disabled items disappear and remaining items reflow. Empty navigation is hidden publicly with an editor warning.",
+      "publish_validations": "Every item has a unique ID, visible label and approved destination. A badge is editorial text, not a computed account balance. Navigation must not imply that the CMS supplies authentication.",
+      "accessibility": "Use navigation semantics, visible labels and focus that scrolls hidden rail items into view. Decorative icons do not repeat the visible label; highlight must not rely only on color.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M03-01",
+          "scenario": "A 20-item rail is keyboard reachable at 320 px.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M03-02",
+          "scenario": "Changing a brand destination updates the next immutable release only.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M03-03",
+          "scenario": "Long labels wrap without overlapping adjacent hit targets.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "requirement_id": "MOD-004",
+      "type_key": "promotion_collection",
+      "name": "Promotion collection",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "cards_grid",
+          "label": "Cards Grid"
+        },
+        {
+          "key": "cards_carousel",
+          "label": "Cards Carousel"
+        },
+        {
+          "key": "compact_list",
+          "label": "Compact List"
+        }
+      ],
+      "default_variant": "cards_grid",
+      "purpose": "Collect time-limited promotions with independent copy, art, schedules and destinations.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "items",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 30
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "title",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 100
+              }
+            },
+            {
+              "key": "summary",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 300
+              }
+            },
+            {
+              "key": "image",
+              "type": "media_ref",
+              "required": false,
+              "default": null,
+              "limits": {
+                "media_kind": "image"
+              }
+            },
+            {
+              "key": "badge",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 24
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "starts_at",
+              "type": "timestamp",
+              "required": false,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "ends_at",
+              "type": "timestamp",
+              "required": false,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "desktop_columns",
+          "type": "integer",
+          "required": true,
+          "default": 3,
+          "limits": {
+            "min": 1,
+            "max": 6
+          }
+        },
+        {
+          "key": "mobile_columns",
+          "type": "integer",
+          "required": true,
+          "default": 1,
+          "limits": {
+            "min": 1,
+            "max": 2
+          }
+        },
+        {
+          "key": "show_all_action",
+          "type": "action_ref",
+          "required": false,
+          "default": null,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Cards use responsive columns and a common image ratio while allowing natural text heights. Mobile carousels retain manual controls; compact lists stack art beside or above text as space permits.",
+      "states": "Future items remain unpublished to visitors until eligible; expired items disappear or use a configured ended state. No active items hides the collection. Failed optional artwork leaves readable text.",
+      "publish_validations": "Validate date ordering, per-item destinations, unique IDs and localized titles. Do not infer eligibility or promotional terms from a decorative badge. Common schedule evaluation uses actual instants.",
+      "accessibility": "Each card has one clear primary link; secondary links must not be nested inside it. Announce dates in readable text and provide access beyond swipe gestures.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M04-01",
+          "scenario": "A schedule boundary removes an item without a blank card.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M04-02",
+          "scenario": "Grid-to-carousel changes retain every item ID and action.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M04-03",
+          "scenario": "Cards remain readable at 200 percent text scaling.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "requirement_id": "MOD-005",
+      "type_key": "tournament_showcase",
+      "name": "Tournament showcase",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "prize_hero",
+          "label": "Prize Hero"
+        },
+        {
+          "key": "compact_card",
+          "label": "Compact Card"
+        },
+        {
+          "key": "tier_list",
+          "label": "Tier List"
+        }
+      ],
+      "default_variant": "prize_hero",
+      "purpose": "Present tournament information and editorial prize tiers with a link to the actual service.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "description",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 500
+          }
+        },
+        {
+          "key": "image",
+          "type": "media_ref",
+          "required": false,
+          "default": null,
+          "limits": {
+            "media_kind": "image"
+          }
+        },
+        {
+          "key": "prizes",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 10
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 60
+              }
+            },
+            {
+              "key": "amount",
+              "type": "decimal_string",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "currency",
+              "type": "currency_code",
+              "required": true,
+              "default": "ETB",
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "starts_at",
+          "type": "timestamp",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "ends_at",
+          "type": "timestamp",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "action",
+          "type": "action_ref",
+          "required": true,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "terms",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 1000
+          }
+        }
+      ],
+      "responsive_behavior": "Desktop may emphasize the lead prize and artwork. Mobile stacks tiers, titles and action; long currency labels wrap. Images reserve ratio but never impose a maximum on text.",
+      "states": "No valid prize/title blocks publication. Ended campaigns show an explicit ended message or hide under common visibility. Data is editorial unless a separately approved source is configured.",
+      "publish_validations": "Amounts must be nonnegative decimal strings with currency codes; start precedes end. Require destination and clear terms where eligibility restrictions apply. Do not label an edited prize as a live jackpot.",
+      "accessibility": "Present prizes as text with currency, not images alone. Decorative animation must have a static equivalent and reduced-motion behavior; headings describe the tournament.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M05-01",
+          "scenario": "A long prize amount and Amharic label fit at 320 px.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M05-02",
+          "scenario": "An end before a start fails validation.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M05-03",
+          "scenario": "Static prize values never appear as automatically verified live totals.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "requirement_id": "MOD-006",
+      "type_key": "game_showcase",
+      "name": "Game or provider showcase",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "art_grid",
+          "label": "Art Grid"
+        },
+        {
+          "key": "horizontal_rail",
+          "label": "Horizontal Rail"
+        },
+        {
+          "key": "provider_logos",
+          "label": "Provider Logos"
+        }
+      ],
+      "default_variant": "art_grid",
+      "purpose": "Display approved artwork or provider logos linked to configured host destinations.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "items",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 60
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "title",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 80
+              }
+            },
+            {
+              "key": "image",
+              "type": "media_ref",
+              "required": true,
+              "default": null,
+              "limits": {
+                "media_kind": "image"
+              }
+            },
+            {
+              "key": "provider",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 60
+              }
+            },
+            {
+              "key": "badge",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 20
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "desktop_columns",
+          "type": "integer",
+          "required": true,
+          "default": 5,
+          "limits": {
+            "min": 1,
+            "max": 8
+          }
+        },
+        {
+          "key": "mobile_columns",
+          "type": "integer",
+          "required": true,
+          "default": 2,
+          "limits": {
+            "min": 1,
+            "max": 3
+          }
+        }
+      ],
+      "responsive_behavior": "Art grids use a selected ratio and natural captions; provider logos use contain fitting. Horizontal rails remain usable by buttons and keyboard. Mobile columns obey minimum touch-target spacing.",
+      "states": "Unavailable destinations are disabled with a reason or omitted according to a recorded policy. Missing essential art blocks publication. Empty collections hide; no fabricated game availability is displayed.",
+      "publish_validations": "Validate title, ready licensed artwork, unique IDs and destination per item. Launching a game or account flow requires an approved destination or adapter; CMS content cannot manufacture a session token.",
+      "accessibility": "Give artwork links meaningful names, avoid duplicate spoken provider text, and keep focus visible across scrolling rails. Badges require text equivalents.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M06-01",
+          "scenario": "Provider logos preserve their proportions in every band.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M06-02",
+          "scenario": "Keyboard navigation reveals offscreen rail items.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M06-03",
+          "scenario": "A missing game destination cannot produce a working-looking launch button.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "requirement_id": "MOD-007",
+      "type_key": "payment_actions",
+      "name": "Deposit and withdrawal action panel",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "two_buttons",
+          "label": "Two Buttons"
+        },
+        {
+          "key": "stacked",
+          "label": "Stacked"
+        },
+        {
+          "key": "compact_strip",
+          "label": "Compact Strip"
+        }
+      ],
+      "default_variant": "two_buttons",
+      "purpose": "Expose configured deposit, withdrawal or help destinations without implementing a wallet.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "actions_list",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 4
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "icon",
+              "type": "icon_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "guide_module_id",
+              "type": "node_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "emphasis",
+              "type": "enum",
+              "required": true,
+              "default": "primary",
+              "limits": {
+                "values": [
+                  "primary",
+                  "secondary"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "key": "supporting_text",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 240
+          }
+        }
+      ],
+      "responsive_behavior": "Two-button desktop layouts become stacked or equal-width mobile buttons according to available text width. Compact strips wrap; action labels must not be ellipsized to ambiguity.",
+      "states": "Missing primary destinations block publication. Optional help links disappear if intentionally unset. Adapter unavailability displays an honest unavailable state rather than a successful payment message.",
+      "publish_validations": "Deposit and withdrawal destinations are independent references. Guide references must exist in the same allowed page/module graph. No collection of passwords, payment credentials or account balances in this module.",
+      "accessibility": "Actions and separate How it works links use distinct controls, never nested buttons. Labels describe the destination and keyboard focus remains visible.",
+      "dependencies": "Approved brand destinations; optional approved host adapter and M08 guide references. Financial execution remains with the connected service.",
+      "acceptance": [
+        {
+          "id": "AT-M07-01",
+          "scenario": "Deposit and withdrawal resolve to their separate configured routes.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M07-02",
+          "scenario": "A guide opens with correct focus and returns to its triggering control.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M07-03",
+          "scenario": "An unavailable adapter does not claim a transaction succeeded.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "requirement_id": "MOD-008",
+      "type_key": "step_guide",
+      "name": "Step-by-step guide",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "vertical",
+          "label": "Vertical"
+        },
+        {
+          "key": "cards",
+          "label": "Cards"
+        },
+        {
+          "key": "compact",
+          "label": "Compact"
+        }
+      ],
+      "default_variant": "vertical",
+      "purpose": "Explain a procedure through ordered, editable steps, screenshots and optional actions.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "intro",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 400
+          }
+        },
+        {
+          "key": "steps",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 12
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "title",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 100
+              }
+            },
+            {
+              "key": "body",
+              "type": "rich_text_doc",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_text_chars": 10000
+              }
+            },
+            {
+              "key": "image",
+              "type": "media_ref",
+              "required": false,
+              "default": null,
+              "limits": {
+                "media_kind": "image"
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "buttons",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 0,
+            "max_items": 2
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "treatment",
+              "type": "enum",
+              "required": true,
+              "default": "primary",
+              "limits": {
+                "values": [
+                  "primary",
+                  "secondary",
+                  "text"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "responsive_behavior": "Desktop card guides may use columns; mobile returns to a single readable sequence. Screenshots have zoom or readable alternatives when needed. Step bodies grow naturally.",
+      "states": "An empty guide cannot publish. Failed optional screenshots keep the written instructions. Expired instructions must be withdrawn or visibly replaced, never silently left as current.",
+      "publish_validations": "Require unique step IDs, titles and meaningful rich-text bodies. Step numbers are derived from order. Screenshots must not expose real credentials or personal account information.",
+      "accessibility": "Use an ordered list or equivalent semantic sequence. Screenshots receive useful alt text; links remain distinguishable. If presented inside a dialog, apply dialog focus requirements.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M08-01",
+          "scenario": "Reordering steps updates numbering without losing IDs or content.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M08-02",
+          "scenario": "Amharic instructions remain readable at 200 percent zoom.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M08-03",
+          "scenario": "Removing an optional image does not remove its step body.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "requirement_id": "MOD-009",
+      "type_key": "faq",
+      "name": "FAQ accordion",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "single_open",
+          "label": "Single Open"
+        },
+        {
+          "key": "multiple_open",
+          "label": "Multiple Open"
+        },
+        {
+          "key": "grouped",
+          "label": "Grouped"
+        }
+      ],
+      "default_variant": "single_open",
+      "purpose": "Answer repeated questions through compact expandable content.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "items",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 50
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "question",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 180
+              }
+            },
+            {
+              "key": "answer",
+              "type": "rich_text_doc",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_text_chars": 10000
+              }
+            },
+            {
+              "key": "group",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 60
+              }
+            }
+          ]
+        },
+        {
+          "key": "initially_open_ids",
+          "type": "string_array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "max_items": 10
+          }
+        }
+      ],
+      "responsive_behavior": "The accordion uses full available width in every band, wrapping question text and expanding answer height. Grouped headings remain outside disclosure controls.",
+      "states": "No valid items hides the module. Empty questions/answers block publication. Removed initially-open IDs are rejected in drafts before publication rather than silently targeting another item.",
+      "publish_validations": "All initially-open IDs must exist; single-open allows at most one. Rich text uses the allowed schema. Item IDs stay stable through reordering.",
+      "accessibility": "Disclosure buttons expose expanded state and control IDs. Enter/Space toggle; tab order follows visual reading order. Collapsed content must not retain focusable descendants.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M09-01",
+          "scenario": "Keyboard toggling updates expanded state and iframe height.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M09-02",
+          "scenario": "Single-open rejects two initially-open IDs.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M09-03",
+          "scenario": "Long answer links remain reachable after expansion.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "requirement_id": "MOD-010",
+      "type_key": "rich_text",
+      "name": "Text and editorial section",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "plain",
+          "label": "Plain"
+        },
+        {
+          "key": "callout",
+          "label": "Callout"
+        },
+        {
+          "key": "split",
+          "label": "Split"
+        }
+      ],
+      "default_variant": "plain",
+      "purpose": "Provide readable editorial text, instructions and short structured callouts.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 120
+          }
+        },
+        {
+          "key": "body",
+          "type": "rich_text_doc",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_text_chars": 20000
+          }
+        },
+        {
+          "key": "icon",
+          "type": "icon_ref",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "tone",
+          "type": "enum",
+          "required": true,
+          "default": "neutral",
+          "limits": {
+            "values": [
+              "neutral",
+              "information",
+              "success",
+              "warning"
+            ]
+          }
+        }
+      ],
+      "responsive_behavior": "Text uses a readable line measure and natural height. Split layouts collapse to a single column; unbroken URLs wrap. Mobile typography follows the brand scale without tiny fitted text.",
+      "states": "Empty required body blocks publication. Unsupported pasted nodes are rejected or safely converted with an editor notice. Expired content follows common visibility rules.",
+      "publish_validations": "Allow paragraphs, approved headings, lists, emphasis, strong text and approved links/callouts. No raw scripts, arbitrary HTML, inline event handlers, style tags or embedded iframes.",
+      "accessibility": "Maintain logical headings, list semantics and underlined or otherwise distinguishable links. Tone colors must not be the only indication of a warning.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M10-01",
+          "scenario": "Pasted unsupported markup is removed or rejected safely.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M10-02",
+          "scenario": "A long URL does not cause page-level horizontal overflow.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M10-03",
+          "scenario": "Heading changes preserve a logical page outline.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "requirement_id": "MOD-011",
+      "type_key": "image_gallery",
+      "name": "Image gallery",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "grid",
+          "label": "Grid"
+        },
+        {
+          "key": "masonry",
+          "label": "Masonry"
+        },
+        {
+          "key": "carousel",
+          "label": "Carousel"
+        }
+      ],
+      "default_variant": "grid",
+      "purpose": "Arrange licensed images with optional captions and an accessible enlarged view.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "items",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 30
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "image",
+              "type": "media_ref",
+              "required": true,
+              "default": null,
+              "limits": {
+                "media_kind": "image"
+              }
+            },
+            {
+              "key": "caption",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 240
+              }
+            }
+          ]
+        },
+        {
+          "key": "lightbox",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "desktop_columns",
+          "type": "integer",
+          "required": true,
+          "default": 3,
+          "limits": {
+            "min": 1,
+            "max": 6
+          }
+        }
+      ],
+      "responsive_behavior": "Grid uses configured ratios; masonry preserves reading order and intrinsic aspect ratios. Mobile reduces columns or uses a controllable carousel. Lazy-loaded media reserves dimensions.",
+      "states": "Rejected/missing required assets block publication; transient delivery errors show a reserved fallback with caption. Zero images is hidden. Expired module visibility closes an active enlarged view safely.",
+      "publish_validations": "Every image must be ready and have contextual alt or explicit decorative status. Lightbox uses public delivery variants, never private originals. Do not reorder semantic reading order to fill gaps.",
+      "accessibility": "Enlarged views have a labelled close button, focus trap, Escape and focus restoration. Gallery controls have meaningful names and do not require swipe.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M11-01",
+          "scenario": "Lightbox Escape restores focus to the same thumbnail.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M11-02",
+          "scenario": "Masonry preserves keyboard and screen-reader reading order.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M11-03",
+          "scenario": "Lazy loading does not collapse reserved image space.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "requirement_id": "MOD-012",
+      "type_key": "video",
+      "name": "Video section",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "player",
+          "label": "Player"
+        },
+        {
+          "key": "split",
+          "label": "Split"
+        },
+        {
+          "key": "poster",
+          "label": "Poster"
+        }
+      ],
+      "default_variant": "player",
+      "purpose": "Present an uploaded or approved-provider video with readable context and playback controls.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "source_kind",
+          "type": "enum",
+          "required": true,
+          "default": "uploaded",
+          "limits": {
+            "values": [
+              "uploaded",
+              "approved_provider"
+            ]
+          }
+        },
+        {
+          "key": "video_asset",
+          "type": "media_ref",
+          "required": false,
+          "default": null,
+          "limits": {
+            "media_kind": "video"
+          },
+          "required_when": "source_kind == 'uploaded'"
+        },
+        {
+          "key": "provider_video_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 200
+          },
+          "required_when": "source_kind == 'approved_provider'"
+        },
+        {
+          "key": "poster",
+          "type": "media_ref",
+          "required": true,
+          "default": null,
+          "limits": {
+            "media_kind": "image"
+          }
+        },
+        {
+          "key": "captions",
+          "type": "locale_asset_map",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "description",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 500
+          }
+        },
+        {
+          "key": "loop",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Player width follows the container and reserves the media ratio. Split copy stacks on mobile; portrait footage may use a capped visual frame while controls and text remain natural height.",
+      "states": "Before engagement show poster/title. Source failures display a clear retry or alternative description. Expired sources are unavailable, never a broken endless spinner.",
+      "publish_validations": "Exactly one source kind must resolve. Approved-provider IDs are validated against the selected provider integration, not arbitrary embed markup. Speech or essential audio requires captions or an approved equivalent transcript workflow.",
+      "accessibility": "Use keyboard-operable player controls, visible focus, localized accessible title and captions. Never autoplay audible media; looping decorative media must be pausable.",
+      "dependencies": "Media processing, approved video-provider configuration where used, caption assets and public player capability.",
+      "acceptance": [
+        {
+          "id": "AT-M12-01",
+          "scenario": "Provider rejection leaves a readable fallback and error state.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M12-02",
+          "scenario": "Captions can be enabled with keyboard controls.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M12-03",
+          "scenario": "A page load does not start audible playback.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "requirement_id": "MOD-013",
+      "type_key": "announcement",
+      "name": "Announcement strip or ticker",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "static",
+          "label": "Static"
+        },
+        {
+          "key": "ticker",
+          "label": "Ticker"
+        },
+        {
+          "key": "dismissible",
+          "label": "Dismissible"
+        }
+      ],
+      "default_variant": "static",
+      "purpose": "Show brief service or campaign notices, optionally dismissible for a limited interval.",
+      "fields": [
+        {
+          "key": "messages",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 10
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "text",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 240
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "tone",
+          "type": "enum",
+          "required": true,
+          "default": "information",
+          "limits": {
+            "values": [
+              "information",
+              "success",
+              "warning",
+              "urgent"
+            ]
+          }
+        },
+        {
+          "key": "dismissible",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "persistence_hours",
+          "type": "integer",
+          "required": true,
+          "default": 24,
+          "limits": {
+            "min": 1,
+            "max": 168
+          }
+        }
+      ],
+      "responsive_behavior": "Text wraps in compact bands. Ticker motion must pause and become static when reduced motion is requested. Small containers avoid fixed single-line heights.",
+      "states": "No active notices hides the strip. Dismissal keys include module/publication identity so a new notice is not hidden by an old dismissal. Blocked storage falls back to current-page dismissal.",
+      "publish_validations": "Messages need stable IDs and localized text. The dismissible variant requires dismissible=true; the editor enables it when selecting that variant, and publication rejects a conflicting false value. Urgent tone requires editorial justification; it does not authorize repeated intrusive alerts. Optional actions must resolve before publication.",
+      "accessibility": "Use a named close button and readable text. Do not continuously announce ticker cycles. Nonurgent notice updates must not seize focus.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M13-01",
+          "scenario": "The dismissible variant rejects dismissible=false, and an old dismissal does not suppress a newly published notice.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M13-02",
+          "scenario": "Storage denial still permits dismissal for the current page.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M13-03",
+          "scenario": "Reduced motion exposes every message without scrolling animation.",
+          "status": "NOT RUN"
+        }
+      ],
+      "conditional_values": [
+        {
+          "when": {
+            "variant": "dismissible"
+          },
+          "field": "content.dismissible",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "M14",
+      "requirement_id": "MOD-014",
+      "type_key": "countdown",
+      "name": "Countdown campaign",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "digits",
+          "label": "Digits"
+        },
+        {
+          "key": "inline",
+          "label": "Inline"
+        },
+        {
+          "key": "card",
+          "label": "Card"
+        }
+      ],
+      "default_variant": "digits",
+      "purpose": "Show time remaining until one real campaign deadline.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "ends_at",
+          "type": "timestamp",
+          "required": true,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "starts_at",
+          "type": "timestamp",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "timezone",
+          "type": "timezone_id",
+          "required": true,
+          "default": "Africa/Addis_Ababa",
+          "limits": {}
+        },
+        {
+          "key": "ended_text",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 160
+          }
+        },
+        {
+          "key": "expiry_action",
+          "type": "enum",
+          "required": true,
+          "default": "message",
+          "limits": {
+            "values": [
+              "message",
+              "hide"
+            ]
+          }
+        },
+        {
+          "key": "action",
+          "type": "action_ref",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "show_days",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Digits may use equal-width cells on desktop; narrow containers wrap or use inline text. Localized labels remain visible and natural-height. Time is calculated from the deadline, not animation ticks.",
+      "states": "Before start use scheduled visibility. At or after end display ended_text or hide; values never go negative and never restart per visitor. Unavailable clock correction must not invent a fresh deadline.",
+      "publish_validations": "Require a valid UTC end instant and IANA display timezone. Start, when present, precedes end. The publication revision contains the same deadline for every visitor.",
+      "accessibility": "Expose a readable deadline and coarse remaining-time summary. Do not announce every second through a live region. Reduced motion retains complete information.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M14-01",
+          "scenario": "Reloading or changing device does not reset the deadline.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M14-02",
+          "scenario": "Exactly at expiry the module follows its configured ended behavior.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M14-03",
+          "scenario": "A screen reader is not interrupted once per second.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M15",
+      "requirement_id": "MOD-015",
+      "type_key": "support_panel",
+      "name": "Support/contact panel",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "large_card",
+          "label": "Large Card"
+        },
+        {
+          "key": "compact",
+          "label": "Compact"
+        },
+        {
+          "key": "channel_grid",
+          "label": "Channel Grid"
+        }
+      ],
+      "default_variant": "large_card",
+      "purpose": "Give visitors clear support destinations and honest service-hour information.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "description",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 300
+          }
+        },
+        {
+          "key": "channels",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 6
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 60
+              }
+            },
+            {
+              "key": "icon",
+              "type": "icon_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "hours",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 120
+              }
+            }
+          ]
+        },
+        {
+          "key": "response_note",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 180
+          }
+        }
+      ],
+      "responsive_behavior": "Large cards split illustration and channels where space allows; compact and mobile layouts stack. Channel buttons wrap and retain full labels. Hours and response notes are visible text.",
+      "states": "No configured channel blocks publication. An unavailable external channel can be disabled with a reason. The panel must not invent online availability or response-time promises.",
+      "publish_validations": "At least one channel resolves to an approved destination. Service-hour and response claims require editorial ownership. Do not collect account secrets through the support presentation module.",
+      "accessibility": "Channel names describe the communication method. External-app behavior is indicated where helpful. Icons are decorative beside visible labels, and hours are not conveyed only by color.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M15-01",
+          "scenario": "Each channel opens its own approved destination.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M15-02",
+          "scenario": "Long hours and response copy remains readable on mobile.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M15-03",
+          "scenario": "An unavailable channel has an explicit, non-success state.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M16",
+      "requirement_id": "MOD-016",
+      "type_key": "social_strip",
+      "name": "Telegram and social strip",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "single_strip",
+          "label": "Single Strip"
+        },
+        {
+          "key": "chips",
+          "label": "Chips"
+        },
+        {
+          "key": "cards",
+          "label": "Cards"
+        }
+      ],
+      "default_variant": "single_strip",
+      "purpose": "Link to approved social communities and public communication channels.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "channels",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 8
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "service",
+              "type": "enum",
+              "required": true,
+              "default": "telegram",
+              "limits": {
+                "values": [
+                  "telegram",
+                  "website",
+                  "other_approved"
+                ]
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 60
+              }
+            },
+            {
+              "key": "icon",
+              "type": "icon_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "benefit",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 120
+              }
+            }
+          ]
+        }
+      ],
+      "responsive_behavior": "Single strips wrap text beside the action; chips wrap into rows; cards reduce columns on mobile. Icon size is independent from text size and retains comfortable hit targets.",
+      "states": "Missing links block publication. Disabled channels disappear or show an explicit unavailable label. Expired campaigns use common visibility without sending visitors to guessed replacement handles.",
+      "publish_validations": "Only approved URL schemes and destinations are allowed. Preserve validated deep-link parameters. Clicking a link must not automatically subscribe, send a message or imply completed membership.",
+      "accessibility": "Use explicit channel names rather than unlabeled service icons. Keyboard focus and external-app hints remain visible. Avoid third-party widgets where a simple link meets the requirement.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M16-01",
+          "scenario": "Approved deep-link parameters survive publication correctly.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M16-02",
+          "scenario": "A visible link does not claim that a user joined a channel.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M16-03",
+          "scenario": "Eight chips wrap without page overflow at 320 px.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M17",
+      "requirement_id": "MOD-017",
+      "type_key": "tabs",
+      "name": "Tabbed content",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "underline",
+          "label": "Underline"
+        },
+        {
+          "key": "pills",
+          "label": "Pills"
+        },
+        {
+          "key": "vertical",
+          "label": "Vertical"
+        }
+      ],
+      "default_variant": "underline",
+      "purpose": "Organize related modules into accessible tab panels without duplicating their content.",
+      "fields": [
+        {
+          "key": "heading",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "tabs",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 2,
+            "max_items": 8
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 50
+              }
+            },
+            {
+              "key": "child_ids",
+              "type": "node_ref_array",
+              "required": true,
+              "default": [],
+              "limits": {
+                "min_items": 1,
+                "max_items": 10
+              }
+            }
+          ]
+        },
+        {
+          "key": "initial_tab_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 64
+          }
+        },
+        {
+          "key": "activation",
+          "type": "enum",
+          "required": true,
+          "default": "manual",
+          "limits": {
+            "values": [
+              "manual",
+              "automatic"
+            ]
+          }
+        }
+      ],
+      "responsive_behavior": "Desktop vertical tabs may become a horizontal, labelled scrollable tablist on mobile. Active panels use natural content height and notify the embed loader when height changes. Inactive panels are not focusable.",
+      "states": "Empty tabs or an invalid initial tab block publication. If a referenced child becomes unavailable, the panel displays its configured empty state. Expiry must not strand keyboard focus in hidden content.",
+      "publish_validations": "Only M17 may add node.children to a module envelope. These are owned child-node definitions; content.tabs[].child_ids reference immediate children, each assigned exactly once. Children are not repeated in Page.nodes. Reject cycles, duplicate ownership and M17/M27/M28 anywhere beneath tabs; enforce expanded depth three and 100-module limits.",
+      "accessibility": "Use tablist/tab/tabpanel semantics and roving focus. Arrow/Home/End move between tabs; manual activation uses Enter/Space. Automatic activation is allowed only when panels activate without disruptive latency.",
+      "dependencies": "Owned node.children collection, immediate child ID references, page graph validation and common renderer lifecycle.",
+      "acceptance": [
+        {
+          "id": "AT-M17-01",
+          "scenario": "Every child renders exactly once in its owning panel, never again at page root.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M17-02",
+          "scenario": "Nested tabs, popups or sticky descendants fail publication.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M17-03",
+          "scenario": "Keyboard activation updates panel visibility and iframe height.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M18",
+      "requirement_id": "MOD-018",
+      "type_key": "comparison_table",
+      "name": "Comparison or benefits table",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "table",
+          "label": "Table"
+        },
+        {
+          "key": "cards",
+          "label": "Cards"
+        },
+        {
+          "key": "benefits",
+          "label": "Benefits"
+        }
+      ],
+      "default_variant": "table",
+      "purpose": "Compare editorial features, benefits or service options using consistent labels.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "columns",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 5
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 60
+              }
+            },
+            {
+              "key": "highlight",
+              "type": "boolean",
+              "required": true,
+              "default": false,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "rows",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 20
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 100
+              }
+            },
+            {
+              "key": "cells",
+              "type": "localized_string_array",
+              "required": true,
+              "default": [],
+              "limits": {
+                "min_items": 1,
+                "max_items": 5,
+                "max_chars_each": 240
+              }
+            }
+          ]
+        },
+        {
+          "key": "footnote",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 600
+          }
+        }
+      ],
+      "responsive_behavior": "Desktop tables retain row and column relationships. Mobile uses labelled horizontal scrolling or stacked comparison cards, preserving each cell label. Do not shrink all text to fit.",
+      "states": "Missing cells or mismatched column counts block publication. Unknown values are explicitly labelled, not replaced with a favorable checkmark. Expired content follows common visibility.",
+      "publish_validations": "Each row must have exactly one cell per column. Column IDs are unique; column order defines cell order. Values are editorial and cannot determine account eligibility or financial entitlements.",
+      "accessibility": "Use proper row/column headers and captions. Icons need equivalent text. Scrollable regions are keyboard reachable and named; card transforms repeat relevant labels.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M18-01",
+          "scenario": "Adding a column without corresponding cells fails validation.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M18-02",
+          "scenario": "Mobile cards preserve row and column meaning.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M18-03",
+          "scenario": "Keyboard users can inspect a wide table without page-level overflow.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M19",
+      "requirement_id": "MOD-019",
+      "type_key": "app_download",
+      "name": "App/download card",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "split",
+          "label": "Split"
+        },
+        {
+          "key": "compact",
+          "label": "Compact"
+        },
+        {
+          "key": "qr",
+          "label": "Qr"
+        }
+      ],
+      "default_variant": "split",
+      "purpose": "Link to an approved application download or official store with installation guidance.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "description",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 500
+          }
+        },
+        {
+          "key": "image",
+          "type": "media_ref",
+          "required": false,
+          "default": null,
+          "limits": {
+            "media_kind": "image"
+          }
+        },
+        {
+          "key": "download_action",
+          "type": "action_ref",
+          "required": true,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "version_label",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 40
+          }
+        },
+        {
+          "key": "platform_label",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 40
+          }
+        },
+        {
+          "key": "show_qr",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "instructions",
+          "type": "rich_text_doc",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_text_chars": 10000
+          }
+        }
+      ],
+      "responsive_behavior": "Split layouts stack on small containers; QR artwork remains sufficiently sized and sits beside a direct accessible link. Descriptive and instruction text grows independently of the art frame.",
+      "states": "Missing approved download destination blocks publication. If a destination is withdrawn, show an honest unavailable state. Version and platform labels must not be fabricated or automatically inferred from artwork.",
+      "publish_validations": "Use an approved destination, not arbitrary executable uploads to the media library. The qr variant requires show_qr=true; the editor enables it when selecting that variant, and publication rejects a conflicting false value. QR content, when enabled, must encode exactly the resolved public download link. Require platform label and licensed artwork.",
+      "accessibility": "A QR code is never the only path. Give the primary action a clear name and expose platform/version information as text. Instructions use structured headings and lists.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M19-01",
+          "scenario": "The qr variant rejects show_qr=false, and its QR and direct link resolve to the same published destination.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M19-02",
+          "scenario": "The module works fully without camera access.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M19-03",
+          "scenario": "A withdrawn download does not display a successful installation message.",
+          "status": "NOT RUN"
+        }
+      ],
+      "conditional_values": [
+        {
+          "when": {
+            "variant": "qr"
+          },
+          "field": "content.show_qr",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "M20",
+      "requirement_id": "MOD-020",
+      "type_key": "legal",
+      "name": "Legal and responsible-gaming section",
+      "release": "Core",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "compact",
+          "label": "Compact"
+        },
+        {
+          "key": "full",
+          "label": "Full"
+        },
+        {
+          "key": "links",
+          "label": "Links"
+        }
+      ],
+      "default_variant": "compact",
+      "purpose": "Publish approved policy notices, responsible-gaming information and legal destinations.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "body",
+          "type": "rich_text_doc",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_text_chars": 10000
+          }
+        },
+        {
+          "key": "links",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 0,
+            "max_items": 12
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 80
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "age_notice",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "effective_date_label",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        }
+      ],
+      "responsive_behavior": "Compact variants remain readable and may expand into full content. Full copy uses a comfortable measure; link collections wrap on mobile. Essential notices must not be reduced to unreadably small text.",
+      "states": "Missing required legal body blocks publication. Unavailable linked policies show an explicit error rather than a false compliance claim. Expired policy versions are retained for history while current releases use approved versions.",
+      "publish_validations": "Age notices and legal wording are brand/jurisdiction-specific approved content; do not hardcode a universal age. A module is not legal certification. Required notices cannot be hidden by an unreviewed device override.",
+      "accessibility": "Provide meaningful headings, descriptive policy links and sufficient contrast. Expanded content must be keyboard accessible. Reading order must preserve notice context.",
+      "dependencies": "Resolved brand theme, media references and approved destinations where used.",
+      "acceptance": [
+        {
+          "id": "AT-M20-01",
+          "scenario": "Published policy content matches its reviewed revision.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M20-02",
+          "scenario": "Required notices remain accessible across configured devices.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M20-03",
+          "scenario": "Rollback restores the selected prior legal snapshot deliberately.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M21",
+      "requirement_id": "MOD-021",
+      "type_key": "leaderboard",
+      "name": "Leaderboard",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "table",
+          "label": "Table"
+        },
+        {
+          "key": "podium",
+          "label": "Podium"
+        },
+        {
+          "key": "cards",
+          "label": "Cards"
+        }
+      ],
+      "default_variant": "table",
+      "purpose": "Present an approved ranking dataset with explicit period and freshness context.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "dataset_id",
+          "type": "dataset_ref",
+          "required": false,
+          "default": null,
+          "limits": {},
+          "required_when": "data_source.mode == 'manual'"
+        },
+        {
+          "key": "max_rows",
+          "type": "integer",
+          "required": true,
+          "default": 20,
+          "limits": {
+            "min": 1,
+            "max": 100
+          }
+        },
+        {
+          "key": "show_score",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        },
+        {
+          "key": "score_label",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 60
+          }
+        },
+        {
+          "key": "period_starts_at",
+          "type": "timestamp",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
+          "key": "period_ends_at",
+          "type": "timestamp",
+          "required": false,
+          "default": null,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Desktop tables or podiums become labelled rows/cards on mobile. Preserve ranking order in the DOM; long aliases wrap. Updates must not move focus to another competitor.",
+      "states": "Loading uses a stable placeholder. Empty datasets say no published rankings. Connector failure uses the configured labelled-stale, hidden or error state; it never fabricates winners.",
+      "publish_validations": "Require an authorized manual dataset or connector with stable row IDs, approved public display names, rank and score. Define deterministic tie handling and period ordering. Respect maximum staleness and row limits.",
+      "accessibility": "Use table headers or an ordered semantic list. Podium visuals must not change reading order. Scores include their units/labels and updates are announced sparingly.",
+      "dependencies": "Approved public leaderboard dataset/connector, server-side identity projection and explicit freshness policy.",
+      "acceptance": [
+        {
+          "id": "AT-M21-01",
+          "scenario": "Ties follow the configured deterministic rank policy.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M21-02",
+          "scenario": "Stale source data is labelled with actual observation time.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M21-03",
+          "scenario": "A refresh does not transfer keyboard focus to a different row.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M22",
+      "requirement_id": "MOD-022",
+      "type_key": "results_feed",
+      "name": "Results or winners list",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "list",
+          "label": "List"
+        },
+        {
+          "key": "cards",
+          "label": "Cards"
+        },
+        {
+          "key": "table",
+          "label": "Table"
+        }
+      ],
+      "default_variant": "list",
+      "purpose": "Publish verified result records with appropriate public identity treatment.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "dataset_id",
+          "type": "dataset_ref",
+          "required": false,
+          "default": null,
+          "limits": {},
+          "required_when": "data_source.mode == 'manual'"
+        },
+        {
+          "key": "max_items",
+          "type": "integer",
+          "required": true,
+          "default": 20,
+          "limits": {
+            "min": 1,
+            "max": 100
+          }
+        },
+        {
+          "key": "identity_display",
+          "type": "enum",
+          "required": true,
+          "default": "approved_alias",
+          "limits": {
+            "values": [
+              "approved_alias",
+              "masked_identifier"
+            ]
+          }
+        },
+        {
+          "key": "show_amount",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "show_event_time",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Cards and rows adapt to available width without truncating essential result context. Amount and timestamp labels wrap. Avoid automatic movement that changes the visitor’s reading position.",
+      "states": "No verified records produces a factual empty state. Failures never generate simulated winners or current-looking stale records. Expired source retention removes records according to the source policy.",
+      "publish_validations": "Require stable event IDs, actual event times and approved public identities. Amount display additionally requires validated decimal value and currency. Server output must already mask identifiers; private originals must not reach HTML, titles, aria labels or responses.",
+      "accessibility": "Use descriptive row context and readable dates. Provide a pause control for any optional refresh animation. Do not announce every appended result automatically.",
+      "dependencies": "Verified results source, server-side public projection, record retention and freshness configuration.",
+      "acceptance": [
+        {
+          "id": "AT-M22-01",
+          "scenario": "Inspection of delivered payloads finds only approved public identity fields.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M22-02",
+          "scenario": "An old event cannot be relabelled as newly observed merely by refetching.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M22-03",
+          "scenario": "Missing source data displays an honest empty/error state.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M23",
+      "requirement_id": "MOD-023",
+      "type_key": "statistics",
+      "name": "Statistics panel",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "tiles",
+          "label": "Tiles"
+        },
+        {
+          "key": "strip",
+          "label": "Strip"
+        },
+        {
+          "key": "large",
+          "label": "Large"
+        }
+      ],
+      "default_variant": "tiles",
+      "purpose": "Show traceable editorial or sourced metrics with units and freshness.",
+      "fields": [
+        {
+          "key": "metrics",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 8
+          },
+          "item_fields": [
+            {
+              "key": "key",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 80
+              }
+            },
+            {
+              "key": "manual_value",
+              "type": "decimal_string",
+              "required": false,
+              "default": null,
+              "limits": {},
+              "required_when": "data_source.mode == 'manual'"
+            },
+            {
+              "key": "unit",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "source_label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 100
+              }
+            },
+            {
+              "key": "observed_at",
+              "type": "timestamp",
+              "required": false,
+              "default": null,
+              "limits": {},
+              "required_when": "data_source.mode == 'manual'"
+            }
+          ]
+        },
+        {
+          "key": "animate",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "show_updated",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Tiles reduce columns on mobile; long values wrap or use an approved compact-format rule with the full value available. Units remain beside their corresponding values. No fixed text-box height clips numbers.",
+      "states": "Unknown values are unavailable, not zero. A stale source is labelled according to policy. Loading placeholders must not look like real totals; expired metrics are hidden or explicitly dated.",
+      "publish_validations": "Each metric key is unique and maps to an approved source field or manually entered value/time. Manual figures must not be labelled live. Counts cannot change through decorative random animation or browser visits.",
+      "accessibility": "Expose the complete value and unit as text. Reduced motion displays the final value immediately. Do not repeatedly announce count-up steps.",
+      "dependencies": "Manual dataset or approved metric connector, typed value mapping and source observation timestamps.",
+      "acceptance": [
+        {
+          "id": "AT-M23-01",
+          "scenario": "An unknown metric is distinguishable from a true zero.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M23-02",
+          "scenario": "Reduced motion shows the complete final value without animation.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M23-03",
+          "scenario": "Source label and actual observation time survive publication.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M24",
+      "requirement_id": "MOD-024",
+      "type_key": "agent_directory",
+      "name": "Agent directory",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "cards",
+          "label": "Cards"
+        },
+        {
+          "key": "list",
+          "label": "List"
+        },
+        {
+          "key": "featured",
+          "label": "Featured"
+        }
+      ],
+      "default_variant": "cards",
+      "purpose": "Present an approved public directory of agents and their permitted contact destinations.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "dataset_id",
+          "type": "dataset_ref",
+          "required": false,
+          "default": null,
+          "limits": {},
+          "required_when": "data_source.mode == 'manual'"
+        },
+        {
+          "key": "show_payment_methods",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        },
+        {
+          "key": "show_availability",
+          "type": "boolean",
+          "required": true,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "page_size",
+          "type": "integer",
+          "required": true,
+          "default": 12,
+          "limits": {
+            "min": 1,
+            "max": 50
+          }
+        },
+        {
+          "key": "filters",
+          "type": "string_array",
+          "required": true,
+          "default": [
+            "payment_method"
+          ],
+          "limits": {
+            "max_items": 4,
+            "allowed_values": [
+              "payment_method",
+              "region",
+              "availability",
+              "name"
+            ]
+          }
+        }
+      ],
+      "responsive_behavior": "Cards reduce columns; filter controls stack and become comfortably sized on mobile. Pagination retains filter state and shows result count. Contact labels wrap without exposing private fields.",
+      "states": "No matches offers reset filters; no published agents explains the empty directory. Unknown or expired availability becomes unknown, never inferred online from working hours. Connector errors use explicit fallback states.",
+      "publish_validations": "Only approved public fields and destinations may be projected. Availability requires a real observation time and expiry rule. Featured ordering is an explicit editorial policy, not a guarantee of service or automatic transaction assignment.",
+      "accessibility": "Filters have visible labels; results changes receive one concise announcement. Pagination is keyboard accessible and contact controls have descriptive names.",
+      "dependencies": "Approved directory source, public field projection, destination permissions, pagination and freshness policy.",
+      "acceptance": [
+        {
+          "id": "AT-M24-01",
+          "scenario": "Expired availability changes to unknown.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M24-02",
+          "scenario": "A filter with no results offers a working reset action.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M24-03",
+          "scenario": "Private agent contact fields never appear in the public response.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M25",
+      "requirement_id": "MOD-025",
+      "type_key": "location_directory",
+      "name": "Shop/location directory",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "cards",
+          "label": "Cards"
+        },
+        {
+          "key": "list",
+          "label": "List"
+        },
+        {
+          "key": "map_list",
+          "label": "Map List"
+        }
+      ],
+      "default_variant": "cards",
+      "purpose": "List approved physical locations, opening hours and optional map/directions links.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "locations",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 100
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "name",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 100
+              }
+            },
+            {
+              "key": "address",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 240
+              }
+            },
+            {
+              "key": "hours",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 200
+              }
+            },
+            {
+              "key": "latitude",
+              "type": "number",
+              "required": false,
+              "default": null,
+              "limits": {
+                "min": -90,
+                "max": 90
+              }
+            },
+            {
+              "key": "longitude",
+              "type": "number",
+              "required": false,
+              "default": null,
+              "limits": {
+                "min": -180,
+                "max": 180
+              }
+            },
+            {
+              "key": "directions_action",
+              "type": "action_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "map_provider_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          },
+          "required_when": "variant == 'map_list'"
+        },
+        {
+          "key": "search_enabled",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Map/list desktop split becomes a list with an optional map panel on mobile. Location names and full addresses remain accessible outside the map. Search controls use full-width mobile placement.",
+      "states": "No search matches offers reset. Failed map loading leaves the location list functional. Missing coordinate pairs omit map pins; unavailable locations follow an explicit editorial removal policy.",
+      "publish_validations": "Latitude and longitude must be provided together and within bounds. Map-list requires an approved provider configuration, not raw iframe markup. Browser location access is never requested automatically by default.",
+      "accessibility": "Maps complement an ordinary accessible list. Directions links include the location name. Keyboard visitors can obtain address and hours without manipulating a map.",
+      "dependencies": "Approved location content and optional allowlisted map/directions provider.",
+      "acceptance": [
+        {
+          "id": "AT-M25-01",
+          "scenario": "Map failure leaves all addresses and directions accessible.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M25-02",
+          "scenario": "One coordinate without the other fails validation.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M25-03",
+          "scenario": "Opening the page does not request location permission.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M26",
+      "requirement_id": "MOD-026",
+      "type_key": "form",
+      "name": "Contact or feedback form",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "stacked",
+          "label": "Stacked"
+        },
+        {
+          "key": "two_column",
+          "label": "Two Column"
+        },
+        {
+          "key": "compact",
+          "label": "Compact"
+        }
+      ],
+      "default_variant": "stacked",
+      "purpose": "Collect a limited contact or feedback request through an authorized server workflow.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "fields",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 12
+          },
+          "item_fields": [
+            {
+              "key": "key",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            },
+            {
+              "key": "input_type",
+              "type": "enum",
+              "required": true,
+              "default": "text",
+              "limits": {
+                "values": [
+                  "text",
+                  "email",
+                  "textarea",
+                  "select",
+                  "checkbox"
+                ]
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 100
+              }
+            },
+            {
+              "key": "required",
+              "type": "boolean",
+              "required": true,
+              "default": false,
+              "limits": {}
+            },
+            {
+              "key": "options",
+              "type": "localized_string_array",
+              "required": true,
+              "default": [],
+              "limits": {
+                "max_items": 30,
+                "max_chars_each": 100
+              }
+            }
+          ]
+        },
+        {
+          "key": "form_definition_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "submit_label",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 40
+          }
+        },
+        {
+          "key": "success_message",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 300
+          }
+        },
+        {
+          "key": "privacy_action",
+          "type": "action_ref",
+          "required": true,
+          "default": null,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Two-column desktop forms collapse to one mobile column. Labels remain above controls; validation messages grow naturally and the submit control remains reachable above mobile keyboards.",
+      "states": "Pending submissions show progress and prevent duplicate accidental sends. Server rejection retains safe entered values and offers retry. Success appears only after actual accepted submission; network failure is not success.",
+      "publish_validations": "Require an approved form definition and privacy destination, unique keys and server-side validation. Select fields require at least two options; other types cannot retain misleading option settings. No password, OTP, card, government-ID or financial-account credential fields.",
+      "accessibility": "Associate labels, descriptions and errors programmatically. Focus a concise error summary with links to fields; do not identify errors solely by color. Announce success once.",
+      "dependencies": "Registered server form definition, rate limiting, validated submission API, configured retention and brand-scoped inbox or approved delivery destination.",
+      "acceptance": [
+        {
+          "id": "AT-M26-01",
+          "scenario": "Rejected server input never displays the success message.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M26-02",
+          "scenario": "Retry uses an idempotency key to avoid duplicate accepted submissions.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M26-03",
+          "scenario": "Keyboard and screen-reader users reach every labelled error.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M27",
+      "requirement_id": "MOD-027",
+      "type_key": "popup",
+      "name": "Popup or drawer campaign",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "modal",
+          "label": "Modal"
+        },
+        {
+          "key": "bottom_sheet",
+          "label": "Bottom Sheet"
+        },
+        {
+          "key": "side_drawer",
+          "label": "Side Drawer"
+        }
+      ],
+      "default_variant": "modal",
+      "purpose": "Present an optional campaign or guide in a controlled dialog with explicit scope.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "localized_string",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_chars": 100
+          }
+        },
+        {
+          "key": "body",
+          "type": "rich_text_doc",
+          "required": true,
+          "default": null,
+          "limits": {
+            "max_text_chars": 10000
+          }
+        },
+        {
+          "key": "image",
+          "type": "media_ref",
+          "required": false,
+          "default": null,
+          "limits": {
+            "media_kind": "image"
+          }
+        },
+        {
+          "key": "buttons",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 0,
+            "max_items": 2
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "treatment",
+              "type": "enum",
+              "required": true,
+              "default": "primary",
+              "limits": {
+                "values": [
+                  "primary",
+                  "secondary",
+                  "text"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "key": "trigger",
+          "type": "enum",
+          "required": true,
+          "default": "manual",
+          "limits": {
+            "values": [
+              "manual",
+              "delay",
+              "scroll"
+            ]
+          }
+        },
+        {
+          "key": "delay_seconds",
+          "type": "integer",
+          "required": true,
+          "default": 10,
+          "limits": {
+            "min": 5,
+            "max": 120
+          }
+        },
+        {
+          "key": "scroll_percent",
+          "type": "integer",
+          "required": true,
+          "default": 50,
+          "limits": {
+            "min": 25,
+            "max": 90
+          }
+        },
+        {
+          "key": "frequency_hours",
+          "type": "integer",
+          "required": true,
+          "default": 24,
+          "limits": {
+            "min": 1,
+            "max": 168
+          }
+        },
+        {
+          "key": "scope",
+          "type": "enum",
+          "required": true,
+          "default": "embed",
+          "limits": {
+            "values": [
+              "embed",
+              "host"
+            ]
+          }
+        }
+      ],
+      "responsive_behavior": "Dialog width follows its container; mobile may use a bottom sheet. Embed scope is confined to the iframe. Whole-host overlays require the approved host adapter and never escape iframe boundaries implicitly.",
+      "states": "Expired campaigns never trigger. Blocked storage uses a conservative current-page/session cap. Missing mandatory content blocks publication; adapter failure leaves an ordinary fallback action or no automatic popup.",
+      "publish_validations": "Manual triggers ignore delay/scroll settings. Allow at most one automatic campaign popup per page session. Require a close control and frequency key tied to stable campaign identity. Host scope requires explicit adapter capability; nested popups or use beneath tabs are rejected.",
+      "accessibility": "Move focus into a labelled dialog, trap it while open, support Escape and restore focus to the trigger. Background content becomes inert as supported; close remains reachable at zoom.",
+      "dependencies": "Common dialog manager, visibility scheduler and optional approved host overlay adapter.",
+      "acceptance": [
+        {
+          "id": "AT-M27-01",
+          "scenario": "Closing by Escape restores the original trigger focus.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M27-02",
+          "scenario": "An iframe-scoped popup remains inside its frame.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M27-03",
+          "scenario": "Expired campaigns and blocked adapters do not show a misleading overlay.",
+          "status": "NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "M28",
+      "requirement_id": "MOD-028",
+      "type_key": "sticky_actions",
+      "name": "Sticky action bar",
+      "release": "Advanced",
+      "schema_version": "1.0",
+      "variants": [
+        {
+          "key": "bottom",
+          "label": "Bottom"
+        },
+        {
+          "key": "top",
+          "label": "Top"
+        },
+        {
+          "key": "floating",
+          "label": "Floating"
+        }
+      ],
+      "default_variant": "bottom",
+      "purpose": "Keep a small set of approved actions available while preventing content obstruction.",
+      "fields": [
+        {
+          "key": "items",
+          "type": "array",
+          "required": true,
+          "default": [],
+          "limits": {
+            "min_items": 1,
+            "max_items": 5
+          },
+          "item_fields": [
+            {
+              "key": "id",
+              "type": "string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            },
+            {
+              "key": "label",
+              "type": "localized_string",
+              "required": true,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "icon",
+              "type": "icon_ref",
+              "required": false,
+              "default": null,
+              "limits": {}
+            },
+            {
+              "key": "action",
+              "type": "action_ref",
+              "required": true,
+              "default": null,
+              "limits": {}
+            }
+          ]
+        },
+        {
+          "key": "scope",
+          "type": "enum",
+          "required": true,
+          "default": "embed",
+          "limits": {
+            "values": [
+              "embed",
+              "host"
+            ]
+          }
+        },
+        {
+          "key": "mobile_only",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        },
+        {
+          "key": "offset_px",
+          "type": "integer",
+          "required": true,
+          "default": 0,
+          "limits": {
+            "min": 0,
+            "max": 160
+          }
+        },
+        {
+          "key": "reserve_space",
+          "type": "boolean",
+          "required": true,
+          "default": true,
+          "limits": {}
+        }
+      ],
+      "responsive_behavior": "Mobile controls respect safe-area insets and orientation changes; labels remain readable. Embed scope sticks within the iframe’s own scroll/layout behavior and does not imply a phone-viewport fixed bar.",
+      "states": "No valid action blocks publication. Hidden/expired bars release reserved space. Host-adapter failure removes host behavior or uses the documented embed fallback, without duplicate controls.",
+      "publish_validations": "Host scope requires an approved adapter and collision policy for existing host navigation. reserve_space defaults true; exceptions require an accessibility review. Reject sticky descendants inside tabs and conflicting duplicate placements.",
+      "accessibility": "Keep focusable content unobscured, preserve touch targets and avoid stealing focus. Every icon action has a visible or explicit accessible name. Offer ordinary in-content access to essential actions.",
+      "dependencies": "Approved destinations, collision/layout policy and optional host adapter with clean mount/unmount lifecycle.",
+      "acceptance": [
+        {
+          "id": "AT-M28-01",
+          "scenario": "Focused content remains visible above the bar at every test width.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M28-02",
+          "scenario": "Orientation changes preserve safe-area spacing.",
+          "status": "NOT RUN"
+        },
+        {
+          "id": "AT-M28-03",
+          "scenario": "Host SPA remount creates one bar and destruction removes its listeners.",
+          "status": "NOT RUN"
+        }
+      ]
+    }
+  ]
+}

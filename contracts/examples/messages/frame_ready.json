@@ -1,0 +1,16 @@
+{
+  "protocol": "modular-cms",
+  "version": 1,
+  "instance_id": "instance_example_1",
+  "type": "frame.ready",
+  "channel_id": null,
+  "sequence": 0,
+  "payload": {
+    "renderer_version": "renderer-example-1",
+    "capabilities": [
+      "resize",
+      "open_url"
+    ],
+    "release_id": "release_example_1"
+  }
+}

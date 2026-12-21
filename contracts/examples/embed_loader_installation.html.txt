@@ -1,0 +1,17 @@
+<!-- SYNTHETIC CONTRACT EXAMPLE. The .example delivery service is not deployed.
+     Install one loader per host document and one explicit mount per placement.
+     Keep instance IDs unique. The production loader must support cleanup/remount. -->
+<div
+  id="cms-home-example"
+  data-modular-cms
+  data-page-id="page_home_example"
+  data-placement-id="placement_example"
+  data-instance-id="instance_example_1"
+  data-locale="en"
+  style="width:100%;min-height:400px"
+></div>
+<script defer src="https://cms.example/embed/v1/loader.js"></script>
+
+<!-- The CMS Embed screen supplies the provisioned public IDs and approved origin.
+     This is an installation contract, not a production loader implementation.
+     Do not paste administrative sessions, private previews or provider tokens here. -->

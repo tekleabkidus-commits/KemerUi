@@ -1,0 +1,378 @@
+{
+  "status": "SYNTHETIC_DOCUMENTATION_FIXTURES",
+  "date": "2026-12-21",
+  "examples": [
+    {
+      "file": "modules/M01_hero.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M01 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M02_banner_slider.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M02 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M03_icon_navigation.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M03 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M04_promotion_collection.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M04 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M05_tournament_showcase.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M05 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M06_game_showcase.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M06 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M07_payment_actions.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M07 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M08_step_guide.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M08 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M09_faq.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M09 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M10_rich_text.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M10 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M11_image_gallery.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M11 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M12_video.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M12 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M13_announcement.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M13 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M14_countdown.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M14 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M15_support_panel.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M15 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M16_social_strip.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M16 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M17_tabs.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M17 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M18_comparison_table.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M18 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M19_app_download.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M19 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M20_legal.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M20 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M21_leaderboard.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M21 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M22_results_feed.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M22 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M23_statistics.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M23 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M24_agent_directory.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M24 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M25_location_directory.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M25 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M26_form.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M26 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M27_popup.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M27 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "modules/M28_sticky_actions.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Minimal M28 publish-input fixture. External references are synthetic and unprovisioned."
+    },
+    {
+      "file": "page_home_publish_input.json",
+      "schema": "../page.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "page_selected_footer_publish_input.json",
+      "schema": "../page.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "page_all_modules_publish_input.json",
+      "schema": "../page.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic all-28-module shape fixture. Advanced-module release gates and external references are not approved by this fixture."
+    },
+    {
+      "file": "page_incomplete_draft.json",
+      "schema": "../page_draft.schema.json",
+      "expected": "valid",
+      "purpose": "Intentionally incomplete. Must pass draft structure and fail strict publication validation."
+    },
+    {
+      "file": "standard_footer_publish_input.json",
+      "schema": "../footer.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "page_shared_bindings.json",
+      "schema": "../page.schema.json",
+      "expected": "valid",
+      "purpose": "Follow/pinned reference shape. Server resolution and cycle/scope checks are required."
+    },
+    {
+      "file": "brand_settings_draft.json",
+      "schema": "../brand_settings.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "public_manifest.json",
+      "schema": "../public_manifest.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "private_release_manifest.json",
+      "schema": "../release_manifest.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "placement_actions.json",
+      "schema": "../action_registry.schema.json",
+      "expected": "valid",
+      "purpose": "All eight action encodings. No host adapter or endpoint is provisioned; capabilities are illustrative."
+    },
+    {
+      "file": "messages/frame_ready.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "messages/host_init.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "messages/frame_resize.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "messages/action_request.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "messages/action_result.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "messages/frame_status.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "messages/host_visibility.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "messages/host_destroy.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
+      "file": "datasets/leaderboard_draft.json",
+      "schema": "../dataset_draft.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "datasets/leaderboard_snapshot.json",
+      "schema": "../dataset_snapshot.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic approved-state encoding. No real approval, participant, payout or agent exists."
+    },
+    {
+      "file": "datasets/results_draft.json",
+      "schema": "../dataset_draft.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "datasets/results_snapshot.json",
+      "schema": "../dataset_snapshot.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic approved-state encoding. No real approval, participant, payout or agent exists."
+    },
+    {
+      "file": "datasets/agents_draft.json",
+      "schema": "../dataset_draft.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "datasets/agents_snapshot.json",
+      "schema": "../dataset_snapshot.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic approved-state encoding. No real approval, participant, payout or agent exists."
+    },
+    {
+      "file": "forms/definition_draft.json",
+      "schema": "../form_definition_draft.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "forms/definition_revision.json",
+      "schema": "../form_definition.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic approved-revision encoding; policy approval and endpoints are not provisioned."
+    },
+    {
+      "file": "modules/M26_form_bound_to_definition.json",
+      "schema": "../module.schema.json",
+      "expected": "valid",
+      "purpose": "Presentation labels follow the approved definition's stable field/option order. Submission uses canonical option keys."
+    },
+    {
+      "file": "forms/submission.json",
+      "schema": "../form_submission.schema.json",
+      "expected": "valid",
+      "purpose": "Shape-only synthetic request. Server must validate field keys/limits against its approved definition."
+    },
+    {
+      "file": "brand_destinations_draft.json",
+      "schema": "../destinations.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "templates/page_draft.json",
+      "schema": "../template_draft.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "templates/page_version.json",
+      "schema": "../template_version.schema.json",
+      "expected": "valid",
+      "purpose": "Safe incomplete template source; selection copies a new draft and never publishes this template."
+    },
+    {
+      "file": "templates/create_page_request.json",
+      "schema": "../page_create.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "media/caption_upload_request.json",
+      "schema": "../media_upload.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic documentation fixture; not deployed content."
+    },
+    {
+      "file": "media/caption_ready_asset.json",
+      "schema": "../media_asset.schema.json",
+      "expected": "valid",
+      "purpose": "Caption has no raster dimensions. Processing readiness and object existence are synthetic."
+    }
+  ]
+}

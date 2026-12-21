@@ -1,0 +1,54 @@
+{
+  "id": "node_form_bound_example",
+  "kind": "module",
+  "type_key": "form",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "stacked",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "fields": [
+      {
+        "key": "example_message",
+        "input_type": "textarea",
+        "label": {
+          "en": "Example message"
+        },
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "topic",
+        "input_type": "select",
+        "label": {
+          "en": "Example topic"
+        },
+        "required": true,
+        "options": [
+          {
+            "en": "General example"
+          },
+          {
+            "en": "Technical example"
+          }
+        ]
+      }
+    ],
+    "form_definition_id": "form_definition_example",
+    "submit_label": {
+      "en": "Example submit label"
+    },
+    "success_message": {
+      "en": "Synthetic submission acknowledgement"
+    },
+    "privacy_action": "privacy_policy"
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

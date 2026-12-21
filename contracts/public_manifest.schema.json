@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.example/contracts/public_manifest.schema.json",
+  "title": "Public release manifest",
+  "description": "Self-contained extraction aligned with OpenAPI 3.1. Synthetic fixtures demonstrate shape only.",
+  "x-document-status": "SPECIFICATION_ONLY_NOT_IMPLEMENTED",
+  "$ref": "#/$defs/PublicManifest",
+  "$defs": {
+    "PublicManifest": {
+      "type": "object",
+      "properties": {
+        "brand_public_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "release_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "schema_version": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublicArtifact"
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublicArtifact"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "brand_public_id",
+        "release_id",
+        "schema_version",
+        "generated_at",
+        "pages",
+        "modules"
+      ]
+    },
+    "PublicArtifact": {
+      "type": "object",
+      "properties": {
+        "public_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "revision_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "artifact_url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "renderer_version": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 16
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "public_id",
+        "revision_id",
+        "artifact_url",
+        "renderer_version",
+        "locale"
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  cms:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: kemer_test
+          POSTGRES_USER: kemer
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+    env:
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pgsql, mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: cp .env.example .env && composer install -n && php artisan key:generate
+      - run: npm ci && npm run build
+      - run: php vendor/bin/phpunit

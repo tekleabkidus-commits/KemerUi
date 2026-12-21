@@ -1,0 +1,33 @@
+{
+  "id": "node_m10",
+  "kind": "module",
+  "type_key": "rich_text",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "plain",
+  "content": {
+    "body": {
+      "en": {
+        "type": "doc",
+        "children": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "text": "Synthetic documentation fixture."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tone": "neutral"
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}
