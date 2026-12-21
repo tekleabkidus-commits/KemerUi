@@ -1,8 +1,9 @@
 <?php
 
-use App\Activate;
+use App\DispatchRecovery;
 use App\Models\User;
 use App\Probe;
+use App\ReleaseAudit;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -20,14 +21,23 @@ Artisan::command('cms:owner {email} {workspace}', function () {
     });
     $this->info('Workspace created');
 });
+Artisan::command('cms:reconcile', function () {
+    $result = DispatchRecovery::run();
+    $this->line(json_encode($result));
+
+    return $result['failed'] ? 1 : 0;
+})->purpose('Requeue eligible publications and conversions and retry pending local cache markers');
+
+Artisan::command('cms:inspect-release {brand} {release?} {--inventory}', function () {
+    $report = ReleaseAudit::inspect($this->argument('brand'), $this->argument('release'), $this->option('inventory'));
+    $this->line(json_encode($report));
+
+    return ! $report['job'] || $report['invalid'] || $report['cache_marker'] !== 'acknowledged' ? 1 : 0;
+})->purpose('Read retained artifacts, renditions, publication job and local outbox status');
+
+Schedule::command('cms:reconcile')->everyMinute();
+
 Schedule::call(function () {
-    foreach (DB::table('operations')->whereIn('status', ['scheduled', 'queued'])->where(fn ($q) => $q->whereNull('due')->orWhere('due', '<=', now()))->limit(100)->pluck('id') as $id) {
-        Activate::dispatch($id);
-    }
-    foreach (DB::table('outbox')->whereNull('delivered_at')->limit(100)->pluck('release') as $id) {
-        Cache::put('released:'.$id, true, 3600);
-        DB::table('outbox')->whereRelease($id)->update(['delivered_at' => now()]);
-    }
     foreach (DB::table('upload_grants')->where('expires', '<', now())->limit(100)->get() as $grant) {
         DB::transaction(function () use ($grant) {
             $row = DB::table('upload_grants')->whereId($grant->id)->lockForUpdate()->first();

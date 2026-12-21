@@ -2,6 +2,7 @@
 
 namespace App\Api;
 
+use App\DispatchRecovery;
 use App\Media;
 use App\ProcessMedia;
 use App\Scope;
@@ -97,7 +98,7 @@ class Assets
             DB::table('media')->insert(['id' => $id, 'brand' => $b, 'name' => $input->filename, 'uploader' => auth()->id(), 'mime' => $input->content_type, 'bytes' => $input->size_bytes, 'metadata' => json_encode(['usage' => $input->usage]), 'state' => 'processing']);
             DB::table('upload_grants')->whereId($id)->update(['completed' => true]);
             Scope::audit($b, 'upload', $id);
-            ProcessMedia::dispatch($id)->afterCommit();
+            DispatchRecovery::afterCommit(new ProcessMedia($id));
 
             return self::job($q->whereId($id)->first());
         }

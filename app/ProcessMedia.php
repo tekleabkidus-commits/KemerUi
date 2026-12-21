@@ -16,10 +16,20 @@ class ProcessMedia implements ShouldQueue
 
     public function handle()
     {
+        // A delayed duplicate must not overwrite renditions while another
+        // worker is converting this asset. Worker death releases the row.
+        $error = DB::transaction(fn () => $this->convert());
+        if ($error) {
+            throw $error;
+        }
+    }
+
+    private function convert(): ?\Throwable
+    {
         $id = $this->id;
         $q = DB::table('media')->whereId($id)->whereState('processing');
-        if (! ($m = $q->first())) {
-            return;
+        if (! ($m = (clone $q)->lock('for update skip locked')->first())) {
+            return null;
         }
         $src = tempnam(sys_get_temp_dir(), 'media');
         $step = 'retrieve original';
@@ -80,11 +90,13 @@ class ProcessMedia implements ShouldQueue
             $q->update(['state' => 'ready', 'failed_step' => null, 'width' => $last['source_width'] ?? $last['width'] ?? null, 'height' => $last['source_height'] ?? $last['height'] ?? null, 'variants' => json_encode($list)]);
         } catch (\Throwable $e) {
             $q->update(['state' => 'failed', 'failed_step' => $step]);
-            throw $e;
+            return $e;
         } finally {
             foreach (glob($src.'*') as $path) {
                 unlink($path);
             }
         }
+
+        return null;
     }
 }

@@ -37,7 +37,7 @@ class Activate implements ShouldQueue
                     abort_if($b->live !== $c->base, 409, 'Brand release changed.');
                     $entries = Resolver::manifest($brand, $c->source);
                     foreach ($entries as $e) {
-                        abort_unless(Storage::exists($e->artifact), 503, 'A retained artifact is unavailable.');
+                        ReleaseAudit::read($e, true);
                         $this->campaign($e);
                     }
                 } else {
@@ -59,7 +59,7 @@ class Activate implements ShouldQueue
                     } elseif ($c->action === 'rollbacks') {
                         $past = Resolver::manifest($brand, $c->source);
                         abort_unless(isset($past[$id]), 422, 'Page absent from selected release.');
-                        abort_unless(Storage::exists($past[$id]->artifact), 503, 'The retained page artifact is unavailable.');
+                        ReleaseAudit::read($past[$id], true);
                         $entries[$id] = $past[$id];
                         $entries[$id]->pinned = true;
                         $this->campaign($entries[$id]);
@@ -89,6 +89,7 @@ class Activate implements ShouldQueue
                             }
                             $e->artifact = "artifacts/$brand/$release/$key.json";
                             $bytes = json_encode($artifact, JSON_THROW_ON_ERROR);
+                            $e->artifact_sha256 = hash('sha256', $bytes);
                             abort_unless(Storage::put($e->artifact, $bytes), 503, 'Artifact write failed.');
                         }
                     }

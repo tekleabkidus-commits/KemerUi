@@ -4,7 +4,6 @@ namespace App;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class Delivery
 {
@@ -15,8 +14,7 @@ class Delivery
         abort_if($d->disabled, 410);
         $entry = Resolver::manifest($d->id, $d->live)[$id] ?? null;
         abort_unless($entry && in_array($entry->kind, ['pages', 'modules']), 404);
-        $s = json_decode(Storage::get($entry->artifact) ?? 'null');
-        abort_unless($s, 503);
+        $s = ReleaseAudit::read($entry);
         $vis = $s->document->settings->visibility ?? null;
         abort_if(($vis->enabled ?? true) === false || isset($vis->ends_at) && now()->gte($vis->ends_at) || isset($vis->starts_at) && now()->lt($vis->starts_at), 410);
 

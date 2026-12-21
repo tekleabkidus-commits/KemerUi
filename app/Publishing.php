@@ -117,14 +117,8 @@ class Publishing
             return $op;
         });
         $job = DB::table('operations')->whereId($op)->first();
-        if ($job->status === 'queued') {
-            if ($r->routeIs('api.*')) {
-                if (! $r->routeIs('api.createTemplateVersion')) {
-                    Activate::dispatch($op)->afterCommit();
-                }
-            } else {
-                Activate::dispatch($op);
-            }
+        if ($job->status === 'queued' && ! $r->routeIs('api.createTemplateVersion')) {
+            DispatchRecovery::afterCommit(new Activate($op));
         }
 
         return response()->json(['job_id' => $op, 'base_release_id' => json_decode($job->candidate)->base, 'requested_version' => $r->requested_version, 'status_url' => "/api/v1/brands/$brand/jobs/$op"], 202);

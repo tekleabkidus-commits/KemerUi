@@ -50,7 +50,7 @@ class Media
         abort_unless(Storage::putFileAs('originals', $f, $id), 503);
         DB::table('media')->insert(compact('id', 'brand', 'mime', 'bytes') + ['state' => 'processing', 'uploader' => auth()->id(), 'name' => $f->getClientOriginalName()]);
         Scope::audit($brand, 'upload', $id);
-        ProcessMedia::dispatch($id);
+        DispatchRecovery::afterCommit(new ProcessMedia($id));
 
         return ['id' => $id];
     }
@@ -60,8 +60,8 @@ class Media
         Scope::check($brand, 'edit');
         $q = DB::table('media')->whereBrand($brand)->whereId($id);
         if ($r->is('*/retry')) {
-            abort_unless($q->whereState('failed')->update(['state' => 'processing']), 409);
-            ProcessMedia::dispatch($id);
+            abort_unless($q->whereState('failed')->update(['state' => 'processing', 'next_dispatch_at' => null]), 409);
+            DispatchRecovery::afterCommit(new ProcessMedia($id));
         } else {
             abort_if(DB::table('previews')->whereBrand($brand)->where('expires', '>', now())->whereRaw('snapshot::text like ?', ["%$id%"])->exists() || DB::table('documents')->whereBrand($brand)->whereRaw('document::text like ?', ["%$id%"])->exists() || DB::table('releases')->whereBrand($brand)->whereRaw('manifest::text like ?', ["%$id%"])->exists(), 409, 'Still referenced by drafts or releases.');
             abort_unless($q->whereIn('state', ['failed', 'ready'])->update(['state' => 'archived']), 409);

@@ -4,7 +4,12 @@
 // session as in Feature tests. Each request and worker uses a new PHP process.
 use App\Activate;
 use App\Api\Gateway;
+use App\DispatchRecovery;
+use App\ReleaseAudit;
 use App\Resolver;
+use Illuminate\Queue\Events\JobQueueing;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use App\Delivery;
 use App\Models\User;
 use App\Studio;
@@ -46,6 +51,12 @@ config(['filesystems.disks.local.root' => $dir.'/private']);
 
 if (($argv[1] ?? '') === 'request') {
     [$method, $path, $data, $headers, $actor] = json_decode(stream_get_contents(STDIN), false, flags: JSON_THROW_ON_ERROR);
+    if (($argv[2] ?? '') === 'interrupt') {
+        Event::listen(JobQueueing::class, function () {
+            verify(DB::transactionLevel() === 0, 'Redis push preceded receipt commit.');
+            exit(76); // durable receipt and dispatch lease, no Redis push
+        });
+    }
     auth()->setUser(User::findOrFail($actor));
     session()->put('second_factor', $actor);
     $binary = str_ends_with($path, '/bytes');
@@ -77,6 +88,15 @@ if (($argv[1] ?? '') === 'request') {
     }
     echo json_encode([$status, $body]);
     exit;
+}
+if (($argv[1] ?? '') === 'marker') {
+    DB::connection()->beforeExecuting(function ($sql) {
+        if (str_starts_with($sql, 'update "outbox"')) {
+            exit(77); // cache write completed, database acknowledgement lost
+        }
+    });
+    DispatchRecovery::run();
+    exit(1);
 }
 if (($argv[1] ?? '') === 'worker') {
     if (($argv[2] ?? '') === 'brands') {
@@ -243,4 +263,39 @@ foreach ($variants as $variant) {
     verify(Storage::size("variants/$asset/$variant->file") === $variant->size_bytes, 'Incorrect variant size.');
 }
 echo "Media recovery PASS simultaneous completion, interruption before ready, receipt replay, Redis redelivery, original and variant bytes verified.\n";
+// Two independent after-commit interruptions. Replaying a receipt must
+// never allocate another operation, media row or original object.
+$interrupt = function ($request) use ($process, $owner) {
+    $p = $process('request', 'interrupt');
+    $p->setInput(json_encode([...$request, $owner->id]));
+    verify($p->run() === 76, 'Request did not reach Redis dispatch. '.$p->getErrorOutput());
+};
+$fresh = ['POST', "$root/pages/$unrelated/publications", ['draft_version' => 1, 'base_release_id' => $brandRow->live], $key() + ['If-Match' => '"v1"']];
+$interrupt($fresh);
+$pending = $single(202, ...$fresh)['job_id'];
+$otherAsset = $single(201, 'POST', $url, ['filename' => 'new.png', 'size_bytes' => strlen($bytes), 'usage' => 'image', 'content_type' => 'image/png'], $key())['upload_id'];
+$single(204, 'PUT', "$url/$otherAsset/bytes", base64_encode($bytes), []);
+$newUpload = ['POST', "$url/$otherAsset/complete", ['uploaded_size_bytes' => strlen($bytes)], $key()];
+$interrupt($newUpload);
+verify($single(202, ...$newUpload)['job_id'] === $otherAsset && Queue::size() === 0, 'Unexpected queue work before recovery.');
+verify(DB::table('operations')->find($pending)->status === 'queued' && DB::table('media')->find($otherAsset)->state === 'processing', 'Lost pending work.');
+verify($process('marker')->run() === 77 && DB::table('outbox')->whereNull('delivered_at')->count() === 2, 'Notification was acknowledged too early.');
+$firstRun = DispatchRecovery::run();
+verify($firstRun['marked'] === 2 && $firstRun['dispatched'] === 0 && Cache::get('released:'.$release), 'Notification retry or lease failed.');
+// Simulate elapsed lease time without sleeping through the scheduler interval.
+DB::table('operations')->whereId($pending)->update(['next_dispatch_at' => now()->subSecond()]);
+DB::table('media')->whereId($otherAsset)->update(['next_dispatch_at' => now()->subSecond()]);
+verify($app->make(Kernel::class)->call('cms:reconcile') === 0 && Queue::size() === 2, 'Missing publication or media dispatch.');
+verify(DispatchRecovery::run()['dispatched'] === 0 && Queue::size() === 2, 'Redundant scheduler dispatch.');
+$process('worker')->mustRun();
+$process('worker')->mustRun();
+verify($single(202, ...$fresh)['job_id'] === $pending && DB::table('operations')->find($pending)->status === 'published', 'Job identity lost.');
+verify(DB::table('media')->find($otherAsset)->state === 'ready' && Storage::get("originals/$otherAsset") === $bytes && Storage::files("variants/$otherAsset"), 'Restored conversion failed.');
+$report = ReleaseAudit::inspect($brand, null, true);
+verify($report['job'] === $pending && $report['cache_marker'] === 'pending' && $report['unreferenced_files'] === 2 && ! $report['invalid'], 'Unexpected artifact inventory '.json_encode($report));
+verify(DispatchRecovery::run()['marked'] === 1 && DispatchRecovery::run()['marked'] === 0, 'Outbox retry was not idempotent.');
+verify($app->make(Kernel::class)->call('cms:inspect-release', ['brand' => $brand, '--inventory' => true]) === 0, 'Release inspection failed.');
+verify(DB::table('releases')->count() === 3 && DB::table('outbox')->whereNotNull('delivered_at')->count() === 3 && Queue::size() === 0, 'Reconciliation totals incorrect.');
+echo "Pre-dispatch recovery PASS two committed receipts before Redis push, zero queue entries, two jobs after lease expiry, original IDs and bytes, no duplicate dispatch.\n";
+echo "Reconciliation PASS three releases, three local cache acknowledgements after interrupted marker, two unreferenced files reported without deletion, no invalid live artifacts.\n";
 echo "Contracts PASS management successes and errors validated against OpenAPI, error request IDs and no-store headers checked.\n";
