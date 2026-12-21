@@ -1,0 +1,5 @@
+support minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+support_panel large_card PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+support_panel compact PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+support_panel channel_grid PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+AT-M15-01 PASS six distinct synthetic destinations intercepted locally for every variant and locale by keyboard and touch.

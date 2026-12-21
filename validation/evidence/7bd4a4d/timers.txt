@@ -1,0 +1,4 @@
+timers minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+countdown digits LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+countdown inline LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+countdown card LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry

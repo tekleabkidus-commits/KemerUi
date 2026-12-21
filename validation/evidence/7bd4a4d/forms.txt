@@ -1,0 +1,4 @@
+M26 keyboard: rejected option retained focus and referenced a visible field error. Assistive technology pending.
+AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message
+AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement
+T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.

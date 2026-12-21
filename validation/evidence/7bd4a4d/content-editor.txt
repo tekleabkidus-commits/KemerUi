@@ -1,0 +1,11 @@
+image_gallery Studio selected carousel, grid, masonry and read back masonry
+video Studio selected poster, player, split and read back split
+announcement Studio selected ticker, static, dismissible and read back dismissible
+countdown Studio selected card, digits, inline and read back inline
+support_panel Studio selected compact, large_card, channel_grid and read back channel_grid
+social_strip Studio selected chips, single_strip, cards and read back cards
+tabs Studio selected pills, underline, vertical and read back vertical
+comparison_table Studio selected table, benefits, cards and read back cards
+app_download Studio selected compact, split, qr and read back qr
+legal Studio selected links, compact, full and read back full
+PASS draft reload and private snapshot matched all ten chosen layouts. Localized image text and caption edits kept the other language. Live page retained previous settings.

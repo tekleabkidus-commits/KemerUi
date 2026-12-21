@@ -1,0 +1,21 @@
+https://github.com/tekleabkidus-commits/KemerUi/actions/runs/50856177398
+0c7257b7b5d03c306d9de8863972b34e42643ce7
+completed
+success
+Set up job	success	completed
+Initialize containers	success	completed
+Run actions/checkout@v4	success	completed
+Run sudo apt-get update && sudo apt-get install -y ffmpeg	success	completed
+Run shivammathur/setup-php@v2	success	completed
+Run actions/setup-node@v4	success	completed
+Run cp .env.example .env && composer install -n && php artisan key:generate	success	completed
+Run npm ci && npm run build && npm test	success	completed
+Run php vendor/bin/phpunit	success	completed
+Verify acceptance register and catalogue coverage	success	completed
+Install the project's Chromium build	success	completed
+Check keyboard interactions	success	completed
+Check responsive fixtures	success	completed
+Post Run actions/setup-node@v4	success	completed
+Post Run actions/checkout@v4	success	completed
+Stop containers	success	completed
+Complete job	success	completed

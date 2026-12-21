@@ -1,0 +1,4 @@
+rankings minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+leaderboard table LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+leaderboard podium LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+leaderboard cards LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
