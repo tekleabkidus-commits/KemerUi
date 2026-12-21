@@ -45,7 +45,16 @@ class Publishing
             $scope['destination_version'] = $dest->version;
         }
 
-        return ['base_release_id' => $b->live, 'requested_version' => $entry->version, 'impact_token' => hash('sha256', json_encode([$b->live, $entry->id, $entry->version, $scope])), 'affected' => array_map(fn ($k) => $entries[$k]->name ?? $entry->name, array_keys($scope)), 'previous' => $entries[$id]->document ?? null, 'pinned' => $entries[$id]->pinned ?? false];
+        $urgent = false;
+        if (in_array($kind, ['pages', 'modules', 'footers'], true)) {
+            Contract::visit($entry->document, function ($node) use (&$urgent) {
+                if (($node->type_key ?? null) === 'announcement' && ($node->content->tone ?? null) === 'urgent') {
+                    $urgent = true;
+                }
+            });
+        }
+
+        return ['requires_reason' => $urgent, 'base_release_id' => $b->live, 'requested_version' => $entry->version, 'impact_token' => hash('sha256', json_encode([$b->live, $entry->id, $entry->version, $scope])), 'affected' => array_map(fn ($k) => $entries[$k]->name ?? $entry->name, array_keys($scope)), 'previous' => $entries[$id]->document ?? null, 'pinned' => $entries[$id]->pinned ?? false];
     }
 
     public function preview($brand, $kind, $id, $minutes = 30, $expected = null)
@@ -91,10 +100,14 @@ class Publishing
             $r->validate(['release_id' => 'required_if:rollback,true|nullable|uuid', 'scheduled_at' => 'nullable|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.v\Z|after:now']);
             $base = $b->live;
             $entry = null;
+            $editorial_reason = null;
             if ($kind !== 'releases') {
                 $entry = Resolver::entry(Documents::find($brand, $kind, $id));
                 $review = $this->impact($brand, $kind, $id);
                 abort_if($r->impact_token !== $review['impact_token'] || $r->requested_version !== $entry->version, 409, 'Inputs changed. Review again.');
+                if ($review['requires_reason'] && $action === 'publications') {
+                    $editorial_reason = $r->validate(['reason' => 'required|string|max:500'])['reason'];
+                }
                 if ($review['pinned'] && $action === 'publications') {
                     abort_unless($r->boolean('rejoin'), 409, 'Confirm rejoining published dependencies.');
                 }
@@ -110,7 +123,7 @@ class Publishing
                 $destination = Resolver::entry(Documents::find($brand, 'destinations'));
                 abort_if($destination->version !== $r->destination_version, 409, 'Destinations changed.');
             }
-            $candidate = json_encode(compact('entry', 'action', 'base', 'source', 'destination'));
+            $candidate = json_encode(compact('entry', 'action', 'base', 'source', 'destination', 'editorial_reason'));
             $op = (string) Str::uuid();
             DB::table('operations')->insert(['id' => $op, 'brand' => $brand, 'actor' => $actor, 'request_key' => $key, 'digest' => $digest, 'candidate' => $candidate, 'due' => $r->scheduled_at, 'timezone' => $r->timezone ?? 'Africa/Addis_Ababa', 'status' => $r->scheduled_at ? 'scheduled' : 'queued']);
 

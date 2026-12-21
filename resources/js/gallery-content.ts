@@ -121,11 +121,15 @@ export function populate(n: Data, start: number) {
                 ...c.items[0],
                 id: "view_" + i,
                 caption,
-                image: { ...c.items[0].image, alt: caption },
+                image: { ...c.items[0].image, decorative: false, alt: caption },
             }));
             break;
         case "video":
             c.title = copy("A walk through the valley", "በሸለቆው የእግር ጉዞ");
+            c.description = copy(
+                "Silent colour test clip",
+                "ድምፅ የሌለው የቀለም ሙከራ",
+            );
             c.poster.alt = copy(
                 "Hills beneath the sun",
                 "በፀሐይ ብርሃን የተሸፈኑ ተራሮች",
@@ -136,6 +140,14 @@ export function populate(n: Data, start: number) {
                 "The north trail is closed for repairs.",
                 "የሰሜን መንገድ ለጥገና ተዘግቷል።",
             );
+            c.messages.push({
+                id: "south",
+                text: copy(
+                    "The south trail remains open.",
+                    "የደቡብ መንገድ ክፍት ነው።",
+                ),
+            });
+            c.dismissible = n.variant === "dismissible";
             break;
         case "countdown":
             c.title = copy("Weekend walk begins in", "የሳምንቱ መጨረሻ ጉዞ ለመጀመር");
@@ -144,6 +156,10 @@ export function populate(n: Data, start: number) {
             break;
         case "support_panel":
             c.heading = copy("Trip support", "የጉዞ ድጋፍ");
+            c.channels[0].hours = copy(
+                "Weekdays · 09:00–16:00",
+                "ከሰኞ እስከ ዓርብ · 09:00–16:00",
+            );
             c.channels[0].label = copy("Contact a guide", "መመሪያ ሰጪውን ያነጋግሩ");
             break;
         case "social_strip":

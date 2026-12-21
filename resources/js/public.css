@@ -232,14 +232,31 @@
 .cms .masonry .tile {
     break-inside: avoid;
 }
-.cms .ticker {
-    display: flex;
-    gap: 16px;
-    overflow: auto;
+.cms .announcement.urgent {
+    border-inline-start: 5px solid #aa302a;
 }
-.cms .ticker p {
-    flex: none;
-    max-width: 95%;
+.cms .countdown time {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    font-variant-numeric: tabular-nums;
+}
+.cms .digits time small {
+    display: block;
+    font-size: max(0.875rem, 0.45em);
+}
+.cms .deadline,
+.cms :is(.support_panel, .social_strip) small {
+    display: block;
+    margin-block: 0.6em;
+}
+.cms .support_panel.compact .collection {
+    grid-template-columns: 1fr;
+}
+@container (min-width: 720px) {
+    .cms .support_panel.large_card .collection {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 .cms .digits time {
     font-size: clamp(1rem, 6cqw, 3rem);
@@ -440,15 +457,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-}
-@media (prefers-reduced-motion: reduce) {
-    .cms .ticker {
-        flex-wrap: wrap;
-    }
-    .cms .ticker p {
-        flex: auto;
-        max-width: 100%;
-    }
 }
 .cms .tile {
     max-inline-size: min(100%, var(--item-width, 100%));

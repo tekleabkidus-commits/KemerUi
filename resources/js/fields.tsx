@@ -64,6 +64,10 @@ export function Fields({ fields, v, set, ctx }: Data) {
                 n.initially_open_ids = (v.initially_open_ids || []).filter(
                     (id: string) => y.some((q: Data) => q.id === id),
                 );
+            if (k === "source_kind" && y !== x) {
+                if (y === "uploaded") delete n.provider_video_id;
+                else delete n.video_asset;
+            }
             if (y === undefined) delete n[k];
             else n[k] = y;
             set(n);
@@ -76,6 +80,16 @@ export function Fields({ fields, v, set, ctx }: Data) {
         );
         let control;
         if (k === "id") return null;
+        if (k === "provider_video_id" && v.source_kind !== "approved_provider")
+            return null;
+        if (k === "video_asset" && v.source_kind === "approved_provider")
+            return (
+                <p role="status">
+                    Draft only. No video provider is approved. Choose an
+                    uploaded video to publish.
+                </p>
+            );
+
         if (t === "array" || t === "localized_string_array") {
             const a = x || [];
             control = (
@@ -239,7 +253,10 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                                     (m: Data) => m.id === id,
                                                 )?.metadata;
                                                 return {
-                                                    decorative: !meta?.alt,
+                                                    decorative:
+                                                        ctx.node?.type_key !==
+                                                            "image_gallery" &&
+                                                        !meta?.alt,
                                                     alt: meta?.alt,
                                                     focal_point:
                                                         meta?.focal_point,
@@ -255,19 +272,33 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                 Alt text · {lang}
                                 <input
                                     value={ref.alt?.[lang] ?? ""}
+                                    onChange={(e) => {
+                                        const alt = { ...ref.alt };
+                                        if (e.target.value)
+                                            alt[lang] = e.target.value;
+                                        else delete alt[lang];
+                                        apply({
+                                            ...ref,
+                                            decorative: false,
+                                            alt: Object.keys(alt).length
+                                                ? alt
+                                                : undefined,
+                                        });
+                                    }}
+                                />
+                            </label>
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={!!ref.decorative}
                                     onChange={(e) =>
                                         apply({
                                             ...ref,
-                                            decorative: !e.target.value,
-                                            alt: e.target.value
-                                                ? {
-                                                      ...ref.alt,
-                                                      [lang]: e.target.value,
-                                                  }
-                                                : undefined,
+                                            decorative: e.target.checked,
                                         })
                                     }
                                 />
+                                Decorative image (ignore alt text)
                             </label>
                             {pick(
                                 ["cover", "contain"],
@@ -435,10 +466,17 @@ export function Fields({ fields, v, set, ctx }: Data) {
         else if (t === "locale_asset_map")
             control = pick(
                 media.filter(
-                    (m: Data) => m.state === "ready" && m.name.endsWith(".vtt"),
+                    (m: Data) =>
+                        m.state === "ready" &&
+                        m.variants?.[0]?.type === "text/vtt",
                 ),
                 x?.[lang],
-                (id: string) => change({ ...x, [lang]: id }),
+                (id?: string) => {
+                    const captions = { ...x };
+                    if (id) captions[lang] = id;
+                    else delete captions[lang];
+                    change(Object.keys(captions).length ? captions : undefined);
+                },
             );
         else if (t.endsWith("_array"))
             control = (

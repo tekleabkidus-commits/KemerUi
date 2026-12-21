@@ -128,12 +128,17 @@ function Carousel({ items, render, c, t }: Data) {
         reduced,
     ]);
     if (!items.length) return null;
-    if (items.length === 1) return <>{render(items[0])}</>;
+    if (c.ticker && reduced) return <>{items.map(render)}</>;
+    if (items.length === 1) return <>{render(items[0], 0)}</>;
     return (
         <div
             role="region"
-            aria-label={t("Slideshow", "ተንሸራታች ምስሎች")}
-            aria-roledescription="carousel"
+            aria-label={
+                c.ticker
+                    ? t("Notices", "ማስታወቂያዎች")
+                    : t("Slideshow", "ተንሸራታች ምስሎች")
+            }
+            aria-roledescription={c.ticker ? undefined : "carousel"}
             onTouchStart={(e) => {
                 const touch = e.touches[0];
                 start.current =
@@ -157,6 +162,7 @@ function Carousel({ items, render, c, t }: Data) {
             onKeyDown={(e) => {
                 if (
                     !(e.target instanceof HTMLButtonElement) ||
+                    e.target.classList.contains("thumbnail") ||
                     e.altKey ||
                     e.ctrlKey ||
                     e.metaKey
@@ -170,12 +176,8 @@ function Carousel({ items, render, c, t }: Data) {
             onMouseEnter={() => hovering(true)}
             onMouseLeave={() => hovering(false)}
             onFocus={(e) => {
-                // A pointer click must apply the action shown before the button gained focus.
-                if (
-                    !e.target.hasAttribute("data-playback") ||
-                    e.target.matches(":focus-visible")
-                )
-                    stop(true);
+                // Focus must not invert the action of the playback button.
+                if (!e.target.hasAttribute("data-playback")) stop(true);
             }}
         >
             <div
@@ -191,7 +193,7 @@ function Carousel({ items, render, c, t }: Data) {
                 className={c.transition}
                 style={{ animationDuration: c.transition_ms + "ms" }}
             >
-                {render(items[i])}
+                {render(items[i], i)}
             </div>
             <div className="row">
                 <button
@@ -402,7 +404,7 @@ function GalleryFrame({
 function Block({ n, ctx }: Data) {
     const { snapshot: s, lang, now, select, selected, band, fallback } = ctx;
     const [active, set] = useState(""),
-        [dismiss, hide] = useState(false);
+        [dismiss, hide] = useState({ key: "", until: 0 });
     const [limit, more] = useState(n.content?.page_size || 1000);
     const dialog = useRef<HTMLDialogElement>(null);
     const rail = useRef<HTMLDivElement>(null);
@@ -573,6 +575,7 @@ function Block({ n, ctx }: Data) {
             {
                 warning: t("Warning", "ማስጠንቀቂያ"),
                 success: t("Success", "ተሳክቷል"),
+                urgent: t("Urgent", "አስቸኳይ"),
                 information: t("Information", "መረጃ"),
             } as Data
         )[tone];
@@ -758,6 +761,25 @@ function Block({ n, ctx }: Data) {
         </div>
     );
     const storageKey = [s.revision, n.id].join(".");
+    if (key === "announcement" && !select) {
+        if (!c.messages?.length) return null;
+        if (c.dismissible) {
+            if (dismiss.key === storageKey && dismiss.until > now) return null;
+            try {
+                if (Number(localStorage.getItem(storageKey)) > now) return null;
+            } catch {
+                /* Page-only dismissal when storage is unavailable. */
+            }
+        }
+    }
+    if (
+        key === "countdown" &&
+        !select &&
+        (!c.ends_at ||
+            Date.parse(c.starts_at) > now ||
+            (c.expiry_action === "hide" && Date.parse(c.ends_at) <= now))
+    )
+        return null;
     const columns =
         r.stacking === "vertical"
             ? 1
@@ -782,7 +804,6 @@ function Block({ n, ctx }: Data) {
             )) ||
         (key === "step_guide" && !c.steps?.length) ||
         (key === "banner_slider" && !slides.length && !select) ||
-        dismiss ||
         vis.enabled === false ||
         (vis.starts_at && Date.parse(vis.starts_at) > now) ||
         r.visible === false ||
@@ -1047,6 +1068,15 @@ function Block({ n, ctx }: Data) {
                         {l(c.supporting_text) && <p>{l(c.supporting_text)}</p>}
                         <dialog
                             ref={dialog}
+                            onKeyDown={(e) => {
+                                // Close is the only focusable control inside this modal.
+                                if (e.key === "Tab") {
+                                    e.preventDefault();
+                                    e.currentTarget
+                                        .querySelector("button")
+                                        ?.focus();
+                                }
+                            }}
                             aria-label={t("Guide", "መመሪያ")}
                             onClose={() => set("")}
                         >
@@ -1157,7 +1187,8 @@ function Block({ n, ctx }: Data) {
                                         className="thumbnail"
                                         aria-haspopup="dialog"
                                         aria-label={
-                                            l(x.image?.alt) ||
+                                            (!x.image?.decorative &&
+                                                l(x.image?.alt)) ||
                                             l(x.caption) ||
                                             t("Enlarge image ", "ምስል አጉላ ") +
                                                 (i + 1)
@@ -1177,8 +1208,18 @@ function Block({ n, ctx }: Data) {
                         ))}
                         <dialog
                             ref={dialog}
+                            onKeyDown={(e) => {
+                                // Close is the only focusable control inside this modal.
+                                if (e.key === "Tab") {
+                                    e.preventDefault();
+                                    e.currentTarget
+                                        .querySelector("button")
+                                        ?.focus();
+                                }
+                            }}
                             aria-label={
-                                l(enlarged?.image?.alt) ||
+                                (!enlarged?.image?.decorative &&
+                                    l(enlarged?.image?.alt)) ||
                                 l(enlarged?.caption) ||
                                 t("Enlarged image", "የጎላ ምስል")
                             }
@@ -1199,7 +1240,10 @@ function Block({ n, ctx }: Data) {
                 );
             }
             case "video": {
-                const clip = c.source_kind === "uploaded" && src(c.video_asset);
+                const sample = select && s.sampleArtwork;
+                const clip =
+                    c.source_kind === "uploaded" &&
+                    (sample ? "/sample-colours.mp4" : src(c.video_asset));
                 return (
                     <>
                         <div>
@@ -1210,12 +1254,18 @@ function Block({ n, ctx }: Data) {
                             <VideoPlayer
                                 key={clip + lang}
                                 src={clip}
-                                poster={src(c.poster)}
+                                poster={
+                                    sample
+                                        ? "/sample-landscape.svg"
+                                        : src(c.poster)
+                                }
                                 title={l(c.title)}
                                 dimensions={
-                                    s.media?.[c.video_asset.asset_id]?.[0]
+                                    sample
+                                        ? { width: 480, height: 270 }
+                                        : s.media?.[c.video_asset.asset_id]?.[0]
                                 }
-                                captions={c.captions}
+                                captions={sample ? undefined : c.captions}
                                 lang={lang}
                                 loop={c.loop}
                             />
@@ -1231,35 +1281,45 @@ function Block({ n, ctx }: Data) {
                 );
             }
             case "announcement": {
-                if (!select && c.dismissible)
-                    try {
-                        if (Number(localStorage.getItem(storageKey)) > now)
-                            return null;
-                    } catch {}
+                const message = (x: Data) => (
+                    <p key={x.id}>
+                        {x.action ? link(x.action, l(x.text)) : l(x.text)}
+                    </p>
+                );
                 return (
                     <>
-                        {c.messages?.map((x: Data) => (
-                            <p key={x.id}>
-                                {x.action
-                                    ? link(x.action, l(x.text))
-                                    : l(x.text)}
-                            </p>
-                        ))}
+                        {toneLabel(c.tone)}
+                        {v === "ticker" && !select ? (
+                            <Carousel
+                                items={c.messages || []}
+                                render={message}
+                                t={t}
+                                c={{
+                                    ticker: true,
+                                    autoplay: true,
+                                    interval_ms: 6000,
+                                }}
+                            />
+                        ) : (
+                            c.messages?.map(message)
+                        )}
                         {c.dismissible && (
                             <button
+                                type="button"
+                                disabled={!!select}
                                 onClick={() => {
-                                    hide(true);
-                                    if (!select)
-                                        try {
-                                            localStorage.setItem(
-                                                storageKey,
-                                                String(
-                                                    now +
-                                                        c.persistence_hours *
-                                                            3600000,
-                                                ),
-                                            );
-                                        } catch {}
+                                    const until =
+                                        Date.now() +
+                                        c.persistence_hours * 3600000;
+                                    hide({ key: storageKey, until });
+                                    try {
+                                        localStorage.setItem(
+                                            storageKey,
+                                            String(until),
+                                        );
+                                    } catch {
+                                        /* Keep in memory. */
+                                    }
                                 }}
                             >
                                 {t("Dismiss", "ዝጋ")}
@@ -1282,27 +1342,48 @@ function Block({ n, ctx }: Data) {
                     parts[0] %= 24;
                     parts.unshift(Math.floor(left / 86400));
                 }
+                const units = [
+                    t("Days", "ቀናት"),
+                    t("Hours", "ሰዓት"),
+                    t("Minutes", "ደቂቃ"),
+                    t("Seconds", "ሰከንድ"),
+                ].slice(-parts.length);
+                let deadline = c.ends_at;
+                try {
+                    deadline =
+                        new Date(c.ends_at).toLocaleString(lang, {
+                            timeZone: c.timezone,
+                        }) +
+                        " · " +
+                        c.timezone;
+                } catch {
+                    /* Show the original UTC instant for legacy data. */
+                }
+                const summary = parts
+                    .slice(0, -1)
+                    .map((n, i) => n + " " + units[i])
+                    .join(", ");
                 return (
                     <>
                         {heading(c.title)}
                         <time
                             aria-live="off"
                             dateTime={c.ends_at}
-                            title={(() => {
-                                try {
-                                    return new Date(c.ends_at).toLocaleString(
-                                        lang,
-                                        { timeZone: c.timezone },
-                                    );
-                                } catch {
-                                    return c.ends_at;
-                                }
-                            })()}
+                            title={deadline}
+                            aria-label={
+                                left < 60
+                                    ? t("Under one minute", "ከአንድ ደቂቃ በታች")
+                                    : summary
+                            }
                         >
-                            {parts
-                                .map((x) => String(x).padStart(2, "0"))
-                                .join(" : ")}
+                            {parts.map((x, i) => (
+                                <span key={units[i]} aria-hidden="true">
+                                    {String(x).padStart(2, "0")}{" "}
+                                    <small>{units[i]}</small>
+                                </span>
+                            ))}
                         </time>
+                        <small className="deadline">{deadline}</small>
                         {link(c.action)}
                     </>
                 );
@@ -1315,13 +1396,28 @@ function Block({ n, ctx }: Data) {
                         {l(c.description)}
                         {collection(c.channels || [], (x) => (
                             <>
-                                {icon(x)}
-                                {link(x.action, l(x.label))}
-                                <p>{l(x.hours) || l(x.benefit)}</p>
+                                {link(
+                                    x.action,
+                                    <>
+                                        {x.icon && (
+                                            <span aria-hidden="true">
+                                                {icon(x)}
+                                            </span>
+                                        )}{" "}
+                                        {l(x.label)}
+                                    </>,
+                                )}
+                                {find(x.action)?.type === "telegram" && (
+                                    <small>
+                                        {t("Opens Telegram", "ቴሌግራም ይከፍታል")}
+                                    </small>
+                                )}
+                                {(l(x.hours) || l(x.benefit)) && (
+                                    <p>{l(x.hours) || l(x.benefit)}</p>
+                                )}
                             </>
                         ))}
                         {c.response_note && <p>{l(c.response_note)}</p>}
-                        {l(c.response_note)}
                     </>
                 );
             case "tabs": {

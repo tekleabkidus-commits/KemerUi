@@ -71,6 +71,33 @@ try {
                         '.cms[lang="' + lang + '"] .' + m.type_key + "." + key,
                     )
                     .waitFor({ state: "attached" });
+                if (m.id === "M11") {
+                    assert.equal(
+                        await page.locator(".image_gallery .thumbnail").count(),
+                        key === "carousel" ? 1 : 3,
+                    );
+                }
+                if (m.id === "M12") {
+                    const video = page.locator(".video video");
+                    await page.waitForFunction(
+                        () =>
+                            document.querySelector(".video video")
+                                ?.readyState >= 1,
+                    );
+                    assert.deepEqual(
+                        await video.evaluate((el) => [
+                            el.paused,
+                            el.controls,
+                            el.getAttribute("src"),
+                        ]),
+                        [true, true, "/sample-colours.mp4"],
+                    );
+                }
+                if (m.id === "M13")
+                    assert.equal(
+                        await page.locator(".announcement p").count(),
+                        2,
+                    );
                 if (m.id === "M07") {
                     assert.deepEqual(
                         await page
@@ -170,7 +197,7 @@ try {
     assert.deepEqual(requests, []);
     assert.deepEqual(errors, []);
     console.log(
-        "Viewer gallery PASS · 28 families, 86 layouts, two languages, status matched register, M05 terms and tiers, M06 rail, M07 separate targets, M10 headings and callout, M03 seven widths, text color and reset. No writes or external requests.",
+        "Viewer gallery PASS · 28 families, 86 layouts, two languages, status matched register, M05 terms and tiers, M06 rail, M07 separate targets, M10 headings and callout, M11 thumbnails, M12 silent clip, M13 notices, M03 seven widths, text color and reset. No writes or external requests.",
     );
 } finally {
     await browser.close();

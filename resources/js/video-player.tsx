@@ -26,6 +26,17 @@ export function VideoPlayer({
         tracks?.addEventListener("change", changed);
         return () => tracks?.removeEventListener("change", changed);
     }, [lang, error]);
+    useEffect(() => {
+        // Track failure does not bubble. A cached response can also fail
+        // before this effect runs, so inspect the initial readyState.
+        const track =
+            player.current?.querySelector<HTMLTrackElement>("track[default]");
+        if (!track) return;
+        const unavailable = () => missing(true);
+        track.addEventListener("error", unavailable);
+        missing(track.readyState === HTMLTrackElement.ERROR);
+        return () => track.removeEventListener("error", unavailable);
+    }, [lang, error, captions?.[lang]]);
     if (error)
         return (
             <div>
@@ -66,9 +77,6 @@ export function VideoPlayer({
                         kind="captions"
                         label={code === "am" ? "አማርኛ" : "English"}
                         src={"/media/" + id + "/0"}
-                        onError={() => {
-                            if (code === lang) missing(true);
-                        }}
                     />
                 ))}
             </video>

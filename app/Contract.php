@@ -210,6 +210,26 @@ class Contract
                     if ($type === 'step_guide') {
                         $guides[] = $n->id;
                     }
+                    $labels = match ($type) {
+                        'countdown' => [$c->title, $c->ended_text],
+                        'video' => [$c->title],
+                        'announcement' => array_column($c->messages, 'text'),
+                        'support_panel' => [$c->heading, ...array_column($c->channels, 'label')],
+                        'social_strip' => array_column($c->channels, 'label'),
+                        default => [],
+                    };
+                    foreach ($labels as $label) {
+                        foreach ($label as $text) {
+                            abort_if(trim($text) === '', 422, 'Provide visible, localized text.');
+                        }
+                    }
+                    if (in_array($type, ['support_panel', 'social_strip'], true)) {
+                        foreach ($c->channels as $channel) {
+                            if (isset($channel->icon)) {
+                                self::icon($channel->icon, $brand);
+                            }
+                        }
+                    }
                     if ($type === 'video') {
                         self::video($c, $brand);
                     }

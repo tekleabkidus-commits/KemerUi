@@ -1397,6 +1397,8 @@ function Studio({ session: initialSession }: Data) {
                                         {
                                             requested_version,
                                             impact_token,
+                                            reason:
+                                                v.get("reason") || undefined,
                                             release_id: dialog.release_id,
                                             rejoin: v.has("rejoin"),
                                             scheduled_at: date
@@ -1454,6 +1456,17 @@ function Studio({ session: initialSession }: Data) {
                                     )}
                                 </pre>
                             </details>
+                            {dialog.review.requires_reason &&
+                                dialog.action === "publications" && (
+                                    <label>
+                                        Why is this notice urgent? (internal)
+                                        <textarea
+                                            name="reason"
+                                            required
+                                            maxLength={500}
+                                        />
+                                    </label>
+                                )}
                             {dialog.review.pinned &&
                                 dialog.action === "publications" && (
                                     <label>
