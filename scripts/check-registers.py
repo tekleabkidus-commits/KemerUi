@@ -70,4 +70,3 @@ for label, entries, field in [
     ("Cases", cases, "status"), ("Variants", variants, "acceptance")
 ]:
     print(label, dict(Counter(row[field] for row in entries.values())))
-

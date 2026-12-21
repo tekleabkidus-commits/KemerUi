@@ -68,6 +68,7 @@ KEMER_TEST_LOCAL=yes node tests/rollback.mjs
 KEMER_TEST_LOCAL=yes node tests/evidence.mjs
 KEMER_TEST_LOCAL=yes npm run browser
 KEMER_TEST_LOCAL=yes node tests/staff.mjs
+KEMER_TEST_LOCAL=yes node tests/scopes.mjs
 bash scripts/restore-local.sh
 python3 scripts/check-registers.py
 ```

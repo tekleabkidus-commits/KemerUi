@@ -1,0 +1,43 @@
+
+> build
+> tsc --noEmit && vite build
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 2268 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json                                                    2.88 kB │ gzip:  0.46 kB
+public/build/assets/noto-sans-ethiopic-latin-ext-400-normal-DIs67R-x.woff2    6.61 kB
+public/build/assets/noto-sans-ethiopic-latin-ext-400-normal-CSemiWok.woff     8.75 kB
+public/build/assets/noto-sans-ethiopic-latin-400-normal-CqXRkrsl.woff2       10.52 kB
+public/build/assets/noto-sans-ethiopic-latin-400-normal-D0FkUk9w.woff        13.48 kB
+public/build/assets/noto-sans-ethiopic-ethiopic-400-normal-qfS4vAZL.woff2    75.07 kB
+public/build/assets/noto-sans-ethiopic-ethiopic-400-normal-DMODWIgG.woff    119.33 kB
+public/build/assets/admin-B3XqqTnJ.css                                        7.06 kB │ gzip:  2.32 kB
+public/build/assets/public-x3zIdNpw.css                                       9.44 kB │ gzip:  3.07 kB
+public/build/assets/public-BdSNHprV.js                                        2.53 kB │ gzip:  1.29 kB
+public/build/assets/admin-BJUnp2-I.js                                       152.41 kB │ gzip: 43.37 kB
+public/build/assets/public-FVdWiuKh.js                                      265.91 kB │ gzip: 85.64 kB
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/context.mjs" may not be preserved when bundling.
+   ╭─[ node_modules/lucide-react/dist/esm/context.mjs:2:1 ]
+   │
+ 2 │ "use client";
+   │ ──────┬──────
+   │       ╰──────── module level directive may not be preserved
+   │
+   │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+───╯
+
+[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/Icon.mjs" may not be preserved when bundling.
+   ╭─[ node_modules/lucide-react/dist/esm/Icon.mjs:2:1 ]
+   │
+ 2 │ "use client";
+   │ ──────┬──────
+   │       ╰──────── module level directive may not be preserved
+   │
+   │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+───╯
+
+✓ built in 528ms
