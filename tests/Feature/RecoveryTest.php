@@ -85,4 +85,21 @@ class RecoveryTest extends BrandCase
         $this->assertSame(1, DispatchRecovery::run()['dispatched']);
         Queue::assertPushed(\App\Activate::class, 1);
     }
+
+    public function test_failed_storage_write_preserves_the_last_release_and_outbox()
+    {
+        [$path, $previous] = $this->publication();
+        $manager = Storage::getFacadeRoot();
+        try {
+            Storage::shouldReceive('put')->once()->andReturn(false);
+            $job = $this->release($path);
+        } finally {
+            Storage::swap($manager);
+        }
+        $this->assertSame('failed', $job['status']);
+        $this->assertSame('Artifact write failed.', $job['reason']);
+        $this->assertSame($previous, DB::table('brands')->whereId($this->brand)->value('live'));
+        $this->assertSame(1, DB::table('outbox')->count());
+        $this->get('/p/'.basename($path))->assertOk()->assertSee('Synthetic documentation fixture');
+    }
 }
