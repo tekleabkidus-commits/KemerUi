@@ -38,14 +38,18 @@ class LocaleReview
         $fallback = ($page->settings->locale_fallback->enabled ?? false) ? $page->default_locale : null;
         // Never rewrite the source draft, a shared dependency or the retained manifest.
         if ($fallback) {
-            foreach (['document', 'footer', 'actions', 'datasets', 'forms'] as $section) {
-                $snapshot->$section = json_decode(json_encode($snapshot->$section, JSON_THROW_ON_ERROR));
+            foreach (['document', 'footer', 'actions', 'datasets'] as $section) {
+                $value = $snapshot->$section;
+                $copy = json_decode(json_encode($value, JSON_THROW_ON_ERROR));
+                $snapshot->$section = is_array($value) ? (array) $copy : $copy;
             }
         }
         $issues = [];
         $warnings = [];
         foreach (['document', 'footer', 'actions', 'datasets', 'forms'] as $section) {
-            self::inspect($snapshot->$section, $page->locales, $fallback, $section, $issues, $warnings, true);
+            // Form display uses the renderer fallback. The pinned definition
+            // must retain its exact consent text for submission policy checks.
+            self::inspect($snapshot->$section, $page->locales, $fallback, $section, $issues, $warnings, $section !== 'forms');
         }
         if (! $preview && $issues) {
             abort(422, 'Missing translation. '.$issues[0]);

@@ -127,7 +127,7 @@ try {
     const popup = p.waitForEvent("popup");
     await privateLink.click();
     const candidate = await popup;
-    await candidate.getByText("Revised question", { exact: true }).waitFor();
+    await candidate.getByRole("button", { name: "Revised question" }).waitFor();
     await candidate.getByText("New terms", { exact: true }).waitFor();
     await candidate.close();
     await p.getByRole("checkbox", { name: /I reviewed/ }).check();

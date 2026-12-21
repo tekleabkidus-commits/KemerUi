@@ -4,6 +4,9 @@
 
 config(['cms.forms' => true]);
 $definition = $load('forms/definition_draft')->document;
+$definition->fields[0]->label->am = "መልዕክት";
+$definition->fields[1]->label->am = "ርዕስ";
+$definition->success_message->am = "ተቀብለናል";
 $definition->consent->label->am = 'እስማማለሁ';
 $definition->fields[1]->options[0]->label->am = 'አጠቃላይ';
 $definition->fields[1]->options[1]->label->am = 'ቴክኒካዊ';

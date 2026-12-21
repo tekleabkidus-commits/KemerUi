@@ -71,12 +71,16 @@ class FormLifecycleTest extends BrandCase
         $node->content->form_definition_id = $id;
         $node->actions = $this->load('modules/M26_form')->actions;
         $node->actions[0]->id = $node->content->privacy_action;
+        $page->locales = ['en', 'am'];
+        $page->settings->locale_fallback->enabled = true;
         $page->nodes = [$node];
         $p = $this->make('pages', $page);
         $publish = $this->release($p);
         $this->assertSame('published', $publish['status'], $publish['reason'] ?? '');
         $original = $publish['release'];
         $prior = Delivery::live(basename($p))[1]->forms->$id;
+        $this->assertEquals($definition->consent, $prior->document->consent);
+        $this->assertSame($prior->revision, Resolver::manifest($this->brand, $original)[basename($p)]->form_revisions->$id);
         $oldRevision = $prior->revision;
         $definition->fields[1]->options[] = (object) ['key' => 'other', 'label' => (object) ['en' => 'Other']];
         $save = function ($version) use ($path, $definition) {
