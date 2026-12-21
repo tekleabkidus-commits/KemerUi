@@ -250,7 +250,21 @@ class Resolver
                     }
                     $this->count += $resolver->count;
                     $this->media += $resolver->media;
-                    $this->datasets += $resolver->datasets;
+                    // One dataset ID can occur at several historical revisions.
+                    // A pinned subtree must never display an earlier sibling's rows.
+                    foreach ($resolver->datasets as $source => $data) {
+                        $binding = $source;
+                        if (isset($this->datasets[$source]) && $this->datasets[$source] != $data) {
+                            $binding = (string) Str::uuid();
+                            Contract::visit($node, function ($child) use ($source, $binding) {
+                                if (($child->content->dataset_id ?? null) === $source) {
+                                    $child->content = clone $child->content;
+                                    $child->content->dataset_id = $binding;
+                                }
+                            });
+                        }
+                        $this->datasets[$binding] = $data;
+                    }
                     foreach ($resolver->forms as $formId => $binding) {
                         $this->bindForm($formId, $binding);
                     }

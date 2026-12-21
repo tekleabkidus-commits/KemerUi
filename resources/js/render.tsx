@@ -756,6 +756,30 @@ function Block({ n, ctx }: Data) {
                         key={x.id || x.key || i}
                         className="tile"
                         role={key === "leaderboard" ? "listitem" : undefined}
+                        tabIndex={
+                            key === "leaderboard" && !select
+                                ? i === 0
+                                    ? 0
+                                    : -1
+                                : undefined
+                        }
+                        onKeyDown={
+                            key === "leaderboard" && !select
+                                ? (e) => {
+                                      const row = e.currentTarget;
+                                      const sibling =
+                                          e.key === "ArrowDown"
+                                              ? row.nextElementSibling
+                                              : e.key === "ArrowUp"
+                                                ? row.previousElementSibling
+                                                : null;
+                                      if (sibling instanceof HTMLElement) {
+                                          e.preventDefault();
+                                          sibling.focus();
+                                      }
+                                  }
+                                : undefined
+                        }
                         data-item={x.id || x.key}
                     >
                         {render(x, i)}

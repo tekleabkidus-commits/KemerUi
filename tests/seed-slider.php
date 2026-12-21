@@ -59,6 +59,20 @@ foreach (['full_bleed', 'rounded', 'split'] as $variant) {
     $module = $save('modules', $node, $module);
     $release($module);
     ensureFixture(Delivery::live($linked->id)[1]->document->nodes[0]->content == $c, 'Follower did not receive the full slide set');
+    if (($argv[2] ?? '') === 'placements') {
+        $origin = 'https://host.example';
+        Illuminate\Support\Facades\DB::table('brands')->whereId($brand)->update(['origins' => json_encode([$origin])]);
+        $placements = [];
+        foreach (['one', 'two'] as $key) {
+            $input = ['target_kind' => 'module', 'target_public_id' => $module->id, 'name' => 'QA '.$key,
+                'exact_origin' => $origin, 'placement_key' => $key, 'capabilities' => ['resize']];
+            $request = Request::create("/api/v1/brands/$brand/placements", 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($input));
+            $placements[] = (new App\Api\Integrations)->handle('createPlacement', $request, $brand)['id'];
+        }
+        echo json_encode(['placements' => $placements, 'id' => $module->id, 'origin' => $origin]);
+
+        return;
+    }
     $max = $copy($node);
     for ($i = 6; $i <= 10; $i++) {
         $row = $copy($slide);

@@ -89,4 +89,35 @@ class SharedGraphTest extends BrandCase
         $this->assertSame($current, $this->live());
         $this->get('/p/'.basename($path))->assertOk()->assertSee('Still live');
     }
+
+    public function test_followed_and_historical_ranking_projections_do_not_shadow_each_other()
+    {
+        Storage::fake();
+        $dataset = $this->example('datasets/leaderboard_draft')->content;
+        $data = $this->make('datasets', $dataset);
+        $this->release($data);
+        $node = $this->example('modules/M21_leaderboard');
+        $node->content->title->am = 'ደረጃ';
+        $node->content->score_label->am = 'ነጥቦች';
+        $node->content->dataset_id = basename($data);
+        $module = $this->make('modules', $node);
+        $old = $this->release($module)['release'];
+        $dataset->records[0]->score = '123.00';
+        $this->putJson($data.'/draft', ['document' => $dataset], ['If-Match' => '"v1"'])->assertOk();
+        $this->release($data);
+        $page = $this->example('page_shared_bindings');
+        $pin = $this->bind('historical', basename($module));
+        $pin->mode = 'pinned';
+        $pin->revision_id = Resolver::manifest($this->brand, $old)[basename($module)]->revision;
+        $page->nodes = [$this->bind('current', basename($module)), $pin];
+        foreach ([['123.00', '100.00'], ['100.00', '123.00']] as $scores) {
+            $path = $this->make('pages', $page);
+            $this->assertSame('published', $this->release($path)['status']);
+            [, $snapshot] = \App\Delivery::live(basename($path));
+            foreach ($snapshot->document->nodes as $i => $item) {
+                $this->assertSame($scores[$i], $snapshot->datasets->{$item->content->dataset_id}->records[0]->score);
+            }
+            $page->nodes = array_reverse($page->nodes);
+        }
+    }
 }

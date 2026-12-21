@@ -35,6 +35,7 @@ class Delivery
         if ($frame && $r->query('placement_id')) {
             $placement = PublicApi::placement($r->query('placement_id'), $id);
             $snapshot->origins = [$placement->exact_origin];
+            $snapshot->events_enabled = (bool) config('cms.events');
             $snapshot->placement_id = $r->query('placement_id');
 
             return $this->view($snapshot, $placement->exact_origin);

@@ -3,12 +3,18 @@
     const key = Symbol.for("modular-cms:" + origin);
     if (window[key]) return;
     const mounts = new Map();
+    const stopped = new WeakSet();
+    const active = new Map();
     function mount(el) {
         const d = el.dataset,
             id = d.pageId || d.moduleId;
-        if (!id || !/^[-a-z0-9_]+$/i.test(id)) return;
+        if (stopped.has(el) || !id || !/^[-a-z0-9_]+$/i.test(id)) return;
         const frame = document.createElement("iframe"),
-            instance_id = d.instanceId || crypto.randomUUID(),
+            instance_id =
+                /^[a-z0-9_-]{1,80}$/i.test(d.instanceId || "") &&
+                !active.has(d.instanceId)
+                    ? d.instanceId
+                    : crypto.randomUUID(),
             channel_id = crypto.randomUUID();
         const url = new URL(
             "/embed/" + (d.pageId ? "pages" : "modules") + "/" + id,
@@ -21,9 +27,14 @@
             parent: location.origin,
         });
         if (d.placementId) url.searchParams.set("placement_id", d.placementId);
+        if (d.consentState === "granted" && d.placementId)
+            url.searchParams.set("consent_state", "granted");
         frame.title = d.title || "Embedded content";
         frame.src = url.href;
         frame.style.cssText = "display:block;width:100%;border:0;height:400px";
+        const initial = Number(d.initialHeight);
+        if (Number.isInteger(initial) && initial >= 32 && initial <= 20000)
+            frame.style.height = initial + "px";
         const fallback = el.querySelector("a");
         let outgoing = 0;
         const failure = document.createElement("p");
@@ -104,6 +115,7 @@
         document.addEventListener("visibilitychange", visibility);
         window.addEventListener("message", receive);
         el.append(frame);
+        active.set(instance_id, el);
         mounts.set(el, {
             frame,
             signature:
@@ -118,6 +130,7 @@
                 send("host.destroy", ++outgoing, {});
                 frame.remove();
                 if (fallback) fallback.hidden = false;
+                active.delete(instance_id);
                 mounts.delete(el);
             },
         });
@@ -148,10 +161,24 @@
             "data-placement-id",
             "data-locale",
             "data-instance-id",
+            "data-consent-state",
+            "data-initial-height",
         ],
     });
     window[key] = {
-        destroy() {
+        remount(el) {
+            stopped.delete(el);
+            scan();
+        },
+        destroy(instance) {
+            if (instance !== undefined) {
+                const el = active.get(instance);
+                if (el) {
+                    stopped.add(el);
+                    mounts.get(el).destroy();
+                }
+                return;
+            }
             observer.disconnect();
             for (const m of mounts.values()) m.destroy();
             delete window[key];

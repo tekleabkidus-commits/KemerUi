@@ -25,6 +25,64 @@ function dispose() {
     cleanup();
     app.unmount();
 }
+// Refresh only published manual leaderboards. A structural or policy change
+// needs a navigation. Never mix rows from different releases in one view.
+function rankingDelay(node: any): number {
+    if (node.type_key === "leaderboard" && node.data_source?.mode === "manual")
+        return Math.max(30, node.data_source.refresh_seconds ?? 60);
+    return Math.max(
+        0,
+        ...(node.nodes ?? node.children ?? []).map(rankingDelay),
+    );
+}
+let rendered = snapshot;
+const delay = Math.max(
+    rankingDelay(snapshot.document),
+    snapshot.footer ? rankingDelay(snapshot.footer) : 0,
+);
+let nextRefresh = Date.now() + delay * 1000;
+let checking = false;
+async function refreshRankings(release: string) {
+    if (!delay || rendered.release === release || Date.now() < nextRefresh)
+        return;
+    nextRefresh = Date.now() + delay * 1000;
+    const response = await fetch(location.href, {
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error",
+        signal: abort.signal,
+    });
+    if (!response.ok) return;
+    const page = new DOMParser().parseFromString(
+        await response.text(),
+        "text/html",
+    );
+    const next = JSON.parse(page.getElementById("data")!.textContent!);
+    if (abort.signal.aborted || next.release !== release) return;
+    for (const key of [
+        "document",
+        "footer",
+        "settings",
+        "actions",
+        "forms",
+        "media",
+        "renderer_version",
+        "public_id",
+        "placement_id",
+        "origins",
+    ])
+        if (JSON.stringify(next[key]) !== JSON.stringify(rendered[key])) return;
+    for (const [id, data] of Object.entries<any>(rendered.datasets)) {
+        if (
+            data.kind === "leaderboard" &&
+            next.datasets[id]?.kind === "leaderboard"
+        )
+            continue;
+        if (JSON.stringify(next.datasets[id]) !== JSON.stringify(data)) return;
+    }
+    rendered = next;
+    app.render(<Page snapshot={next} lang={lang} />);
+}
 if (snapshot.public_id) {
     const url = new URL(
         "/public/v1/status/" + snapshot.public_id,
@@ -33,6 +91,8 @@ if (snapshot.public_id) {
     if (snapshot.placement_id)
         url.searchParams.set("placement_id", snapshot.placement_id);
     timer = window.setInterval(async () => {
+        if (checking) return;
+        checking = true;
         try {
             const result = await fetch(url, {
                 credentials: "omit",
@@ -41,6 +101,11 @@ if (snapshot.public_id) {
             });
             if (!result.ok) return;
             const body = await result.json();
+            if (
+                body.public_id === snapshot.public_id &&
+                body.state === "active"
+            )
+                await refreshRankings(body.release_id);
             if (
                 body.public_id === snapshot.public_id &&
                 ["disabled", "archived", "unavailable"].includes(body.state)
@@ -52,6 +117,8 @@ if (snapshot.public_id) {
             }
         } catch {
             /* Retry transient delivery failures on the next poll. */
+        } finally {
+            checking = false;
         }
     }, 30000);
 }
@@ -121,6 +188,30 @@ if (
         ) {
             channel_id = d.channel_id;
             last = d.sequence;
+            // One consented impression per verified frame handshake. No
+            // cross-site identifiers, host storage or visitor properties.
+            if (
+                snapshot.events_enabled &&
+                snapshot.placement_id &&
+                p.get("consent_state") === "granted"
+            ) {
+                void fetch("/public/v1/events", {
+                    method: "POST",
+                    credentials: "omit",
+                    signal: abort.signal,
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        event_id: crypto.randomUUID(),
+                        placement_id: snapshot.placement_id,
+                        release_id: snapshot.release,
+                        event_type: snapshot.document.type_key
+                            ? "module_view"
+                            : "page_view",
+                        occurred_at: new Date().toISOString(),
+                        consent_state: "granted",
+                    }),
+                }).catch(() => {});
+            }
             observer.observe(root);
             resize();
         } else if (

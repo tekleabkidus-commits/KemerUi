@@ -337,3 +337,11 @@ foreach ($variants as $variant) {
     $out[] = ['id' => $module->id, 'variant' => $variant, 'type' => $full->type_key, 'linked' => $linked->id, 'reset' => $independent->id, 'ends' => $full->visibility->ends_at, 'deadline' => $c->ends_at ?? null];
 }
 echo json_encode($out, JSON_THROW_ON_ERROR);
+if ($group === 'rankings' && ($argv[2] ?? '') === 'refresh') {
+    echo "\n";
+    ensureFixture(trim(fgets(STDIN)) === 'publish', 'Expected refresh request');
+    $data = Documents::find($brand, 'datasets', $template->content->dataset_id);
+    $data->document->records[1]->rank = 5;
+    $data->document->records[1]->observed_at = now()->toISOString();
+    $release($save('datasets', $data->document, $data));
+}
