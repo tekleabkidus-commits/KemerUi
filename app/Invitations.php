@@ -27,14 +27,29 @@ class Invitations
 
     public function index($brand)
     {
-        Scope::check($brand, 'admin');
+        $admin = Scope::check($brand, 'admin');
 
-        return DB::table('invitations')->whereBrand($brand)->latest()->get()->map(fn ($i) => $this->view($i) + ['role' => $i->role]);
+        return DB::table('invitations')->whereBrand($brand)->latest()->get()->map(fn ($i) => $this->view($i) + ['role' => $i->role, 'inbox' => $i->inbox, 'may_manage' => $admin->role === 'Owner' || ($i->role !== 'Administrator' && ! $i->inbox)]);
+    }
+
+    public function renew(Request $r, $brand, $id)
+    {
+        Scope::check($brand, 'admin');
+        $prior = DB::table('invitations')->whereBrand($brand)->whereId($id)->firstOrFail();
+        // A replacement cannot change either the recipient or their authority.
+        $r->replace(['email' => $prior->email, 'role' => $prior->role, 'inbox' => $prior->inbox]);
+
+        return $this->issue($r, $brand, $id);
     }
 
     public function invite(Request $r, $brand)
     {
-        $b = Scope::check($brand, 'admin');
+        return $this->issue($r, $brand);
+    }
+
+    private function issue(Request $r, $brand, $renew = null)
+    {
+        Scope::check($brand, 'admin');
         $r->validate(['email' => 'required|string|email|max:254', 'role' => 'required|string', 'inbox' => 'sometimes|boolean', 'brand_ids' => 'sometimes|array|size:1']);
         $role = ucfirst(strtolower($r->role));
         $inbox = $r->boolean('inbox');
@@ -46,10 +61,11 @@ class Invitations
         abort_if($r->user()->email === $email, 403);
         $key = $r->header('Idempotency-Key');
         abort_unless($key && strlen($key) <= 128, 400, 'Provide Idempotency-Key.');
-        $digest = hash('sha256', $r->getContent());
+        $digest = hash('sha256', ($renew ? $renew.'/' : '').$r->getContent());
 
-        return DB::transaction(function () use ($brand, $b, $email, $role, $actor, $inbox, $key, $digest) {
+        return DB::transaction(function () use ($brand, $email, $role, $actor, $inbox, $key, $digest, $renew) {
             DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
+            $b = $this->policy($brand, $actor, $role, $inbox);
             $prior = DB::table('invitations')->whereBrand($brand)->whereActor($actor)->whereRequestKey($key)->first();
             if ($prior) {
                 abort_if($prior->digest !== $digest, 409);
@@ -59,6 +75,11 @@ class Invitations
             $user = User::whereEmail($email)->first();
             abort_if($user && DB::table('workspaces')->whereId($b->workspace)->whereOwner($user->id)->exists(), 403);
             abort_if($user && DB::table('members')->whereBrand($brand)->whereStaff($user->id)->exists(), 409, 'Already assigned.');
+            if ($renew) {
+                $changed = DB::table('invitations')->whereBrand($brand)->whereId($renew)->whereIn('status', ['pending', 'expired'])->update(['status' => 'revoked']);
+                abort_unless($changed, 409, 'This invitation has already been replaced, revoked or accepted.');
+                Scope::audit($brand, 'invitation.replaced', $renew);
+            }
             $q = DB::table('invitations')->whereBrand($brand)->whereEmail($email)->whereStatus('pending');
             (clone $q)->where('expires_at', '<=', now())->update(['status' => 'expired']);
             abort_if($q->exists(), 409, 'Revoke the pending invitation before sending another.');
@@ -101,7 +122,7 @@ class Invitations
             abort_if(DB::table('workspaces')->whereId($b->workspace)->whereOwner($user->id)->exists(), 403);
             abort_unless(DB::table('members')->insertOrIgnore(['brand' => $i->brand, 'staff' => $user->id, 'role' => $i->role, 'inbox' => $i->inbox]), 409, self::INVALID);
             DB::table('invitations')->whereId($i->id)->update(['status' => 'accepted']);
-            Scope::audit($i->brand,'invitation.accepted '.$i->role,$i->id,null,$user->id);
+            Scope::audit($i->brand, 'invitation.accepted '.$i->role, $i->id, null, $user->id);
         });
 
         return response()->noContent();

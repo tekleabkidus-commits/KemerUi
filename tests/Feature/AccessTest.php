@@ -79,6 +79,43 @@ class AccessTest extends BrandCase
         $this->postJson('/api/v1/mfa/verify', ['code' => $codes[0]])->assertOk();
     }
 
+    public function test_renewal_rotates_the_link_without_changing_scope_and_invalidates_old_links()
+    {
+        $admin = User::factory()->create();
+        $this->assign($admin, 'Administrator');
+        $email = 'invited@example.org';
+        $path = $this->url.'/invitations';
+        $key = fn () => ['Idempotency-Key' => (string) Str::uuid()];
+        $headers = $key();
+        Notification::fake();
+        $id = $this->postJson($path, ['email' => $email, 'role' => 'Administrator', 'inbox' => true], $key())->assertCreated()->json('id');
+        Notification::assertSentOnDemand(InvitationMail::class, function ($m) use (&$old) {
+            $old = $m->token;
+
+            return true;
+        });
+        $renew = $path.'/'.$id.'/renew';
+        $this->actingAs($admin)->postJson($renew, [], $headers)->assertForbidden();
+        $this->actingAs($this->owner)->postJson($renew)->assertStatus(400);
+        $other = $this->brandFor($this->owner);
+        $this->postJson("/api/v1/studio/brands/$other/invitations/$id/renew", [], $headers)->assertNotFound();
+        $tamper = ['email' => 'other@example.org', 'role' => 'viewer', 'inbox' => false];
+        Notification::fake();
+        $next = $this->postJson($renew, $tamper, $headers)->assertCreated()->assertJsonPath('email', $email)->json('id');
+        $this->postJson($renew, $tamper, $headers)->assertCreated()->assertJsonPath('id', $next);
+        $this->postJson($renew, [], $key())->assertConflict();
+        $this->postJson($renew, [], $headers)->assertConflict();
+        Notification::assertCount(1);
+        $this->assertDatabaseHas('invitations', ['id' => $next, 'role' => 'Administrator', 'email' => $email, 'inbox' => true, 'status' => 'pending']);
+        $this->assertDatabaseHas('invitations', ['id' => $id, 'status' => 'revoked']);
+        $this->postJson('/api/v1/invitations/accept', ['email' => $email, 'token' => $old])->assertUnprocessable();
+        $this->travel(49)->hours();
+        $this->getJson($path)->assertJsonFragment(['status' => 'expired']);
+        $third = $this->postJson("$path/$next/renew", [], $key())->assertCreated()->assertJsonPath('status', 'pending')->json('id');
+        $this->deleteJson("$path/$third")->assertNoContent();
+        $this->postJson("$path/$third/renew", [], $key())->assertConflict();
+    }
+
     private function invite($email)
     {
         Notification::fake();

@@ -638,32 +638,64 @@ function Studio({ session: initialSession }: Data) {
                                     )}
                                     <button>Invite</button>
                                 </form>
-                                {context.invitations
-                                    ?.filter(
-                                        (i: Data) => i.status === "pending",
-                                    )
-                                    .map((i: Data) => (
-                                        <div className="bar" key={i.id}>
-                                            {i.email} · {i.role} · expires{" "}
-                                            {new Date(
-                                                i.expires_at,
-                                            ).toLocaleString()}
-                                            <button
-                                                onClick={() =>
-                                                    attempt(() =>
-                                                        api(
-                                                            base +
-                                                                "invitations/" +
-                                                                i.id,
-                                                            "DELETE",
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                Revoke invitation
-                                            </button>
-                                        </div>
-                                    ))}
+                                {context.invitations?.map((i: Data) => (
+                                    <div key={i.id} className="bar">
+                                        <span>
+                                            {i.email} · {i.role}
+                                            {i.inbox ? " + inbox" : ""} ·{" "}
+                                            {i.status}
+                                            {i.status === "pending" &&
+                                                " until " +
+                                                    new Date(
+                                                        i.expires_at,
+                                                    ).toLocaleString()}
+                                        </span>
+                                        {i.may_manage &&
+                                            ["pending", "expired"].includes(
+                                                i.status,
+                                            ) && (
+                                                <button
+                                                    onClick={() => {
+                                                        if (
+                                                            confirm(
+                                                                "Send a new 48-hour invitation to " +
+                                                                    i.email +
+                                                                    "? The previous link will stop working.",
+                                                            )
+                                                        )
+                                                            attempt(() =>
+                                                                api(
+                                                                    base +
+                                                                        "invitations/" +
+                                                                        i.id +
+                                                                        "/renew",
+                                                                    "POST",
+                                                                ),
+                                                            );
+                                                    }}
+                                                >
+                                                    Renew invitation
+                                                </button>
+                                            )}
+                                        {i.may_manage &&
+                                            i.status === "pending" && (
+                                                <button
+                                                    onClick={() =>
+                                                        attempt(() =>
+                                                            api(
+                                                                base +
+                                                                    "invitations/" +
+                                                                    i.id,
+                                                                "DELETE",
+                                                            ),
+                                                        )
+                                                    }
+                                                >
+                                                    Revoke invitation
+                                                </button>
+                                            )}
+                                    </div>
+                                ))}
                                 {(brand.role === "Owner" ||
                                     brand.integration_access) && (
                                     <form

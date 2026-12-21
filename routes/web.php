@@ -45,6 +45,7 @@ Route::prefix('api/v1')->group(function () {
                 Route::match(['get', 'put', 'delete', 'post'], 'ownership', [Ownership::class, 'change'])->middleware('throttle:10,1,ownership-');
                 Route::get('members', [Studio::class, 'staff']);
                 Route::get('invitations', [Invitations::class, 'index']);
+                Route::post('invitations/{id}/renew', [Invitations::class, 'renew'])->whereUuid('id')->middleware('throttle:10,1,invitations-');
                 Route::delete('invitations/{id}', [Invitations::class, 'revoke'])->whereUuid('id');
                 Route::post('invitations', [Invitations::class, 'invite'])->middleware('throttle:10,1,invitations-');
                 Route::match(['get', 'patch', 'delete'], 'members/{staff}', [Studio::class, 'staff'])->whereNumber('staff');
