@@ -1,0 +1,39 @@
+import catalog from "../../contracts/module_catalogue.json"
+export type Data=Record<string,any>
+export const modules:Data[]=catalog.modules
+export const uid=()=>crypto.randomUUID()
+export const label=(s:string)=>s.replace(/[_-]/g,' ').replace(/^./,x=>x.toUpperCase())
+export function defaults(fields:Data[]){
+ const v:Data={}
+ for(const f of fields) {
+ if(f.key==='id'||f.key==='key')v[f.key]=uid()
+ else if(f.default!=null)v[f.key]=structuredClone(f.default)
+ }
+ return v
+}
+export function node(key:string):Data{
+ const m=modules.find(i=>i.type_key===key)
+ if(!m)return {id:uid(),kind:key,layout:{},...(['divider','spacer'].includes(key)?{}:{children:[]})}
+ return {id:uid(),kind:'module',schema_version:'1.0',renderer_version:'kemer-1',type_key:key,variant:key==='hero'?'text_only':m.default_variant,content:defaults(m.fields),...(['leaderboard','results_feed','statistics','agent_directory'].includes(key)?{data_source:{mode:'manual'}}:{}),...(key==='tabs'?{children:[]}:{})}
+}
+export function copy(doc:Data){
+ const map=new Map<string,string>()
+ function collect(o:any){if(!o||typeof o!=='object')return
+ if(o.id&&o.kind)map.set(o.id,uid())
+ Object.values(o).forEach(collect)}
+ collect(doc)
+ return JSON.parse(JSON.stringify(doc,(_,v)=>map.get(v)??v))
+}
+export function blank(kind:string,name:string,type:string){
+ if(kind==='modules')return node(type)
+ if(kind==='datasets')return {kind:type,records:[]}
+ if(kind==='form-definitions')return {schema_version:'1.0',fields:[],retention_days:30,success_message:{en:'Thank you'},privacy_action_id:'privacy',consent:{mode:'required_checkbox',label:{en:'I agree to the privacy policy'}}}
+ return {schema_version:'1.0',default_locale:'en',locales:['en'],settings:{title:{en:name},locale_fallback:{enabled:false,fallback_locale:'en'}},footer:{mode:kind==='pages'?'brand_default':'none'},nodes:[]}
+}
+export async function api(path:string,method='GET',body?:any,etag?:string,key=uid()):Promise<any>{
+ const file=body instanceof FormData
+ const r=await fetch('/api/v1/'+path,{method,headers:{Accept:'application/json','X-CSRF-TOKEN':document.querySelector<HTMLMetaElement>('meta[name=csrf-token]')!.content,'Idempotency-Key':key,...(!file?{'Content-Type':'application/json'}:{}),...(etag?{'If-Match':etag}:{})},body:file?body:JSON.stringify(body)})
+ const data=await r.json().catch(()=>null)
+ if(!r.ok)throw Error(r.status===419?'Session expired. Reload to sign in.':data?.message||'Request failed ('+r.status+')')
+ return data
+}

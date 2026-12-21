@@ -1,0 +1,70 @@
+<?php
+namespace App;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Opis\JsonSchema\{Validator,Errors\ErrorFormatter};
+class Contract {
+public static function schema($name,$doc,$fragment=null){
+ $schema=json_decode(file_get_contents(base_path("contracts/$name.schema.json")));
+ if($fragment)$schema->{'$ref'}='#/$defs/'.$fragment;
+ $result=(new Validator)->validate($doc,$schema);
+ if($result->hasError()){
+ $errors=(new ErrorFormatter)->formatFlat($result->error());
+ abort(422,substr(implode(' ',array_slice($errors,-4)),0,450));
+ }
+}
+public static function check($kind,$doc,$brand,$strict=false){
+ abort_unless(is_object($doc),422,'Supply a document.');
+ match($kind){
+ 'settings'=>self::schema('brand_settings',$doc,'BrandSettingsInput'),
+ 'destinations'=>self::schema('destinations',(object)['version'=>1,'etag'=>'v1','actions'=>$doc->actions??null]),
+ 'datasets'=>self::schema($strict?'dataset_snapshot':'dataset_draft',$doc,'DatasetContent'),
+ 'form-definitions'=>self::schema($strict?'form_definition':'form_definition_draft',$doc,'FormDefinitionContent'),
+ 'modules'=>self::schema($strict?'module':'page_draft',$doc,'ModuleNode'),
+ 'footers'=>self::schema($strict?'footer':'page_draft',$doc),
+ default=>self::schema($strict?'page':'page_draft',$doc)
+ };
+ if(isset($doc->locales))abort_unless(in_array($doc->default_locale,$doc->locales),422,'Enable default locale.');
+ if($kind==='footers')abort_if($doc->footer->mode!=='none',422,'A footer cannot attach another footer.');
+ $footer=$doc->footer->footer_id??$doc->default_footer_id??null;
+ if($footer!==null)self::reference($brand,'footers',$footer);
+ $ids=[];$count=0;
+ $walk=function($nodes,$level=1,$tabs=false)use(&$walk,&$ids,&$count,$strict,$brand,$kind){
+ foreach($nodes as $n){
+ abort_if($level>3||isset($ids[$n->id]),422,'Duplicate node ID or depth exceeds three.');
+ $ids[$n->id]=true;
+ if($n->kind==='shared_module')self::reference($brand,'modules',$n->shared_module_id);
+ if(in_array($n->kind,['module','shared_module']))abort_if(++$count>100,422,'Maximum of 100 modules.');
+ $type=$n->type_key??'';
+ if($tabs&&in_array($type,['popup','tabs','sticky_actions']))abort(422,'Invalid tab child.');
+ if($kind==='footers'&&in_array($type,['popup','sticky_actions','form']))abort(422,'Invalid footer component.');
+ if($strict&&$type){
+ $c=$n->content;
+ if($type==='faq'&&$n->variant==='single_open')abort_if(count($c->initially_open_ids)>1,422,'Only one FAQ can be open.');
+ if($type==='comparison_table')foreach($c->rows as $row)abort_if(count($row->cells)!==count($c->columns),422,'Column count mismatch.');
+ if($type==='location_directory')foreach($c->locations as $loc)abort_if(isset($loc->latitude)!==isset($loc->longitude),422,'Provide both coordinates.');
+ if($type==='tabs'){
+ $actual=array_column($n->children??[],'id');$refs=array_merge(...array_column($c->tabs,'child_ids'));sort($actual);sort($refs);
+ abort_if($refs!==$actual||!in_array($c->initial_tab_id,array_column($c->tabs,'id')),422,'Assign each child to one tab and choose an initial tab.');
+ }
+ }
+ $walk($n->children??[],$level+1,$tabs||$type==='tabs');
+ }
+ };
+ $walk($kind==='modules'?[$doc]:($doc->nodes??[]));
+ self::visit($doc,function($o)use($brand){
+ if(isset($o->asset_id))self::reference($brand,'media',$o->asset_id);
+ if(isset($o->starts_at,$o->ends_at))abort_if(strtotime($o->starts_at)>=strtotime($o->ends_at),422,'End must follow start.');
+ if(isset($o->payload->url))abort_unless(filter_var($o->payload->url,FILTER_VALIDATE_URL)&&str_starts_with($o->payload->url,'https://')&&!parse_url($o->payload->url,PHP_URL_USER),422,'Use HTTPS without credentials.');
+ if(isset($o->actions))abort_if(count(array_unique(array_column($o->actions,'id')))!==count($o->actions),422,'Duplicate destination key.');
+ });
+}
+public static function reference($brand,$kind,$id){
+ $q=$kind==='media'?DB::table('media')->whereState('ready'):DB::table('documents')->whereKind($kind)->whereArchived(false);
+ abort_unless(Str::isUuid($id)&&$q->whereBrand($brand)->whereId($id)->exists(),422,"Choose available $kind in this brand.");
+}
+public static function visit($value,$cb){
+ if(is_object($value))$cb($value);
+ if(is_object($value)||is_array($value))foreach($value as $v)self::visit($v,$cb);
+}
+}

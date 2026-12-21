@@ -45,6 +45,7 @@ public function create(Request $r){
  $src=Scope::check($r->clone,'owner');abort_if($src->workspace!==$r->workspace,403);
  $settings=json_decode(DB::table('documents')->whereBrand($src->id)->whereKind('settings')->value('document'));
  }
+ if(!$r->clone)$settings->theme->colors=(object)["background"=>"#F6F8FB","surface"=>"#FFFFFF","surface_alt"=>"#EEF2FF","text"=>"#17243C","muted"=>"#4A5C76","border"=>"#CED8EA","primary"=>"#284AB8","on_primary"=>"#FFFFFF","accent"=>"#23439A","on_accent"=>"#FFFFFF","danger"=>"#B02030","focus"=>"#2446AA"];
  $settings->default_footer_id=null;$settings->theme->name=$r->name;
  foreach(['settings'=>$settings,'destinations'=>(object)['actions'=>[]]] as $kind=>$doc){
  DB::table('documents')->insert(['id'=>Str::uuid(),'brand'=>$brand,'kind'=>$kind,'name'=>ucfirst($kind),'document'=>json_encode($doc)]);

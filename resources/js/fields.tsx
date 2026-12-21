@@ -1,0 +1,67 @@
+import {label,defaults,type Data} from './model'
+import {useState} from 'react'
+export function Select({value,items,onChange,title}:Data){
+ return <label>{title}<select value={value??''} onChange={e=>onChange(e.target.value)}><option value="">Choose…</option>{items.map((i:any)=><option key={i.id??i} value={i.id??i}>{i.name??i}</option>)}</select></label>
+}
+export function Json({value,set,title='Structured fields'}:Data){
+ const [err,error]=useState('')
+ return <details><summary>{title}</summary><textarea aria-label={title} rows={14} key={JSON.stringify(value)} defaultValue={JSON.stringify(value,null,2)} onBlur={e=>{try{const result=JSON.parse(e.target.value);if(JSON.stringify(value)!==JSON.stringify(result))set(result);error('')}catch{error('Correct the JSON before leaving.')}}}/><small>{err}</small></details>
+}
+const icons=['star','arrow','home','help','phone','mail','heart','shield','gift','check']
+export function Fields({fields,v,set,ctx}:Data){
+ const {lang,media,actions}=ctx
+ return fields.map((f:Data)=>{
+ const k=f.key,t=f.type,x=v[k],title=label(k)+(f.required?' *':'')
+ const change=(y:any)=>{const n={...v};if(y===undefined)delete n[k];else n[k]=y;set(n)}
+ const pick=(items:any[],value=x,onChange=change)=><Select {...{items,value,title}} onChange={(s:string)=>onChange(s||undefined)}/>
+ let control
+ if(k==='id')return null
+ if(t==='array'||t==='localized_string_array'){
+ const a=x||[]
+ control=<details open><summary>{title} · {a.length}</summary>{a.map((item:Data,i:number)=>{
+ const update=(y:Data)=>change(a.map((it:Data,j:number)=>j===i?y:it))
+ return <fieldset key={item.id??i}><legend>{label(k)} {i+1}</legend>
+ {f.item_fields?<Fields fields={f.item_fields} v={item} set={update} ctx={ctx}/>:<input aria-label={title} value={item[lang]??''} onChange={e=>update({...item,[lang]:e.target.value})}/>}
+ <button disabled={!i} onClick={()=>{let b=[...a];b.splice(i,1);b.splice(i-1,0,item);change(b)}}>Move up</button><button onClick={()=>change(a.filter((_:any,j:number)=>i!==j))}>Remove</button></fieldset>
+ })}<button onClick={()=>change([...a,defaults(f.item_fields||[])])}>+ Add item</button></details>
+ }else if(t==='localized_string'||t==='rich_text_doc'){
+ const rich=t==='rich_text_doc'
+ const text=rich?x?.[lang]?.children?.map((b:Data)=>b.children?.map((i:Data)=>i.text).join('')).join('\n'):x?.[lang]
+ control=<label>{title} · {lang}<textarea value={text??''} placeholder={lang==='am'&&!text?'Translation missing':''} onChange={e=>{
+ const s=e.target.value, next={...x}
+ if(!s)delete next[lang];else next[lang]=rich?{type:'doc',children:s.split('\n').map(text=>({type:'paragraph',children:[{type:'text',text}]}))}:s
+ change(Object.keys(next).length?next:undefined)
+ }}/></label>
+ }else if(t==='media_ref'||t==='icon_ref'){
+ const icon=t==='icon_ref', ref=icon?x?.media:x
+ const apply=(m:any)=>change(icon?{source:'asset',media:m}:m)
+ control=<fieldset>{icon&&pick(icons,x?.key,(key:string)=>change(key?{source:'bundled',key}:undefined))}
+ {pick(media.filter((m:Data)=>m.state==='ready'&&(k==='video_asset'?m.mime==='video/mp4':m.mime.startsWith('image/'))),ref?.asset_id,(id:string)=>id?apply({asset_id:id,kind:icon?'icon':k==='video_asset'?'video':'image',decorative:true}):change(undefined))}
+ {ref&&ref.kind!=='video'&&<><label>Alt text · {lang}<input value={ref.alt?.[lang]??''} onChange={e=>apply({...ref,decorative:!e.target.value,alt:e.target.value?{...ref.alt,[lang]:e.target.value}:undefined})}/></label>
+ {pick(['cover','contain'],ref.fit,(fit:string)=>apply({...ref,fit}))}
+ <label>Crop ratio<select value={ref.ratio??'auto'} onChange={e=>apply({...ref,ratio:e.target.value})}>{['auto','1:1','16:9','21:9','3:2','4:5','9:16'].map(r=><option key={r}>{r}</option>)}</select></label>
+ {['x','y'].map(axis=><label key={axis}>Focal {axis}<input type="range" min="0" max="1" step=".01" value={ref.focal_point?.[axis]??.5} onChange={e=>apply({...ref,focal_point:{x:.5,y:.5,...ref.focal_point,[axis]:+e.target.value}})}/></label>)}</>}
+ </fieldset>
+ }else if(t==='action_ref'||k==='privacy_action_id')control=pick(actions.map((a:Data)=>({id:a.id,name:a.id})))
+ else if(t==='dataset_ref')control=pick(ctx.datasets)
+ else if(k==='form_definition_id')control=pick(ctx.forms)
+ else if(t==='enum')control=pick(f.limits.values)
+ else if(t==='boolean')control=<label><input type="checkbox" checked={!!x} onChange={e=>change(e.target.checked)}/>{title}</label>
+ else if(t==='locale_asset_map')control=pick(media.filter((m:Data)=>m.state==='ready'&&m.name.endsWith('.vtt')),x?.[lang],(id:string)=>change({...x,[lang]:id}))
+ else if(t.endsWith('_array'))control=<label>{title} (IDs, comma separated)<input value={x?.join(',')||''} onChange={e=>change(e.target.value?e.target.value.split(','):[])}/></label>
+ else{
+ const num=['number','integer'].includes(t),date=t==='timestamp'
+ control=<label>{title}{date?' · Addis Ababa':''}<input type={date?'datetime-local':num?'number':t==='color'?'color':'text'} step="any" value={date&&x?new Date(Date.parse(x)+10800000).toISOString().slice(0,16):x??(t==='color'?'#ffffff':'')} onChange={e=>{const s=e.target.value;change(!s?undefined:date?new Date(s+'+03:00').toISOString():num?+s:s)}}/></label>
+ }
+ return <div key={k}>{control}{!f.required&&x!=null&&<button className="reset" onClick={()=>change(undefined)}>Reset {label(k)}</button>}</div>
+ })
+}
+const enumField=(key:string,values:any[])=>({key,type:'enum',limits:{values}})
+const gap=[0,4,8,12,16,24,32,48,64]
+export function Style({v,set,ctx}:Data){
+ const [band,select]=useState('style')
+ const responsive=band!=='style'
+ const fields=responsive?[{key:'columns',type:'integer'},{key:'visible',type:'boolean'},enumField('stacking',['auto','horizontal','vertical']),enumField('alignment',['start','center','end','stretch']),enumField('image_ratio',['1:1','16:9','4:5','9:16','auto'])]:[...['background_color','text_color','accent_color','border_color'].map(key=>({key,type:'color'})),enumField('font_size',[12,14,16,20,24,30,38,48]),enumField('font_weight',[400,500,600,700,800]),enumField('radius',['none','small','medium','large','pill']),enumField('density',['compact','regular','spacious']),{key:'max_width',type:'integer'},{key:'min_height',type:'integer'}]
+ return <details><summary>Appearance & spacing</summary>{ctx.node&&<select aria-label="Breakpoint" value={band} onChange={e=>select(e.target.value)}>{['style','mobile','tablet','desktop'].map(b=><option key={b}>{b}</option>)}</select>}<small>Empty values inherit from the page and brand.</small>
+ <Fields fields={[...fields,enumField('gap',gap),enumField('padding',gap)]} v={(responsive?v.responsive?.[band]:v.style)||{}} set={(next:Data)=>{for(let k of ['gap','padding','font_size','font_weight'])if(next[k]!=null)next[k]=+next[k];set(responsive?{...v,responsive:{...v.responsive,[band]:next}}:{...v,style:next})}} ctx={ctx}/></details>
+}
