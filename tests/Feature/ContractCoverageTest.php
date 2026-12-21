@@ -17,6 +17,17 @@ class ContractCoverageTest extends BrandCase
         $this->assertTrue((new Validator)->validate($response->baseResponse->getData(), Gateway::schema(config('management.schemas.Error')))->isValid());
     }
 
+    public function test_public_api_errors_keep_json_and_request_id_even_with_a_browser_accept_header()
+    {
+        $id = (string) Str::uuid();
+        foreach (["/public/v1/brands/$id/manifest", "/public/v1/placements/$id/actions", '/public/v1/status/bad-id'] as $url) {
+            $response = $this->get($url, ['Accept' => 'text/html']);
+            $response->assertNotFound()->assertHeader('Content-Type', 'application/json');
+            $this->assertError($response);
+        }
+        $this->get('/p/'.$id, ['Accept' => 'text/html'])->assertNotFound()->assertHeader('Content-Type', 'text/html; charset=utf-8');
+    }
+
     private function paths()
     {
         foreach (config('management.operations') as $name => $spec) {

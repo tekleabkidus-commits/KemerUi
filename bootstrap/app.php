@@ -25,6 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api', 'api/*', 'public/v1', 'public/v1/*') || $request->expectsJson(),
         );
     })->create();
