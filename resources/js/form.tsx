@@ -1,16 +1,28 @@
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Data } from "./model";
 export function Contact({ binding, c, l, t, privacy, preview }: Data) {
     const [progress, set] = useState(""),
         [message, notify] = useState(""),
         key = useRef("");
+    const prefix = useId();
+    const formRef = useRef<HTMLFormElement>(null);
+    const [invalid, mark] = useState<string[]>([]);
+    useEffect(() => {
+        if (progress === "failed")
+            formRef.current
+                ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+                ?.focus();
+    }, [progress]);
     if (!binding)
         return <p>{t("Publish and bind a form definition", "ቅጹ አይገኝም")}</p>;
     const definition = binding.document;
     if (progress === "sent") return <p role="status">{l(c.success_message)}</p>;
     return (
         <form
-            onChange={() => {
+            ref={formRef}
+            onChange={(e) => {
+                const field = e.target.getAttribute("name");
+                mark((current) => current.filter((name) => name !== field));
                 key.current = "";
             }}
             onSubmit={async (e) => {
@@ -25,6 +37,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                             : form.get(f.key),
                     ]),
                 );
+                mark([]);
                 set("pending");
                 notify("");
                 key.current ||= crypto.randomUUID();
@@ -48,6 +61,19 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                             }),
                         },
                     );
+                    if (result.status === 422) {
+                        const failure = await result.json();
+                        mark(
+                            definition.fields
+                                .filter((field: Data) =>
+                                    failure.errors?.some(
+                                        (item: Data) =>
+                                            item.path === "fields." + field.key,
+                                    ),
+                                )
+                                .map((field: Data) => field.key),
+                        );
+                    }
                     if (result.status !== 202) throw Error();
                     const receipt = await result.json();
                     if (
@@ -70,7 +96,11 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
             }}
         >
             {definition.fields.map((f: Data, i: number) => {
+                const wrong = invalid.includes(f.key);
+                const errorId = prefix + "-invalid-" + i;
                 const p = {
+                    "aria-invalid": wrong || undefined,
+                    "aria-describedby": wrong ? errorId : undefined,
                     name: f.key,
                     required: f.required,
                     disabled: preview || progress === "pending",
@@ -95,6 +125,11 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                             </select>
                         ) : (
                             <input {...p} type={f.input_type} />
+                        )}
+                        {wrong && (
+                            <strong id={errorId}>
+                                {t("Review this answer.", "ይህን መልስ ይመልከቱ።")}
+                            </strong>
                         )}
                     </label>
                 );

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Inbox
 {
@@ -41,6 +42,7 @@ class Inbox
         }
         $fields = (array) $body->fields;
         abort_if(array_diff(array_keys($fields), array_column($definition->fields, 'key')), 422, 'Unexpected fields.');
+        $errors = [];
         foreach ($definition->fields as $f) {
             $v = $fields[$f->key] ?? null;
             if (! $f->required && ($v === null || $v === '')) {
@@ -52,7 +54,12 @@ class Inbox
                 'email' => is_string($v) && filter_var($v, FILTER_VALIDATE_EMAIL),
                 default => is_string($v) && trim($v) !== ''
             };
-            abort_if(! $ok || is_string($v) && mb_strlen($v) > ($f->max_length ?? 5000), 422, 'Invalid field '.$f->key);
+            if (! $ok || is_string($v) && mb_strlen($v) > ($f->max_length ?? 5000)) {
+                $errors['fields.'.$f->key] = ['Review this field.'];
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
         }
         $key = $body->submission_id;
         abort_if($r->header('Idempotency-Key') !== $key, 400);

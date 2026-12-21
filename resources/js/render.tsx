@@ -281,6 +281,48 @@ export function Page({ snapshot, lang, selected, select }: Data) {
             ? d.default_locale
             : null,
     };
+    useEffect(() => {
+        const host = root.current!;
+        if (select) return;
+        let pending = 0;
+        const keepVisible = () => {
+            cancelAnimationFrame(pending);
+            pending = requestAnimationFrame(() => {
+                const focus = document.activeElement;
+                if (
+                    !focus ||
+                    !host.contains(focus) ||
+                    focus.closest(".sticky_actions,dialog")
+                )
+                    return;
+                for (const bar of host.querySelectorAll(".sticky_actions")) {
+                    const rect = bar.getBoundingClientRect(),
+                        target = focus.getBoundingClientRect();
+                    if (
+                        !rect.height ||
+                        target.bottom <= rect.top ||
+                        target.top >= rect.bottom ||
+                        target.right <= rect.left ||
+                        target.left >= rect.right
+                    )
+                        continue;
+                    window.scrollBy({
+                        top: bar.classList.contains("top")
+                            ? target.top - rect.bottom - 8
+                            : target.bottom - rect.top + 8,
+                        behavior: "instant",
+                    });
+                }
+            });
+        };
+        host.addEventListener("focusin", keepVisible);
+        window.addEventListener("resize", keepVisible);
+        return () => {
+            cancelAnimationFrame(pending);
+            host.removeEventListener("focusin", keepVisible);
+            window.removeEventListener("resize", keepVisible);
+        };
+    }, [select]);
     const render = (n: Data) => <Block key={n.id} n={n} ctx={ctx} />;
     return (
         <div ref={root} style={css} className="cms" lang={locale}>
@@ -1666,6 +1708,19 @@ function Block({ n, ctx }: Data) {
                             (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
                     );
                 const search = c.search_enabled || !!c.filters?.length;
+                const staleAt = (row: Data) => {
+                    const observed = Date.parse(row.observed_at);
+                    return (
+                        !Number.isFinite(observed) ||
+                        observed > now ||
+                        now - observed >=
+                            (n.data_source?.max_stale_seconds ?? 300) * 1000
+                    );
+                };
+                const available = (row: Data) =>
+                    staleAt(row)
+                        ? t("unknown", "ያልታወቀ")
+                        : row.availability || t("unknown", "ያልታወቀ");
                 const filtered = records.filter(
                     (x) =>
                         !search ||
@@ -1674,7 +1729,9 @@ function Block({ n, ctx }: Data) {
                             l(x.name),
                             l(x.region),
                             l(x.address),
-                            x.payment_method_keys?.join(" "),
+                            c.show_payment_methods &&
+                                x.payment_method_keys?.join(" "),
+                            c.show_availability && available(x),
                         ]
                             .join(" ")
                             .toLowerCase()
@@ -1706,21 +1763,30 @@ function Block({ n, ctx }: Data) {
                                 {t("Search", "ፈልግ")}
                                 <input
                                     value={active}
-                                    onChange={(e) => set(e.target.value)}
+                                    onChange={(e) => {
+                                        set(e.target.value);
+                                        more(c.page_size || 1000);
+                                    }}
                                 />
-                                <button onClick={() => set("")}>
+                                <button
+                                    onClick={() => {
+                                        set("");
+                                        more(c.page_size || 1000);
+                                    }}
+                                >
                                     {t("Reset", "አጽዳ")}
                                 </button>
                             </label>
                         )}
                         {!rows.length ? (
-                            <p>{t("No records available", "መረጃ አልተገኘም")}</p>
+                            <p>
+                                {key === "leaderboard"
+                                    ? t("No published rankings", "የታተመ ደረጃ የለም")
+                                    : t("No records available", "መረጃ አልተገኘም")}
+                            </p>
                         ) : (
                             collection(rows, (x) => {
-                                const stale =
-                                    now - Date.parse(x.observed_at) >
-                                    (n.data_source?.max_stale_seconds ?? 300) *
-                                        1000;
+                                const stale = staleAt(x);
                                 return (
                                     <>
                                         {key === "leaderboard" && (
@@ -1753,7 +1819,9 @@ function Block({ n, ctx }: Data) {
                                                     </p>
                                                 )}
                                                 {c.show_event_time && (
-                                                    <time>{x.event_at}</time>
+                                                    <time dateTime={x.event_at}>
+                                                        {x.event_at}
+                                                    </time>
                                                 )}
                                             </>
                                         )}
@@ -1782,14 +1850,7 @@ function Block({ n, ctx }: Data) {
                                                         ", ",
                                                     )}
                                                 {c.show_availability && (
-                                                    <p>
-                                                        {stale
-                                                            ? t(
-                                                                  "unknown",
-                                                                  "ያልታወቀ",
-                                                              )
-                                                            : x.availability}
-                                                    </p>
+                                                    <p>{available(x)}</p>
                                                 )}
                                                 {link(x.contact_action_id)}
                                             </>
@@ -1848,6 +1909,7 @@ function Block({ n, ctx }: Data) {
                         variant={v}
                         preview={!!select}
                         storageKey={storageKey}
+                        endsAt={vis.ends_at}
                         trigger={l(c.title)}
                         close={t("Close", "ዝጋ")}
                     >
@@ -1858,14 +1920,19 @@ function Block({ n, ctx }: Data) {
                     </Popup>
                 );
             case "sticky_actions":
-                return c.mobile_only && band !== "mobile" ? null : (
+                return (c.scope === "host" && !select) ||
+                    (c.mobile_only && band !== "mobile") ? null : (
                     <div className="row">
                         {c.items?.map((x: Data) => (
                             <span key={x.id}>
                                 {link(
                                     x.action,
                                     <>
-                                        {icon(x)}
+                                        {x.icon && (
+                                            <span aria-hidden="true">
+                                                {icon(x)}
+                                            </span>
+                                        )}
                                         {l(x.label)}
                                     </>,
                                 )}
@@ -1924,6 +1991,7 @@ function Popup({
     variant,
     preview,
     storageKey,
+    endsAt,
     trigger,
     children,
     close,
@@ -1966,6 +2034,7 @@ function Popup({
     }, [
         preview,
         storageKey,
+        endsAt,
         c.trigger,
         c.delay_seconds,
         c.frequency_hours,
@@ -1985,6 +2054,22 @@ function Popup({
                 aria-label={trigger}
                 className={variant}
                 ref={dialog}
+                onKeyDown={(e) => {
+                    if (e.key !== "Tab") return;
+                    const controls =
+                        e.currentTarget.querySelectorAll<HTMLElement>(
+                            "button:enabled,a[href]",
+                        );
+                    const first = controls[0],
+                        last = controls[controls.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }}
                 onClose={() => {
                     // Native dialogs restore the initiating button, including
                     // an external destination. Use the manual trigger only as a fallback.

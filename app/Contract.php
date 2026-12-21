@@ -217,6 +217,8 @@ class Contract
                         'comparison_table' => [...array_column($c->columns, 'label'), ...array_column($c->rows, 'label')],
                         'app_download' => [$c->title, $c->platform_label],
                         'legal' => array_column($c->links, 'label'),
+                        'popup' => [$c->title, ...array_column($c->buttons, 'label')],
+                        'sticky_actions' => array_column($c->items, 'label'),
                         'announcement' => array_column($c->messages, 'text'),
                         'support_panel' => [$c->heading, ...array_column($c->channels, 'label')],
                         'social_strip' => array_column($c->channels, 'label'),
@@ -237,8 +239,8 @@ class Contract
                     if ($type === 'video') {
                         self::video($c, $brand);
                     }
-                    if (in_array($type, ['legal', 'app_download'])) {
-                        foreach (($type === 'legal' ? $c->body : ($c->instructions ?? [])) as $translation) {
+                    if (in_array($type, ['legal', 'app_download', 'popup'])) {
+                        foreach (($type !== 'app_download' ? $c->body : ($c->instructions ?? [])) as $translation) {
                             $text = '';
                             self::visit($translation, function ($token) use (&$text) {
                                 if (($token->type ?? null) === 'text') {
@@ -272,6 +274,13 @@ class Contract
                             }
                         }
                         $guideRefs = array_merge($guideRefs, array_column($c->actions_list, 'guide_module_id'));
+                    }
+                    if ($type === 'sticky_actions') {
+                        foreach ($c->items as $item) {
+                            if (isset($item->icon)) {
+                                self::icon($item->icon, $brand);
+                            }
+                        }
                     }
                     if ($type === 'popup' && $c->trigger !== 'manual') {
                         abort_if(++$automatic > 1, 422, 'Only one automatic popup is allowed.');

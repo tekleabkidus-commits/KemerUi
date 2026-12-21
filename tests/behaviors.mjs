@@ -820,6 +820,10 @@ try {
     await render([{ ...gallery, content: { ...gallery.content, items: [] } }]);
     assert.equal(await loc(".image_gallery").count(), 0);
     console.log("Module interaction checks completed in Chromium");
+    if (process.env.KEMER_OVERLAYS === "yes") {
+        const { overlays } = await import("./overlays.mjs");
+        await overlays({ page, render, module, loc, origin, pass });
+    }
 } finally {
     await browser.close();
 }

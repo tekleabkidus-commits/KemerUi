@@ -206,6 +206,7 @@ export function populate(n: Data, start: number) {
                     (public_alias, i) => ({
                         id: "rank_" + i,
                         public_alias,
+                        observed_at,
                         score: String(38 - i * 3),
                         rank: i + 1,
                     }),
@@ -220,6 +221,7 @@ export function populate(n: Data, start: number) {
                         id: "finish",
                         event_label: copy("5 km finish", "የ5 ኪ.ሜ መድረሻ"),
                         event_at: observed_at,
+                        observed_at,
                         public_alias: "Acacia",
                         masked_identifier: "A•••",
                         amount: "100.00",
@@ -264,6 +266,10 @@ export function populate(n: Data, start: number) {
             c.fields[0].label = copy("Your question", "ጥያቄዎ");
             c.submit_label = copy("Send question", "ጥያቄ ይላኩ");
             c.success_message = copy("Question received", "ጥያቄዎ ደርሷል");
+            break;
+        case "popup":
+            c.title = copy("Before you set out", "ጉዞ ከመጀመርዎ በፊት");
+            c.body = supplies;
             break;
         case "sticky_actions":
             c.items[0].label = copy("View routes", "መንገዶችን ይመልከቱ");
