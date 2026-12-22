@@ -54,15 +54,24 @@ class ProcessMedia implements ShouldQueue
             foreach (glob($src.'*') as $leftover) {
                 unlink($leftover);
             }
+            if ($m->bytes < 1 || $m->bytes > 100 * 1024 * 1024) {
+                throw new \RuntimeException('Invalid original size.');
+            }
             $stream = Storage::readStream("originals/$id");
             if (! is_resource($stream)) {
                 throw new \RuntimeException('Original unavailable.');
             }
+            $output = null;
             try {
-                if (file_put_contents($src, $stream) !== $m->bytes) {
+                $output = fopen($src, 'xb');
+                // A replaced or corrupt object must not fill the worker volume.
+                if (! $output || stream_copy_to_stream($stream, $output, $m->bytes + 1) !== $m->bytes) {
                     throw new \RuntimeException('Incomplete original.');
                 }
             } finally {
+                if ($output) {
+                    fclose($output);
+                }
                 fclose($stream);
             }
             $ext = strtolower(pathinfo($m->name, PATHINFO_EXTENSION));

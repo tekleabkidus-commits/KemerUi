@@ -50,6 +50,22 @@ class MediaPipelineTest extends BrandCase
         return json_decode(Storage::get($e->artifact));
     }
 
+    public function test_oversized_object_never_reaches_the_converter()
+    {
+        Queue::fake();
+        $id = $this->upload(UploadedFile::fake()->image('truncated.png', 60, 36));
+        Storage::append("originals/$id", str_repeat('x', 65536));
+        try {
+            (new ProcessMedia($id))->handle();
+            $this->fail('Unexpected conversion');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Incomplete original.', $e->getMessage());
+        }
+        $this->assertDirectoryDoesNotExist(sys_get_temp_dir().'/media-'.$id);
+        $this->assertDatabaseHas('media', ['id' => $id, 'state' => 'failed', 'failed_step' => 'retrieve original']);
+        $this->assertEmpty(Storage::files("variants/$id"));
+    }
+
     public function test_missing_original_fails_then_recovers_once_through_the_editor()
     {
         Queue::fake();

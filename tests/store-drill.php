@@ -101,6 +101,7 @@ checkDrill($scan['marked'] === 100 && $scan['failed'] === 100);
 $slowKey = $pending()->whereNotNull('purge_attempted_at')->value('release');
 Illuminate\Support\Facades\Http::timeout(2)->post(config('filesystems.disks.s3.endpoint').'/backlog', ['slow_release' => $slowKey])->throw();
 Queue::swap($manager);
+$other = (new Studio)->create(Request::create('/', 'POST', ['workspace' => $workspace, 'name' => 'Independent']))['id'];
 $uploads = [];
 foreach ([320, 640, 960] as $width) {
     $file = Illuminate\Http\UploadedFile::fake()->image('slow.png', $width, 180);
@@ -115,6 +116,26 @@ while (! $stats()['slow_reads']) {
     checkDrill(microtime(true) < $deadline && $worker->isRunning());
     usleep(50000);
 }
+// Sample only the conversion locks belonging to this drill's asset IDs.
+$ages = [];
+foreach (array_keys($uploads) as $asset) {
+    do {
+        $sample = DB::selectOne(<<<'SQL'
+            select extract(epoch from clock_timestamp()-xact_start) as age,
+                   cardinality(pg_blocking_pids(pid)) as blockers
+            from pg_stat_activity join pg_locks using(pid)
+            where datname=current_database() and locktype='advisory' and granted
+              and (classid::bigint<<32 | objid::bigint)=hashtextextended(?,0)
+            SQL, ['convert:'.$asset]);
+        checkDrill(microtime(true) < $deadline && $worker->isRunning());
+        usleep(40000);
+    } while (! $sample || $sample->age < 0.6);
+    checkDrill($sample->blockers === 0);
+    $ages[] = $sample->age;
+    $copy = (new Documents)->write(Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], $body), $other, 'pages');
+    checkDrill($copy->isSuccessful() && DB::table('media')->find($asset)->state === 'processing');
+}
+echo 'Independent-brand writes during three delayed conversions, unblocked transaction ages with advisory lock held (s) '.json_encode($ages)."\n";
 $scan = DispatchRecovery::run();
 checkDrill($scan['marked'] === 1 && isset($stats()['attempts'][$tail]) && $pending()->count() === 101);
 echo "101 pending purges, cache markers 100+1, final release attempted by scan two during slow media reads.\n";
