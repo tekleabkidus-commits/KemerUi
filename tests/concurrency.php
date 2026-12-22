@@ -202,3 +202,99 @@ $check($old);
 $check($new);
 verifyReleaseCondition(Documents::find($brand, 'pages', $mixed)->version === 1 && Documents::find($brand, 'footers', $foot)->version === 2, 'Indirect drafts rewritten.');
 echo "Concurrent draft replacement before brand lock PASS, sampled open operation transaction age $age seconds. Group follower updated only on publication, exact pin and older footer release pin retained media, Amharic alt and identities.\n";
+
+// A reviewed scheduled publication captures v3. Restoring v1 creates
+// private v4 while the due job is between artifact I/O and activation.
+$pub = new Publishing;
+$prepare = function ($kind, $target, $extra = [], $action = 'publications') use ($pub, $brand) {
+    $r = Request::create('/', 'POST', $extra + $pub->impact($brand, $kind, $target));
+    $r->headers->set('Idempotency-Key', (string) Str::uuid());
+    $send = fn () => $pub->submit($r, $brand, $kind, $target, $action)->getData()->job_id;
+    $op = $send();
+    verifyReleaseCondition($send() === $op && DB::table('operations')->find($op)->actor === auth()->id(), 'Operation identity changed.');
+
+    return $op;
+};
+$duringBuild = function ($op, $action) use ($work, $signal) {
+    $worker = $work($op, 'built');
+    $worker->start();
+    untilCondition(fn () => str_contains($worker->getOutput(), "built\n") || ! $worker->isRunning());
+    verifyReleaseCondition($worker->isRunning(), 'No activation barrier. '.DB::table('operations')->find($op)->reason);
+    preg_match('/worker (\d+)/', $worker->getOutput(), $match);
+    try {
+        $action();
+        $sample = DB::selectOne('select extract(epoch from clock_timestamp()-xact_start) age, cardinality(pg_blocking_pids(pid)) blockers from pg_stat_activity where pid=?', [$match[1]]);
+        echo "Owned activation sampled at {$sample->age}s with {$sample->blockers} blockers before brand lock.\n";
+    } finally {
+        touch($signal);
+        $worker->wait();
+        unlink($signal);
+    }
+    verifyReleaseCondition($worker->isSuccessful(), 'Activation process failed.');
+    $result = DB::table('operations')->find($op);
+    (new Activate($op))->handle();
+    verifyReleaseCondition(DB::table('operations')->find($op)->release === $result->release, 'Duplicate activation.');
+
+    return $result;
+};
+$hashes = fn () => array_map(fn ($asset) => hash('sha256', Illuminate\Support\Facades\Storage::get("originals/$asset")), [$old, $new]);
+$originals = $hashes();
+$sibling = Documents::find($brand, 'pages', $y);
+$moduleDraft = Documents::find($brand, 'modules', $module);
+$moduleDraft->document->content->headline->am = 'የታቀደ';
+$r = Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['document' => $moduleDraft->document]));
+$r->headers->set('If-Match', $moduleDraft->etag);
+(new Documents)->write($r, $brand, 'modules', $module);
+$oldVersion = collect($pub->versions($brand, 'modules', $module))->first(fn ($v) => $v['entry']->revision === $revision);
+$restore = Request::create('/', 'POST', ['replace_draft' => true] + $oldVersion);
+$restore->headers->set('If-Match', '"v3"');
+$priorLive = $live();
+$due = now()->addSeconds(3)->toAtomString();
+$scheduled = $prepare('modules', $module, ['scheduled_at' => $due]);
+(new Activate($scheduled))->handle();
+verifyReleaseCondition(DB::table('operations')->find($scheduled)->status === 'scheduled', 'Activated before due time.');
+untilCondition(fn () => now()->gte($due));
+$result = $duringBuild($scheduled, function () use ($pub, $restore, $brand, $module, $live, $priorLive, $old) {
+    $private = $pub->restoreDraft($restore, $brand, 'modules', $module)->getData();
+    verifyReleaseCondition($private->version === 4 && $private->document->content->image->asset_id === $old && $live() === $priorLive, 'Restore leaked.');
+});
+verifyReleaseCondition($result->status === 'published' && $result->release === $live() &&
+    Delivery::live($module)[1]->document->content->headline->am === 'የታቀደ' &&
+    Documents::find($brand, 'modules', $module)->version === 4, 'Scheduled candidate changed.');
+$check($new);
+echo "Schedule PASS private restore remained v4 and only reviewed v3 activated.\n";
+
+(new Activate($prepare('pages', $mixed, ['release_id' => $priorLive], 'rollbacks')))->handle();
+$pinned = $live();
+$rejoin = function () use ($pub, $brand, $mixed, $prepare) {
+    request()->merge(['rejoin' => true]);
+    try {
+        $preview = $pub->preview($brand, 'pages', $mixed);
+        (new Delivery)->preview($preview['grant_id']);
+
+        return $prepare('pages', $mixed, ['rejoin' => true, 'preview_grant' => $preview['grant_id']]);
+    } finally {
+        request()->query->remove('rejoin');
+    }
+};
+$op = $rejoin();
+$plan = $media->usage(Request::create('/'), $brand, $old);
+$result = $duringBuild($op, function () use ($media, $brand, $plan, $old, $new, $live, $pinned) {
+    $media->usage(Request::create('/', 'POST', ['token' => $plan['token'], 'replacement' => $new]), $brand, $old);
+    verifyReleaseCondition($live() === $pinned, 'Draft replacement moved live pointer.');
+});
+$entry = Resolver::manifest($brand, $live())[$mixed];
+verifyReleaseCondition($result->status === 'published' && ! $entry->pinned &&
+    $entry->bindings == json_decode($result->candidate)->rejoinReview->bindings, 'Rejoin bindings changed.');
+$check($new);
+// Intervening activation invalidates a scheduled base, even for a safe
+// unrelated merge that an ordinary immediate publication could accept.
+$stale = $prepare('modules', $module, ['scheduled_at' => now()->addSeconds(2)->toAtomString()]);
+(new Activate($submit($x)))->handle();
+$winner = $live();
+untilCondition(fn () => now()->gte(DB::table('operations')->find($stale)->due));
+(new Activate($stale))->handle();
+verifyReleaseCondition(DB::table('operations')->find($stale)->status === 'conflict' && $live() === $winner &&
+    $hashes() === $originals && Documents::find($brand, 'pages', $y) == $sibling, 'Stale schedule changed durable state.');
+$check($new);
+echo "Rejoin PASS reviewed bindings, exact and containing-release pins, original hashes, public identities and sibling draft preserved. Stale schedule conflicted.\n";

@@ -8,6 +8,7 @@ import sys
 import time
 from pathlib import Path
 
+worker = os.getppid()
 cpu, memory, seconds = map(int, sys.argv[1:4])
 # Reap descendants even if their direct parent exits first (PR_SET_CHILD_SUBREAPER).
 if ctypes.CDLL(None).prctl(36, 1, 0, 0, 0):
@@ -47,7 +48,9 @@ signal.signal(signal.SIGTERM, interrupted)
 deadline = time.monotonic() + seconds
 try:
     while process.poll() is None:
-        if time.monotonic() >= deadline:
+        # PHP can die without signalling us. Stop writing into scratch
+        # before the replacement worker reclaims it.
+        if os.getppid() != worker or time.monotonic() >= deadline:
             sys.exit(124)
         if resident(process.pid) * os.sysconf("SC_PAGE_SIZE") > memory << 20:
             sys.exit(125)

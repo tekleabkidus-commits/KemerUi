@@ -38,7 +38,8 @@ function awaitDrill($callback)
 {
     $deadline = microtime(true) + 20;
     while (! $callback()) {
-        verify(microtime(true) < $deadline, 'Drill timed out.');
+        clearstatcache();
+        verify(microtime(true) < $deadline, 'Drill timed out at line '.debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0]['line']);
         usleep(50000);
     }
 }
@@ -47,7 +48,9 @@ verify($app->environment('testing') && getenv('KEMER_TEST_LOCAL') === 'yes' && i
     && config('database.connections.pgsql.database') === 'kemer_drill'
     && config('queue.default') === 'redis' && config('queue.connections.redis.queue') === 'drill'
     && config('database.redis.default.port') != 6379 && config('database.connections.pgsql.port') != 5432, 'Run queue-drill.sh only.');
-config(['filesystems.disks.local.root' => $dir.'/private']);
+$volume = getenv('KEMER_VOLUME');
+verify(is_dir($volume) && str_starts_with($volume, '/dev/shm/kemer-'), 'Missing private test volume.');
+config(['filesystems.disks.local.root' => $volume.'/private']);
 
 if (($argv[1] ?? '') === 'request') {
     [$method, $path, $data, $headers, $actor] = json_decode(stream_get_contents(STDIN), false, flags: JSON_THROW_ON_ERROR);
@@ -76,6 +79,9 @@ if (($argv[1] ?? '') === 'request') {
     } else {
         $operation = substr($req->route()->getName(), 4);
         $spec = config("management.operations.$operation");
+        verify($response->headers->get('Content-Type') === 'application/json' && $response->headers->has('X-Request-ID')
+            && $response->headers->hasCacheControlDirective('no-store'), "Wrong wire headers on $operation.");
+        verify(in_array($status, $spec['responses'], true), "Undocumented $operation response $status.");
         if ($status >= 400) {
             $schema = config('management.schemas.Error');
             verify(isset($body->request_id) && $body->request_id === $response->headers->get('X-Request-ID')
@@ -99,6 +105,9 @@ if (($argv[1] ?? '') === 'marker') {
     exit(1);
 }
 if (($argv[1] ?? '') === 'worker') {
+    if (($argv[2] ?? '') === 'loss') {
+        echo DB::selectOne('select pg_backend_pid() as pid')->pid."\n";
+    }
     if (($argv[2] ?? '') === 'processor') {
         config(['cms.test_processor_limits' => [1, 32, file_get_contents("$dir/mode") === 'timeout' ? 1 : 3]]);
     }
@@ -171,6 +180,21 @@ $load = fn ($fixture) => json_decode(file_get_contents(base_path("contracts/exam
 $page = $load('page_shared_bindings');
 $page->nodes = [$load('modules/M09_faq')];
 $create = ['POST', "$root/pages", ['title' => 'Race', 'slug' => 'race', 'document' => $page], $key()];
+$restart = function () use ($process) {
+    sleep(7);
+    $process('worker')->mustRun();
+    verify(Queue::size() === 0, 'Queue was not drained by the replacement worker.');
+};
+mkdir("$dir/bin", 0700);
+copy(__DIR__.'/processor-fixture.py', "$dir/bin/node");
+chmod("$dir/bin/node", 0700);
+if (($argv[1] ?? '') === '--loss-only') {
+    $id = $single(201, ...$create)['id'];
+    $single(202, 'POST', "$root/pages/$id/publications", ['draft_version' => 1, 'base_release_id' => null], $key() + ['If-Match' => '"v1"']);
+    $process('worker')->mustRun();
+    workerLoss($id, $dir, $brand, $process, $restart);
+    exit;
+}
 [$first, $second] = $race('users', $owner->id, $create, $create);
 verify($first[0] === 201 && $second[0] === 201 && $first[1] == $second[1] && DB::table('documents')->whereKind('pages')->count() === 1, 'Duplicate creation. '.json_encode([$first, $second]));
 $id = $first[1]['id'];
@@ -206,11 +230,6 @@ $job = $first[1]['job_id'];
 verify($process('worker', 'brands')->run() === 75, 'Publication worker never reached pointer write.');
 verify(DB::table('releases')->count() === 0 && ! DB::table('brands')->whereId($brand)->value('live') && DB::table('operations')->whereId($job)->value('status') === 'queued', 'Partial release.');
 verify($single(202, ...$publish)['job_id'] === $job && Queue::size() === 1, 'Duplicate job after crash.');
-$restart = function () use ($process) {
-    sleep(7);
-    $process('worker')->mustRun();
-    verify(Queue::size() === 0, 'Queue was not drained by the replacement worker.');
-};
 $restart();
 $release = DB::table('brands')->whereId($brand)->value('live');
 verify($release && Delivery::live($id)[1]->document->nodes[0]->type_key === 'faq', 'Missing published artifact.');
@@ -325,9 +344,6 @@ echo "Pre-dispatch recovery PASS two committed receipts before Redis push, zero 
 echo "Reconciliation PASS three releases, three local cache acknowledgements after interrupted marker, two unreferenced files reported without deletion, no invalid live artifacts.\n";
 echo "Contracts PASS management successes and errors validated against OpenAPI, error request IDs and no-store headers checked.\n";
 
-mkdir("$dir/bin", 0700);
-copy(__DIR__.'/processor-fixture.py', "$dir/bin/node");
-chmod("$dir/bin/node", 0700);
 $revision = Delivery::live($id)[1]->revision;
 foreach (['cpu' => 'CPU limit', 'memory' => 'memory limit', 'timeout' => 'timeout'] as $mode => $reason) {
     file_put_contents("$dir/mode", $mode);
@@ -354,4 +370,42 @@ foreach (['cpu' => 'CPU limit', 'memory' => 'memory limit', 'timeout' => 'timeou
     $process('worker')->mustRun();
     verify(DB::table('media')->find($upload)->state === 'ready' && Queue::size() === 0 && Storage::get("originals/$upload") === $original, 'Explicit retry failed.');
     echo "Processor $reason PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.\n";
+}
+
+workerLoss($id, $dir, $brand, $process, $restart);
+
+function workerLoss($id, $dir, $brand, $process, $restart)
+{
+    $revision = Delivery::live($id)[1]->revision;
+    $releases = DB::table('releases')->count();
+    $media = new App\Media;
+    // Lose PHP itself while a converter owns an incomplete rendition. The
+    // supervisor must reap the processor even when no PHP finally block runs.
+    file_put_contents("$dir/mode", 'loss');
+    $upload = $media->upload(Request::create('/', 'POST', [], [], ['file' => UploadedFile::fake()->image('loss.png', 800, 400)]), $brand)['id'];
+    $hash = hash('sha256', Storage::get("originals/$upload"));
+    $worker = $process('worker', 'loss');
+    $worker->setEnv(['PATH' => "$dir/bin:".getenv('PATH')]);
+    $worker->start();
+    awaitDrill(fn () => is_file("$dir/pids") && is_file("$dir/media-$upload/source.320"));
+    $pids = explode(' ', file_get_contents("$dir/pids"));
+    $pid = (int) $worker->getOutput();
+    verify($pid && $worker->isRunning() && Queue::size() === 1, 'No reserved worker.');
+    $sample = DB::selectOne('select extract(epoch from clock_timestamp()-xact_start) age, cardinality(pg_blocking_pids(pid)) blockers from pg_stat_activity where pid=?', [$pid]);
+    verify($sample->age > 0 && $sample->blockers === 0, 'Conversion transaction missing or blocked.');
+    $worker->signal(9);
+    $worker->wait();
+    verify($worker->getTermSignal() === 9, 'Expected hard worker loss.');
+    foreach ($pids as $child) {
+        awaitDrill(fn () => ! is_dir("/proc/$child"));
+    }
+    awaitDrill(fn () => ! DB::selectOne('select pid from pg_stat_activity where pid=?', [$pid]));
+    verify(DB::table('media')->find($upload)->state === 'processing' && ! Storage::files("variants/$upload")
+        && Delivery::live($id)[1]->revision === $revision, 'Partial output became visible.');
+    $restart();
+    $age = DB::selectOne('select extract(epoch from clock_timestamp()-created_at) age from media where id=?', [$upload])->age;
+    verify($age >= 6 && DB::table('media')->find($upload)->state === 'ready' && ! glob("$dir/media*")
+        && hash('sha256', Storage::get("originals/$upload")) === $hash && Storage::files("variants/$upload")
+        && Delivery::live($id)[1]->revision === $revision && DB::table('releases')->count() === $releases, 'Loss recovery failed.');
+    echo "SIGKILL during conversion PASS open transaction {$sample->age}s, zero blockers, backend gone, children reaped, original SHA-256 matched, scratch reclaimed, asset age at recovery {$age}s, queue drained and public revision unchanged.\n";
 }

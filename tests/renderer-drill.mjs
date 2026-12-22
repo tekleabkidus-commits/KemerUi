@@ -67,6 +67,7 @@ const check = async (cwd, fixtures, phase) => {
                 const data = JSON.parse(
                     await page.locator("#data").textContent(),
                 );
+                assert.equal(data.public_id, f.two);
                 assert.equal(data.revision, f.other);
                 assert.equal(data.renderer_version, "kemer-1");
                 f.live ??= data.release;
@@ -96,7 +97,7 @@ const check = async (cwd, fixtures, phase) => {
             phase,
             entry(cwd),
             fixtures.length,
-            "retained releases, standalone and embed, stable revisions, shared update and footer, no unrelated draft",
+            "retained releases, standalone and embed, stable public IDs and revisions, shared update and footer, no unrelated draft",
         );
     } finally {
         if (server.exitCode === null) {

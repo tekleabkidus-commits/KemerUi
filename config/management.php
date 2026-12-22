@@ -13,6 +13,7 @@ foreach ($spec['paths'] as $path => $methods) {
         $operations[$op['operationId']] = [
             'path' => $path, 'method' => $method, 'headers' => array_map(fn ($p) => basename($p['$ref'] ?? ''), $op['parameters'] ?? []),
             'input' => $op['requestBody']['content']['application/json']['schema'] ?? null,
+            'responses' => array_keys($op['responses']),
             'status' => (int) array_key_first($op['responses']),
             'output' => reset($op['responses'])['content']['application/json']['schema'] ?? null,
         ];
