@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(ApiHeaders::class);
+        $middleware->prependToGroup('web', App\HostedOwner::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Two actors can pass the slug preflight before either transaction

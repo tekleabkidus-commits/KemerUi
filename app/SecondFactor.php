@@ -13,6 +13,10 @@ class SecondFactor
 {
     public static function required(User $user): bool
     {
+        if (HostedOwner::active($user)) {
+            return false;
+        }
+
         return $user->mfa_secret !== null || DB::table('workspaces')->whereOwner($user->id)->exists() ||
         DB::table('members')->whereStaff($user->id)->whereSuspended(false)->whereIn('role', ['Administrator', 'Publisher'])->exists();
     }
@@ -35,11 +39,12 @@ class SecondFactor
     {
         $u = $r->user();
 
-        return ['required' => self::required($u), 'enrolled' => (bool) $u->mfa_secret, 'verified' => self::verified($r)];
+        return ['required' => self::required($u), 'enrolled' => (bool) $u->mfa_secret, 'verified' => self::verified($r), 'paused' => HostedOwner::active($u)];
     }
 
     public function begin(Request $r)
     {
+        abort_if(HostedOwner::active($r->user()), 403, 'Two-factor authentication is paused for this test account.');
         $user = $r->user();
         abort_if($user->mfa_secret, 409, 'Already enrolled.');
         if (! $r->session()->has('password_until') || $r->session()->get('password_until') < now()->timestamp) {
@@ -86,6 +91,7 @@ class SecondFactor
 
     public function replace(Request $r)
     {
+        abort_if(HostedOwner::active($r->user()), 403, 'Two-factor authentication is paused for this test account.');
         $code = trim($r->validate(['code' => 'required|string|max:64'])['code']);
         $actor = $r->user()->id;
         $result = DB::transaction(function () use ($r, $code, $actor) {
@@ -124,6 +130,7 @@ class SecondFactor
 
     public function verify(Request $r)
     {
+        abort_if(HostedOwner::active($r->user()), 403, 'Two-factor authentication is paused for this test account.');
         $code = trim($r->validate(['code' => 'required|string|max:64'])['code']);
         $actor = auth()->id();
         $codes = DB::transaction(function () use ($r, $code, $actor) {
@@ -161,7 +168,7 @@ class SecondFactor
         }
         $sessions = DB::table('sessions')->whereUserId($u->id)->orderByDesc('last_activity')->get()->map(fn ($row) => ['id' => hash('sha256', $row->id), 'current' => $row->id === $r->session()->getId(), 'last_activity' => date(DATE_ATOM, $row->last_activity)]);
 
-        return ['name' => $u->name, 'preferences' => $u->preferences, 'sessions' => $sessions, 'enrolled' => (bool) $u->mfa_secret, 'remaining' => count($u->mfa_recovery ?? [])];
+        return ['name' => $u->name, 'preferences' => $u->preferences, 'sessions' => $sessions, 'enrolled' => (bool) $u->mfa_secret, 'remaining' => count($u->mfa_recovery ?? []), 'paused' => HostedOwner::active($u)];
     }
 
     public function revoke(Request $r, $id)

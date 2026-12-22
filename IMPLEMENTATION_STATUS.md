@@ -6,7 +6,7 @@
 |---|---|
 | Last updated | 2026-12-22 UTC. Cloud test application candidate 24c8a49. [Verification and limitations](validation/HOSTED_TEST.md). Public history, /workspace/KemerUi. |
 | Starting point | Clean local work at 34d9edf preserved. Created cloud-test from verified public main 1242d24be332ee036b2458c71fc38955e0636d70. No newer work or applicable AGENTS.md at preflight. Preserved both lockfiles and separate history. Use [public_copy_commit](validation/COMMIT_MAP.csv) for older evidence. |
-| Code and CI | [Current evidence](validation/CONTINUATION.md) records direct SHA checks, services and commands. The owner deployed main at 1d39afc. [First owner setup](docs/LARAVEL_CLOUD.md#windows-download) is pending. |
+| Code and CI | [Current evidence](validation/CONTINUATION.md) records direct SHA checks, services and commands. The owner deployed main at 1d39afc. [Temporary test owner sign-in](docs/LARAVEL_CLOUD.md#temporary-test-owner-sign-in) is available for the next manual deploy. Authentication qualification requires normal MFA. |
 | Specifications | docs/specs, docs/MILESTONE_PROMPTS.md and supplied contracts. B00 awaits owner approval. B01 remains the first incomplete product milestone. |
 
 ## 2. Current outcome

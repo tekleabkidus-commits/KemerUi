@@ -2,6 +2,7 @@
 
 return [
     'hosted_test' => env('CMS_HOSTED_TEST', false),
+    'test_password_only_owner' => env('CMS_TEST_PASSWORD_ONLY_OWNER'),
     'purge_url' => env('CMS_PURGE_URL'),
     'events' => env('CMS_EVENTS_ENABLED', false),
     'provider_endpoints' => array_filter(explode(',', env('CMS_PROVIDER_ENDPOINTS', ''))),

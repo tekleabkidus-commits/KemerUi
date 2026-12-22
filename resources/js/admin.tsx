@@ -2246,9 +2246,17 @@ async function start() {
         return root.render(
             <Access mode={status.enrolled ? "challenge" : "setup"} />,
         );
-    if (location.pathname === "/admin/enroll" && !status.enrolled)
+    if (
+        !status.paused &&
+        location.pathname === "/admin/enroll" &&
+        !status.enrolled
+    )
         return root.render(<Access mode="setup" />);
-    if (location.pathname === "/admin/replace-authenticator" && status.enrolled)
+    if (
+        !status.paused &&
+        location.pathname === "/admin/replace-authenticator" &&
+        status.enrolled
+    )
         return root.render(<Access mode="replace" />);
     if (location.pathname === "/admin/profile")
         return root.render(<Access mode="profile" />);

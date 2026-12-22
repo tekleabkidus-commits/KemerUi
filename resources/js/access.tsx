@@ -172,7 +172,12 @@ export function Access({
                                 Reduce motion
                             </label>
                             <button>Save preferences</button>
-                            {profile.enrolled ? (
+                            {profile.paused ? (
+                                <p>
+                                    Two-factor authentication is paused for this
+                                    test account.
+                                </p>
+                            ) : profile.enrolled ? (
                                 <p>
                                     Authenticator enabled · {profile.remaining}{" "}
                                     recovery codes left <br />

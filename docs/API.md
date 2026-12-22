@@ -157,6 +157,8 @@ Studio now always requests a page for document, media, replacement, invitation a
 
 ### Controlled Cloud test
 
+For the [temporary test owner](LARAVEL_CLOUD.md#temporary-test-owner-sign-in), GET mfa and profile report `paused: true` after password sign-in. MFA setup, verification and replacement are disabled during the pause. Enrollment is preserved. A password-only session reports `mfa_verified: false`. DELETE session and device revocation remain effective.
+
 For Studio selected-ID reads the returned rows determine the count. Media picker rows omit usage_count, which remains on library rows. Module windows read the revision field from the scoped live release. On window focus Studio refreshes choices and dependent selections. Missing references raise a warning and keep their saved ID. Saves check authority again under workspace and brand locks. When CMS_HOSTED_TEST is enabled the owner's release history also includes pulses.worker_age_s and pulses.scheduler_age_s, with null for missing signals. No queue contents or other brands' job data are returned.
 
 The Redis cache setting selects atomic Laravel Redis throttling. Initial limits per minute include 120 management mutations or Studio document writes, 30 previews, 20 upload starts, 20 upload byte transfers, six connector refresh attempts, eight public form submissions and 60 public events. Specific auth and invitation limits still apply. Respect Retry-After on 429. Form attempts share the IP bucket across form IDs. Verify forwarded client addresses on the real ingress. Production tuning and abuse review remain open.

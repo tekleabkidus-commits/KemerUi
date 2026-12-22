@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\HostedOwner;
+use App\HostedOwnerSessions;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if (HostedOwner::enabled()) {
+            $this->app['session']->extend('database', fn ($app) => new HostedOwnerSessions(
+                $app['db']->connection(config('session.connection')),
+                config('session.table'), config('session.lifetime'), $app
+            ));
+        }
     }
 }

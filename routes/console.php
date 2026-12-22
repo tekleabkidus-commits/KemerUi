@@ -183,6 +183,9 @@ Artisan::command('cms:first-owner {origin} {email} {workspace}', function () {
 
 Artisan::command('cms:cloud-test {--configuration} {--wiring} {--status}', function () {
     $this->line('Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.');
+    if (App\HostedOwner::enabled()) {
+        $this->warn('Test owner password-only mode is enabled. Restore MFA before security qualification.');
+    }
     $checks = HostedTest::configuration();
     foreach ($checks as $name => $ok) {
         $this->line(($ok ? 'OK ' : 'FAIL ').$name);

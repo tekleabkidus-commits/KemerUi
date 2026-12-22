@@ -1,6 +1,6 @@
 # Hosted test record · 22 December 2026 UTC
 
-**Owner-operated test deployment confirmed.** The owner shared the deployment screen for `1d39afc`, the rendered staff sign-in page and database row counts. Next is [first owner setup](../docs/LARAVEL_CLOUD.md#windows-download). Follow the [short journeys](../docs/HOSTED_TEST_CHECKLIST.md) after engineering smoke verification. Keep production on hold. Codex environment draft 3 is separate.
+**Owner-operated test deployment confirmed.** The owner shared the deployment screen for `1d39afc`, the rendered staff sign-in page and database row counts. The next manual deployment adds [temporary owner sign-in](../docs/LARAVEL_CLOUD.md#temporary-test-owner-sign-in) with migration 000013. Activation and browser persistence on Cloud remain unverified. Follow the [short journeys](../docs/HOSTED_TEST_CHECKLIST.md) after engineering smoke verification. Keep production on hold. Codex environment draft 3 is separate.
 
 ## Candidate and evidence
 
@@ -27,7 +27,7 @@ For reproduction use the local README setup and disposable test database. Run `p
 
 The owner operated Cloud directly. The dashboard showed **Deployed** after build, deploy commands, stack update and traffic routing for the test environment. The displayed prefix matches main `1d39afce03ae1266454a615953f6af176f8e5d88` ([Verify 51039028746](https://github.com/tekleabkidus-commits/KemerUi/actions/runs/51039028746), success). The owner’s PostgreSQL 17.12 report showed 27 tables, 15 migration rows and zero users, workspaces, documents, media and submissions. Counts alone do not identify individual migration names or establish a successful placement audit. Keep the host, connection details and secrets in private operator records.
 
-The dashboard showed PostgreSQL, Valkey, a default s3 bucket, a 1 GiB web configuration and a 2 GiB worker configuration with one custom `sh deploy/worker.sh` process. FFmpeg appeared in the add-on list. Availability in the running worker, eviction policy, effective scheduling and sustained consumption still need runtime evidence. The owner reports replacing the key. Keep it stable. The downloadable local helper only prepares a verifier and a command. The existing one-time staging command and MFA controls remain in force.
+The dashboard showed PostgreSQL, Valkey, a default s3 bucket, a 1 GiB web configuration and a 2 GiB worker configuration with one custom `sh deploy/worker.sh` process. FFmpeg appeared in the add-on list. Availability in the running worker, eviction policy, effective scheduling and sustained consumption still need runtime evidence. The owner reports replacing the key. Keep it stable. The downloadable local helper only prepares a verifier and a command. First-owner bootstrap remains single-use. The requested optional MFA pause applies only to a fresh password login by the configured staging owner. Restore normal MFA for qualification.
 
 | Required evidence | Current result |
 |---|---|
