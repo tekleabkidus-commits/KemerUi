@@ -41,3 +41,7 @@ The environment owner should open Settings → Codex Cloud → Environments, rev
 The instance again identified the same source and latest published version shown above. No supported control linked it to draft 3 or published that draft. No settings were saved. Keep the owner action and genuinely new-task check above open. This task used a newly initialized synthetic installation and a [separate disposable recovery](RECOVERY.md#synthetic-matching-key-rehearsal). Neither establishes retained-state continuity.
 
 The media worker now requires Linux process groups, readable /proc process statistics, Python 3 with resource and ctypes, PHP POSIX, Node with Sharp, ffprobe and FFmpeg. Review deployment isolation and quotas in [operations](OPERATIONS.md#media-processor-limits). Local Chromium 156 exercises and the instrumented same-machine host do not qualify a device, reader, DG field or approved integration.
+
+### Task from public 2ad23ad
+
+The task source and latest published version still matched the identifier under the [environment owner action](#environment-publication-check-after-34d9edf). Running-instance status and change requests do not confirm draft 3 or publish it. No change request, draft save or publication was made. The owner must review the existing saved draft in Settings, save any approved changes, publish and record the resulting identifier. Follow the new-task provenance checks above and verify scheduler execution and ongoing supervision separately. This clean synthetic install cannot verify retained data or its original key.
