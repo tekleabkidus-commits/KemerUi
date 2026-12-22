@@ -4,14 +4,14 @@ Use the [candidate record](../validation/HOSTED_TEST.md) and the [tester checkli
 
 ## Start in the dashboard
 
-1. Open the intended **test** application or connect GitHub and select **tekleabkidus-commits/KemerUi**. Use a dedicated test environment on **cloud-test**. Leave automatic deployments off. Do not import .env or upload a source ZIP.
+1. Open the intended **test** application or connect GitHub and select **tekleabkidus-commits/KemerUi**. Use a dedicated test environment on **main**. Leave automatic deployments off. Do not import .env or upload a source ZIP.
 2. Before accepting any new charge, check the resource settings below and the FFmpeg option. If a choice is unavailable, share only the setting name, available options and prices. Keep tokens, environment values and connection strings private.
 3. Attach the test resources, set the variables and paste the two command lines into their respective Build and Deploy settings. Configure the worker and scheduler. Use the initial owner procedure below and deploy. If Cloud requires a first deployment to unlock a setting, keep access restricted and use a second deployment with the finished settings before testing.
 4. Open the deployment details and Commands to verify runtime checks. For a failure, share the phase, redacted error and commit SHA. Do not send full environment dumps.
 
 ## Identify the target
 
-Select the authorized test organization, application, environment and region in Laravel Cloud. Check GitHub access to `tekleabkidus-commits/KemerUi`, the candidate on `cloud-test`, and all existing resource attachments. Disable push-to-deploy for this environment. Deploy manually after matching GitHub Verify to the selected commit. Record the actual deployment commit_hash, environment ID, UTC and assigned HTTPS origin. If the branch moved, review the diff before deployment. The later records commit can be used if its diff from the candidate is documentation and evidence only.
+Select the authorized test organization, application, environment and region in Laravel Cloud. Check GitHub access to `tekleabkidus-commits/KemerUi`, the candidate on `main`, and all existing resource attachments. Disable push-to-deploy for this environment. Deploy manually after matching GitHub Verify to the selected commit. Record the actual deployment commit_hash, environment ID, UTC and assigned HTTPS origin. If the branch moved, review the diff before deployment. The later records commit can be used if its diff from the candidate is documentation, test fixtures and evidence only.
 
 Use the Cloud-provided domain, edge cache strategy bypass, X-Robots-Tag `noindex, nofollow` and HTTPS. Restrict ingress to testers where available, allowing their iframe host and monitor. Public URLs can be opened by anyone with network access. Noindex does not restrict access. Serve only public/ and preserve Laravel routing for /admin, /api, /preview, /p, /media, /embed and /public/v1. Keep the host origin and cookies isolated.
 

@@ -1,6 +1,6 @@
 # Current handoff · 22 December 2026 UTC
 
-The owner will deploy using [Laravel Cloud](../docs/LARAVEL_CLOUD.md). Guide the owner from their current dashboard step. The test branch is `cloud-test`, based on verified public main 1242d24be332ee036b2458c71fc38955e0636d70. The older work branch remains at 34d9edf. See [engineering, exact SHAs and evidence](HOSTED_TEST.md). No test URL or deployed SHA yet. Capture the real environment checks before user testing and fix failures before production review. Keep credentials out of chat. No production change, private history import or Codex draft change.
+The owner will deploy using [Laravel Cloud](../docs/LARAVEL_CLOUD.md). Guide the owner from their current dashboard step. Use `main` for the isolated test deployment. The candidate came from `cloud-test`, based on public main at 1242d24be332ee036b2458c71fc38955e0636d70. The older work branch remains at 34d9edf. See [engineering, exact SHAs and evidence](HOSTED_TEST.md). No test URL or deployed SHA yet. Capture the real environment checks before user testing and fix failures before production review. Keep credentials out of chat. No production change, private history import or Codex draft change.
 
 # Previous public continuation from 2ad23ad
 
