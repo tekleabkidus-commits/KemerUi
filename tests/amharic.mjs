@@ -250,6 +250,39 @@ try {
     console.log(
         "Amharic-only brand, three lists 25+2, nested missing translation focus, last-window Follow and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.",
     );
+    await p.locator(".editor header button").first().click();
+    await button("Brand theme").click();
+    await button("Versions").click();
+    const versions = p.getByRole("dialog", { name: "Publication history" });
+    await versions.getByText(/Current draft v2/).waitFor();
+    await versions.locator("summary").filter({ hasText: "Draft v1" }).click();
+    p.once("dialog", async (prompt) => {
+        assert.match(prompt.message(), /Replace private draft v2.*v1/);
+        await prompt.accept();
+    });
+    const restored = p.waitForResponse((r) =>
+        r.url().endsWith("/restore-draft"),
+    );
+    await versions
+        .getByRole("button", { name: "Restore as private draft" })
+        .press("Enter");
+    const result = await restored;
+    assert.equal(result.status(), 200);
+    const current = await result.json();
+    assert.equal(current.version, 3);
+    assert.deepEqual(current.document.locales, ["am"]);
+    assert.equal(await field("Enable English").isChecked(), false);
+    await p.locator(".editor header button").first().click();
+    await button("Pages").click();
+    await open("QA 27");
+    await button("Page settings").click();
+    assert.ok(await field("Enable English").isChecked());
+    await live.reload();
+    assert.equal(await live.title(), "መግቢያ");
+    await live.getByText("ሰላም ዓለም", { exact: true }).waitFor();
+    console.log(
+        "Keyboard-confirmed theme history restored private v3 with Amharic only. The separate bilingual page draft and published Amharic embed survived.",
+    );
 } finally {
     await browser.close();
 }
