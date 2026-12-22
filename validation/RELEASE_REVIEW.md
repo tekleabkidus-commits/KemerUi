@@ -1,6 +1,10 @@
 # Release evidence review
 
-## CURRENT · Hold release after public 2ad23ad
+## Current decision · controlled test prepared, production on hold
+
+Use the [Cloud candidate record](HOSTED_TEST.md) and [deployment procedure](../docs/LARAVEL_CLOUD.md) for the owner-operated test before manual acceptance. No Laravel Cloud URL or deployment evidence yet. The four blocked and thirteen unrun cases, 18 outstanding layouts and QA-006 retain their existing status. The earlier owner matrix governs production and external qualification. Codex environment publication is independent.
+
+## Previous review after public 2ad23ad
 
 22 December 2026 UTC. [Current results and procedures](CONTINUATION.md) through 4430d79 with [account isolation](evidence/4430d79/scope.txt) at 9814b16 and [independent register audit](evidence/4430d79/registers.txt). All 175 scenarios and 232 requirements retain their statuses. 158 PASS, 4 BLOCKED, 13 NOT RUN. 45 IMPLEMENTED, 184 IN PROGRESS, 1 NOT STARTED, 2 BLOCKED. T-RELEASE-01 remains a historical evidence inventory. QA-006 is open.
 

@@ -4,6 +4,10 @@ Kemer Studio is a local implementation of the Modular CMS v1 specification. See 
 
 See the [development support matrix](docs/SUPPORT.md) for tested versions, service prerequisites and pending approvals.
 
+## Deploy the isolated test
+
+Use [Laravel Cloud setup](docs/LARAVEL_CLOUD.md), the [candidate evidence](validation/HOSTED_TEST.md) and the [tester checklist](docs/HOSTED_TEST_CHECKLIST.md). The following Docker commands are for local development only.
+
 ## Start locally
 
 For the media worker use Linux with Python 3, /proc and PHP POSIX support. Use Node 24 with npm, PHP 8.4 with Composer 2, PDO PostgreSQL, GD, intl, curl, XML, mbstring, zip, fileinfo, FFmpeg with H.264 and ffprobe, Docker and OpenSSL. Commands below assume the project root. On the provided Debian 13 amd64 cloud computer, this optional setup installs PHP and Composer under the ignored .runtime directory.

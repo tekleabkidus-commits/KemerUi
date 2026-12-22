@@ -1,4 +1,6 @@
-# Local completion plan from 2ad23ad
+# Regression inventory from 2ad23ad
+
+A1–C3 received implementation and local evidence through public 1242d24. Retain these as regressions. See [the hosted test record](HOSTED_TEST.md) for subsequent engineering and the deployment boundary. The following gap descriptions are historical.
 
 These are testable slices. All milestone and register gates still apply.
 

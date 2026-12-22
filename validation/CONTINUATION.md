@@ -1,10 +1,14 @@
-# CURRENT · Public continuation from 2ad23ad
+# Current handoff · 22 December 2026 UTC
+
+The owner will deploy using [Laravel Cloud](../docs/LARAVEL_CLOUD.md). Guide the owner from their current dashboard step. The test branch is `cloud-test`, based on verified public main 1242d24be332ee036b2458c71fc38955e0636d70. The older work branch remains at 34d9edf. See [engineering, exact SHAs and evidence](HOSTED_TEST.md). No test URL or deployed SHA yet. Capture the real environment checks before user testing and fix failures before production review. Keep credentials out of chat. No production change, private history import or Codex draft change.
+
+# Previous public continuation from 2ad23ad
 
 22 December 2026 UTC. **Hold release.** The clean `work` branch at 34d9edf was older than public main. Created `continuation` at verified public `2ad23ad0f8614580beb10a9620ec9dfcb5982a64` without altering `work`. No applicable AGENTS.md, unrelated edits or newer public commits at preflight. Preserve private history separately. Map older IDs using public_copy_commit in [COMMIT_MAP.csv](COMMIT_MAP.csv). [Local completion plan](PACKETS.md) and [owner prerequisites](RELEASE_REVIEW.md#known-defects-missing-inputs-and-verification-owners) apply.
 
 **158 PASS, 4 BLOCKED, 13 NOT RUN** of 175. **68/86** locally qualified in **22/28** families. **45 IMPLEMENTED, 184 IN PROGRESS, 1 NOT STARTED, 2 BLOCKED** of 232. [Independent audit](evidence/4430d79/registers.txt). No promotions. T-RELEASE-01 inventories evidence only. Its 157/14 pre-review snapshot is historical. QA-006 and every milestone exit remain subject to complete acceptance. Keep M21–M24 manual and M27 local. The 28-family smoke run and bilingual 86-layout gallery evidence remain separate.
 
-## Current next tasks
+## Prior tasks at 1242d24
 
 1. B03 and B06. Measure selection latency and query work with many references per page. The database still scans compatible inventories for copy review and reads the manifest for published revisions. Test concurrent archival during picker hydration, permission changes while a save is in flight and the approved user/device matrix.
 2. B02 and B07. Measure transaction and advisory-lock durations under sustained object delays, repeated isolated worker death and overlapping independent brands. Verify host/container quotas, scratch limits and supervisor alarms. Investigate retained inventory findings without deleting objects. Preserve expanded readers, keys, pending receipts and leases.

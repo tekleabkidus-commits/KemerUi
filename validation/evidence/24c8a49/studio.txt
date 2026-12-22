@@ -1,0 +1,21 @@
+Checking Shared modules
+Checking Standard footers
+Checking Pages
+Checking server validation
+Studio review at 200% root 320 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 360 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 390 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 430 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 768 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 1024 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 1440 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Amharic-only brand, three lists 25+2, nested missing translation focus, off-window pin and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.
+Keyboard-confirmed theme history restored private v3 with Amharic only. The separate bilingual page draft and published Amharic embed survived.
+71 bounded requests, selected module and footer hydrated
+UX-A02 PASS keyboard Tab and Enter added and reordered a hero and opened the 390 px private preview with matching identities
+T-DRAFT-03 PASS duplicate, undo, redo, reorder, stable distinct IDs after save, published version unchanged
+/nodes/2/content/buttons/1/label/am · Maximum string length is 40, found 41
+/nodes/2/actions/1/payload/url · Maximum string length is 2048, found 2069
+/nodes/3/content/body/am/children/1/children/0/text · Maximum string length is 20000, found 20001
+Offline copy hidden after demotion, restored editor compared and discarded, no automatic writes.
+UX-A01 PASS concurrent button edits returned 412, recovered local copy, persisted winner and unchanged live link

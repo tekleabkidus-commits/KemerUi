@@ -1,0 +1,12 @@
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.27
+Configuration: /workspace/KemerUi/phpunit.xml
+
+...............................................................  63 / 107 ( 58%)
+...................................100 selected modules, 4 reads, 0.019s in process
+.........                    107 / 107 (100%)
+
+Time: 00:36.793, Memory: 87.00 MB
+
+OK (107 tests, 4839 assertions)

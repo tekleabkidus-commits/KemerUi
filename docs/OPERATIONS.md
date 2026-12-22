@@ -1,6 +1,6 @@
 # Deployment and incident guide
 
-**Development candidate only.** No authorization to provision infrastructure or deploy was assumed. Laravel Cloud is the proposed target. Confirm worker runtime support, object store, domain and PostgreSQL capabilities before staging.
+For the owner-operated controlled test use [Laravel Cloud](LARAVEL_CLOUD.md). Its settings take precedence over the generic deployment steps below, including Cloud-managed process replacement, the minute scheduler, non-interactive owner setup and disabled external modes. Production release approval is still pending.
 
 ## Isolation and prerequisites
 
