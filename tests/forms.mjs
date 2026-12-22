@@ -1,3 +1,4 @@
+import { controlContrast } from "./control-contrast.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -77,6 +78,11 @@ try {
             route.request().headers()["idempotency-key"],
             body.submission_id,
         );
+        if (calls.length === 0) {
+            const sending = page.locator(".form button:disabled");
+            await sending.waitFor();
+            console.log("Sending (disabled)", await controlContrast(sending));
+        }
         calls.push(body);
         if (stale) {
             await route.continue({
@@ -145,6 +151,11 @@ try {
                     ?.textContent,
             ]),
             ["topic", true, am ? "ይህን መልስ ይመልከቱ።" : "Review this answer."],
+        );
+        console.log(
+            lang,
+            "Focused invalid option",
+            await controlContrast(invalid),
         );
         await page
             .locator(".form." + layout)

@@ -802,3 +802,38 @@
 .cms :is(.agent_directory, .location_directory) input {
     max-width: 100%;
 }
+
+/* Keep top-layer dialogs and native controls on the same resolved theme. */
+.cms dialog,
+.cms form input:not([type="checkbox"]),
+.cms form select,
+.cms form textarea {
+    color: inherit;
+    background-color: var(--surface);
+}
+.cms form :is(input:not([type="checkbox"]), select, textarea) {
+    border-color: currentColor;
+    min-block-size: 44px;
+}
+.cms form [aria-invalid="true"] {
+    border-width: 2px;
+    border-style: dashed;
+}
+.cms form :disabled {
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+    cursor: not-allowed;
+}
+.cms :is(dialog, form) button:enabled:hover {
+    text-decoration: underline;
+}
+.cms :is(dialog, form) :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 0;
+    box-shadow: 0 0 0 6px #101828;
+}
+@media (forced-colors: active) {
+    .cms :is(dialog, form) :focus-visible {
+        outline-color: Highlight;
+    }
+}

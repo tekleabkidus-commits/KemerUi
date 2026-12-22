@@ -1,3 +1,4 @@
+import { controlContrast } from "./control-contrast.mjs";
 import assert from "node:assert/strict";
 import QRCode from "qrcode";
 import fs from "node:fs";
@@ -386,7 +387,9 @@ try {
     await page.clock.runFor(3100);
     assert.match(await text(".countdown"), /Example ended text/);
     pass("14-01");
-    console.log("M14 aria-live is off. AT-M14-03 needs an actual screen reader.");
+    console.log(
+        "M14 aria-live is off. AT-M14-03 needs an actual screen reader.",
+    );
     await fits(".support_panel");
     await fits(".support_panel p");
     assert.match(await text(".support_panel"), /Response estimate/);
@@ -759,7 +762,17 @@ try {
             });
             try {
                 const pending = page.waitForRequest(delayed);
-                await render([m], { media }, lang);
+                const settings = {
+                    theme: {
+                        colors: {
+                            text: "#f6f9ff",
+                            surface: "#132042",
+                            surface_alt: "#21365e",
+                            background: "#101828",
+                        },
+                    },
+                };
+                await render([m], { media, settings }, lang);
                 await pending;
                 const photo = loc(".image_gallery .gallery-frame img").first();
                 const target = loc(".image_gallery .thumbnail");
@@ -791,6 +804,19 @@ try {
                     item.caption[lang],
                 );
                 await focus(".image_gallery dialog button");
+                const close = modal.locator("button");
+                const ratios = [
+                    await controlContrast(modal),
+                    await controlContrast(close),
+                ];
+                await close.hover();
+                ratios.push(await controlContrast(close));
+                console.log(
+                    layout,
+                    lang,
+                    "Dark dialog, focus and hover",
+                    ratios,
+                );
                 await page.clock.fastForward(11000);
                 await modal.waitFor({ state: "detached" });
                 assert.equal(await loc(".image_gallery").count(), 0);
