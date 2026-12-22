@@ -164,6 +164,34 @@ try {
         "QA 01",
     );
     await button("Review release").click();
+    const dialog = p.getByRole("dialog", { name: /QA 27/ });
+    await dialog.waitFor();
+    assert.ok(
+        await dialog.evaluate((el) => el.contains(document.activeElement)),
+    );
+    for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+        await p.setViewportSize({ width, height: 900 });
+        const report = await dialog.evaluate((el) => {
+            document.documentElement.style.fontSize = "200%";
+            const targets = [...el.querySelectorAll("button")].filter(
+                (b) => b.offsetWidth,
+            );
+            return {
+                overflow: el.scrollWidth - el.clientWidth,
+                minWidth: Math.min(...targets.map((b) => b.offsetWidth)),
+                minHeight: Math.min(...targets.map((b) => b.offsetHeight)),
+                motion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+            };
+        });
+        console.log("Studio review at 200% root", width, report);
+        assert.ok(
+            report.motion &&
+                report.overflow <= 1 &&
+                report.minWidth >= 44 &&
+                report.minHeight >= 44,
+        );
+    }
+    await p.evaluate(() => (document.documentElement.style.fontSize = ""));
     const response = p.waitForResponse((r) =>
         r.url().endsWith("/publications"),
     );

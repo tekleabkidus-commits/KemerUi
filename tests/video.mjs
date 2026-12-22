@@ -30,7 +30,11 @@ try {
                 document.addEventListener("play", () => window.started++, true);
             });
             await p.goto(
-                "http://127.0.0.1:8000/embed/modules/" + id + "?locale=" + lang,
+                (process.env.KEMER_ORIGIN || "http://127.0.0.1:8000") +
+                    "/embed/modules/" +
+                    id +
+                    "?locale=" +
+                    lang,
             );
             const movie = p.locator("." + variant + " video");
             await movie.waitFor();
