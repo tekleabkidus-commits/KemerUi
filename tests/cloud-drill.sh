@@ -44,13 +44,27 @@ port=$(cat "$KEMER_DRILL/port")
 [[ "$port" =~ ^[0-9]+$ ]]
 export AWS_ENDPOINT="https://127.0.0.1:$port"
 bash deploy/migrate.sh
+export CMS_OWNER_VERIFIER="$(php -r 'echo base64_encode(password_hash(bin2hex(random_bytes(24)),PASSWORD_BCRYPT,["cost"=>12]));')"
+php artisan cms:first-owner "$APP_URL" owner@example.org Synthetic --no-interaction
+if php artisan cms:first-owner "$APP_URL" second@example.org Second --no-interaction; then exit 1; fi
+unset CMS_OWNER_VERIFIER
 if php artisan cms:cloud-test --status; then exit 1; fi
 sh deploy/worker.sh >"$KEMER_DRILL/worker.log" 2>&1 &
 worker=$!
 php artisan schedule:work >"$KEMER_DRILL/scheduler.log" 2>&1 &
 scheduler=$!
+php tests/cloud-cycle.php
 for cycle in 1 2; do
     sleep 65
     kill -0 "$scheduler" "$worker"
     php artisan cms:cloud-test
+    if [[ "$cycle" == 1 ]]; then
+        kill -TERM "$worker"
+        wait "$worker" || true
+        worker=
+        bash deploy/migrate.sh
+        sh deploy/worker.sh >>"$KEMER_DRILL/worker.log" 2>&1 &
+        worker=$!
+        php tests/cloud-cycle.php
+    fi
 done

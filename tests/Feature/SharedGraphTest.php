@@ -48,7 +48,15 @@ class SharedGraphTest extends BrandCase
         fwrite(STDERR, sprintf("100 selected modules, 4 reads, %.3fs in process\n", microtime(true) - $start));
         $path = $this->make('pages', $page);
         $this->assertSame(6, $queries()); // one validation and one draft readback
-        DB::table('documents')->whereId($id)->update(['archived' => true]);
+        // Interleave archive after scoping the request, immediately before the
+        // selected-ID SELECT. The returned count and rows must agree.
+        $waiting = true;
+        DB::connection()->beforeExecuting(function ($sql) use ($id, &$waiting) {
+            if ($waiting && str_starts_with($sql, 'select') && str_contains($sql, 'from "documents"')) {
+                $waiting = false;
+                DB::table('documents')->whereId($id)->update(['archived' => true]);
+            }
+        });
         $this->getJson($url.http_build_query(compact('ids')))->assertJsonPath('total', 24)->assertJsonCount(24, 'items');
         $this->putJson($path.'/draft', ['document' => $page], ['If-Match' => '"v1"'])->assertUnprocessable();
         $this->getJson($path.'/draft')->assertJsonPath('version', 1)->assertJsonPath('document.nodes.99.shared_module_id', $id);
