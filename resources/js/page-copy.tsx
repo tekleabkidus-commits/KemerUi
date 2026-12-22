@@ -1,5 +1,48 @@
+import { useChoices } from "./choices";
 import { useEffect, useState } from "react";
 import { api, type Data } from "./model";
+
+function Replacement({ resource, id, target }: Data) {
+    const [selected, select] = useState<Data>();
+    const { items, controls } = useChoices(
+        "brands/" +
+            target +
+            "/" +
+            resource.kind +
+            "?" +
+            new URLSearchParams(resource.filter),
+        "matching " + resource.kind,
+    );
+    return (
+        <fieldset>
+            <legend>
+                Replace {resource.kind} · {resource.name}
+            </legend>
+            {controls}
+            <label>
+                Replacement for {resource.name}
+                <select
+                    name={id}
+                    required
+                    value={selected?.id ?? ""}
+                    onChange={(e) =>
+                        select(items.find((x) => x.id === e.target.value))
+                    }
+                >
+                    <option value="">Choose a replacement</option>
+                    {selected && !items.some((x) => x.id === selected.id) && (
+                        <option value={selected.id}>{selected.name}</option>
+                    )}
+                    {items.map((x) => (
+                        <option key={x.id} value={x.id}>
+                            {x.name}
+                        </option>
+                    ))}
+                </select>
+            </label>
+        </fieldset>
+    );
+}
 
 export function PageCopy({ source, brands, done }: Data) {
     const [target, choose] = useState(source.brand);
@@ -11,6 +54,7 @@ export function PageCopy({ source, brands, done }: Data) {
     const cross = target !== source.brand;
     const path = "brands/" + target + "/pages/";
     const input = {
+        windowed: true,
         source_brand: source.brand,
         source_id: source.id,
         detach: cross || detach,
@@ -151,26 +195,14 @@ export function PageCopy({ source, brands, done }: Data) {
                             ))}
                         </fieldset>
                     )}
-                    {Object.keys(preview.resources).map((id) => {
-                        const resource = preview.resources[id];
-                        return (
-                            <label key={id}>
-                                Replace {resource.kind} · {resource.name}
-                                <select name={id} required defaultValue="">
-                                    <option value="">
-                                        {resource.choices.length
-                                            ? "Choose a replacement"
-                                            : "Create a matching resource in this brand first"}
-                                    </option>
-                                    {resource.choices.map((x: Data) => (
-                                        <option value={x.id} key={x.id}>
-                                            {x.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        );
-                    })}
+                    {Object.entries(preview.resources).map(([id, resource]) => (
+                        <Replacement
+                            key={id}
+                            target={target}
+                            id={id}
+                            resource={resource}
+                        />
+                    ))}
                 </div>
             )}
             <button className="primary" disabled={!preview || saving}>

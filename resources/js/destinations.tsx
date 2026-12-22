@@ -46,74 +46,89 @@ const types = [
     { id: "download", name: "Download media" },
 ];
 
-export function Destinations({ actions, set, ctx }: Data) {
+export function Destinations({ actions, set, ctx, inline }: Data) {
     return (
         <>
-            <p>
-                Save named actions here, then review the destination release
-                before publishing it.
-            </p>
-            <details>
-                <summary>Where destinations are used</summary>
-                <p>
-                    Draft references include followed modules, datasets,
-                    registry aliases and footers. Current release actions are
-                    listed, including pinned pages. Refresh the list after
-                    editing a consumer.
-                </p>
-                {ctx.inventory ? (
-                    Object.entries<Data[]>(ctx.inventory.uses).map(
-                        ([key, rows]) => (
-                            <div key={key}>
+            {!inline && (
+                <>
+                    <p>
+                        Save named actions here, then review the destination
+                        release before publishing it.
+                    </p>
+                    <details>
+                        <summary>Where destinations are used</summary>
+                        <p>
+                            Draft references include followed modules, datasets,
+                            registry aliases and footers. Current release
+                            actions are listed, including pinned pages. Refresh
+                            the list after editing a consumer.
+                        </p>
+                        {ctx.inventory ? (
+                            Object.entries<Data[]>(ctx.inventory.uses).map(
+                                ([key, rows]) => (
+                                    <div key={key}>
+                                        <strong>
+                                            {key}{" "}
+                                            {actions.some(
+                                                (a: Data) => a.id === key,
+                                            )
+                                                ? ""
+                                                : "· missing from draft"}
+                                        </strong>
+                                        <ul>
+                                            {rows.map((row) => (
+                                                <li key={row.state + row.id}>
+                                                    {row.state}
+                                                    {row.indirect
+                                                        ? " (indirect)"
+                                                        : ""}{" "}
+                                                    · {row.kind} · {row.name} ·{" "}
+                                                    {row.id}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ),
+                            )
+                        ) : (
+                            <p role="alert">Consumer list unavailable.</p>
+                        )}
+                        {ctx.inventory &&
+                            !Object.keys(ctx.inventory.uses).length && (
+                                <p>No current destination references found.</p>
+                            )}
+                        {Object.entries<Data[]>(
+                            ctx.inventory?.retained || {},
+                        ).map(([key, rows]) => (
+                            <div key={"pin-" + key}>
                                 <strong>
-                                    {key}{" "}
-                                    {actions.some((a: Data) => a.id === key)
-                                        ? ""
-                                        : "· missing from draft"}
+                                    {key} · retained with pinned modules
                                 </strong>
+                                <p>
+                                    These references keep their published
+                                    destination when the registry changes.
+                                </p>
                                 <ul>
                                     {rows.map((row) => (
-                                        <li key={row.state + row.id}>
-                                            {row.state}
-                                            {row.indirect
-                                                ? " (indirect)"
-                                                : ""}{" "}
-                                            · {row.kind} · {row.name} · {row.id}
+                                        <li
+                                            key={
+                                                row.state +
+                                                row.id +
+                                                row.revision
+                                            }
+                                        >
+                                            {row.state} · {row.kind} ·{" "}
+                                            {row.name} · {row.id} · module{" "}
+                                            {row.module} · revision{" "}
+                                            {row.revision}
                                         </li>
                                     ))}
                                 </ul>
                             </div>
-                        ),
-                    )
-                ) : (
-                    <p role="alert">Consumer list unavailable.</p>
-                )}
-                {ctx.inventory && !Object.keys(ctx.inventory.uses).length && (
-                    <p>No current destination references found.</p>
-                )}
-                {Object.entries<Data[]>(ctx.inventory?.retained || {}).map(
-                    ([key, rows]) => (
-                        <div key={"pin-" + key}>
-                            <strong>
-                                {key} · retained with pinned modules
-                            </strong>
-                            <p>
-                                These references keep their published
-                                destination when the registry changes.
-                            </p>
-                            <ul>
-                                {rows.map((row) => (
-                                    <li key={row.state + row.id + row.revision}>
-                                        {row.state} · {row.kind} · {row.name} ·{" "}
-                                        {row.id} · module {row.module} ·
-                                        revision {row.revision}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    ),
-                )}
-            </details>
+                        ))}
+                    </details>
+                </>
+            )}{" "}
             {actions.map((a: Data, i: number) => {
                 const replace = (next: Data) =>
                     set(
@@ -121,7 +136,7 @@ export function Destinations({ actions, set, ctx }: Data) {
                             j === i ? next : o,
                         ),
                     );
-                const payload = a.payload;
+                const payload = a.payload || {};
                 const update = (key: string, value: string) =>
                     replace({
                         ...a,
@@ -131,6 +146,7 @@ export function Destinations({ actions, set, ctx }: Data) {
                     <label>
                         {title}
                         <input
+                            data-field={"actions." + i + ".payload." + key}
                             value={payload[key] ?? ""}
                             onChange={(e) => update(key, e.target.value)}
                         />
@@ -141,7 +157,7 @@ export function Destinations({ actions, set, ctx }: Data) {
                     (m: Data) => m.id === payload.asset_id,
                 );
                 return (
-                    <fieldset key={i}>
+                    <fieldset key={i} data-field={"actions." + i}>
                         <legend>
                             Destination {i + 1} ·{" "}
                             {ctx.inventory
@@ -163,6 +179,7 @@ export function Destinations({ actions, set, ctx }: Data) {
                                     required: true,
                                 },
                             ]}
+                            prefix={"actions." + i + "."}
                             v={{ idKey: a.id, label: a.label }}
                             ctx={ctx}
                             set={(v: Data) =>
@@ -170,6 +187,7 @@ export function Destinations({ actions, set, ctx }: Data) {
                             }
                         />
                         <Select
+                            path={"actions." + i + ".type"}
                             title="Destination type"
                             items={types}
                             value={a.type}
@@ -208,7 +226,13 @@ export function Destinations({ actions, set, ctx }: Data) {
                         )}
                         {a.type === "open_page" && (
                             <>
+                                {ctx.pagesSearch}
                                 <Select
+                                    path={
+                                        "actions." +
+                                        i +
+                                        ".payload.page_public_id"
+                                    }
                                     title="Brand page"
                                     items={ctx.pages.filter(
                                         (p: Data) => !p.archived && !p.disabled,
@@ -219,6 +243,7 @@ export function Destinations({ actions, set, ctx }: Data) {
                                     }
                                 />
                                 <Select
+                                    path={"actions." + i + ".payload.locale"}
                                     title="Page language (blank follows reader)"
                                     items={["en", "am"]}
                                     value={payload.locale}
@@ -237,7 +262,9 @@ export function Destinations({ actions, set, ctx }: Data) {
                             )}
                         {a.type === "download" && (
                             <>
+                                {ctx.files.controls}
                                 <Select
+                                    path={"actions." + i + ".payload.asset_id"}
                                     title="Ready media"
                                     items={ctx.media.filter(
                                         (m: Data) => m.state === "ready",
@@ -251,6 +278,9 @@ export function Destinations({ actions, set, ctx }: Data) {
                                     }
                                 />
                                 <Select
+                                    path={
+                                        "actions." + i + ".payload.variant_id"
+                                    }
                                     title="Download variant"
                                     items={(asset?.variants || []).map(
                                         (v: Data) => ({
@@ -273,6 +303,7 @@ export function Destinations({ actions, set, ctx }: Data) {
                         )}
                         {!local && types.some((t) => t.id === a.type) && (
                             <Select
+                                path={"actions." + i + ".target"}
                                 title="Open in"
                                 items={[
                                     { id: "new_tab", name: "New tab" },
@@ -313,7 +344,7 @@ export function Destinations({ actions, set, ctx }: Data) {
             })}
             <button
                 type="button"
-                disabled={actions.length >= 100}
+                disabled={actions.length >= (inline ? 50 : 100)}
                 onClick={() =>
                     set([
                         ...actions,

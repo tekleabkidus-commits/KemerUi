@@ -24,7 +24,7 @@ function count(node: Data): number {
 
 // Edit one node at a time. Replacing the document from a flattened string
 // would destroy links, marks, lists and the outline on the first keystroke.
-export function RichBody({ value, change, lang, actions }: Data) {
+export function RichBody({ field, value, change, lang, actions }: Data) {
     const [notice, announce] = useState("");
     const doc = value?.[lang] || { type: "doc", children: [paragraph()] };
     const length = count(doc);
@@ -61,6 +61,15 @@ export function RichBody({ value, change, lang, actions }: Data) {
             <>
                 {rows.map((item, i) => {
                     const key = path + "." + (i + 1);
+                    const pointer =
+                        field +
+                        "." +
+                        lang +
+                        key
+                            .split(".")
+                            .slice(1)
+                            .map((n) => ".children." + (Number(n) - 1))
+                            .join("");
                     const edit = (next: Data) =>
                         write(rows.map((o, j) => (i === j ? next : o)));
                     const shift = (by: number) => {
@@ -70,7 +79,11 @@ export function RichBody({ value, change, lang, actions }: Data) {
                         write(next);
                     };
                     return (
-                        <fieldset key={i} className="rich-field">
+                        <fieldset
+                            data-field={pointer}
+                            key={i}
+                            className="rich-field"
+                        >
                             <legend>
                                 {label(item.type)} {key}
                             </legend>
@@ -78,6 +91,7 @@ export function RichBody({ value, change, lang, actions }: Data) {
                                 <label>
                                     Heading depth
                                     <select
+                                        data-field={pointer + ".level"}
                                         value={item.level}
                                         onChange={(e) =>
                                             edit({
@@ -96,6 +110,7 @@ export function RichBody({ value, change, lang, actions }: Data) {
                                 <label>
                                     Callout tone
                                     <select
+                                        data-field={pointer + ".tone"}
                                         value={item.tone}
                                         onChange={(e) =>
                                             edit({
@@ -119,6 +134,7 @@ export function RichBody({ value, change, lang, actions }: Data) {
                                 <label>
                                     Link destination
                                     <select
+                                        data-field={pointer + ".action_id"}
                                         value={item.action_id}
                                         onChange={(e) =>
                                             edit({
@@ -128,7 +144,12 @@ export function RichBody({ value, change, lang, actions }: Data) {
                                         }
                                     >
                                         {!ids.includes(item.action_id) && (
-                                            <option value={item.action_id}>
+                                            <option
+                                                data-field={
+                                                    pointer + ".action_id"
+                                                }
+                                                value={item.action_id}
+                                            >
                                                 Missing destination
                                             </option>
                                         )}
@@ -143,6 +164,7 @@ export function RichBody({ value, change, lang, actions }: Data) {
                                     <label>
                                         Text {key} · {lang}
                                         <textarea
+                                            data-field={pointer + ".text"}
                                             lang={lang}
                                             rows={3}
                                             value={item.text}

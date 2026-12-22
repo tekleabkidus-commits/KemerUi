@@ -127,6 +127,89 @@ try {
     console.log(
         "T-DRAFT-03 PASS duplicate, undo, redo, reorder, stable distinct IDs after save, published version unchanged",
     );
+    // A second array item, module action and rich leaf must each select
+    // their own input, including after changing the inspector and locale.
+    const lang = a.getByLabel("Locale", { exact: true });
+    const advanced = a.getByLabel("Advanced module fields", { exact: true });
+    async function structured(edit) {
+        const value = JSON.parse(await advanced.inputValue());
+        edit(value);
+        await advanced.evaluate((el) => (el.closest("details").open = true));
+        await advanced.fill(JSON.stringify(value));
+        await advanced.blur();
+    }
+    async function invalid(target, value, correct, locale) {
+        const response = a.waitForResponse(
+            (r) => r.request().method() === "PUT" && r.url().endsWith("/draft"),
+        );
+        await target.evaluate((el) => el.removeAttribute("maxlength"));
+        await target.fill(value);
+        const r = await response;
+        const message = (await r.json()).message;
+        assert.equal(r.status(), 422, message);
+        console.log(message.slice(0, 130));
+        await button(a, "Page settings").click();
+        if (locale) await lang.selectOption(locale === "en" ? "am" : "en");
+        await button(a, "Go to invalid field").click();
+        await a.waitForFunction(() =>
+            document.activeElement?.matches(
+                ".inspector textarea,.inspector input",
+            ),
+        );
+        assert.ok(await target.evaluate((el) => el === document.activeElement));
+        assert.equal(await target.inputValue(), value);
+        assert.equal(await lang.inputValue(), locale ?? "en");
+        await target.fill(correct);
+        await saved(a);
+    }
+    await a
+        .getByRole("button", { name: "Hero", exact: true })
+        .last()
+        .press("Enter");
+    await structured((node) => {
+        node.actions.push({ ...node.actions[0], id: "second" });
+        node.content.buttons.push({
+            ...node.content.buttons[0],
+            id: "second",
+            action: "second",
+        });
+    });
+    await lang.selectOption("am");
+    await invalid(
+        a.locator('[data-field="buttons.1.label"] textarea'),
+        "ሰ".repeat(41),
+        "ሰላም",
+        "am",
+    );
+    await lang.selectOption("en");
+    await a.locator("summary").filter({ hasText: "Module actions" }).click();
+    await invalid(
+        a.locator('[data-field="actions.1.payload.url"]'),
+        "https://example.org/" + "a".repeat(2049),
+        "https://example.org/second",
+        null,
+    );
+    await button(a, "+ Text and editorial section").click();
+    await structured(
+        (node) =>
+            (node.content.body = {
+                am: {
+                    type: "doc",
+                    children: ["first", "second"].map((text) => ({
+                        type: "paragraph",
+                        children: [{ type: "text", text }],
+                    })),
+                },
+            }),
+    );
+    await lang.selectOption("am");
+    await invalid(
+        a.locator('[data-field="body.am.children.1.children.0.text"]'),
+        "ሰ".repeat(20001),
+        "ሰላም",
+        "am",
+    );
+    await lang.selectOption("en");
     const b = await login(users[1]);
     const cta = (p) =>
         p
@@ -168,14 +251,77 @@ try {
     await b.getByText("Keyboard QA copy", { exact: false }).first().waitFor();
     const copy = (await read(a, base)).find((x) => x.id !== id);
     assert.equal(
-        copy.document.nodes.at(-1).content.buttons[0].label.en,
+        copy.document.nodes.filter((n) => n.type_key === "hero").at(-1).content
+            .buttons[0].label.en,
         "Other editor",
     );
     assert.equal(
-        (await draft(a)).at(-1).content.buttons[0].label.en,
+        (await draft(a)).filter((n) => n.type_key === "hero").at(-1).content
+            .buttons[0].label.en,
         "First editor",
     );
     await checkLive();
+    // Return to the original after saving the independent conflict copy.
+    const reopen = async () => {
+        await b.reload();
+        await b
+            .locator("article")
+            .filter({ hasNotText: "copy" })
+            .getByRole("button", { name: "Open", exact: true })
+            .first()
+            .click();
+        await b
+            .getByRole("button", { name: "Hero", exact: true })
+            .last()
+            .click();
+    };
+    await reopen();
+    await b.context().setOffline(true);
+    await cta(b).fill("Offline only");
+    await b.getByText(/Waiting for connection/).waitFor();
+    await button(b, "Keep in this tab and close").click();
+    const role = (role) =>
+        assert.equal(
+            execFileSync("php", ["tests/seed-staff.php", "editor-role"], {
+                input: JSON.stringify({ brand, email: users[1].email, role }),
+                encoding: "utf8",
+            }),
+            "1",
+        );
+    const writes = [];
+    b.on("request", (r) => {
+        if (["PUT", "POST", "PATCH"].includes(r.method()))
+            writes.push(r.method());
+    });
+    role("Viewer");
+    await cta(a).fill("Server after outage");
+    await saved(a);
+    await b.context().setOffline(false);
+    await reopen();
+    assert.ok(await cta(b).isDisabled());
+    assert.equal(await button(b, "Recover local edits").count(), 0);
+    assert.equal(await cta(b).inputValue(), "Server after outage");
+    role("Editor");
+    await reopen();
+    await button(b, "Recover local edits").click();
+    await b.getByText(/Compare with server draft/).click();
+    await b
+        .locator("details pre")
+        .filter({ hasText: "Server after outage" })
+        .waitFor();
+    assert.equal(await cta(b).inputValue(), "Offline only");
+    b.once("dialog", (dialog) => dialog.accept());
+    await button(b, "Use server version").click();
+    assert.deepEqual(writes, []);
+    assert.equal(
+        (await draft(a)).filter((n) => n.type_key === "hero").at(-1).content
+            .buttons[0].label.en,
+        "Server after outage",
+    );
+    await checkLive();
+    console.log(
+        "Offline copy hidden after demotion, restored editor compared and discarded, no automatic writes.",
+    );
     console.log(
         "UX-A01 PASS concurrent button edits returned 412, recovered local copy, persisted winner and unchanged live link",
     );

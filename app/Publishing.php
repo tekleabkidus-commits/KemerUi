@@ -224,6 +224,21 @@ class Publishing
     {
         $base = Scope::check($brand)->live;
         $current = Documents::find($brand, $kind, $id);
+        if (request()->has('page')) {
+            // Pick the latest containing release per revision before filtering.
+            $entries = DB::table('releases')->whereBrand($brand)
+                ->selectRaw('id, created_at, manifest -> ?::text as entry', [$id]);
+            $latest = DB::query()->fromSub($entries, 'entries')->whereNotNull('entry')
+                ->selectRaw("distinct on (entry->>'revision') *")
+                ->orderByRaw("entry->>'revision', created_at desc, id desc");
+
+            return StudioList::window(DB::query()->fromSub($latest, 'versions'), 'revisions', function ($row) use ($current, $base) {
+                $entry = json_decode($row->entry);
+
+                return ['release' => $row->id, 'at' => $row->created_at, 'entry' => $entry,
+                    'review_token' => $this->restorationToken($current, $base, $row->id, $entry)];
+            });
+        }
         $versions = [];
         foreach (DB::table('releases')->whereBrand($brand)->latest()->cursor() as $release) {
             $e = json_decode($release->manifest)->$id ?? null;
@@ -240,6 +255,12 @@ class Publishing
     {
         $b = Scope::check($brand);
         $entries = Resolver::manifest($brand, $b->live);
+        if (request()->has('entries') && ! request()->filled('entries')) {
+            $entries = [];
+        } elseif (request()->has('entries')) {
+            $ids = request()->validate(['entries' => 'array|list|max:25', 'entries.*' => 'uuid'])['entries'];
+            $entries = array_intersect_key((array) $entries, array_flip($ids));
+        }
         $releaseQuery = DB::table('releases')->whereBrand($brand)->select(['id', 'actor', 'target', 'created_at']);
         $jobQuery = DB::table('operations')->whereBrand($brand)->select(['id', 'status', 'reason', 'due', 'release', 'created_at']);
         $windows = [];

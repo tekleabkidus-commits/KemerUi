@@ -24,7 +24,7 @@ class Media
             return $m;
         };
 
-        return request()->has('page') ? StudioList::window($q, 'media', $decode) : $q->get()->map($decode);
+        return request()->hasAny(['page', 'ids']) ? StudioList::window($q, 'media', $decode) : $q->get()->map($decode);
     }
 
     public static function inspect($path, $name, $bytes)

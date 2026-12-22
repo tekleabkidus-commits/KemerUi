@@ -1,3 +1,4 @@
+import { useReferences, useChoices, Choices } from "./choices";
 import { Destinations } from "./destinations";
 import { TranslationReview } from "./translation-review";
 import { useState, useEffect, useRef } from "react";
@@ -99,6 +100,8 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 sessionStorage.getItem(recoveryKey) ?? "null",
             );
             if (
+                (value?.actor ?? ctx.actor) === ctx.actor &&
+                (value?.base ?? ctx.base) === ctx.base &&
                 value?.item?.id === initial.id &&
                 value.item.kind === initial.kind &&
                 value.item.brand === initial.brand
@@ -150,7 +153,11 @@ export function Editor({ initial, ctx, close, release }: Data) {
     };
     const save = (document: Data) => edit({ ...item, document });
     useEffect(() => {
-        if (!ctx.edit || saved.current === item || status === "Saved") return;
+        if (saved.current === item || status === "Saved") return;
+        if (!ctx.edit) {
+            state("Error: Editing access changed. Automatic saving stopped.");
+            return;
+        }
         const before = (e: BeforeUnloadEvent) => {
             if (saved.current.version === item.version && status === "Saved")
                 return;
@@ -207,7 +214,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
             clearTimeout(t);
             window.removeEventListener("beforeunload", before);
         };
-    }, [item, retry, status === "Saved"]);
+    }, [item, retry, status === "Saved", ctx.edit]);
     const nodes: Data[] = single ? [d] : d.nodes || [];
     const all: Data[] = [];
     function flatten(a: Data[], parent = "", depth = 0) {
@@ -282,7 +289,49 @@ export function Editor({ initial, ctx, close, release }: Data) {
         );
         save({ ...d, nodes: patch(rest, destination, (a) => [...a, n]) });
     };
-    const [media, setMedia] = useState(ctx.media);
+    const selectedRefs = useReferences(ctx.base, d, ctx.settings);
+    const footers = useChoices(
+        d.footer || kind === "settings" ? ctx.base + "footers?picker=1" : "",
+        "footers",
+    );
+    const pages = useChoices(
+        kind === "destinations" ||
+            n?.actions?.some((a: Data) => a.type === "open_page")
+            ? ctx.base + "pages?picker=1"
+            : "",
+        "brand pages",
+    );
+    const datasets = useChoices(
+        ["leaderboard", "results_feed", "agent_directory"].includes(n?.type_key)
+            ? ctx.base + "datasets?picker=1"
+            : "",
+        "datasets",
+    );
+    const forms = useChoices(
+        n?.type_key === "form" ? ctx.base + "form-definitions?picker=1" : "",
+        "forms",
+    );
+    const files = useChoices(ctx.base + "media?picker=1", "files");
+    const merge = (rows: Data[], refs: Data[]) => [
+        ...rows,
+        ...refs.filter((x) => !rows.some((r) => r.id === x.id)),
+    ];
+    ctx = {
+        ...ctx,
+        ...selectedRefs,
+        pages: merge(pages.items, selectedRefs.pages),
+        footers: merge(footers.items, selectedRefs.footers),
+        datasets: merge(datasets.items, selectedRefs.datasets),
+        forms: merge(forms.items, selectedRefs.forms),
+        files,
+        pagesSearch: pages.controls,
+        datasetsSearch: datasets.controls,
+        formsSearch: forms.controls,
+    };
+    const media = merge(files.items, selectedRefs.media);
+    const published = ctx.modules.find(
+        (v: Data) => v.id === n?.shared_module_id,
+    )?.published_revision;
     // Opis reports JSON pointers. Translation review uses dotted paths.
     function locate(message: string) {
         const [raw, hint = ""] = message.split(" · ");
@@ -290,21 +339,28 @@ export function Editor({ initial, ctx, close, release }: Data) {
         let value = d;
         let nodeId = single ? d.id : "";
         const locale =
-            parts.at(-1)?.match(/^(am|en)$/)?.[0] ||
+            parts.find((part) => part === "en" || part === "am") ||
             hint.match(/^(?:missing )?(am|en)\b/)?.[1];
         if (locale && enabled.includes(locale)) language(locale);
         if (locale === parts.at(-1)) parts.pop();
-        while (
-            parts.length &&
-            !["content", "settings", "accessibility", "data_source"].includes(
-                parts[0],
-            )
-        ) {
-            value = value?.[parts.shift()!];
+        while (["nodes", "children"].includes(parts[0]) && parts.length >= 2) {
+            value = value?.[parts.shift()!]?.[parts.shift()!];
             if (value?.kind && value.id) nodeId = value.id;
         }
         select(nodeId);
-        parts.shift();
+        if (
+            [
+                "content",
+                "settings",
+                "accessibility",
+                "data_source",
+                "visibility",
+                "layout",
+            ].includes(parts[0])
+        )
+            parts.shift();
+        if (parts[0] === "actions" && parts[2] === "id") parts[2] = "idKey";
+
         requestAnimationFrame(() => {
             const panel = document.querySelector(".inspector");
             if (!panel) return;
@@ -331,7 +387,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
     const fx = {
         ...ctx,
         media,
-        setMedia,
+
         lang,
         node: n,
         all,
@@ -363,6 +419,9 @@ export function Editor({ initial, ctx, close, release }: Data) {
     return (
         <div className="editor">
             <header>
+                {selectedRefs.error && (
+                    <span role="alert">{selectedRefs.error}</span>
+                )}
                 <button
                     onClick={() => {
                         if (
@@ -402,12 +461,18 @@ export function Editor({ initial, ctx, close, release }: Data) {
                         <button onClick={forget}>Discard tab copy</button>
                     </>
                 )}
-                {status.startsWith("Error") && (
+                {ctx.edit && status.startsWith("Error") && (
                     <>
                         {status.startsWith("Error: /") && (
-                            <button onClick={() => locate(status.slice(7))}>
-                                Go to invalid field
-                            </button>
+                            <>
+                                <small>
+                                    Correct the indicated value, then wait for
+                                    Saved.
+                                </small>
+                                <button onClick={() => locate(status.slice(7))}>
+                                    Go to invalid field
+                                </button>
+                            </>
                         )}
                         <button
                             onClick={() => {
@@ -415,6 +480,8 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                     sessionStorage.setItem(
                                         recoveryKey,
                                         JSON.stringify({
+                                            actor: ctx.actor,
+                                            base: ctx.base,
                                             item,
                                             selected,
                                             lang,
@@ -704,30 +771,42 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 </button>
                                             ))}
                                     </div>
-                                    {ctx.modules.map((v: Data) => (
-                                        <div key={v.id}>
-                                            <p>{v.name}</p>
-                                            <button
-                                                onClick={() =>
-                                                    add(copy(v.document))
-                                                }
-                                            >
-                                                Copy
-                                            </button>
-                                            <button
-                                                onClick={() =>
-                                                    add({
-                                                        id: crypto.randomUUID(),
-                                                        kind: "shared_module",
-                                                        mode: "follow",
-                                                        shared_module_id: v.id,
-                                                    })
-                                                }
-                                            >
-                                                Follow
-                                            </button>
-                                        </div>
-                                    ))}
+                                    <Choices
+                                        path={ctx.base + "modules?picker=1"}
+                                        title="shared modules"
+                                    >
+                                        {(items: Data[]) =>
+                                            items.map((v: Data) => (
+                                                <div key={v.id}>
+                                                    <p>{v.name}</p>
+                                                    <button
+                                                        onClick={() =>
+                                                            add(
+                                                                copy(
+                                                                    v.document,
+                                                                ),
+                                                            )
+                                                        }
+                                                    >
+                                                        Copy
+                                                    </button>
+                                                    <button
+                                                        onClick={() =>
+                                                            add({
+                                                                id: crypto.randomUUID(),
+                                                                kind: "shared_module",
+                                                                mode: "follow",
+                                                                shared_module_id:
+                                                                    v.id,
+                                                            })
+                                                        }
+                                                    >
+                                                        Follow
+                                                    </button>
+                                                </div>
+                                            ))
+                                        }
+                                    </Choices>
                                 </>
                             )}
                         </aside>
@@ -894,6 +973,24 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                             }
                                             ctx={fx}
                                         />
+                                        {n.kind === "module" && (
+                                            <details>
+                                                <summary>
+                                                    Module actions
+                                                </summary>
+                                                <Destinations
+                                                    inline
+                                                    actions={n.actions ?? []}
+                                                    ctx={fx}
+                                                    set={(actions: Data[]) =>
+                                                        replace({
+                                                            ...n,
+                                                            actions,
+                                                        })
+                                                    }
+                                                />
+                                            </details>
+                                        )}
                                         <Style
                                             v={n}
                                             set={replace}
@@ -1070,9 +1167,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                         <Select
                                             title="Binding"
                                             items={
-                                                ctx.releases.entries?.[
-                                                    n.shared_module_id
-                                                ] || n.mode === "pinned"
+                                                published || n.mode === "pinned"
                                                     ? ["follow", "pinned"]
                                                     : ["follow"]
                                             }
@@ -1083,11 +1178,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                     mode,
                                                     revision_id:
                                                         mode === "pinned"
-                                                            ? ctx.releases
-                                                                  .entries?.[
-                                                                  n
-                                                                      .shared_module_id
-                                                              ]?.revision
+                                                            ? published
                                                             : undefined,
                                                 })
                                             }
@@ -1097,9 +1188,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 ? "Pinned to " +
                                                   n.revision_id +
                                                   ". "
-                                                : ctx.releases.entries?.[
-                                                        n.shared_module_id
-                                                    ]
+                                                : published
                                                   ? "Pin freezes the published revision. "
                                                   : "Publish the module before pinning. "}
                                             Canvas shows draft content. Check
@@ -1248,24 +1337,28 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 />
                                                 {d.footer.mode ===
                                                     "selected" && (
-                                                    <Select
-                                                        title="Selected footer"
-                                                        items={ctx.footers}
-                                                        value={
-                                                            d.footer.footer_id
-                                                        }
-                                                        onChange={(
-                                                            footer_id: string,
-                                                        ) =>
-                                                            save({
-                                                                ...d,
-                                                                footer: {
-                                                                    mode: "selected",
-                                                                    footer_id,
-                                                                },
-                                                            })
-                                                        }
-                                                    />
+                                                    <>
+                                                        {footers.controls}
+                                                        <Select
+                                                            title="Selected footer"
+                                                            items={ctx.footers}
+                                                            value={
+                                                                d.footer
+                                                                    .footer_id
+                                                            }
+                                                            onChange={(
+                                                                footer_id: string,
+                                                            ) =>
+                                                                save({
+                                                                    ...d,
+                                                                    footer: {
+                                                                        mode: "selected",
+                                                                        footer_id,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                    </>
                                                 )}
                                             </>
                                         )}
@@ -1305,6 +1398,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 },
                                             }}
                                         />
+                                        {footers.controls}
                                         <Select
                                             title="Brand default footer"
                                             value={d.default_footer_id}

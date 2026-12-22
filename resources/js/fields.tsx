@@ -3,15 +3,21 @@ import bundledIcons from "../../contracts/bundled_icons.json";
 import { MediaChoices } from "./media";
 import { label, defaults, type Data } from "./model";
 import { useState } from "react";
-export function Select({ value, items, onChange, title }: Data) {
+export function Select({ value, items, onChange, title, path }: Data) {
     return (
         <label>
             {title}
             <select
+                data-field={path}
                 value={value ?? ""}
                 onChange={(e) => onChange(e.target.value)}
             >
                 <option value="">Choose…</option>
+                {value && !items.some((i: any) => (i.id ?? i) === value) && (
+                    <option disabled value={value}>
+                        Unavailable · {value}
+                    </option>
+                )}
                 {items.map((i: any) => (
                     <option key={i.id ?? i} value={i.id ?? i}>
                         {i.name ?? i}
@@ -225,6 +231,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         ) {
             control = (
                 <RichBody
+                    field={path}
                     key={lang + ctx.node.id}
                     value={x}
                     change={change}
@@ -592,6 +599,9 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         }
         return (
             <div key={k} data-field={path}>
+                {t === "dataset_ref" && ctx.datasetsSearch}
+                {k === "form_definition_id" && ctx.formsSearch}
+                {t === "locale_asset_map" && ctx.files.controls}
                 {control}
                 {!f.required && x != null && (
                     <button className="reset" onClick={() => change(undefined)}>

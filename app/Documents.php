@@ -39,10 +39,17 @@ class Documents
         Scope::check($brand);
         $q = DB::table('documents')->whereBrand($brand)->whereKind($kind)->orderByDesc('updated_at')->orderBy('id');
 
-        // Keep the unpaged array for explicit dependency pickers. The
-        // Studio document lists only fetch their current window.
-        if (request()->has('page')) {
-            return StudioList::window($q, $kind, self::decode(...));
+        // Keep legacy array responses for clients without window parameters.
+        if (request()->hasAny(['page', 'ids'])) {
+            $window = StudioList::window($q, $kind, self::decode(...));
+            if ($kind === 'modules') {
+                $entries = Resolver::manifest($brand, Scope::check($brand)->live);
+                foreach ($window['items'] as $item) {
+                    $item->published_revision = $entries[$item->id]->revision ?? null;
+                }
+            }
+
+            return $window;
         }
 
         return $q->get()->map(fn ($d) => self::decode($d));

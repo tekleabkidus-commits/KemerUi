@@ -11,13 +11,30 @@ final class StudioList
     // never decrypted submission bodies. The management API has its own cursors.
     public static function window(Builder $q, string $kind, ?callable $decode = null, ?array $query = null): array
     {
-        $records = in_array($kind, ['submissions', 'audit-events', 'releases', 'operations'], true);
+        $records = in_array($kind, ['submissions', 'audit-events', 'releases', 'operations', 'invitations', 'revisions'], true);
         $input = Validator::make($query ?? request()->all(), [
+            'ids' => $records || $kind === 'members' ? 'prohibited' : 'sometimes|array|list|min:1|max:25',
+            'ids.*' => 'required|uuid|distinct',
+            'picker' => $records || $kind === 'members' ? 'prohibited' : 'sometimes|boolean',
+            'mime_group' => $kind === 'media' ? 'sometimes|in:image,video,text' : 'prohibited',
+            'dataset_kind' => $kind === 'datasets' ? 'sometimes|in:leaderboard,results,agents' : 'prohibited',
             'page' => 'required|integer|min:1|max:1000000',
             'search' => 'nullable|string|max:200',
             'sort' => $records ? 'sometimes|in:recent,oldest' : 'sometimes|in:recent,name',
             'language' => $records || $kind === 'members' ? 'prohibited' : 'nullable|in:en,am',
         ])->validate();
+        if (isset($input['ids'])) {
+            $q->whereIn('id', $input['ids']);
+        }
+        if ($input['picker'] ?? false) {
+            $kind === 'media' ? $q->whereState('ready') : $q->whereArchived(false);
+        }
+        if (isset($input['mime_group'])) {
+            $q->where('mime', 'like', $input['mime_group'].'/%');
+        }
+        if (isset($input['dataset_kind'])) {
+            $q->where('document->kind', $input['dataset_kind']);
+        }
         $sort = $input['sort'] ?? 'recent';
         if ($sort === 'name') {
             $q->reorder()->orderByRaw('lower(name)')->orderBy('id');
@@ -37,6 +54,8 @@ final class StudioList
         }
         if (($search = trim($input['search'] ?? '')) !== '') {
             $columns = match ($kind) {
+                'invitations' => 'email,role,id::text',
+                'revisions' => "id::text,entry->>'revision',entry->>'version'",
                 'members' => 'name,email,staff::text,role',
                 'releases' => 'id::text,target,actor::text',
                 'operations' => 'id::text,status,release::text,reason',

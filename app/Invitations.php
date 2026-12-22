@@ -29,7 +29,10 @@ class Invitations
     {
         $admin = Scope::check($brand, 'admin');
 
-        return DB::table('invitations')->whereBrand($brand)->latest()->get()->map(fn ($i) => $this->view($i) + ['role' => $i->role, 'inbox' => $i->inbox, 'may_manage' => $admin->role === 'Owner' || ($i->role !== 'Administrator' && ! $i->inbox)]);
+        $q = DB::table('invitations')->whereBrand($brand)->latest();
+        $decode = fn ($i) => $this->view($i) + ['role' => $i->role, 'inbox' => $i->inbox, 'may_manage' => $admin->role === 'Owner' || ($i->role !== 'Administrator' && ! $i->inbox)];
+
+        return request()->has('page') ? StudioList::window($q, 'invitations', $decode) : $q->get()->map($decode);
     }
 
     public function renew(Request $r, $brand, $id)

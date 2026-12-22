@@ -33,24 +33,37 @@ class PageCopies
         return $nodes;
     }
 
-    private function referenceList($document, $source, $target)
+    private function referenceList($document, $source, $target, $windowed, &$eligible)
     {
         $resources = [];
         $urls = [];
-        $add = function ($kind, $id) use (&$resources, $source, $target) {
+        $add = function ($kind, $id) use (&$resources, $source, $target, $windowed, &$eligible) {
             if (isset($resources[$id])) {
                 return;
             }
             Contract::reference($source, $kind, $id);
             $query = $kind === 'media' ? DB::table('media')->whereState('ready') : DB::table('documents')->whereKind($kind)->whereArchived(false);
             $src = (clone $query)->whereBrand($source)->whereId($id)->first();
+            $filter = ['picker' => 1];
             if ($kind === 'media') {
-                $query->where('mime', 'like', explode('/', $src->mime)[0].'/%');
+                $filter['mime_group'] = explode('/', $src->mime)[0];
+                $query->where('mime', 'like', $filter['mime_group'].'/%');
             }
             if ($kind === 'datasets') {
-                $query->where('document->kind', json_decode($src->document)->kind);
+                $filter['dataset_kind'] = json_decode($src->document)->kind;
+                $query->where('document->kind', $filter['dataset_kind']);
             }
-            $resources[$id] = ['kind' => $kind, 'name' => $src->name, 'choices' => $query->whereBrand($target)->orderBy('name')->orderBy('id')->get(['id', 'name'])];
+            $query->whereBrand($target);
+            $eligible[$id] = clone $query;
+            $resources[$id] = ['kind' => $kind, 'name' => $src->name];
+            if ($windowed) {
+                // Bind the same inventory (IDs and names) without returning
+                // every possible replacement for every referenced object.
+                $inventory = $query->selectRaw("encode(sha256(convert_to(coalesce(string_agg(json_build_array(id, name)::text, ',' order by id), ''), 'UTF8')), 'hex') as fingerprint")->first();
+                $resources[$id] += ['filter' => $filter, 'inventory' => $inventory->fingerprint];
+            } else {
+                $resources[$id]['choices'] = $query->orderBy('name')->orderBy('id')->get(['id', 'name']);
+            }
         };
         Contract::visit($document, function ($o) use ($add, &$urls) {
             foreach (['asset_id' => 'media', 'page_public_id' => 'pages', 'dataset_id' => 'datasets', 'form_definition_id' => 'form-definitions'] as $field => $kind) {
@@ -81,7 +94,7 @@ class PageCopies
     public function handle(Request $request, $brand)
     {
         Scope::check($brand, 'edit');
-        $request->validate(['source_brand' => 'required|uuid', 'source_id' => 'required|uuid', 'detach' => 'required|boolean']);
+        $request->validate(['windowed' => 'sometimes|boolean', 'source_brand' => 'required|uuid', 'source_id' => 'required|uuid', 'detach' => 'required|boolean']);
         $source = $request->source_brand;
         $b = Scope::check($source, 'edit');
         $page = Documents::find($source, 'pages', $request->source_id);
@@ -96,7 +109,8 @@ class PageCopies
             $doc->footer = (object) ['mode' => 'brand_default'];
             unset($doc->settings->theme_overrides);
         }
-        $review = $cross ? $this->referenceList($doc, $source, $brand) : ['resources' => [], 'urls' => []];
+        $eligible = [];
+        $review = $cross ? $this->referenceList($doc, $source, $brand, $request->boolean('windowed'), $eligible) : ['resources' => [], 'urls' => []];
         $token = hash('sha256', json_encode([$page->id, $page->version, $brand, $detach, $doc, $review], JSON_THROW_ON_ERROR));
         if ($request->is('*/copy-review')) {
             return $review + ['review_token' => $token, 'etag' => $page->etag, 'detached' => $detach];
@@ -107,7 +121,7 @@ class PageCopies
         abort_unless(hash_equals($token, $request->review_token), 409, 'Copy inputs changed. Review again.');
         $map = $request->input('resources', []);
         foreach ($review['resources'] as $id => $resource) {
-            abort_unless(in_array($map[$id] ?? null, $resource['choices']->pluck('id')->all(), true), 422, 'Choose a replacement in the target brand.');
+            abort_unless(\Illuminate\Support\Str::isUuid($map[$id] ?? null) && $eligible[$id]->whereId($map[$id])->exists(), 422, 'Choose a replacement in the target brand.');
         }
         $retain = $request->input('retain', []);
         if ($cross) {

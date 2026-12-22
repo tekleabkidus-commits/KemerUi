@@ -80,8 +80,17 @@ class PageCopyTest extends BrandCase
         $review = $this->postJson($target.'/pages/copy-review', $source)->assertOk()->json();
         $this->assertSame([$new], array_column($review['resources'][$id]['choices'], 'id'));
         $copy = fn ($replacement) => $this->postJson($target.'/pages/copies', $source + ['name' => 'Test', 'review_token' => $review['review_token'], 'resources' => [$id => $replacement]], ['If-Match' => '"v1"']);
+        $bounded = ['windowed' => true] + $source;
+        $window = $this->postJson($target.'/pages/copy-review', $bounded)->assertOk()
+            ->assertJsonMissingPath("resources.$id.choices")->json();
+        $filter = $window['resources'][$id]['filter'];
+        $this->getJson($target.'/media?page=1&'.http_build_query($filter))->assertJsonPath('items.0.id', $new);
+        $apply = fn () => $this->postJson($target.'/pages/copies', $bounded + ['name' => 'Window', 'review_token' => $window['review_token'], 'resources' => [$id => $new]], ['If-Match' => '"v1"']);
+        $apply()->assertOk()->assertJsonPath('document.nodes.0.content.image.asset_id', $new);
         $copy($id)->assertUnprocessable();
         $copy($new)->assertOk()->assertJsonPath('document.nodes.0.content.image.asset_id', $new)->assertJsonMissingPath('document.nodes.0.content.image.variant_id');
+        $upload($target);
+        $apply()->assertConflict();
         $this->putJson($page.'/draft',['document' => $doc],['If-Match' => '"v1"'])->assertOk();
         $copy($new)->assertStatus(412);
     }

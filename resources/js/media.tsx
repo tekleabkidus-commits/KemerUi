@@ -2,8 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { api, type Data } from "./model";
 
 export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
-    const [search, filter] = useState(""),
-        [feedback, set] = useState(""),
+    const [feedback, set] = useState(""),
         [busy, pending] = useState(false);
     const active = useRef(true);
     useEffect(() => {
@@ -15,12 +14,7 @@ export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
     const list = ctx.media.filter(
         (m: Data) =>
             m.state === "ready" &&
-            (video ? m.mime === "video/mp4" : m.mime.startsWith("image/")) &&
-            (m.id === value ||
-                [m.name, m.metadata.folder, ...(m.metadata.tags || [])]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(search.toLowerCase())),
+            (video ? m.mime === "video/mp4" : m.mime.startsWith("image/")),
     );
     const item = list.find((m: Data) => m.id === value);
     async function upload(file: File) {
@@ -34,11 +28,12 @@ export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
             for (let i = 0; i < 45 && active.current; i++) {
                 await new Promise((r) => setTimeout(r, 1500));
                 if (!active.current) return;
-                const assets = await api(ctx.base + "media");
+                const { items: assets } = await api(
+                    ctx.base + "media?page=1&ids[]=" + id,
+                );
                 const result = assets.find((x: Data) => x.id === id);
                 if (result?.state === "ready") {
-                    ctx.setMedia(assets);
-                    filter("");
+                    ctx.files.find(id);
                     set("Ready. Select " + result.name + " from the list.");
                     return;
                 }
@@ -63,6 +58,11 @@ export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
                     onChange={(e) => onChange(e.target.value || undefined)}
                 >
                     <option value="">Choose…</option>
+                    {value && !item && (
+                        <option value={value} disabled>
+                            Unavailable · {value}
+                        </option>
+                    )}
                     {list.map((x: Data) => (
                         <option key={x.id} value={x.id}>
                             {x.name} · {x.width ?? x.variants.at(-1)?.width} ×{" "}
@@ -75,14 +75,7 @@ export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
             </label>
             <details>
                 <summary>Find or upload {video ? "video" : "image"}</summary>
-                <label>
-                    Search files, folders and tags
-                    <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => filter(e.target.value)}
-                    />
-                </label>
+                {ctx.files.controls}
                 {item && !video && (
                     <img
                         alt={item.name}

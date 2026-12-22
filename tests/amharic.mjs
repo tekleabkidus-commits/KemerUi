@@ -18,6 +18,18 @@ const p = await browser.newPage({
     reducedMotion: "reduce",
 });
 p.setDefaultTimeout(18000);
+const requests = [];
+p.on("request", (r) => {
+    const url = new URL(r.url());
+    if (
+        r.method() === "GET" &&
+        url.pathname.startsWith("/api/v1/studio/") &&
+        /\/(modules|pages|footers|media|datasets|form-definitions|revisions|invitations|releases)$/.test(
+            url.pathname,
+        )
+    )
+        requests.push(url);
+});
 let checks = 0;
 async function reach(target, action = "Enter", page = p) {
     await target.waitFor();
@@ -75,6 +87,12 @@ try {
             .filter({ hasText: name })
             .getByRole("button", { name: "Open", exact: true })
             .click();
+    await button("Staff & domains").click();
+    await button("Next invitations").click();
+    await p.getByText(/window27@example.org/).waitFor();
+    await field("Search invitations").fill("window1@");
+    await p.getByText(/window1@example.org/).waitFor();
+    assert.equal(await p.getByText(/window27@example.org/).count(), 0);
     for (const kind of ["Shared modules", "Standard footers", "Pages"]) {
         await button(kind).click();
         console.log("Checking", kind);
@@ -116,9 +134,19 @@ try {
     await p
         .getByRole("combobox", { name: "Footer", exact: true })
         .selectOption("selected");
+    await button("Next footers").click();
     await p
         .getByRole("combobox", { name: "Selected footer", exact: true })
         .selectOption({ label: "QA 01" });
+    await field("Search footers").fill("QA 27");
+    await p.getByText("1 footers · 1 / 1").waitFor();
+    assert.equal(
+        await p
+            .getByRole("combobox", { name: "Selected footer", exact: true })
+            .locator("option:checked")
+            .textContent(),
+        "QA 01",
+    );
     await p
         .getByText(/Language review/)
         .first()
@@ -146,16 +174,30 @@ try {
     assert.ok(await input.evaluate((el) => el === document.activeElement));
     assert.equal(await input.inputValue(), "ሰ".repeat(101));
     await input.fill("ሰላም ዓለም");
+    await field("Search shared modules").fill("QA 01");
     await p
         .locator("aside")
         .getByText("QA 01", { exact: true })
         .locator("..")
         .getByRole("button", { name: "Follow" })
         .click();
+    await p
+        .getByRole("combobox", { name: "Binding", exact: true })
+        .selectOption("pinned");
+    const pin = await p.getByText(/^Pinned to /).textContent();
+    await field("Search shared modules").fill("QA 27");
+    await p.getByText("1 shared modules · 1 / 1").waitFor();
     await saved();
     await p.reload();
     await open("QA 27");
+    await button("Shared module").click();
+    assert.equal(await p.getByText(/^Pinned to /).textContent(), pin);
     await button("Page settings").click();
+    await p.waitForFunction(() =>
+        [...document.querySelectorAll("option:checked")].some(
+            (o) => o.textContent === "QA 01",
+        ),
+    );
     assert.equal(
         await p
             .getByRole("combobox", { name: "Selected footer", exact: true })
@@ -246,9 +288,11 @@ try {
     );
     await field("Locale").selectOption("am");
     assert.equal(await input.inputValue(), "ሰላም ዓለም");
+    await button("Shared module").click();
+    assert.equal(await p.getByText(/^Pinned to /).textContent(), pin);
     await saved();
     console.log(
-        "Amharic-only brand, three lists 25+2, nested missing translation focus, last-window Follow and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.",
+        "Amharic-only brand, three lists 25+2, nested missing translation focus, off-window pin and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.",
     );
     await p.locator(".editor header button").first().click();
     await button("Brand theme").click();
@@ -285,6 +329,26 @@ try {
     await live.getByText("ሰላም ዓለም", { exact: true }).waitFor();
     console.log(
         "Keyboard-confirmed theme history restored private v3 with Amharic only. The separate bilingual page draft and published Amharic embed survived.",
+    );
+    assert.ok(
+        requests.length &&
+            requests.every(
+                (url) =>
+                    url.searchParams.has("page") &&
+                    url.searchParams.getAll("ids[]").length <= 25,
+            ),
+    );
+    for (const kind of ["modules", "footers"])
+        assert.ok(
+            requests.some(
+                (url) =>
+                    url.pathname.endsWith("/" + kind) &&
+                    url.searchParams.has("ids[]"),
+            ),
+        );
+    console.log(
+        requests.length,
+        "bounded requests, selected module and footer hydrated",
     );
 } finally {
     await browser.close();

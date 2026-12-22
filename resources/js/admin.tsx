@@ -1,3 +1,4 @@
+import { Choices } from "./choices";
 import { Gallery } from "./gallery";
 import { ArchivedBrands, BrandArchive } from "./brand-lifecycle";
 import { Overview } from "./overview";
@@ -331,20 +332,22 @@ function Studio({ session: initialSession }: Data) {
         async function load() {
             if (kind === "members") {
                 // Avoid fetching drafts, media and release history on every staff refresh.
-                const [members, invitations, ownership] = await Promise.all(
-                    ["members", "invitations", "ownership"].map((key) =>
+                const [members, ownership] = await Promise.all(
+                    ["members", "ownership"].map((key) =>
                         api(base + key + (key === "members" ? listQuery : "")),
                     ),
                 );
                 if (!live) return;
                 windowChanged(members);
                 rows(members.items);
-                prepare({ invitations, ownership });
+                prepare({ ownership });
                 say("");
                 return;
             }
             if (kind === "releases") {
-                const result = await api(base + "releases" + listQuery);
+                const result = await api(
+                    base + "releases" + listQuery + "&entries=",
+                );
                 if (!live) return;
                 log(result);
                 windowChanged(result.release_window);
@@ -352,17 +355,7 @@ function Studio({ session: initialSession }: Data) {
                 say("");
                 return;
             }
-            const keys = [
-                ...(kind === "destinations" ? ["pages"] : []),
-                "modules",
-                "footers",
-                "media",
-                "settings/draft",
-                "destinations",
-                "datasets",
-                "form-definitions",
-                "releases",
-            ];
+            const keys = ["settings/draft", "destinations"];
             const data: Data = Object.fromEntries(
                 await Promise.all(
                     [
@@ -384,32 +377,35 @@ function Studio({ session: initialSession }: Data) {
                 ).catch(() => null);
             }
             if (!live) return;
-            if (paged) {
-                const result = data[kind];
-                windowChanged({
-                    page: result.page,
-                    pages: result.pages,
-                    total: result.total,
-                });
-                // Lists that can select other documents get those collections
-                // separately, without a page query. A standalone module has
-                // no shared-node library of its own.
-                data[kind] = result.items;
-            }
-            const h = data.releases;
-            log(h);
+            const window = paged ? data[kind] : null;
+            if (window) data[kind] = window.items;
+
             const result =
                 kind === "settings"
                     ? [data["settings/draft"]]
                     : kind === "destinations"
                       ? [data.destinations]
                       : data[kind];
+            const params = new URLSearchParams({ page: "1" });
+            for (const row of result)
+                if (row.id) params.append("entries[]", row.id);
+            const h =
+                result.length && !records && kind !== "media"
+                    ? await api(base + "releases?" + params)
+                    : {};
+            if (!live) return;
+            if (window)
+                windowChanged({
+                    page: window.page,
+                    pages: window.pages,
+                    total: window.total,
+                });
+            log(h);
             rows(result);
             prepare({
                 ...data,
                 settings: data["settings/draft"].document,
                 actions: data.destinations.document.actions,
-                forms: data["form-definitions"],
                 live: h.live,
             });
             say("");
@@ -831,64 +827,77 @@ function Studio({ session: initialSession }: Data) {
                                     )}
                                     <button>Invite</button>
                                 </form>
-                                {context.invitations?.map((i: Data) => (
-                                    <div key={i.id} className="bar">
-                                        <span>
-                                            {i.email} · {i.role}
-                                            {i.inbox ? " + inbox" : ""} ·{" "}
-                                            {i.status}
-                                            {i.status === "pending" &&
-                                                " until " +
-                                                    new Date(
-                                                        i.expires_at,
-                                                    ).toLocaleString()}
-                                        </span>
-                                        {i.may_manage &&
-                                            ["pending", "expired"].includes(
-                                                i.status,
-                                            ) && (
-                                                <button
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                "Send a new 48-hour invitation to " +
-                                                                    i.email +
-                                                                    "? The previous link will stop working.",
-                                                            )
-                                                        )
-                                                            attempt(() =>
-                                                                api(
-                                                                    base +
-                                                                        "invitations/" +
-                                                                        i.id +
-                                                                        "/renew",
-                                                                    "POST",
-                                                                ),
-                                                            );
-                                                    }}
-                                                >
-                                                    Renew invitation
-                                                </button>
-                                            )}
-                                        {i.may_manage &&
-                                            i.status === "pending" && (
-                                                <button
-                                                    onClick={() =>
-                                                        attempt(() =>
-                                                            api(
-                                                                base +
-                                                                    "invitations/" +
-                                                                    i.id,
-                                                                "DELETE",
-                                                            ),
-                                                        )
-                                                    }
-                                                >
-                                                    Revoke invitation
-                                                </button>
-                                            )}
-                                    </div>
-                                ))}
+                                <Choices
+                                    key={base}
+                                    path={base + "invitations"}
+                                    title="invitations"
+                                    generation={generation}
+                                >
+                                    {(items: Data[]) =>
+                                        items.map((i: Data) => (
+                                            <div key={i.id} className="bar">
+                                                <span>
+                                                    {i.email} · {i.role}
+                                                    {i.inbox
+                                                        ? " + inbox"
+                                                        : ""}{" "}
+                                                    · {i.status}
+                                                    {i.status === "pending" &&
+                                                        " until " +
+                                                            new Date(
+                                                                i.expires_at,
+                                                            ).toLocaleString()}
+                                                </span>
+                                                {i.may_manage &&
+                                                    [
+                                                        "pending",
+                                                        "expired",
+                                                    ].includes(i.status) && (
+                                                        <button
+                                                            onClick={() => {
+                                                                if (
+                                                                    confirm(
+                                                                        "Send a new 48-hour invitation to " +
+                                                                            i.email +
+                                                                            "? The previous link will stop working.",
+                                                                    )
+                                                                )
+                                                                    attempt(
+                                                                        () =>
+                                                                            api(
+                                                                                base +
+                                                                                    "invitations/" +
+                                                                                    i.id +
+                                                                                    "/renew",
+                                                                                "POST",
+                                                                            ),
+                                                                    );
+                                                            }}
+                                                        >
+                                                            Renew invitation
+                                                        </button>
+                                                    )}
+                                                {i.may_manage &&
+                                                    i.status === "pending" && (
+                                                        <button
+                                                            onClick={() =>
+                                                                attempt(() =>
+                                                                    api(
+                                                                        base +
+                                                                            "invitations/" +
+                                                                            i.id,
+                                                                        "DELETE",
+                                                                    ),
+                                                                )
+                                                            }
+                                                        >
+                                                            Revoke invitation
+                                                        </button>
+                                                    )}
+                                            </div>
+                                        ))
+                                    }
+                                </Choices>
                                 {(brand.role === "Owner" ||
                                     brand.integration_access) && (
                                     <form
@@ -1178,14 +1187,10 @@ function Studio({ session: initialSession }: Data) {
                                             .join(" / ")}{" "}
                                         <button
                                             onClick={() =>
-                                                Promise.all([
-                                                    api(path + "/usage"),
-                                                    api(base + "media"),
-                                                ])
-                                                    .then(([usage, choices]) =>
+                                                api(path + "/usage")
+                                                    .then((usage) =>
                                                         show({
                                                             usage,
-                                                            choices,
                                                             asset: x,
                                                             path,
                                                         }),
@@ -1518,15 +1523,11 @@ function Studio({ session: initialSession }: Data) {
                                         (canEdit && kind !== "pages")) && (
                                         <button
                                             onClick={() =>
-                                                api(path + "/revisions")
-                                                    .then((versions) =>
-                                                        show({
-                                                            versions,
-                                                            current: x,
-                                                            path,
-                                                        }),
-                                                    )
-                                                    .catch(alert)
+                                                show({
+                                                    versions: true,
+                                                    current: x,
+                                                    path,
+                                                })
                                             }
                                         >
                                             Versions
@@ -1592,28 +1593,12 @@ function Studio({ session: initialSession }: Data) {
                                         <>
                                             <button
                                                 onClick={() =>
-                                                    api(
-                                                        base +
-                                                            "pages/" +
-                                                            x.id +
-                                                            "/revisions",
-                                                    )
-                                                        .then((versions) =>
-                                                            show({
-                                                                rollback: x,
-                                                                restoreOptions:
-                                                                    versions.filter(
-                                                                        (
-                                                                            v: Data,
-                                                                        ) =>
-                                                                            v
-                                                                                .entry
-                                                                                .revision !==
-                                                                            live.revision,
-                                                                    ),
-                                                            }),
-                                                        )
-                                                        .catch(alert)
+                                                    show({
+                                                        rollback: x,
+                                                        path,
+                                                        liveRevision:
+                                                            live.revision,
+                                                    })
                                                 }
                                             >
                                                 Rollback
@@ -1857,9 +1842,7 @@ function Studio({ session: initialSession }: Data) {
                     {dialog.versions && (
                         <>
                             <h2>Publication history</h2>
-                            {!dialog.versions.length && (
-                                <p>No published versions yet.</p>
-                            )}
+
                             {kind !== "pages" && canEdit && (
                                 <>
                                     <p>
@@ -1885,54 +1868,68 @@ function Studio({ session: initialSession }: Data) {
                                     </details>
                                 </>
                             )}
-                            {dialog.versions.map((v: Data) => (
-                                <details key={v.release}>
-                                    <summary>
-                                        {v.at} · Draft v{v.entry.version}
-                                    </summary>
-                                    <pre>
-                                        {JSON.stringify(
-                                            v.entry.document,
-                                            null,
-                                            2,
-                                        )}
-                                    </pre>
-                                    {kind !== "pages" && canEdit && (
-                                        <button
-                                            onClick={() => {
-                                                if (
-                                                    !confirm(
-                                                        "Replace private draft v" +
-                                                            dialog.current
-                                                                .version +
-                                                            " with the selected content from v" +
-                                                            v.entry.version +
-                                                            "?",
-                                                    )
-                                                )
-                                                    return;
-                                                attempt(async () => {
-                                                    const restored = await api(
-                                                        dialog.path +
-                                                            "/restore-draft",
-                                                        "POST",
-                                                        {
-                                                            release: v.release,
-                                                            review_token:
-                                                                v.review_token,
-                                                            replace_draft: true,
-                                                        },
-                                                        dialog.current.etag,
-                                                    );
-                                                    open(restored);
-                                                });
-                                            }}
-                                        >
-                                            Restore as private draft
-                                        </button>
-                                    )}
-                                </details>
-                            ))}
+                            <Choices
+                                path={dialog.path + "/revisions"}
+                                title="versions"
+                            >
+                                {(items: Data[]) =>
+                                    items.map((v: Data) => (
+                                        <details key={v.release}>
+                                            <summary>
+                                                {v.at} · Draft v
+                                                {v.entry.version}
+                                            </summary>
+                                            <pre>
+                                                {JSON.stringify(
+                                                    v.entry.document,
+                                                    null,
+                                                    2,
+                                                )}
+                                            </pre>
+                                            {kind !== "pages" && canEdit && (
+                                                <button
+                                                    onClick={() => {
+                                                        if (
+                                                            !confirm(
+                                                                "Replace private draft v" +
+                                                                    dialog
+                                                                        .current
+                                                                        .version +
+                                                                    " with the selected content from v" +
+                                                                    v.entry
+                                                                        .version +
+                                                                    "?",
+                                                            )
+                                                        )
+                                                            return;
+                                                        attempt(async () => {
+                                                            const restored =
+                                                                await api(
+                                                                    dialog.path +
+                                                                        "/restore-draft",
+                                                                    "POST",
+                                                                    {
+                                                                        release:
+                                                                            v.release,
+                                                                        review_token:
+                                                                            v.review_token,
+                                                                        replace_draft: true,
+                                                                    },
+                                                                    dialog
+                                                                        .current
+                                                                        .etag,
+                                                                );
+                                                            open(restored);
+                                                        });
+                                                    }}
+                                                >
+                                                    Restore as private draft
+                                                </button>
+                                            )}
+                                        </details>
+                                    ))
+                                }
+                            </Choices>
                         </>
                     )}
                     {dialog.usage && (
@@ -1961,34 +1958,44 @@ function Studio({ session: initialSession }: Data) {
                             <h3>Published uses</h3>
                             <p>{dialog.usage.live.join(", ") || "None"}</p>
                             {edit && (
-                                <Select
-                                    title="Replace linked drafts with"
-                                    items={dialog.choices.filter(
-                                        (m: Data) =>
-                                            m.id !== dialog.asset.id &&
-                                            m.mime === dialog.asset.mime &&
-                                            m.state === "ready",
+                                <Choices
+                                    path={base + "media"}
+                                    title="replacements"
+                                >
+                                    {(items: Data[]) => (
+                                        <Select
+                                            title="Replace linked drafts with"
+                                            items={items.filter(
+                                                (m: Data) =>
+                                                    m.id !== dialog.asset.id &&
+                                                    m.mime ===
+                                                        dialog.asset.mime &&
+                                                    m.state === "ready",
+                                            )}
+                                            onChange={(replacement: string) => {
+                                                if (
+                                                    replacement &&
+                                                    confirm(
+                                                        "Update direct draft uses? Live releases will keep their existing files.",
+                                                    )
+                                                )
+                                                    attempt(() =>
+                                                        api(
+                                                            dialog.path +
+                                                                "/usage",
+                                                            "POST",
+                                                            {
+                                                                replacement,
+                                                                token: dialog
+                                                                    .usage
+                                                                    .token,
+                                                            },
+                                                        ),
+                                                    );
+                                            }}
+                                        />
                                     )}
-                                    onChange={(replacement: string) => {
-                                        if (
-                                            replacement &&
-                                            confirm(
-                                                "Update direct draft uses? Live releases will keep their existing files.",
-                                            )
-                                        )
-                                            attempt(() =>
-                                                api(
-                                                    dialog.path + "/usage",
-                                                    "POST",
-                                                    {
-                                                        replacement,
-                                                        token: dialog.usage
-                                                            .token,
-                                                    },
-                                                ),
-                                            );
-                                    }}
-                                />
+                                </Choices>
                             )}
                         </>
                     )}
@@ -2106,26 +2113,38 @@ function Studio({ session: initialSession }: Data) {
                                 shared updates will skip the page until you
                                 rejoin.
                             </p>
-                            {dialog.restoreOptions.length === 0 && (
-                                <p>No previous page revisions.</p>
-                            )}
-                            {dialog.restoreOptions.map((h: Data) => (
-                                <button
-                                    key={h.entry.revision}
-                                    onClick={() =>
-                                        review(
-                                            dialog.rollback,
-                                            "rollbacks",
-                                            h.release,
-                                            h.entry,
+                            <Choices
+                                path={dialog.path + "/revisions"}
+                                title="versions"
+                            >
+                                {(items: Data[]) =>
+                                    items
+                                        .filter(
+                                            (v) =>
+                                                v.entry.revision !==
+                                                dialog.liveRevision,
                                         )
-                                    }
-                                >
-                                    v{h.entry.version} ·{" "}
-                                    {new Date(h.at).toLocaleString()} ·{" "}
-                                    {h.entry.revision}
-                                </button>
-                            ))}
+                                        .map((h: Data) => (
+                                            <button
+                                                key={h.entry.revision}
+                                                onClick={() =>
+                                                    review(
+                                                        dialog.rollback,
+                                                        "rollbacks",
+                                                        h.release,
+                                                        h.entry,
+                                                    )
+                                                }
+                                            >
+                                                v{h.entry.version} ·{" "}
+                                                {new Date(
+                                                    h.at,
+                                                ).toLocaleString()}{" "}
+                                                · {h.entry.revision}
+                                            </button>
+                                        ))
+                                }
+                            </Choices>
                         </>
                     )}
                 </dialog>

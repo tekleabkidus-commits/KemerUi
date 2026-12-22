@@ -19,6 +19,14 @@ if (! $app->environment('local') || getenv('KEMER_TEST_LOCAL') !== 'yes') {
     exit(2);
 }
 $users = json_decode(stream_get_contents(STDIN));
+if (($argv[1] ?? '') === 'editor-role') {
+    abort_unless(Str::isUuid($users->brand) && preg_match('/^[0-9a-f-]{36}@example\.org$/D', $users->email)
+        && in_array($users->role, ['Editor', 'Viewer'], true), 400);
+    $actor = User::whereEmail($users->email)->whereName('QA Editor')->firstOrFail();
+    echo DB::table('members')->whereBrand($users->brand)->whereStaff($actor->id)
+        ->whereIn('role', ['Editor', 'Viewer'])->update(['role' => $users->role]);
+    exit;
+}
 $matrix = ($argv[1] ?? '') === 'matrix';
 if ($matrix && config('mail.default') !== 'array') {
     throw new RuntimeException('Use the local array mailer only.');
@@ -61,6 +69,13 @@ if (in_array($argv[1] ?? '', ['am', 'paging'], true)) {
     $settings = Documents::find($brand, 'settings');
 }
 if (($argv[1] ?? '') === 'am') {
+    foreach (range(1, 27) as $index) {
+        $invite = (string) Str::uuid();
+        DB::table('invitations')->insert(['id' => $invite, 'brand' => $brand, 'actor' => auth()->id(),
+            'email' => "window$index@example.org", 'role' => 'Viewer', 'token_hash' => $invite, 'status' => 'revoked',
+            'expires_at' => now()->subHour(), 'created_at' => now()->subMinutes($index),
+            'request_key' => $invite, 'digest' => 'synthetic']);
+    }
     $settings->document->locales = ['am'];
     $settings->document->default_locale = 'am';
     DB::table('documents')->whereId($settings->id)->update(['document' => json_encode($settings->document)]);
