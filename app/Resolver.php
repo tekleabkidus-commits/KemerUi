@@ -380,6 +380,13 @@ class Resolver
             }
         }
 
+        // A shared reference can introduce an otherwise forbidden component
+        // into a standard footer, including after a later module update.
+        if ($kind === 'footers' || $footer) {
+            Contract::visit(($footer ?? $d)->nodes, function ($node) {
+                abort_if(in_array($node->type_key ?? null, ['popup', 'sticky_actions', 'form'], true), 422, 'Invalid footer component.');
+            });
+        }
         if ($kind === 'pages' && ! $this->preview) {
             $bars = [];
             Contract::visit($d->nodes, function ($node) use (&$bars) {

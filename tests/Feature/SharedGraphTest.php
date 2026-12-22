@@ -70,6 +70,29 @@ class SharedGraphTest extends BrandCase
         $this->assertSame($before, $this->live());
     }
 
+    public function test_pinned_and_followed_references_cannot_bypass_footer_policy()
+    {
+        Storage::fake();
+        $popup = $this->example('modules/M27_popup');
+        $popup->content->title->am = 'ርዕስ';
+        $popup->content->body->am = $popup->content->body->en;
+        $module = $this->make('modules', $popup);
+        $release = $this->release($module);
+        $this->assertSame('published', $release['status']);
+        $footer = $this->example('standard_footer_publish_input');
+        $ref = $this->bind('embedded', basename($module));
+        $footer->nodes = [$ref];
+        foreach (['follow', 'pinned'] as $mode) {
+            $ref->mode = $mode;
+            if ($mode === 'pinned') {
+                $ref->revision_id = $release['release'];
+            }
+            $path = $this->make('footers', $footer);
+            $this->assertSame('Invalid footer component.', $this->release($path)['reason']);
+            $this->assertSame($release['release'], $this->live());
+        }
+    }
+
     public function test_missing_retained_artifact_blocks_both_rollback_paths()
     {
         Storage::fake();
