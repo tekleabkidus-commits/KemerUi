@@ -28,7 +28,7 @@ const local = await new Promise((resolve, reject) => {
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
-try {
+async function exercise() {
     const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     p.setDefaultTimeout(9000);
     const events = [];
@@ -38,6 +38,128 @@ try {
         if (r.url() === cms + "/public/v1/events")
             events.push({ ...r.request().postDataJSON(), status: r.status() });
     });
+    if (process.argv.includes("sticky")) {
+        const bars = JSON.parse(
+            execFileSync("php", [
+                "tests/seed-families.php",
+                "sticky",
+                "lifecycle",
+            ]),
+        );
+        await p.route("**/*", async (route) => {
+            const u = new URL(route.request().url());
+            if (u.origin === origin)
+                return route.fulfill({
+                    contentType: "text/html",
+                    body: `<body><main></main><script src="${cms}/embed/v1/loader.js"></script><script src="${cms}/embed/v1/loader.js"></script>`,
+                });
+            if (u.origin !== cms) return route.abort();
+            await route.fulfill({
+                response: await route.fetch({
+                    url: local + u.pathname + u.search,
+                }),
+            });
+        });
+        await p.addInitScript(() => {
+            if (window !== top) return;
+            window.counts = {};
+            for (const [target, type] of [
+                [window, "message"],
+                [document, "visibilitychange"],
+            ]) {
+                const listeners = new Set();
+                for (const method of [
+                    "addEventListener",
+                    "removeEventListener",
+                ]) {
+                    const original = target[method];
+                    target[method] = function (name, fn, ...args) {
+                        if (name === type) {
+                            if (method === "addEventListener")
+                                listeners.add(fn);
+                            else listeners.delete(fn);
+                            window.counts[type] = listeners.size;
+                        }
+                        return original.call(this, name, fn, ...args);
+                    };
+                }
+            }
+        });
+        await p.goto(origin);
+        const check = async (count) => {
+            await p.waitForFunction(
+                (n) =>
+                    document.querySelectorAll("iframe").length === n &&
+                    counts.message === n &&
+                    counts.visibilitychange === n,
+                count,
+            );
+        };
+        for (const { id, placement, variant } of bars)
+            for (const lang of ["en", "am"]) {
+                await p.evaluate(
+                    ({ id, placement, lang }) => {
+                        history.pushState({}, "", "/view/" + id);
+                        const el = document.createElement("div");
+                        Object.assign(el.dataset, {
+                            modularCms: "",
+                            moduleId: id,
+                            placementId: placement,
+                            locale: lang,
+                            instanceId: "sticky",
+                        });
+                        el.style.width = "320px";
+                        document.querySelector("main").append(el);
+                    },
+                    { id, placement, lang },
+                );
+                for (let pass = 0; pass < 2; pass++) {
+                    await check(1);
+                    const bar = p
+                        .frameLocator("iframe")
+                        .locator(".sticky_actions." + variant);
+                    await bar.waitFor();
+                    assert.equal(await bar.count(), 1);
+                    assert.equal(await bar.locator("a").count(), 5);
+                    assert.ok(
+                        (await bar.innerText()).includes(
+                            lang === "am" ? "ማረፊያ" : "Stop",
+                        ),
+                    );
+                    await p
+                        .locator("main div")
+                        .evaluate((el) => (el.style.width = "430px"));
+                    await bar.locator("a").first().focus();
+                    if (!pass) {
+                        await p.evaluate(
+                            (cms) =>
+                                window[
+                                    Symbol.for("modular-cms:" + cms)
+                                ].destroy("sticky"),
+                            cms,
+                        );
+                        await check(0);
+                        await p.evaluate(
+                            (cms) =>
+                                window[
+                                    Symbol.for("modular-cms:" + cms)
+                                ].remount(document.querySelector("main div")),
+                            cms,
+                        );
+                    }
+                }
+                await p.locator("main").evaluate((el) => el.replaceChildren());
+                await check(0);
+                console.log(
+                    "Synthetic loader",
+                    variant,
+                    lang,
+                    "one bar, five links, one host message/visibility listener pair, zero after explicit destroy and route removal, remount succeeded.",
+                );
+            }
+        assert.deepEqual(errors, []);
+        return;
+    }
     // Synthetic host and exact HTTPS origins, with all CMS traffic routed
     // to the actual loopback application. No external network.
     await p.route("**/*", async (route) => {
@@ -182,6 +304,9 @@ try {
         changed,
         "sibling source rejected, autoplay, focus, three consented receipts, denial, cleanup and remount",
     );
+}
+try {
+    await exercise();
 } finally {
     server.kill();
     await browser.close();

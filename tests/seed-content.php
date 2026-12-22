@@ -363,6 +363,16 @@ foreach ($variants as $variant) {
     $save('modules', $full, Documents::find($brand, 'modules', $module->id));
     $out[] = ['id' => $module->id, 'variant' => $variant, 'type' => $full->type_key, 'linked' => $linked->id, 'reset' => $independent->id, 'ends' => $full->visibility->ends_at, 'deadline' => $c->ends_at ?? null];
 }
+if ($group === 'sticky' && ($argv[2] ?? '') === 'lifecycle') {
+    $origin = 'https://host.example';
+    Illuminate\Support\Facades\DB::table('brands')->whereId($brand)->update(['origins' => json_encode([$origin])]);
+    foreach ($out as $index => $row) {
+        $input = ['target_kind' => 'module', 'target_public_id' => $row['id'], 'name' => 'QA '.$index,
+            'exact_origin' => $origin, 'placement_key' => 'sticky_'.$index, 'capabilities' => ['resize']];
+        $request = Request::create("/api/v1/brands/$brand/placements", 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($input));
+        $out[$index]['placement'] = (new App\Api\Integrations)->handle('createPlacement', $request, $brand)['id'];
+    }
+}
 echo json_encode($out, JSON_THROW_ON_ERROR);
 if ($group === 'rankings' && ($argv[2] ?? '') === 'refresh') {
     echo "\n";
