@@ -11,7 +11,7 @@ Use the [candidate record](../validation/HOSTED_TEST.md) and the [tester checkli
 
 ## Identify the target
 
-Select the authorized test organization, application, environment and region in Laravel Cloud. Check GitHub access to `tekleabkidus-commits/KemerUi`, the candidate on `main`, and all existing resource attachments. Disable push-to-deploy for this environment. Deploy manually after matching GitHub Verify to the selected commit. Record the actual deployment commit_hash, environment ID, UTC and assigned HTTPS origin. If the branch moved, review the diff before deployment. The later records commit can be used if its diff from the candidate is documentation, test fixtures and evidence only.
+Select the authorized test organization, application, environment and region in Laravel Cloud. Check GitHub access to `tekleabkidus-commits/KemerUi`, the candidate on `main`, and all existing resource attachments. Disable push-to-deploy for this environment. Deploy manually after matching GitHub Verify to the selected commit. Record the actual deployment commit_hash, environment ID, UTC and assigned HTTPS origin. If the branch moved, review the diff before deployment. The offline first-owner download lives outside public/ and runs on the owner’s computer. It makes no changes to the deployed application.
 
 Use the Cloud-provided domain, edge cache strategy bypass, X-Robots-Tag `noindex, nofollow` and HTTPS. Restrict ingress to testers where available, allowing their iframe host and monitor. Public URLs can be opened by anyone with network access. Noindex does not restrict access. Serve only public/ and preserve Laravel routing for /admin, /api, /preview, /p, /media, /embed and /public/v1. Keep the host origin and cookies isolated.
 
@@ -45,6 +45,17 @@ These are initial resource choices, subject to the existing entitlement. Check a
 ## First owner without interactive Cloud stdin
 
 Cloud's documented remote command input is a command string with captured output. The workflow assumes no terminal. Do not use interactive cms:owner or put a password in Commands, variables, arguments, logs or seeders.
+
+### Windows download
+
+1. [Download the offline helper (ZIP)](https://raw.githubusercontent.com/tekleabkidus-commits/KemerUi/main/scripts/owner-setup/KemerUi-Set-Password.zip). In Windows, right-click the ZIP, choose **Extract All** and open **KemerUi-Set-Password.html** in Edge or Chrome. Alternatively, open [the HTML source](../scripts/owner-setup/KemerUi-Set-Password.html) on GitHub and select **Download raw file**. Enter data only in the downloaded local file.
+2. Paste the test site’s HTTPS origin or its /admin URL. Enter your owner email and a unique 20–72 character printable ASCII password without spaces. Save the password privately. Click **Prepare Cloud setup**. The file works offline and clears the password fields after preparing a bcrypt verifier.
+3. Disable clipboard history and sync. Copy the secret name and value separately into Cloud Secrets Manager. Link the secret only to this test environment under **Settings → General → Link secrets** and deploy. Keep the existing APP_KEY. Use **Copy owner command** and run it once in Cloud Commands. Check the origin and email before running it. Clear the clipboard afterwards.
+4. After **Owner created**, unlink the temporary secret and redeploy with the same key. Sign in at /admin, enroll an authenticator and store the recovery codes privately. An existing owner requires the recovery process. Never rerun bootstrap to change a password.
+
+The local file includes bcryptjs 3.0.3 from the npm package’s umd/index.js with its license. To rebuild after editing, run `python3 scripts/owner-setup/package.py` and then `python3 scripts/owner-setup/package.py --check`. The checker compares the archive with the readable file and checks the bundled library and content security policy hashes.
+
+### Terminal alternative
 
 1. On a trusted terminal with this checkout, Composer dependencies and Laravel Cloud CLI authenticated to the right organization, store a new random 32-character printable ASCII password in the owner's password manager. Check `cloud secret:create -h` and `cloud environment-secret:attach -h`. Run the following once, entering the password twice at the local hidden prompts. The pipe contains only the base64-encoded cost-12 bcrypt verifier. Protect it like a secret.
 

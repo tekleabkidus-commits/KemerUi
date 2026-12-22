@@ -1,8 +1,8 @@
 # Release evidence review
 
-## Current decision · controlled test prepared, production on hold
+## Current decision · controlled test deployed, production on hold
 
-Use the [Cloud candidate record](HOSTED_TEST.md) and [deployment procedure](../docs/LARAVEL_CLOUD.md) for the owner-operated test before manual acceptance. No Laravel Cloud URL or deployment evidence yet. The four blocked and thirteen unrun cases, 18 outstanding layouts and QA-006 retain their existing status. The earlier owner matrix governs production and external qualification. Codex environment publication is independent.
+Use the [Cloud candidate record](HOSTED_TEST.md) and [deployment procedure](../docs/LARAVEL_CLOUD.md) for the owner-operated test before manual acceptance. The owner provided Cloud deployment and login-page evidence for 1d39afc and empty CMS table counts. Owner sign-in, MFA and the hosted journeys remain unverified. The four blocked and thirteen unrun cases, 18 outstanding layouts and QA-006 retain their existing status. The earlier owner matrix governs production and external qualification. Codex environment publication is independent.
 
 ## Previous review after public 2ad23ad
 

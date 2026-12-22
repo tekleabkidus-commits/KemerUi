@@ -1,6 +1,6 @@
 # Hosted test record · 22 December 2026 UTC
 
-**Prepared for owner deployment.** No Laravel Cloud deployment, URL, deployed SHA or hosted smoke result yet. The owner will use the [dashboard guide](../docs/LARAVEL_CLOUD.md). Follow the [short journeys](../docs/HOSTED_TEST_CHECKLIST.md) after engineering smoke verification. Keep production on hold. Codex environment draft 3 is separate.
+**Owner-operated test deployment confirmed.** The owner shared the deployment screen for `1d39afc`, the rendered staff sign-in page and database row counts. Next is [first owner setup](../docs/LARAVEL_CLOUD.md#windows-download). Follow the [short journeys](../docs/HOSTED_TEST_CHECKLIST.md) after engineering smoke verification. Keep production on hold. Codex environment draft 3 is separate.
 
 ## Candidate and evidence
 
@@ -25,12 +25,14 @@ For reproduction use the local README setup and disposable test database. Run `p
 
 ## Hosted handoff
 
-The session had no Laravel Cloud token, authorized application context or resource secrets. The Cloud computer's published network configuration declined the request to allow laravel.com and cloud.laravel.com. Official CLI, API and infrastructure references were available on GitHub. Owner to select the intended test environment and verify available plans, FFmpeg, worker dependencies, PostgreSQL, Redis, private bucket, secret linkage and limits. Do not put tokens or credentials in issue reports.
+The owner operated Cloud directly. The dashboard showed **Deployed** after build, deploy commands, stack update and traffic routing for the test environment. The displayed prefix matches main `1d39afce03ae1266454a615953f6af176f8e5d88` ([Verify 51039028746](https://github.com/tekleabkidus-commits/KemerUi/actions/runs/51039028746), success). The owner’s PostgreSQL 17.12 report showed 27 tables, 15 migration rows and zero users, workspaces, documents, media and submissions. Counts alone do not identify individual migration names or establish a successful placement audit. Keep the host, connection details and secrets in private operator records.
+
+The dashboard showed PostgreSQL, Valkey, a default s3 bucket, a 1 GiB web configuration and a 2 GiB worker configuration with one custom `sh deploy/worker.sh` process. FFmpeg appeared in the add-on list. Availability in the running worker, eviction policy, effective scheduling and sustained consumption still need runtime evidence. The owner reports replacing the key. Keep it stable. The downloadable local helper only prepares a verifier and a command. The existing one-time staging command and MFA controls remain in force.
 
 | Required evidence | Current result |
 |---|---|
-| Environment, HTTPS URL, deployment ID, commit and UTC | Pending owner deployment |
-| /up, secure sessions, owner sign-in and TOTP | Pending on Cloud |
+| Environment, HTTPS URL, deployment ID, commit and UTC | Cloud domain connected, 1d39afc deployed. Exact UTC and deployment ID pending. |
+| /up, secure sessions, owner sign-in and TOTP | Staff sign-in UI rendered. Authenticated session, TOTP and /up response pending. |
 | English and Amharic save/reload, layouts, colors and footer modes | Pending on Cloud |
 | Private bucket denial, processed image, captions, video | Pending on Cloud |
 | Private preview, queue, scheduled release, standalone page, authorized iframe | Pending on Cloud |

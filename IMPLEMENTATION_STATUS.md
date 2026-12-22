@@ -6,7 +6,7 @@
 |---|---|
 | Last updated | 2026-12-22 UTC. Cloud test application candidate 24c8a49. [Verification and limitations](validation/HOSTED_TEST.md). Public history, /workspace/KemerUi. |
 | Starting point | Clean local work at 34d9edf preserved. Created cloud-test from verified public main 1242d24be332ee036b2458c71fc38955e0636d70. No newer work or applicable AGENTS.md at preflight. Preserved both lockfiles and separate history. Use [public_copy_commit](validation/COMMIT_MAP.csv) for older evidence. |
-| Code and CI | [Current evidence](validation/CONTINUATION.md) records direct SHA checks, services and commands. The owner will deploy from main using [the runbook](docs/LARAVEL_CLOUD.md). |
+| Code and CI | [Current evidence](validation/CONTINUATION.md) records direct SHA checks, services and commands. The owner deployed main at 1d39afc. [First owner setup](docs/LARAVEL_CLOUD.md#windows-download) is pending. |
 | Specifications | docs/specs, docs/MILESTONE_PROMPTS.md and supplied contracts. B00 awaits owner approval. B01 remains the first incomplete product milestone. |
 
 ## 2. Current outcome
@@ -19,7 +19,7 @@ Studio now pages scoped lists and history, focuses nested localized errors and o
 
 ## 3. Authorization and environment actions
 
-This checkout began without retained private data, key or containers. Only an empty synthetic installation was initialized. Preserve the matching key and storage when returning to a retained installation. [Environment status and owner action](docs/SUPPORT.md#task-from-public-2ad23ad) remain distinct from application and CI results. Scoped probes passed after migrations, the placement audit and worker startup. A disposable scheduler and supervised media probes ran locally. No Laravel Cloud access, deployment, customer traffic change or Codex draft change.
+This checkout began without retained private data, key or containers. Only an empty synthetic installation was initialized. Preserve the matching key and storage when returning to a retained installation. [Environment status and owner action](docs/SUPPORT.md#task-from-public-2ad23ad) remain distinct from application and CI results. Scoped probes passed after migrations, the placement audit and worker startup. A disposable scheduler and supervised media probes ran locally. The owner subsequently supplied evidence of the test deployment, sign-in screen and empty CMS tables. Direct Cloud access, customer traffic and Codex draft settings remain unchanged.
 
 ## 4. Milestone status
 
