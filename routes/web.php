@@ -79,20 +79,20 @@ Route::prefix('api/v1')->group(function () {
                 Route::post('jobs/{id}/cancel', [Publishing::class, 'cancel'])->whereUuid('id');
                 Route::post('releases/rollbacks', [Publishing::class, 'rollback']);
                 Route::get('{kind}/{id}/impact', [Publishing::class, 'impact'])->whereIn('kind', Documents::KINDS)->whereUuid('id');
-                Route::post('{kind}/{id}/previews', [Publishing::class, 'preview'])->whereIn('kind', Documents::KINDS)->whereUuid('id');
+                Route::post('{kind}/{id}/previews', [Publishing::class, 'preview'])->middleware('throttle:30,1,preview-')->whereIn('kind', Documents::KINDS)->whereUuid('id');
                 Route::delete('previews/{grant}', [Publishing::class, 'revoke'])->whereUuid('grant');
                 Route::post('{kind}/{id}/{action}', [Publishing::class, 'submit'])->whereIn('kind', Documents::KINDS)->whereUuid('id')->whereIn('action', ['archive', 'publications', 'rollbacks']);
                 Route::get('{kind}', [Documents::class, 'index'])->whereIn('kind', array_diff(Documents::KINDS, ['destinations', 'settings']));
-                Route::post('{kind}', [Documents::class, 'write'])->whereIn('kind', Documents::KINDS)->middleware(Once::class);
+                Route::post('{kind}', [Documents::class, 'write'])->middleware('throttle:120,1,draft-')->whereIn('kind', Documents::KINDS)->middleware(Once::class);
                 Route::get('destinations', fn ($brand) => (new Documents)->read($brand, 'destinations'));
-                Route::put('destinations', fn ($brand) => (new Documents)->write(request(), $brand, 'destinations'));
+                Route::put('destinations', fn ($brand) => (new Documents)->write(request(), $brand, 'destinations'))->middleware('throttle:120,1,draft-');
                 foreach (['{kind}/{id}/draft', '{kind}/draft'] as $path) {
                     Route::get($path, [Documents::class, 'read'])->whereIn('kind', Documents::KINDS);
-                    Route::put($path, [Documents::class, 'write'])->whereIn('kind', Documents::KINDS);
+                    Route::put($path, [Documents::class, 'write'])->middleware('throttle:120,1,draft-')->whereIn('kind', Documents::KINDS);
                 }
                 Route::patch('media/{id}', [Media::class, 'metadata'])->whereUuid('id');
                 Route::get('media', [Media::class, 'index']);
-                Route::post('media/uploads', [Media::class, 'upload']);
+                Route::post('media/uploads', [Media::class, 'upload'])->middleware('throttle:20,1,upload-');
                 Route::post('media/{id}/{action}', [Media::class, 'change'])->whereUuid('id')->whereIn('action', ['retry', 'archive']);
             });
         });
@@ -105,6 +105,13 @@ Route::middleware(['auth', SecondFactor::class, AuditDenials::class])->group(fun
             continue;
         }
         $route = Route::match([$op['method']], $op['path'], Gateway::class)->name('api.'.$name);
+        if ($name === 'createPagePreview') {
+            $route->middleware('throttle:30,1,preview-');
+        } elseif ($op['method'] === 'post' && str_ends_with($op['path'], '/media/uploads')) {
+            $route->middleware('throttle:20,1,upload-');
+        } elseif (in_array($op['method'], ['post', 'put', 'patch', 'delete'])) {
+            $route->middleware('throttle:120,1,draft-');
+        }
         if ($name === 'createInvitation') {
             $route->middleware('throttle:10,1,brands-invite-');
         }
