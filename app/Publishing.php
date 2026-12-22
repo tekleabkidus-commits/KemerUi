@@ -254,10 +254,9 @@ class Publishing
     public function history($brand)
     {
         $b = Scope::check($brand);
-        $entries = Resolver::manifest($brand, $b->live);
-        if (request()->has('entries') && ! request()->filled('entries')) {
-            $entries = [];
-        } elseif (request()->has('entries')) {
+        $entries = request()->has('entries') && ! request()->filled('entries')
+            ? [] : Resolver::manifest($brand, $b->live);
+        if (request()->filled('entries')) {
             $ids = request()->validate(['entries' => 'array|list|max:25', 'entries.*' => 'uuid'])['entries'];
             $entries = array_intersect_key((array) $entries, array_flip($ids));
         }
@@ -277,6 +276,14 @@ class Publishing
             $jobs = $jobQuery->latest()->limit(100)->get();
         }
 
+        if (config('cms.hosted_test') && $b->role === 'Owner') {
+            try {
+                $windows['pulses'] = HostedTest::pulses();
+            } catch (\Throwable) {
+                // A cache incident must not take down durable release history.
+                $windows['pulses'] = ['worker_age_s' => null, 'scheduler_age_s' => null];
+            }
+        }
         $markers = DB::table('outbox')->whereIn('release', $jobs->pluck('release'))->get()->keyBy('release');
         foreach ($jobs as $job) {
             if ($job->release) {

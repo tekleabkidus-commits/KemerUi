@@ -105,7 +105,9 @@ Route::middleware(['auth', SecondFactor::class, AuditDenials::class])->group(fun
             continue;
         }
         $route = Route::match([$op['method']], $op['path'], Gateway::class)->name('api.'.$name);
-        if ($name === 'createPagePreview') {
+        if ($name === 'refreshConnector') {
+            $route->middleware('throttle:6,1,connector-');
+        } elseif ($name === 'createPagePreview') {
             $route->middleware('throttle:30,1,preview-');
         } elseif ($op['method'] === 'post' && str_ends_with($op['path'], '/media/uploads')) {
             $route->middleware('throttle:20,1,upload-');

@@ -8,6 +8,18 @@ use Illuminate\Support\Str;
 
 class StudioListTest extends BrandCase
 {
+    public function test_test_environment_pulses_are_owner_only_and_preserve_the_dispatch_time()
+    {
+        config(['cms.hosted_test' => true]);
+        $viewer = User::factory()->create();
+        $this->assign($viewer, 'Viewer');
+        (new \App\Probe('cms:worker', time() - 180))->handle();
+        $url = $this->url.'/releases?page=1&entries=';
+        $response = $this->getJson($url)->assertOk()->assertJsonPath('pulses.scheduler_age_s', null);
+        $this->assertGreaterThanOrEqual(180, $response->json('pulses.worker_age_s'));
+        $this->actingAs($viewer)->getJson($url)->assertOk()->assertJsonMissingPath('pulses');
+    }
+
     public function test_inbox_audit_and_media_windows_apply_scope_before_count_and_decode()
     {
         $form = basename($this->make('form-definitions', json_decode(file_get_contents(base_path('contracts/examples/forms/definition_draft.json')))->document));

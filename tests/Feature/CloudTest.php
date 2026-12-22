@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Dotenv\Dotenv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -9,6 +10,26 @@ use Tests\TestCase;
 class CloudTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_cloud_settings_reject_queue_substitution_and_live_collection()
+    {
+        $env = Dotenv::parse(file_get_contents(base_path('deploy/cloud.env.example')));
+        $framework = base_path('vendor/laravel/framework');
+        $sources = [...glob(config_path('*.php')), ...glob($framework.'/config/*.php'),
+            $framework.'/src/Illuminate/Foundation/CloudBootstrapper.php'];
+        $config = implode('', array_map('file_get_contents', $sources));
+        foreach (array_keys($env) as $name) {
+            $this->assertStringContainsString("'".$name."'", $config);
+        }
+        $this->assertSame('redis', $env['QUEUE_CONNECTION']);
+        $this->assertSame('false', $env['CMS_FORMS_ENABLED']);
+        $this->assertArrayNotHasKey('APP_KEY', $env);
+        config(['queue.default' => 'cloud', 'cms.forms' => true]);
+        $this->artisan('cms:cloud-test', ['--wiring' => true])
+            ->expectsOutput('FAIL Redis default queue and shared cache')
+            ->expectsOutput('FAIL Collection, outbound mail, purge and providers off')
+            ->assertFailed();
+    }
 
     public function test_first_owner_is_scoped_single_use_and_requires_mfa()
     {

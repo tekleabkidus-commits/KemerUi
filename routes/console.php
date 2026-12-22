@@ -1,9 +1,12 @@
 <?php
 
 use App\DispatchRecovery;
+use App\HostedProbe;
+use App\HostedTest;
 use App\Models\User;
 use App\Probe;
 use App\ReleaseAudit;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +38,13 @@ Artisan::command('cms:inspect-release {brand} {release?} {--inventory}', functio
     return ! $report['job'] || $report['invalid'] || $report['purge'] === 'pending' || $report['cache_marker'] !== 'acknowledged' ? 1 : 0;
 })->purpose('Read retained artifacts, renditions, publication job and local outbox status');
 
-Schedule::command('cms:reconcile')->everyMinute();
+Schedule::command('cms:reconcile')->everyMinute()->onSuccess(function () {
+    if (config('cms.hosted_test')) {
+        $tick = time();
+        Cache::put('cms:scheduler', $tick, 300);
+        Probe::dispatch('cms:worker', $tick);
+    }
+});
 
 Schedule::call(function () {
     foreach (DB::table('upload_grants')->where('expires', '<', now())->limit(100)->get() as $grant) {
@@ -130,7 +139,7 @@ Artisan::command('cms:audit-placements', function () {
 
 Artisan::command('cms:first-owner {origin} {email} {workspace}', function () {
     // Never pass a password through command history, cached configuration or logs.
-    $hash = base64_decode((string) Illuminate\Support\Env::get('CMS_OWNER_VERIFIER'), true);
+    $hash = base64_decode((string) Env::get('CMS_OWNER_VERIFIER'), true);
     $origin = $this->argument('origin');
     $email = strtolower($this->argument('email'));
     $workspace = trim($this->argument('workspace'));
@@ -171,3 +180,99 @@ Artisan::command('cms:first-owner {origin} {email} {workspace}', function () {
 
     return 0;
 })->purpose('Initialize one empty isolated hosted test workspace');
+
+Artisan::command('cms:cloud-test {--configuration} {--wiring} {--status}', function () {
+    $this->line('Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.');
+    $checks = HostedTest::configuration();
+    foreach ($checks as $name => $ok) {
+        $this->line(($ok ? 'OK ' : 'FAIL ').$name);
+    }
+    if (in_array(false, $checks, true)) {
+        return 1;
+    }
+    if ($this->option('configuration')) {
+        $this->line('Configuration only. Services not contacted.');
+
+        return 0;
+    }
+    $stage = 'database and migrations';
+    try {
+        $ran = DB::table('migrations')->pluck('migration')->all();
+        foreach (glob(database_path('migrations/*.php')) as $file) {
+            if (! in_array(basename($file, '.php'), $ran, true)) {
+                $this->error('Missing migration '.basename($file));
+
+                return 1;
+            }
+        }
+        $this->line('PostgreSQL '.DB::selectOne('show server_version')->server_version.' migrations present');
+        $stage = 'placement audit';
+        if ($this->call('cms:audit-placements') !== 0) {
+            return 1;
+        }
+        $stage = 'cache and queue';
+        $status = HostedTest::status();
+        $this->line(json_encode($status));
+        if ($this->option('wiring')) {
+            $this->line('Wiring only. Worker media, heartbeat and delivery unverified.');
+
+            return 0;
+        }
+        if (! $this->option('status')) {
+            $stage = 'private object write';
+            $key = 'probe/'.Str::uuid();
+            $nonce = Str::random(48);
+            if (! Storage::put($key, encrypt($nonce, false))) {
+                throw new RuntimeException;
+            }
+            try {
+                $stage = 'worker configuration, key, shared object read and supervised media conversion';
+                HostedProbe::dispatch($key, hash('sha256', $nonce));
+                for ($i = 0; $i < 40 && ! Cache::has($key); $i++) {
+                    sleep(1);
+                }
+                if (Cache::pull($key) !== 'passed') {
+                    throw new RuntimeException;
+                }
+                $this->info('Worker read, decryption, WebP, SVG, H.264, AAC and cache return passed.');
+            } finally {
+                if (! Storage::delete($key)) {
+                    $this->error('Probe cleanup failed.');
+
+                    return 1;
+                }
+            }
+            $status = HostedTest::status();
+        }
+        foreach (['scheduler_age_s', 'worker_age_s'] as $clock) {
+            if ($status[$clock] === null || $status[$clock] < 0 || $status[$clock] > 150) {
+                $this->error("Missing or stale $clock");
+
+                return 1;
+            }
+        }
+        if (max($status['oldest_due_s'], $status['oldest_processing_s']) > 240) {
+            $this->error('Work outstanding beyond two dispatch leases.');
+
+            return 1;
+        }
+        $this->info('Recent pulses present. Confirm sustained progress, HTTPS, MFA, object privacy and retained delivery separately.');
+
+        return 0;
+    } catch (Throwable) {
+        $this->error("Failed during $stage. Check restricted service logs.");
+
+        return 1;
+    }
+})->purpose('Verify controlled test wiring, inspect pulse ages or challenge a running worker');
+
+Artisan::command('cms:media-runtime', function () {
+    if (! HostedTest::media()) {
+        $this->error('Worker runtime failed. Check PHP, Python supervisor, Node native modules, FFmpeg and scratch.');
+
+        return 1;
+    }
+    $this->info('Supervised worker media checks passed.');
+
+    return 0;
+})->purpose('Check the current container before starting a media worker');

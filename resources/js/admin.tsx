@@ -946,6 +946,28 @@ function Studio({ session: initialSession }: Data) {
                         {kind === "releases" && (
                             <>
                                 <h2>Operations</h2>
+                                {history.pulses && (
+                                    <p role="status">
+                                        At last refresh ·{" "}
+                                        {["scheduler", "worker"]
+                                            .map((name) => {
+                                                const age =
+                                                    history.pulses[
+                                                        name + "_age_s"
+                                                    ];
+                                                return (
+                                                    name +
+                                                    " " +
+                                                    (age == null
+                                                        ? "unconfirmed"
+                                                        : age > 150 || age < 0
+                                                          ? "stale"
+                                                          : age + "s ago")
+                                                );
+                                            })
+                                            .join(" · ")}
+                                    </p>
+                                )}
                                 <div className="bar">
                                     <label>
                                         Find operations
