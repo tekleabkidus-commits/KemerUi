@@ -25,6 +25,13 @@ class ProcessMedia implements ShouldQueue
         }
     }
 
+    private function processor(array $command): Process
+    {
+        $limits = app()->environment('testing') ? config('cms.test_processor_limits') : null;
+
+        return new Process(['python3', '-I', base_path('scripts/processor.py'), ...($limits ?? [20, 512, 25]), ...$command], timeout: 30);
+    }
+
     private function convert(): ?\Throwable
     {
         $id = $this->id;
@@ -33,9 +40,13 @@ class ProcessMedia implements ShouldQueue
             || ! ($m = $q->first())) {
             return null;
         }
-        $src = tempnam(sys_get_temp_dir(), 'media');
+        $src = null;
         $step = 'retrieve original';
         try {
+            $src = tempnam(sys_get_temp_dir(), 'media');
+            if (! $src) {
+                throw new \RuntimeException('No temporary media storage.');
+            }
             $stream = Storage::readStream("originals/$id");
             if (! is_resource($stream)) {
                 throw new \RuntimeException('Original unavailable.');
@@ -51,11 +62,11 @@ class ProcessMedia implements ShouldQueue
             $step = 'validate and decode';
             if ($ext === 'mp4') {
                 $args = ['-protocol_whitelist', 'file', '-f', 'mov', '-i', $src];
-                $info = json_decode((new Process(['ffprobe', '-v', 'error', ...$args, '-show_streams', '-show_format', '-of', 'json']))->mustRun()->getOutput());
+                $info = json_decode(($this->processor(['ffprobe', '-v', 'error', ...$args, '-show_streams', '-show_format', '-of', 'json']))->mustRun()->getOutput());
                 if (($info->format->duration ?? 301) > 300 || ! in_array('h264', array_column($info->streams, 'codec_name'))) {
                     throw new \Exception('Unsupported video');
                 }
-                (new Process(['ffmpeg', '-v', 'error', ...$args, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-f', 'mp4', $src.'.0']))->mustRun();
+                ($this->processor(['ffmpeg', '-v', 'error', ...$args, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-f', 'mp4', $src.'.0']))->mustRun();
                 $stream = collect($info->streams)->firstWhere('codec_type', 'video');
                 $list = [['file' => 0, 'type' => 'video/mp4', 'has_audio' => in_array('audio', array_column($info->streams, 'codec_type'), true), 'width' => $stream->width, 'height' => $stream->height]];
             } elseif ($ext === 'vtt') {
@@ -76,7 +87,7 @@ class ProcessMedia implements ShouldQueue
                 file_put_contents($src.'.0', $raw);
                 $list = [['file' => 0, 'type' => 'text/vtt']];
             } else {
-                $process = new Process(['node', base_path('scripts/variants.mjs'), $src, $ext]);
+                $process = $this->processor(['node', base_path('scripts/variants.mjs'), $src, $ext]);
                 $list = json_decode($process->mustRun()->getOutput(), true, flags: JSON_THROW_ON_ERROR);
             }
             $step = 'write variants';
@@ -91,11 +102,19 @@ class ProcessMedia implements ShouldQueue
             $last = last($list);
             $q->update(['state' => 'ready', 'failed_step' => null, 'width' => $last['source_width'] ?? $last['width'] ?? null, 'height' => $last['source_height'] ?? $last['height'] ?? null, 'variants' => json_encode($list)]);
         } catch (\Throwable $e) {
+            if ($e instanceof \Symfony\Component\Process\Exception\ProcessFailedException) {
+                $step = match ($e->getProcess()->getExitCode()) {
+                    124 => 'processor timeout',
+                    125 => 'processor memory limit',
+                    126 => 'processor CPU limit',
+                    default => $step,
+                };
+            }
             $q->update(['state' => 'failed', 'failed_step' => $step]);
 
             return $e;
         } finally {
-            foreach (glob($src.'*') as $path) {
+            foreach ($src ? [$src, ...glob($src.'.*')] : [] as $path) {
                 unlink($path);
             }
         }

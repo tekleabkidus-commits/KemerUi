@@ -99,6 +99,9 @@ if (($argv[1] ?? '') === 'marker') {
     exit(1);
 }
 if (($argv[1] ?? '') === 'worker') {
+    if (($argv[2] ?? '') === 'processor') {
+        config(['cms.test_processor_limits' => [1, 32, file_get_contents("$dir/mode") === 'timeout' ? 1 : 3]]);
+    }
     if (($argv[2] ?? '') === 'brands') {
         DB::listen(function ($sql) {
             if (str_starts_with($sql->sql, 'update "brands" set "live"')) {
@@ -321,3 +324,34 @@ verify(DB::table('releases')->count() === 3 && DB::table('outbox')->whereNotNull
 echo "Pre-dispatch recovery PASS two committed receipts before Redis push, zero queue entries, two jobs after lease expiry, original IDs and bytes, no duplicate dispatch.\n";
 echo "Reconciliation PASS three releases, three local cache acknowledgements after interrupted marker, two unreferenced files reported without deletion, no invalid live artifacts.\n";
 echo "Contracts PASS management successes and errors validated against OpenAPI, error request IDs and no-store headers checked.\n";
+
+mkdir("$dir/bin", 0700);
+copy(__DIR__.'/processor-fixture.py', "$dir/bin/node");
+chmod("$dir/bin/node", 0700);
+$revision = Delivery::live($id)[1]->revision;
+foreach (['cpu' => 'CPU limit', 'memory' => 'memory limit', 'timeout' => 'timeout'] as $mode => $reason) {
+    file_put_contents("$dir/mode", $mode);
+    $media = new App\Media;
+    $file = UploadedFile::fake()->image('processor.png', 320, 180);
+    $upload = $media->upload(Request::create('/', 'POST', [], [], ['file' => $file]), $brand)['id'];
+    $original = Storage::get("originals/$upload");
+    $worker = $process('worker', 'processor');
+    $worker->setEnv(['PATH' => "$dir/bin:".getenv('PATH')]);
+    $worker->start();
+    awaitDrill(fn () => is_file("$dir/pids"));
+    verify(Delivery::live($id)[1]->revision === $revision, 'Conversion blocked serving.');
+    verify($worker->wait() === 0, "Worker failed.");
+    $failed = DB::table('media')->find($upload);
+    verify($failed->state === 'failed' && $failed->failed_step === "processor $reason", "Failure classification: $failed->failed_step");
+    foreach (explode(' ', file_get_contents("$dir/pids")) as $pid) {
+        verify(! is_dir("/proc/$pid"), 'Orphaned processor.');
+    }
+    unlink("$dir/pids");
+    verify(! glob("$dir/media*") && ! Storage::files("variants/$upload") && Storage::get("originals/$upload") === $original, 'Temporary or partial output left.');
+    $process('worker')->mustRun(); // stale retry cannot transition a failed asset
+    verify(DB::table('media')->find($upload)->state === 'failed', 'Unexpected implicit conversion.');
+    $media->change(Request::create("/media/$upload/retry", 'POST'), $brand, $upload);
+    $process('worker')->mustRun();
+    verify(DB::table('media')->find($upload)->state === 'ready' && Queue::size() === 0 && Storage::get("originals/$upload") === $original, 'Explicit retry failed.');
+    echo "Processor $reason PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.\n";
+}
