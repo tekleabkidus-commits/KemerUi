@@ -59,8 +59,11 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                             }),
                         },
                     );
+                    // Consume the complete API envelope before classifying
+                    // a rejection. An incomplete response is uncertain.
+                    const response = await result.json();
                     if (result.status === 422) {
-                        const failure = await result.json();
+                        const failure = response;
                         mark(
                             definition.fields
                                 .filter((field: Data) =>
@@ -100,7 +103,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                         } else throw Error();
                         return;
                     }
-                    const receipt = await result.json();
+                    const receipt = response;
                     if (
                         receipt?.status !== "accepted" ||
                         typeof receipt.receipt_id !== "string" ||
