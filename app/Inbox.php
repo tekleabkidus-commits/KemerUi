@@ -4,7 +4,6 @@ namespace App;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -34,8 +33,9 @@ class Inbox
         $entry = $manifest[$id] ?? null;
         abort_unless($entry && $entry->kind === 'form-definitions', 409, 'Form is no longer available.');
         $definition = $entry->document;
+        $consumer = null;
         if ($entry->revision !== $body->form_revision_id) {
-            $definition = $this->retainedDefinition($manifest, $id, $body->form_revision_id, $definition);
+            [$definition, $consumer] = $this->retainedDefinition($manifest, $id, $body->form_revision_id, $definition);
         }
         if ($definition->consent->mode === 'required_checkbox') {
             abort_unless($body->consent ?? false, 422, 'Consent required.');
@@ -63,11 +63,21 @@ class Inbox
         }
         $key = $body->submission_id;
         abort_if($r->header('Idempotency-Key') !== $key, 400);
-        DB::table('submissions')->insertOrIgnore(['id' => Str::uuid(), 'brand' => $b->id, 'form' => $id, 'revision' => $body->form_revision_id, 'request_key' => $key, 'body' => encrypt(json_encode($body), false), 'expires' => now()->addDays($definition->retention_days)]);
-        $saved = DB::table('submissions')->whereForm($id)->whereRequestKey($key)->first();
-        abort_if(json_decode(decrypt($saved->body, false)) != $body, 409, 'Duplicate key with changed fields.');
+        // No object reads while holding these locks. Serialize acceptance
+        // with release switches, form suspension and page withdrawal.
+        return DB::transaction(function () use ($b, $consumer, $id, $body, $key, $definition) {
+            $brand = DB::table('brands')->whereId($b->id)->sharedLock()->firstOrFail();
+            abort_if($brand->live !== $b->live || $brand->archived_at, 409, 'Release changed. Reload.');
+            $active = fn ($target) => DB::table('documents')->whereBrand($b->id)->whereId($target)
+                ->whereArchived(false)->whereDisabled(false)->sharedLock()->first();
+            abort_unless($active($id), 410);
+            abort_if($consumer && ! $active($consumer), 409, 'Form is no longer available.');
+            DB::table('submissions')->insertOrIgnore(['id' => Str::uuid(), 'brand' => $b->id, 'form' => $id, 'revision' => $body->form_revision_id, 'request_key' => $key, 'body' => encrypt(json_encode($body), false), 'expires' => now()->addDays($definition->retention_days)]);
+            $saved = DB::table('submissions')->whereForm($id)->whereRequestKey($key)->first();
+            abort_if(json_decode(decrypt($saved->body, false)) != $body, 409, 'Duplicate key with changed fields.');
 
-        return response()->json(['receipt_id' => $saved->id, 'received_at' => date(DATE_ATOM, strtotime($saved->created_at)), 'status' => 'accepted'], 202);
+            return response()->json(['receipt_id' => $saved->id, 'received_at' => date(DATE_ATOM, strtotime($saved->created_at)), 'status' => 'accepted'], 202);
+        });
     }
 
     // Only an active public artifact may authorize an older version. History alone is insufficient.
@@ -84,7 +94,7 @@ class Inbox
             if (($visibility->enabled ?? true) === false || isset($visibility->starts_at) && now()->lt($visibility->starts_at) || isset($visibility->ends_at) && now()->gte($visibility->ends_at)) {
                 continue;
             }
-            $snapshot = json_decode(Storage::get($page->artifact) ?? 'null');
+            $snapshot = ReleaseAudit::read($page);
             $binding = $snapshot->forms->{$id} ?? null;
             if (($binding->revision ?? null) !== $revision) {
                 continue;
@@ -93,7 +103,7 @@ class Inbox
             abort_if($old->privacy_action_id !== $current->privacy_action_id || $old->consent != $current->consent, 409, 'Consent has changed. Reload.');
             $old->retention_days = min($current->retention_days, $old->retention_days);
 
-            return $old;
+            return [$old, $page->id];
         }
         abort(409, 'Form has changed. Reload.');
     }

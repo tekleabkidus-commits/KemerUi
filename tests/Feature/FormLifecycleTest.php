@@ -105,6 +105,12 @@ class FormLifecycleTest extends BrandCase
         $this->postForm($url, $body)->assertConflict();
         $this->assertSame('published', $this->release($p, ['release_id' => $original], 'rollbacks')['status']);
         $this->assertSame($oldRevision, Delivery::live(basename($p))[1]->forms->$id->revision);
+        $artifact = Resolver::manifest($this->brand, $original)[basename($p)]->artifact;
+        $bytes = Storage::get($artifact);
+        Storage::put($artifact, $bytes.' ');
+        $this->postForm($url, $body)->assertStatus(503);
+        $this->assertDatabaseCount('submissions', 0);
+        Storage::put($artifact, $bytes);
         $receipt = $this->postForm($url, $body)->assertAccepted()->json('receipt_id');
         $row = DB::table('submissions')->find($receipt);
         $this->assertSame($oldRevision, $row->revision);
