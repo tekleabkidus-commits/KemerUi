@@ -20,18 +20,19 @@ def limits():
     resource.setrlimit(resource.RLIMIT_FSIZE, (128 << 20, 128 << 20))
 
 
-def resident(pid):
-    # Count child processes as well as threads of the main converter. RSS
-    # sampling complements, and cannot replace, the worker's cgroup ceiling.
-    root = Path("/proc") / str(pid)
-    try:
-        pages = int((root / "statm").read_text().split()[1])
-        for task in (root / "task").iterdir():
-            for child in (task / "children").read_text().split():
-                pages += resident(child)
-        return pages
-    except (FileNotFoundError, ProcessLookupError):
-        return 0
+def resident(group):
+    # Some kernels omit task/children. Only read memory from this new
+    # processor group. Sampling complements the worker's cgroup ceiling.
+    pages = 0
+    for root in Path("/proc").iterdir():
+        if not root.name.isdecimal():
+            continue
+        try:
+            if os.getpgid(int(root.name)) == group:
+                pages += int((root / "statm").read_text().split()[1])
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    return pages
 
 
 def interrupted(*_):
