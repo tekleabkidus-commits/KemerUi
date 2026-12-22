@@ -45,7 +45,7 @@ $brand = DB::transaction(function () use ($users, $scopes, $matrix) {
 
     return $brand;
 });
-if (($argv[1] ?? '') === 'am') {
+if (in_array($argv[1] ?? '', ['am', 'paging'], true)) {
     Queue::fake();
     $publish = function ($kind, $id) use ($brand) {
         $pub = new Publishing;
@@ -59,6 +59,8 @@ if (($argv[1] ?? '') === 'am') {
         }
     };
     $settings = Documents::find($brand, 'settings');
+}
+if (($argv[1] ?? '') === 'am') {
     $settings->document->locales = ['am'];
     $settings->document->default_locale = 'am';
     DB::table('documents')->whereId($settings->id)->update(['document' => json_encode($settings->document)]);
@@ -100,6 +102,7 @@ if (($argv[1] ?? '') === 'paging') {
         $input = ['name' => $i === 1 ? 'QA%_ original' : "QA item $i", 'document' => $page];
         $r = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($input));
         (new Documents)->write($r, $brand, 'pages');
+        $publish('settings', $settings->id);
     }
 }
 if (in_array($argv[1] ?? '', ['published', 'core', 'content', 'keyboard'], true)) {

@@ -205,6 +205,32 @@ function PinnedVersions({ entry }: Data) {
         </div>
     );
 }
+function Pager({
+    info,
+    onPage,
+    operations = false,
+}: {
+    info: Data;
+    onPage: (value: number) => void;
+    operations?: boolean;
+}) {
+    const { page, pages } = info;
+    if (pages <= 1) return null;
+    const label = operations ? "operations" : "page";
+    return (
+        <>
+            <button disabled={page === 1} onClick={() => onPage(page - 1)}>
+                Previous {label}
+            </button>
+            <span aria-live="polite">
+                {operations ? "Operations page" : "Page"} {page} of {pages}
+            </span>
+            <button disabled={page === pages} onClick={() => onPage(page + 1)}>
+                Next {label}
+            </button>
+        </>
+    );
+}
 function Studio({ session: initialSession }: Data) {
     const [session, setSession] = useState(initialSession);
     const parts = location.pathname.split("/");
@@ -223,15 +249,19 @@ function Studio({ session: initialSession }: Data) {
         [page, turn] = useState(1),
         [sort, order] = useState("recent"),
         [language, filterLanguage] = useState(""),
+        [jobPage, turnJobs] = useState(1),
+        [jobSearch, findJobs] = useState(""),
+        [jobSort, sortJobs] = useState("recent"),
         [windowInfo, windowChanged] = useState<Data | null>(null),
         [generation, refresh] = useState(0);
     const base = "brands/" + brand?.id + "/",
         admin = ["Administrator", "Owner"].includes(brand?.role),
         publish = admin || brand?.role === "Publisher",
         edit = admin || brand?.role === "Editor" || brand?.also_editor;
-    const records = ["audit-events", "submissions"].includes(kind);
+    const records = ["audit-events", "submissions", "releases"].includes(kind);
     const paged =
         records ||
+        kind === "members" ||
         [
             "media",
             "pages",
@@ -247,7 +277,14 @@ function Studio({ session: initialSession }: Data) {
               page: String(page),
               search: q,
               sort,
-              ...(records ? {} : { language }),
+              ...(records || kind === "members" ? {} : { language }),
+              ...(kind === "releases"
+                  ? {
+                        "jobs[page]": String(jobPage),
+                        "jobs[search]": jobSearch,
+                        "jobs[sort]": jobSort,
+                    }
+                  : {}),
           })
         : "";
     const canEdit = ["settings", "destinations"].includes(kind) ? admin : edit;
@@ -258,6 +295,9 @@ function Studio({ session: initialSession }: Data) {
         query(search);
         order("recent");
         filterLanguage("");
+        turnJobs(1);
+        findJobs("");
+        sortJobs("recent");
         turn(1);
         windowChanged(null);
         rows([]);
@@ -293,12 +333,22 @@ function Studio({ session: initialSession }: Data) {
                 // Avoid fetching drafts, media and release history on every staff refresh.
                 const [members, invitations, ownership] = await Promise.all(
                     ["members", "invitations", "ownership"].map((key) =>
-                        api(base + key),
+                        api(base + key + (key === "members" ? listQuery : "")),
                     ),
                 );
                 if (!live) return;
-                rows(members);
+                windowChanged(members);
+                rows(members.items);
                 prepare({ invitations, ownership });
+                say("");
+                return;
+            }
+            if (kind === "releases") {
+                const result = await api(base + "releases" + listQuery);
+                if (!live) return;
+                log(result);
+                windowChanged(result.release_window);
+                rows(result.releases);
                 say("");
                 return;
             }
@@ -353,9 +403,7 @@ function Studio({ session: initialSession }: Data) {
                     ? [data["settings/draft"]]
                     : kind === "destinations"
                       ? [data.destinations]
-                      : kind === "releases"
-                        ? h.releases
-                        : data[kind];
+                      : data[kind];
             rows(result);
             prepare({
                 ...data,
@@ -377,7 +425,10 @@ function Studio({ session: initialSession }: Data) {
                 loading = false;
             }
         }
-        const start = setTimeout(refreshList, paged && q ? 200 : 0);
+        const start = setTimeout(
+            refreshList,
+            paged && (q || jobSearch) ? 200 : 0,
+        );
         const timer = setInterval(() => {
             if (!document.hidden) void refreshList();
         }, 6000);
@@ -886,46 +937,94 @@ function Studio({ session: initialSession }: Data) {
                         {kind === "releases" && (
                             <>
                                 <h2>Operations</h2>
-                                {history.jobs?.map((j: Data) => (
-                                    <article key={j.id}>
-                                        <span className="tag">{j.status}</span>
-                                        {j.reason}{" "}
-                                        {j.release && (
-                                            <p>
-                                                Release {j.release} · Cache{" "}
-                                                {j.cache_marker} · Purge{" "}
-                                                {j.purge}
-                                            </p>
-                                        )}
-                                        {j.due &&
-                                            new Date(j.due).toLocaleString(
-                                                "en",
-                                                {
-                                                    timeZone:
-                                                        "Africa/Addis_Ababa",
-                                                },
-                                            )}{" "}
-                                        {j.id}
-                                        {publish &&
-                                            j.status === "scheduled" && (
-                                                <button
-                                                    onClick={() =>
-                                                        attempt(() =>
-                                                            api(
-                                                                base +
-                                                                    "jobs/" +
-                                                                    j.id +
-                                                                    "/cancel",
-                                                                "POST",
-                                                            ),
-                                                        )
-                                                    }
-                                                >
-                                                    Cancel schedule
-                                                </button>
+                                <div className="bar">
+                                    <label>
+                                        Find operations
+                                        <input
+                                            type="search"
+                                            placeholder="Status, reason or ID"
+                                            maxLength={200}
+                                            value={jobSearch}
+                                            onChange={(e) => {
+                                                findJobs(e.target.value);
+                                                turnJobs(1);
+                                            }}
+                                        />
+                                    </label>
+                                    <label>
+                                        Operation order
+                                        <select
+                                            value={jobSort}
+                                            onChange={(e) => {
+                                                sortJobs(e.target.value);
+                                                turnJobs(1);
+                                            }}
+                                        >
+                                            <option value="recent">
+                                                Newest first
+                                            </option>
+                                            <option value="oldest">
+                                                Oldest first
+                                            </option>
+                                        </select>
+                                    </label>
+                                    {history.job_window && (
+                                        <>
+                                            <small role="status">
+                                                {history.job_window.total}{" "}
+                                                operations
+                                            </small>
+                                            <Pager
+                                                info={history.job_window}
+                                                onPage={turnJobs}
+                                                operations
+                                            />
+                                        </>
+                                    )}
+                                </div>
+                                {history.job_window &&
+                                    history.jobs?.map((j: Data) => (
+                                        <article key={j.id}>
+                                            <span className="tag">
+                                                {j.status}
+                                            </span>
+                                            {j.reason}{" "}
+                                            {j.release && (
+                                                <p>
+                                                    Release {j.release} · Cache{" "}
+                                                    {j.cache_marker} · Purge{" "}
+                                                    {j.purge}
+                                                </p>
                                             )}
-                                    </article>
-                                ))}
+                                            {j.due &&
+                                                new Date(j.due).toLocaleString(
+                                                    "en",
+                                                    {
+                                                        timeZone:
+                                                            "Africa/Addis_Ababa",
+                                                    },
+                                                )}{" "}
+                                            {j.id}
+                                            {publish &&
+                                                j.status === "scheduled" && (
+                                                    <button
+                                                        onClick={() =>
+                                                            attempt(() =>
+                                                                api(
+                                                                    base +
+                                                                        "jobs/" +
+                                                                        j.id +
+                                                                        "/cancel",
+                                                                    "POST",
+                                                                ),
+                                                            )
+                                                        }
+                                                    >
+                                                        Cancel schedule
+                                                    </button>
+                                                )}
+                                        </article>
+                                    ))}
                                 <h2>Brand releases</h2>
                             </>
                         )}
@@ -934,11 +1033,15 @@ function Studio({ session: initialSession }: Data) {
                             <input
                                 aria-label="Search"
                                 placeholder={
-                                    records
-                                        ? kind === "submissions"
-                                            ? "Submission or form ID"
-                                            : "Event, target, actor or ID"
-                                        : "Search by name or ID"
+                                    kind === "releases"
+                                        ? "Release, target or actor"
+                                        : kind === "members"
+                                          ? "Name, email, role or ID"
+                                          : records
+                                            ? kind === "submissions"
+                                                ? "Submission or form ID"
+                                                : "Event, target, actor or ID"
+                                            : "Search by name or ID"
                                 }
                                 value={q}
                                 maxLength={200}
@@ -965,9 +1068,11 @@ function Studio({ session: initialSession }: Data) {
                                             }}
                                         >
                                             <option value="recent">
-                                                {records
-                                                    ? "Newest first"
-                                                    : "Recently updated"}
+                                                {kind === "members"
+                                                    ? "Newest accounts"
+                                                    : records
+                                                      ? "Newest first"
+                                                      : "Recently updated"}
                                             </option>
                                             {records ? (
                                                 <option value="oldest">
@@ -980,7 +1085,7 @@ function Studio({ session: initialSession }: Data) {
                                             )}
                                         </select>
                                     </label>
-                                    {!records && (
+                                    {!records && kind !== "members" && (
                                         <label>
                                             Filter by language
                                             <select
@@ -1015,31 +1120,8 @@ function Studio({ session: initialSession }: Data) {
                                         : "Loading…"
                                     : filtered.length + " results"}
                             </small>
-                            {paged && windowInfo && windowInfo.pages > 1 && (
-                                <>
-                                    <button
-                                        disabled={windowInfo.page === 1}
-                                        onClick={() =>
-                                            turn(windowInfo.page - 1)
-                                        }
-                                    >
-                                        Previous page
-                                    </button>
-                                    <span aria-live="polite">
-                                        Page {windowInfo.page} of{" "}
-                                        {windowInfo.pages}
-                                    </span>
-                                    <button
-                                        disabled={
-                                            windowInfo.page === windowInfo.pages
-                                        }
-                                        onClick={() =>
-                                            turn(windowInfo.page + 1)
-                                        }
-                                    >
-                                        Next page
-                                    </button>
-                                </>
+                            {paged && windowInfo && (
+                                <Pager info={windowInfo} onPage={turn} />
                             )}
                         </div>
                         {(!paged || windowInfo) && !filtered.length && !msg && (

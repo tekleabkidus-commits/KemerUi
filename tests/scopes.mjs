@@ -20,7 +20,7 @@ const second = setup([
     { email: randomUUID() + "@example.org", password: randomUUID() },
 ]);
 for (const id of [first, second]) assert.match(id, /^[0-9a-f-]{36}$/);
-const base = "http://127.0.0.1:8000";
+const base = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
 const adminUrl = (id) => base + "/admin/brands/" + id;
 const path = (id) => base + "/api/v1/studio/brands/" + id;
 const browser = await chromium.launch({

@@ -240,8 +240,21 @@ class Publishing
     {
         $b = Scope::check($brand);
         $entries = Resolver::manifest($brand, $b->live);
-        $releases = DB::table('releases')->whereBrand($brand)->latest()->limit(100)->get(['id', 'actor', 'target', 'created_at']);
-        $jobs = DB::table('operations')->whereBrand($brand)->latest()->limit(100)->get(['id', 'status', 'reason', 'due', 'release', 'created_at']);
+        $releaseQuery = DB::table('releases')->whereBrand($brand)->select(['id', 'actor', 'target', 'created_at']);
+        $jobQuery = DB::table('operations')->whereBrand($brand)->select(['id', 'status', 'reason', 'due', 'release', 'created_at']);
+        $windows = [];
+        if (request()->has('page')) {
+            $params = request()->validate(['jobs' => 'sometimes|array:page,search,sort']);
+            $releaseWindow = StudioList::window($releaseQuery, 'releases');
+            $jobWindow = StudioList::window($jobQuery, 'operations', query: $params['jobs'] ?? ['page' => 1]);
+            $releases = $releaseWindow['items'];
+            $jobs = $jobWindow['items'];
+            unset($releaseWindow['items'], $jobWindow['items']);
+            $windows = ['release_window' => $releaseWindow, 'job_window' => $jobWindow];
+        } else {
+            $releases = $releaseQuery->latest()->limit(100)->get();
+            $jobs = $jobQuery->latest()->limit(100)->get();
+        }
 
         $markers = DB::table('outbox')->whereIn('release', $jobs->pluck('release'))->get()->keyBy('release');
         foreach ($jobs as $job) {
@@ -252,7 +265,7 @@ class Publishing
             }
         }
 
-        return ['live' => $b->live, 'entries' => $entries, 'releases' => $releases, 'jobs' => $jobs];
+        return ['live' => $b->live, 'entries' => $entries, 'releases' => $releases, 'jobs' => $jobs] + $windows;
     }
 
     public function job($brand, $id)

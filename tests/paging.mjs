@@ -86,6 +86,29 @@ try {
     console.log(
         "Studio pages 25 + 2, previous, next, literal wildcard search, sort, language filter, single Amharic language saved and reopened, default and both titles retained after re-enabling English.",
     );
+    await p.goto(root.replace(/pages$/, "releases"));
+    const pageNumber = (label) => p.getByText(label, { exact: true }).waitFor();
+    await pageNumber("27 operations");
+    await button("Next operations").press("Enter");
+    await pageNumber("Operations page 2 of 2");
+    await pageNumber("Page 1 of 2");
+    assert.equal(await p.locator("article .tag").count(), 2);
+    await button("Next page").press("Enter");
+    await pageNumber("Page 2 of 2");
+    await pageNumber("Operations page 2 of 2");
+    assert.equal(await p.locator("article").count(), 4);
+    await field("Operation order").selectOption("oldest");
+    await pageNumber("Operations page 1 of 2");
+    await field("Find operations").fill("failed");
+    await pageNumber("0 operations");
+    await pageNumber("Page 2 of 2");
+    assert.equal(await p.locator("article").count(), 2);
+    await field("Find operations").fill("published");
+    await pageNumber("27 operations");
+    await pageNumber("Page 2 of 2");
+    console.log(
+        "Independent operations and release windows, order, no matches and restored filter across 27 real activations.",
+    );
 } finally {
     await browser.close();
 }

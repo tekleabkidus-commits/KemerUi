@@ -111,9 +111,13 @@ class Studio
         if ($staff) {
             $q->whereStaff($staff);
         }
-        $read = fn () => (clone $q)->join('users', 'users.id', 'staff')->orderBy('staff')->get(['email', 'staff', 'role', 'inbox', 'name', 'suspended', 'also_editor', 'integration_access', 'version']);
+        $read = fn () => (clone $q)->join('users', 'users.id', 'staff')->orderBy('staff')->select(['email', 'staff', 'role', 'inbox', 'name', 'suspended', 'also_editor', 'integration_access', 'version']);
         if ($r->isMethod('get')) {
-            return $staff ? $read()->firstOrFail() : $read();
+            if ($staff) {
+                return $read()->firstOrFail();
+            }
+
+            return $r->has('page') ? StudioList::window($read(), 'members') : $read()->get();
         }
         abort_if($staff == auth()->id(), 403);
 

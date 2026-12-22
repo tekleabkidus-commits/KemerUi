@@ -3,23 +3,26 @@
 namespace App;
 
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Validator;
 
 final class StudioList
 {
     // Apply only after the caller has restricted visibility. Search metadata,
     // never decrypted submission bodies. The management API has its own cursors.
-    public static function window(Builder $q, string $kind, callable $decode): array
+    public static function window(Builder $q, string $kind, ?callable $decode = null, ?array $query = null): array
     {
-        $records = in_array($kind, ['submissions', 'audit-events'], true);
-        $input = request()->validate([
+        $records = in_array($kind, ['submissions', 'audit-events', 'releases', 'operations'], true);
+        $input = Validator::make($query ?? request()->all(), [
             'page' => 'required|integer|min:1|max:1000000',
             'search' => 'nullable|string|max:200',
             'sort' => $records ? 'sometimes|in:recent,oldest' : 'sometimes|in:recent,name',
-            'language' => $records ? 'prohibited' : 'nullable|in:en,am',
-        ]);
+            'language' => $records || $kind === 'members' ? 'prohibited' : 'nullable|in:en,am',
+        ])->validate();
         $sort = $input['sort'] ?? 'recent';
         if ($sort === 'name') {
             $q->reorder()->orderByRaw('lower(name)')->orderBy('id');
+        } elseif ($kind === 'members') {
+            $q->reorder()->latest('users.created_at')->orderByDesc('staff');
         } elseif ($records) {
             $direction = $sort === 'oldest' ? 'asc' : 'desc';
             $q->reorder()->orderBy('created_at', $direction)->orderBy('id', $direction);
@@ -34,6 +37,9 @@ final class StudioList
         }
         if (($search = trim($input['search'] ?? '')) !== '') {
             $columns = match ($kind) {
+                'members' => 'name,email,staff::text,role',
+                'releases' => 'id::text,target,actor::text',
+                'operations' => 'id::text,status,release::text,reason',
                 'audit-events' => 'event,actor::text,target,id::text',
                 'submissions' => 'form::text,id::text',
                 'media' => "name,id::text,metadata->>'folder',metadata->>'tags'",
@@ -44,7 +50,10 @@ final class StudioList
         $total = (clone $q)->count();
         $pages = max(1, (int) ceil($total / 25));
         $page = min((int) $input['page'], $pages);
-        $items = $q->forPage($page, 25)->get()->map($decode);
+        $items = $q->forPage($page, 25)->get();
+        if ($decode) {
+            $items = $items->map($decode);
+        }
 
         return compact('items', 'page', 'pages', 'total');
     }
