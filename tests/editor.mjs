@@ -21,8 +21,10 @@ const browser = await chromium.launch({
 });
 const button = (p, name) =>
     p.getByRole("button", { name, exact: true }).first();
-async function login(actor) {
-    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+async function login(actor, page) {
+    const p =
+        page ??
+        (await browser.newPage({ viewport: { width: 1440, height: 900 } }));
     await p.goto(origin + "/admin");
     await p.getByLabel("Email address").fill(actor.email);
     await p.getByLabel("Password", { exact: true }).fill(actor.password);
@@ -54,7 +56,78 @@ const read = async (p, path) =>
     }, path);
 const draft = async (p) =>
     (await read(p, base + "/" + id + "/draft")).document.nodes;
+// Keep one real tab and document across two synthetic sessions. The
+// second editor has access to the server draft, never the first tab copy.
+async function recoveryScope() {
+    const tab = await login(users[0]);
+    const writes = [];
+    tab.on("request", (r) => {
+        if (r.method() !== "GET" && r.url().includes(base))
+            writes.push(r.method());
+    });
+    const inspect = async () => {
+        await button(tab, "Hero").click();
+        const input = tab
+            .locator(".inspector label")
+            .filter({ hasText: /^Label \* · en/ })
+            .locator("textarea")
+            .first();
+        await input.waitFor();
+        assert.equal(await input.inputValue(), "Published link");
+        return input;
+    };
+    const first = await inspect();
+    await tab.context().setOffline(true);
+    await first.fill("First editor tab only");
+    await tab.getByText(/Waiting for connection/).waitFor();
+    await button(tab, "Keep in this tab and close").click();
+    await tab.context().setOffline(false);
+    await tab.context().clearCookies();
+    await login(users[1], tab);
+    const other = await inspect();
+    assert.equal(await button(tab, "Recover local edits").count(), 0);
+    assert.equal(await tab.getByText("First editor tab only").count(), 0);
+    await tab.evaluate(() => {
+        Object.defineProperty(window, "sessionStorage", {
+            get() {
+                throw new DOMException("Denied", "SecurityError");
+            },
+        });
+    });
+    await tab.context().setOffline(true);
+    await other.fill("Unsaved in memory");
+    await tab.getByText(/Waiting for connection/).waitFor();
+    const alert = tab.waitForEvent("dialog");
+    const close = button(tab, "Keep in this tab and close").click();
+    const failure = await alert;
+    assert.match(failure.message(), /Tab storage unavailable/);
+    await failure.accept();
+    await close;
+    assert.equal(await other.inputValue(), "Unsaved in memory");
+    await tab.context().setOffline(false);
+    assert.equal(
+        (await draft(tab))[0].content.buttons[0].label.en,
+        "Published link",
+    );
+    // Reload only this test session, deliberately leaving its synthetic
+    // unsaved value, and verify the original actor's copy still exists.
+    await tab.context().clearCookies();
+    await login(users[0], tab);
+    await button(tab, "Recover local edits").waitFor();
+    await button(tab, "Discard tab copy").click();
+    assert.deepEqual(writes, []);
+    console.log(
+        "Same-tab account switch PASS. Second editor saw the server draft only. Denied storage kept edits open. First editor retained the opt-in copy. No document writes.",
+    );
+}
 try {
+    if (process.argv.includes("--recovery-scope")) {
+        await recoveryScope();
+    } else await editorJourney();
+} finally {
+    await browser.close();
+}
+async function editorJourney() {
     const a = await login(users[0]);
     const original = (await draft(a))[0].id;
     const keys = () =>
@@ -325,6 +398,4 @@ try {
     console.log(
         "UX-A01 PASS concurrent button edits returned 412, recovered local copy, persisted winner and unchanged live link",
     );
-} finally {
-    await browser.close();
 }
