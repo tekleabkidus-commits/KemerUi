@@ -41,29 +41,8 @@ class Documents
 
         // Keep the unpaged array for explicit dependency pickers. The
         // Studio document lists only fetch their current window.
-        if (request()->has('page') && in_array($kind, ['pages', 'templates', 'modules', 'footers', 'datasets', 'form-definitions'], true)) {
-            $input = request()->validate(['page' => 'required|integer|min:1|max:1000000', 'search' => 'nullable|string|max:200',
-                'sort' => 'sometimes|in:recent,name', 'language' => 'nullable|in:en,am']);
-            if (($input['sort'] ?? 'recent') === 'name') {
-                $q->reorder()->orderByRaw('lower(name)')->orderBy('id');
-            }
-            if ($input['language'] ?? null) {
-                if (in_array($kind, ['pages', 'templates', 'footers'], true)) {
-                    $q->whereJsonContains('document->locales', $input['language']);
-                } else {
-                    // Module, dataset and form drafts store translations without a locale envelope.
-                    $q->whereRaw('jsonb_path_exists(document, ?::jsonpath)', ['$.**.'.$input['language']]);
-                }
-            }
-            if (($search = trim($input['search'] ?? '')) !== '') {
-                $q->whereRaw("strpos(lower(concat_ws(' ',name,slug,id::text)),lower(?)) > 0", [$search]);
-            }
-            $total = (clone $q)->count();
-            $pages = max(1, (int) ceil($total / 25));
-            $page = min((int) $input['page'], $pages);
-            $items = $q->forPage($page, 25)->get()->map(fn ($d) => self::decode($d));
-
-            return compact('items', 'page', 'pages', 'total');
+        if (request()->has('page')) {
+            return StudioList::window($q, $kind, self::decode(...));
         }
 
         return $q->get()->map(fn ($d) => self::decode($d));

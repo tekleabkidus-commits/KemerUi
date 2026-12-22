@@ -14,9 +14,14 @@ class Inbox
         Scope::check($brand, 'inbox');
         Scope::audit($brand, 'inbox.read', $brand);
 
-        return DB::table('submissions')->whereBrand($brand)->where('expires', '>', now())->latest()->limit(100)->get(['id', 'form', 'created_at', 'body'])->each(function ($s) {
+        $q = DB::table('submissions')->whereBrand($brand)->where('expires', '>', now())->select(['id', 'form', 'created_at', 'body']);
+        $decode = function ($s) {
             $s->body = json_decode(decrypt($s->body, false));
-        });
+
+            return $s;
+        };
+
+        return request()->has('page') ? StudioList::window($q, 'submissions', $decode) : $q->latest()->limit(100)->get()->map($decode);
     }
 
     public function submit(Request $r, $id)

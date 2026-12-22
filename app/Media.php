@@ -13,13 +13,18 @@ class Media
     {
         Scope::check($brand);
 
-        return DB::table('media')->select('media.*')->selectSub(
+        $q = DB::table('media')->select('media.*')->selectSub(
             DB::table('documents')->selectRaw('count(*)')->whereColumn('documents.brand', 'media.brand')->whereArchived(false)
                 ->whereRaw("documents.document::text like '%' || media.id::text || '%'"), 'usage_count'
-        )->whereBrand($brand)->where('state', '<>', 'archived')->latest()->get()->each(function ($m) {
+        )->whereBrand($brand)->where('state', '<>', 'archived')->latest()->orderBy('id');
+        $decode = function ($m) {
             $m->variants = json_decode($m->variants);
             $m->metadata = json_decode($m->metadata);
-        });
+
+            return $m;
+        };
+
+        return request()->has('page') ? StudioList::window($q, 'media', $decode) : $q->get()->map($decode);
     }
 
     public static function inspect($path, $name, $bytes)

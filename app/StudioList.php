@@ -1,0 +1,51 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Query\Builder;
+
+final class StudioList
+{
+    // Apply only after the caller has restricted visibility. Search metadata,
+    // never decrypted submission bodies. The management API has its own cursors.
+    public static function window(Builder $q, string $kind, callable $decode): array
+    {
+        $records = in_array($kind, ['submissions', 'audit-events'], true);
+        $input = request()->validate([
+            'page' => 'required|integer|min:1|max:1000000',
+            'search' => 'nullable|string|max:200',
+            'sort' => $records ? 'sometimes|in:recent,oldest' : 'sometimes|in:recent,name',
+            'language' => $records ? 'prohibited' : 'nullable|in:en,am',
+        ]);
+        $sort = $input['sort'] ?? 'recent';
+        if ($sort === 'name') {
+            $q->reorder()->orderByRaw('lower(name)')->orderBy('id');
+        } elseif ($records) {
+            $direction = $sort === 'oldest' ? 'asc' : 'desc';
+            $q->reorder()->orderBy('created_at', $direction)->orderBy('id', $direction);
+        }
+        if ($input['language'] ?? null) {
+            if (in_array($kind, ['pages', 'templates', 'footers'], true)) {
+                $q->whereJsonContains('document->locales', $input['language']);
+            } else {
+                $field = $kind === 'media' ? 'metadata' : 'document';
+                $q->whereRaw("jsonb_path_exists($field, ?::jsonpath)", ['$.**.'.$input['language']]);
+            }
+        }
+        if (($search = trim($input['search'] ?? '')) !== '') {
+            $columns = match ($kind) {
+                'audit-events' => 'event,actor::text,target,id::text',
+                'submissions' => 'form::text,id::text',
+                'media' => "name,id::text,metadata->>'folder',metadata->>'tags'",
+                default => 'name,slug,id::text',
+            };
+            $q->whereRaw("strpos(lower(concat_ws(' ',$columns)),lower(?)) > 0", [$search]);
+        }
+        $total = (clone $q)->count();
+        $pages = max(1, (int) ceil($total / 25));
+        $page = min((int) $input['page'], $pages);
+        $items = $q->forPage($page, 25)->get()->map($decode);
+
+        return compact('items', 'page', 'pages', 'total');
+    }
+}

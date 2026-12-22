@@ -178,6 +178,9 @@ class Studio
         if ($r->filled('before')) {
             $q->where('id', '<', $r->integer('before'));
         }
+        if ($r->has('page') && ! $r->is('*/export')) {
+            return StudioList::window($q, 'audit-events', fn ($row) => $row);
+        }
         $events = $q->latest('id')->limit(100)->get();
         if ($r->is('*/export')) {
             Scope::check($brand, 'admin');

@@ -229,17 +229,26 @@ function Studio({ session: initialSession }: Data) {
         admin = ["Administrator", "Owner"].includes(brand?.role),
         publish = admin || brand?.role === "Publisher",
         edit = admin || brand?.role === "Editor" || brand?.also_editor;
-    const paged = [
-        "pages",
-        "templates",
-        "modules",
-        "footers",
-        "datasets",
-        "form-definitions",
-    ].includes(kind);
+    const records = ["audit-events", "submissions"].includes(kind);
+    const paged =
+        records ||
+        [
+            "media",
+            "pages",
+            "templates",
+            "modules",
+            "footers",
+            "datasets",
+            "form-definitions",
+        ].includes(kind);
     const listQuery = paged
         ? "?" +
-          new URLSearchParams({ page: String(page), search: q, sort, language })
+          new URLSearchParams({
+              page: String(page),
+              search: q,
+              sort,
+              ...(records ? {} : { language }),
+          })
         : "";
     const canEdit = ["settings", "destinations"].includes(kind) ? admin : edit;
     const reload = () => refresh((i) => i + 1);
@@ -924,7 +933,13 @@ function Studio({ session: initialSession }: Data) {
                             <Search />
                             <input
                                 aria-label="Search"
-                                placeholder="Search by name or ID"
+                                placeholder={
+                                    records
+                                        ? kind === "submissions"
+                                            ? "Submission or form ID"
+                                            : "Event, target, actor or ID"
+                                        : "Search by name or ID"
+                                }
                                 value={q}
                                 maxLength={200}
                                 onChange={(e) => {
@@ -950,29 +965,45 @@ function Studio({ session: initialSession }: Data) {
                                             }}
                                         >
                                             <option value="recent">
-                                                Recently updated
+                                                {records
+                                                    ? "Newest first"
+                                                    : "Recently updated"}
                                             </option>
-                                            <option value="name">Name</option>
+                                            {records ? (
+                                                <option value="oldest">
+                                                    Oldest first
+                                                </option>
+                                            ) : (
+                                                <option value="name">
+                                                    Name
+                                                </option>
+                                            )}
                                         </select>
                                     </label>
-                                    <label>
-                                        Filter by language
-                                        <select
-                                            value={language}
-                                            onChange={(e) => {
-                                                filterLanguage(e.target.value);
-                                                turn(1);
-                                                rows([]);
-                                                windowChanged(null);
-                                            }}
-                                        >
-                                            <option value="">
-                                                All languages
-                                            </option>
-                                            <option value="en">English</option>
-                                            <option value="am">አማርኛ</option>
-                                        </select>
-                                    </label>
+                                    {!records && (
+                                        <label>
+                                            Filter by language
+                                            <select
+                                                value={language}
+                                                onChange={(e) => {
+                                                    filterLanguage(
+                                                        e.target.value,
+                                                    );
+                                                    turn(1);
+                                                    rows([]);
+                                                    windowChanged(null);
+                                                }}
+                                            >
+                                                <option value="">
+                                                    All languages
+                                                </option>
+                                                <option value="en">
+                                                    English
+                                                </option>
+                                                <option value="am">አማርኛ</option>
+                                            </select>
+                                        </label>
+                                    )}
                                 </>
                             )}
                             <small role="status">
@@ -1065,10 +1096,14 @@ function Studio({ session: initialSession }: Data) {
                                             .join(" / ")}{" "}
                                         <button
                                             onClick={() =>
-                                                api(path + "/usage")
-                                                    .then((usage) =>
+                                                Promise.all([
+                                                    api(path + "/usage"),
+                                                    api(base + "media"),
+                                                ])
+                                                    .then(([usage, choices]) =>
                                                         show({
                                                             usage,
+                                                            choices,
                                                             asset: x,
                                                             path,
                                                         }),
@@ -1522,7 +1557,16 @@ function Studio({ session: initialSession }: Data) {
             {dialog && (
                 <dialog
                     ref={(el) => {
-                        if (el && !el.open) el.showModal();
+                        if (!el) return;
+                        const heading = el.querySelector("h2");
+                        if (heading) {
+                            heading.id = "studio-dialog-title";
+                            el.setAttribute("aria-labelledby", heading.id);
+                        } else {
+                            el.removeAttribute("aria-labelledby");
+                            el.setAttribute("aria-label", title(kind));
+                        }
+                        if (!el.open) el.showModal();
                     }}
                     onCancel={() => show(null)}
                 >
@@ -1837,7 +1881,7 @@ function Studio({ session: initialSession }: Data) {
                             {edit && (
                                 <Select
                                     title="Replace linked drafts with"
-                                    items={context.media.filter(
+                                    items={dialog.choices.filter(
                                         (m: Data) =>
                                             m.id !== dialog.asset.id &&
                                             m.mime === dialog.asset.mime &&

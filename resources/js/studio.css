@@ -584,3 +584,16 @@ pre {
     background: #284ab8;
     color: white;
 }
+
+/* Preserve the full activation area at narrow widths and enlarged text. */
+.studio :is(input:not([type="checkbox"]), select, summary),
+.editor :is(input:not([type="checkbox"]), select, summary) {
+    min-height: 44px;
+}
+:is(.studio, .editor) label:has(input[type="checkbox"]) {
+    min-height: 44px;
+    align-content: center;
+}
+:is(.studio, .editor) :is(button, label, summary, [role="status"]) {
+    overflow-wrap: anywhere;
+}
