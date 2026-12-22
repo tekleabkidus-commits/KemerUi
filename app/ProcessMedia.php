@@ -40,12 +40,19 @@ class ProcessMedia implements ShouldQueue
             || ! ($m = $q->first())) {
             return null;
         }
+        $dir = sys_get_temp_dir().'/media-'.$id;
         $src = null;
         $step = 'retrieve original';
         try {
-            $src = tempnam(sys_get_temp_dir(), 'media');
-            if (! $src) {
-                throw new \RuntimeException('No temporary media storage.');
+            // Only the advisory-lock holder can reclaim this asset's scratch
+            // files after abrupt worker death. Never follow a substituted path.
+            if ((! is_dir($dir) && ! mkdir($dir, 0700)) || is_link($dir)
+                || fileowner($dir) !== posix_geteuid() || (fileperms($dir) & 077) !== 0) {
+                throw new \RuntimeException('No private temporary media storage.');
+            }
+            $src = $dir.'/source';
+            foreach (glob($src.'*') as $leftover) {
+                unlink($leftover);
             }
             $stream = Storage::readStream("originals/$id");
             if (! is_resource($stream)) {
@@ -62,11 +69,11 @@ class ProcessMedia implements ShouldQueue
             $step = 'validate and decode';
             if ($ext === 'mp4') {
                 $args = ['-protocol_whitelist', 'file', '-f', 'mov', '-i', $src];
-                $info = json_decode(($this->processor(['ffprobe', '-v', 'error', ...$args, '-show_streams', '-show_format', '-of', 'json']))->mustRun()->getOutput());
+                $info = json_decode($this->processor(['ffprobe', '-v', 'error', ...$args, '-show_streams', '-show_format', '-of', 'json'])->mustRun()->getOutput());
                 if (($info->format->duration ?? 301) > 300 || ! in_array('h264', array_column($info->streams, 'codec_name'))) {
                     throw new \Exception('Unsupported video');
                 }
-                ($this->processor(['ffmpeg', '-v', 'error', ...$args, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-f', 'mp4', $src.'.0']))->mustRun();
+                $this->processor(['ffmpeg', '-v', 'error', ...$args, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-map_metadata', '-1', '-f', 'mp4', $src.'.0'])->mustRun();
                 $stream = collect($info->streams)->firstWhere('codec_type', 'video');
                 $list = [['file' => 0, 'type' => 'video/mp4', 'has_audio' => in_array('audio', array_column($info->streams, 'codec_type'), true), 'width' => $stream->width, 'height' => $stream->height]];
             } elseif ($ext === 'vtt') {
@@ -114,8 +121,11 @@ class ProcessMedia implements ShouldQueue
 
             return $e;
         } finally {
-            foreach ($src ? [$src, ...glob($src.'.*')] : [] as $path) {
-                unlink($path);
+            if ($src) {
+                foreach (glob($src.'*') as $path) {
+                    unlink($path);
+                }
+                rmdir($dir);
             }
         }
 
