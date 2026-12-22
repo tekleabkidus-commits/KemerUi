@@ -127,3 +127,47 @@ Artisan::command('cms:audit-placements', function () {
 
     return $rows ? 1 : 0;
 })->purpose('Read-only audit of legacy placement targets and distinct event release bindings');
+
+Artisan::command('cms:first-owner {origin} {email} {workspace}', function () {
+    // Never pass a password through command history, cached configuration or logs.
+    $hash = base64_decode((string) Illuminate\Support\Env::get('CMS_OWNER_VERIFIER'), true);
+    $origin = $this->argument('origin');
+    $email = strtolower($this->argument('email'));
+    $workspace = trim($this->argument('workspace'));
+    if (! app()->environment('staging') || config('cms.hosted_test') !== true
+        || config('app.debug') || ! config('app.key') || ! config('session.secure')
+        || ! preg_match('~^https://[a-z0-9.-]+$~D', $origin) || $origin !== config('app.url')
+        || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254
+        || ! $workspace || mb_strlen($workspace) > 120
+        || ! is_string($hash) || ! preg_match('/^\$2y\$12\$[.\/A-Za-z0-9]{53}$/D', $hash)) {
+        $this->error('Check the isolated staging origin, owner inputs and injected verifier.');
+
+        return 1;
+    }
+    try {
+        $created = DB::transaction(function () use ($hash, $email, $workspace) {
+            // Serialize competing first runs and ordinary owner creation.
+            DB::statement("SET LOCAL lock_timeout = '5s'");
+            DB::statement('LOCK TABLE users, workspaces IN SHARE ROW EXCLUSIVE MODE');
+            if (DB::table('users')->exists() || DB::table('workspaces')->exists()) {
+                return false;
+            }
+            $user = User::create(['name' => strstr($email, '@', true), 'email' => $email, 'password' => $hash]);
+            DB::table('workspaces')->insert(['id' => Str::uuid(), 'name' => $workspace, 'owner' => $user->id]);
+
+            return true;
+        });
+    } catch (Throwable) {
+        $this->error('Bootstrap failed. Check the database and hash configuration.');
+
+        return 1;
+    }
+    if (! $created) {
+        $this->error('Refusing bootstrap on a populated installation.');
+
+        return 1;
+    }
+    $this->info('Owner created. Remove the verifier and enroll MFA at /admin.');
+
+    return 0;
+})->purpose('Initialize one empty isolated hosted test workspace');
