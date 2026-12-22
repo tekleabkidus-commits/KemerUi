@@ -3,8 +3,10 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 if (process.env.KEMER_TEST_LOCAL !== "yes")
     throw Error("Use disposable local data");
+const layout = process.argv[2] || "stacked";
+assert.ok(["stacked", "two_column", "compact"].includes(layout));
 const fixture = JSON.parse(
-    execFileSync("php", ["tests/seed-families.php", "forms"], {
+    execFileSync("php", ["tests/seed-families.php", "forms", layout], {
         encoding: "utf8",
     }),
 );
@@ -75,7 +77,7 @@ try {
             body.submission_id,
         );
         calls.push(body);
-        if (calls.length === 1) {
+        if (calls.length === 1 || calls.length === 4) {
             // Tamper with a select key in transit. The real endpoint must refuse it.
             await route.continue({
                 postData: JSON.stringify({
@@ -87,6 +89,8 @@ try {
     });
     const visit = async (lang) => {
         await page.goto(origin + "/p/" + fixture.id + "?locale=" + lang);
+        assert.equal(await page.locator("html").getAttribute("lang"), lang);
+        await page.locator(".form." + layout + " form").waitFor();
         const topic = page.locator("select[name=topic]");
         await topic.selectOption({
             label: lang === "am" ? "አጠቃላይ" : "General example",
@@ -99,31 +103,64 @@ try {
         await page.locator(".form form button").press("Enter");
         return await result;
     };
-    await visit("en");
-    assert.equal((await send()).status(), 422);
-    await page
-        .getByRole("alert")
-        .filter({ hasText: /Not sent/ })
-        .waitFor();
-    assert.equal(
-        await page.getByText("Synthetic submission acknowledgement").count(),
-        0,
-    );
-    const invalid = page.locator("[aria-invalid=true]");
-    await invalid.waitFor();
-    const summary = page.getByRole("group", { name: "Review your answers" });
-    assert.ok(await summary.evaluate((el) => el === document.activeElement));
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Enter");
-    assert.deepEqual(
-        await invalid.evaluate((el) => [
-            el.name,
-            el === document.activeElement,
-            document.getElementById(el.getAttribute("aria-describedby"))
-                ?.textContent,
-        ]),
-        ["topic", true, "Review this answer."],
-    );
+    async function rejected(lang) {
+        await visit(lang);
+        const am = lang === "am";
+        assert.equal((await send()).status(), 422);
+        await page
+            .getByRole("alert")
+            .filter({ hasText: am ? /አልተላከም/ : /Not sent/ })
+            .waitFor();
+        assert.equal(
+            await page
+                .getByText(
+                    am ? "ተቀብለናል" : "Synthetic submission acknowledgement",
+                )
+                .count(),
+            0,
+        );
+        const invalid = page.locator("[aria-invalid=true]");
+        await invalid.waitFor();
+        const summary = page.getByRole("group", {
+            name: am ? "መልሶችዎን ይከልሱ" : "Review your answers",
+        });
+        assert.ok(
+            await summary.evaluate((el) => el === document.activeElement),
+        );
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Enter");
+        assert.deepEqual(
+            await invalid.evaluate((el) => [
+                el.name,
+                el === document.activeElement,
+                document.getElementById(el.getAttribute("aria-describedby"))
+                    ?.textContent,
+            ]),
+            ["topic", true, am ? "ይህን መልስ ይመልከቱ።" : "Review this answer."],
+        );
+        await page
+            .locator(".form." + layout)
+            .evaluate((el) => (el.style.fontSize = "40px"));
+        await page.evaluate(() => document.fonts.ready);
+        for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+            await page.setViewportSize({ width, height: 900 });
+            assert.ok(
+                await page.evaluate(
+                    () => document.documentElement.scrollWidth <= innerWidth,
+                ),
+                layout + " " + lang + " overflow at " + width,
+            );
+            assert.ok(
+                await invalid.evaluate((el) => el === document.activeElement),
+            );
+        }
+        console.log(
+            layout,
+            lang,
+            "focused summary to rejected option with localized description. Seven widths with 40px module text.",
+        );
+    }
+    await rejected("en");
     console.log(
         "M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.",
     );
@@ -147,13 +184,13 @@ try {
     console.log(
         "AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement",
     );
-    await visit("am");
+    await rejected("am");
     const accepted = await send();
     assert.equal(accepted.status(), 202);
     await page.getByText("ተቀብለናል").waitFor();
     assert.equal(calls[2].fields.topic, "general");
-    assert.equal(calls[3].fields.topic, calls[2].fields.topic);
-    assert.notEqual(calls[2].submission_id, calls[3].submission_id);
+    assert.equal(calls[4].fields.topic, calls[2].fields.topic);
+    assert.notEqual(calls[2].submission_id, calls[4].submission_id);
     const count = execFileSync(
         "php",
         [
