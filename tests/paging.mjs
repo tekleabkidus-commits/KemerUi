@@ -97,7 +97,9 @@ try {
     await pageNumber("Page 2 of 2");
     await pageNumber("Operations page 2 of 2");
     assert.equal(await p.locator("article").count(), 4);
-    await field("Operation order").selectOption("oldest");
+    await p
+        .getByRole("combobox", { name: "Operation order", exact: true })
+        .selectOption("oldest");
     await pageNumber("Operations page 1 of 2");
     await field("Find operations").fill("failed");
     await pageNumber("0 operations");
