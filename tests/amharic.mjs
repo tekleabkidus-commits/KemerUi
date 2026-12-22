@@ -276,7 +276,10 @@ try {
     await button("Pages").click();
     await open("QA 27");
     await button("Page settings").click();
-    assert.ok(await field("Enable English").isChecked());
+    const retained = p.getByRole("checkbox", {
+        name: /Enable English.*Unavailable in brand settings/,
+    });
+    assert.ok(await retained.isChecked());
     await live.reload();
     assert.equal(await live.title(), "መግቢያ");
     await live.getByText("ሰላም ዓለም", { exact: true }).waitFor();
