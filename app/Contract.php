@@ -32,7 +32,13 @@ class Contract
 
                 return '';
             });
-            abort(422, mb_substr($formatter->formatErrorKey($best).' · '.$formatter->formatErrorMessage($best), 0, 450));
+            $pointer = $formatter->formatErrorKey($best);
+            // A required-property error points at the containing object.
+            // Link to the missing control even when its value was removed.
+            if ($best->keyword() === 'required' && isset($best->args()['missing'][0])) {
+                $pointer = rtrim($pointer, '/').'/'.strtr($best->args()['missing'][0], ['~' => '~0', '/' => '~1']);
+            }
+            abort(422, mb_substr($pointer.' · '.$formatter->formatErrorMessage($best), 0, 450));
         }
     }
 

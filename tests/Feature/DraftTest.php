@@ -4,6 +4,18 @@ namespace Tests\Feature;
 
 class DraftTest extends BrandCase
 {
+    public function test_missing_nested_action_value_points_at_the_control_and_keeps_last_valid_draft()
+    {
+        $module = json_decode(file_get_contents(base_path('contracts/examples/modules/M03_icon_navigation.json')));
+        $module->actions[] = (object) ['id' => 'second', 'type' => 'open_url', 'target' => 'new_tab',
+            'label' => (object) ['en' => 'Other'], 'payload' => (object) ['url' => 'https://example.org/other']];
+        $path = $this->make('modules', $module).'/draft';
+        unset($module->actions[1]->payload->url);
+        $failure = $this->putJson($path, ['document' => $module], ['If-Match' => '"v1"'])->assertUnprocessable();
+        $this->assertStringStartsWith('/actions/1/payload/url · ', $failure->json('message'));
+        $this->getJson($path)->assertHeader('ETag', '"v1"')->assertJsonPath('document.actions.1.payload.url', 'https://example.org/other');
+    }
+
     public function test_conflict_and_validation()
     {
         $d = json_decode(file_get_contents(base_path('contracts/examples/page_incomplete_draft.json')));
