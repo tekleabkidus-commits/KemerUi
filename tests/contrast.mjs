@@ -41,7 +41,8 @@ async function minimum(locator) {
                     (Math.min(foreground, bg) + 0.05),
             );
         }
-    return +ratio.toFixed(2);
+    assert.ok(info.width > 12 && info.height > 12);
+    return ratio;
 }
 try {
     const p = await browser.newPage({
@@ -77,16 +78,37 @@ try {
                             ),
                     ),
             );
-            if ([320, 1440].includes(width)) {
+            {
+                await p.mouse.move(1, 1);
+                await p.evaluate(() => document.activeElement?.blur());
                 const ratios = [];
                 for (const selector of ["h3", "p", "a.primary", "a.secondary"])
                     ratios.push(await minimum(hero.locator(selector)));
+                for (const selector of ["a.primary", "a.secondary"]) {
+                    const link = hero.locator(selector);
+                    await link.hover();
+                    ratios.push(await minimum(link));
+                    await p.mouse.move(1, 1);
+                    // Enter keyboard modality without activating the link.
+                    await p.keyboard.press("Tab");
+                    await link.focus();
+                    assert.ok(
+                        await link.evaluate(
+                            (el) =>
+                                el.matches(":focus-visible") &&
+                                parseFloat(getComputedStyle(el).outlineWidth) >
+                                    0,
+                        ),
+                    );
+                    ratios.push(await minimum(link));
+                    await link.blur();
+                }
                 console.log(
                     "M01 published image overlay at 0.65, 40px module, reduced motion",
                     lang,
                     width,
-                    "heading/body/primary/secondary minimum contrast",
-                    ratios,
+                    "heading/body/primary/secondary, primary then secondary hover/focus minimum contrast",
+                    ratios.map((x) => x.toFixed(3)).join(" "),
                 );
                 assert.ok(ratios.every((x) => x >= 4.5));
             }
