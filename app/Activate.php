@@ -114,6 +114,10 @@ class Activate implements ShouldQueue
                     $this->campaign($entries[$entry->id]);
                 }
                 Scope::check($brand, 'publish', $op->actor);
+                if ($entry && $entry->kind !== 'pages' && $c->action === 'publications') {
+                    $state = DB::table('documents')->whereBrand($brand)->whereId($entry->id)->lockForUpdate()->firstOrFail();
+                    abort_if($state->archived, 409, 'Publication target has been archived.');
+                }
                 if (($entry->kind ?? null) === 'pages' && $c->action === 'publications') {
                     $page = DB::table('documents')->whereBrand($brand)->whereId($entry->id);
                     $state = (clone $page)->lockForUpdate()->firstOrFail();

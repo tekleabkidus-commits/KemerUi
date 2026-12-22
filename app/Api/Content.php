@@ -106,7 +106,9 @@ class Content
                     abort_if(DB::table('documents')->whereBrand($b)->whereKind($kind)->whereSlug($r->slug)->where('id', '!=', $id)->exists(), 409, 'Slug already taken.');
                 }
                 if ($r->has('status')) {
-                    abort_if(isset($this->live[$id]) && $r->status === 'archived', 409, 'Remove the published version first.');
+                    // Serialize with the live switch. The initial list snapshot may be stale.
+                    $base = DB::table('brands')->whereId($b)->lockForUpdate()->firstOrFail()->live;
+                    abort_if($r->status === 'archived' && isset(Resolver::manifest($b, $base)[$id]), 409, 'Remove the published version first.');
                     $changes['archived'] = $r->status === 'archived';
                 }
                 if ($r->has('acceptance_state')) {

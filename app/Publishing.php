@@ -124,7 +124,9 @@ class Publishing
             $rejoinReview = null;
             $restoreDelivery = false;
             if ($kind !== 'releases') {
-                $entry = Resolver::entry(Documents::find($brand, $kind, $id));
+                $target = Documents::find($brand, $kind, $id);
+                abort_if($target->archived && $action === 'publications', 409, 'Restore the archived draft before publication.');
+                $entry = Resolver::entry($target);
                 $review = $this->impact($brand, $kind, $id);
                 abort_if($r->impact_token !== $review['impact_token'] || $r->requested_version !== $entry->version, 409, 'Inputs changed. Review again.');
                 if ($review['requires_reason'] && $action === 'publications') {
@@ -182,15 +184,52 @@ class Publishing
         return response()->noContent();
     }
 
+    private function restorationToken($current, $base, $source, $entry): string
+    {
+        return hash('sha256', json_encode([auth()->id(), $current->brand, $current->id, $current->version, $base, $source, $entry], JSON_THROW_ON_ERROR));
+    }
+
+    public function restoreDraft(Request $r, $brand, $kind, $id)
+    {
+        $ability = in_array($kind, ['settings', 'destinations'], true) ? 'admin' : 'edit';
+        Scope::check($brand, $ability);
+        $r->validate(['release' => 'required|uuid', 'review_token' => 'required|string|size:64', 'replace_draft' => 'accepted']);
+        abort_unless($r->hasHeader('If-Match'), 428, 'If-Match required.');
+        $entry = Resolver::manifest($brand, $r->release)[$id] ?? null;
+        abort_unless($entry && $entry->kind === $kind && $entry->id === $id, 422, 'Choose a version of this resource.');
+        ReleaseAudit::read($entry, true);
+        Contract::check($kind, $entry->document, $brand);
+
+        return DB::transaction(function () use ($r, $brand, $kind, $id, $ability, $entry) {
+            $base = DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail()->live;
+            Scope::check($brand, $ability);
+            $current = Documents::find($brand, $kind, $id);
+            abort_if($current->etag !== $r->header('If-Match'), 412, 'Draft changed. Compare versions again.');
+            abort_unless(hash_equals($this->restorationToken($current, $base, $r->release, $entry), $r->review_token),
+                409, 'Review the current draft and release again.');
+            abort_if($kind === 'datasets' && $entry->document->kind !== $current->document->kind, 409, 'Dataset type changed.');
+            $version = $current->version + 1;
+            $updated = DB::table('documents')->whereBrand($brand)->whereId($id)->whereVersion($current->version)->update([
+                'version' => $version, 'document' => json_encode($entry->document, JSON_THROW_ON_ERROR),
+                'updated_at' => now(), 'archived' => false,
+            ]);
+            abort_unless($updated, 412, 'Draft changed. Compare versions again.');
+            Scope::audit($brand, 'restore.draft source='.$entry->revision, $id, $version);
+
+            return (new Documents)->read($brand, $kind, $id);
+        });
+    }
+
     public function versions($brand, $kind, $id)
     {
-        Scope::check($brand);
-        Documents::find($brand, $kind, $id);
+        $base = Scope::check($brand)->live;
+        $current = Documents::find($brand, $kind, $id);
         $versions = [];
         foreach (DB::table('releases')->whereBrand($brand)->latest()->cursor() as $release) {
             $e = json_decode($release->manifest)->$id ?? null;
             if ($e && ! isset($versions[$e->revision])) {
-                $versions[$e->revision] = ['release' => $release->id, 'at' => $release->created_at, 'entry' => $e];
+                $versions[$e->revision] = ['release' => $release->id, 'at' => $release->created_at, 'entry' => $e,
+                    'review_token' => $this->restorationToken($current, $base, $release->id, $e)];
             }
         }
 

@@ -66,6 +66,7 @@ Route::prefix('api/v1')->group(function () {
                 Route::get('audit-events/export', [Studio::class, 'audit'])->middleware('throttle:10,1,audit-export-');
                 // brand routes
                 Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
+                Route::post('{kind}/{id}/restore-draft', [Publishing::class, 'restoreDraft'])->whereUuid('id')->whereIn('kind', array_diff(Documents::KINDS, ['pages']));
                 Route::get('{kind}/{id}/revisions', [Publishing::class, 'versions'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
                 Route::get('schedules', function ($brand) {
                     Scope::check($brand);

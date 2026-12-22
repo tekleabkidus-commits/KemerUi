@@ -1397,12 +1397,17 @@ function Studio({ session: initialSession }: Data) {
                                                 Embed
                                             </button>
                                         )}
-                                    {live && (
+                                    {(live ||
+                                        (canEdit && kind !== "pages")) && (
                                         <button
                                             onClick={() =>
                                                 api(path + "/revisions")
                                                     .then((versions) =>
-                                                        show({ versions }),
+                                                        show({
+                                                            versions,
+                                                            current: x,
+                                                            path,
+                                                        }),
                                                     )
                                                     .catch(alert)
                                             }
@@ -1454,6 +1459,18 @@ function Studio({ session: initialSession }: Data) {
                                             Apply version {live.version}
                                         </button>
                                     )}
+                                    {publish &&
+                                        live &&
+                                        normal &&
+                                        kind !== "pages" && (
+                                            <button
+                                                onClick={() =>
+                                                    review(x, "archive")
+                                                }
+                                            >
+                                                Withdraw
+                                            </button>
+                                        )}
                                     {publish && live && kind === "pages" && (
                                         <>
                                             <button
@@ -1714,6 +1731,34 @@ function Studio({ session: initialSession }: Data) {
                     {dialog.versions && (
                         <>
                             <h2>Publication history</h2>
+                            {!dialog.versions.length && (
+                                <p>No published versions yet.</p>
+                            )}
+                            {kind !== "pages" && canEdit && (
+                                <>
+                                    <p>
+                                        Restoration replaces only the private
+                                        content of {dialog.current.name}. Name,
+                                        public ID, delivery settings and already
+                                        scheduled releases stay unchanged.
+                                        Review pending jobs separately before
+                                        publishing.
+                                    </p>
+                                    <details>
+                                        <summary>
+                                            Current draft v
+                                            {dialog.current.version}
+                                        </summary>
+                                        <pre>
+                                            {JSON.stringify(
+                                                dialog.current.document,
+                                                null,
+                                                2,
+                                            )}
+                                        </pre>
+                                    </details>
+                                </>
+                            )}
                             {dialog.versions.map((v: Data) => (
                                 <details key={v.release}>
                                     <summary>
@@ -1726,6 +1771,40 @@ function Studio({ session: initialSession }: Data) {
                                             2,
                                         )}
                                     </pre>
+                                    {kind !== "pages" && canEdit && (
+                                        <button
+                                            onClick={() => {
+                                                if (
+                                                    !confirm(
+                                                        "Replace private draft v" +
+                                                            dialog.current
+                                                                .version +
+                                                            " with the selected content from v" +
+                                                            v.entry.version +
+                                                            "?",
+                                                    )
+                                                )
+                                                    return;
+                                                attempt(async () => {
+                                                    const restored = await api(
+                                                        dialog.path +
+                                                            "/restore-draft",
+                                                        "POST",
+                                                        {
+                                                            release: v.release,
+                                                            review_token:
+                                                                v.review_token,
+                                                            replace_draft: true,
+                                                        },
+                                                        dialog.current.etag,
+                                                    );
+                                                    open(restored);
+                                                });
+                                            }}
+                                        >
+                                            Restore as private draft
+                                        </button>
+                                    )}
                                 </details>
                             ))}
                         </>
