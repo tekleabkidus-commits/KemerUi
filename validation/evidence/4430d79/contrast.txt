@@ -1,0 +1,15 @@
+M01 published image overlay at 0.65, 40px module, reduced motion en 320 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 11.259 9.533 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion en 360 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 11.259 9.533 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion en 390 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 10.537 9.936 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion en 430 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 10.906 10.213 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion en 768 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 21.000 21.000 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion en 1024 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 21.000 21.000 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion en 1440 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 21.000 21.000 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion am 320 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 10.536 7.916 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion am 360 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 10.324 8.079 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion am 390 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 10.771 7.922 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion am 430 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 10.457 7.880 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion am 768 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 21.000 21.000 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion am 1024 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 21.000 21.000 7.604 7.604 7.604 7.604 7.604 7.604
+M01 published image overlay at 0.65, 40px module, reduced motion am 1440 heading/body/primary/secondary, primary then secondary hover/focus minimum contrast 21.000 21.000 7.604 7.604 7.604 7.604 7.604 7.604
+Seven widths, 44px link targets and viewport reflow. Local composition only.

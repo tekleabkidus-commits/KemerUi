@@ -1,0 +1,6 @@
+Identical submission PASS two blocked requests, HTTP 202, one retained receipt.
+Changed numeric text PASS two blocked requests, HTTP 409, one retained receipt.
+Expiry at final lock PASS two blocked requests, HTTP 409, one retained receipt.
+Page withdrawal PASS two blocked requests, HTTP 409, one retained receipt.
+Form withdrawal PASS two blocked requests, HTTP 410, one retained receipt.
+Policy switch PASS two blocked requests, HTTP 409, one retained receipt.

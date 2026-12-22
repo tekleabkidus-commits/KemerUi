@@ -1,0 +1,17 @@
+{"invalid":0,"relationships":[]}
+Concurrent identical creation PASS two PostgreSQL lock waiters, one page and matching 201 receipts.
+Conflicting request bodies PASS one 201 and one 409.
+Two editors claiming one slug PASS one 201, one 409 and one persisted page.
+Simultaneous draft writes PASS one 200 and one 412 with current ETag.
+Publication recovery PASS same job, aborted pointer transaction, Redis reservation expiry, replacement worker, one release and one outbox record after redelivery.
+Authorization replay PASS demotion denied the receipt, restoration returned the same page.
+Replacement PASS prior live FAQ survived interruption, approved text replaced it after redelivery and the unrelated draft stayed private.
+Media recovery PASS simultaneous completion, interruption before ready, receipt replay, Redis redelivery, original and variant bytes verified.
+Redis refusal PASS two dispatches and two cache markers failed visibly, no queue entries or acknowledgements, live pointer preserved.
+Pre-dispatch recovery PASS two committed receipts before Redis push, zero queue entries, two jobs after lease expiry, original IDs and bytes, no duplicate dispatch.
+Reconciliation PASS three releases, three local cache acknowledgements after interrupted marker, two unreferenced files reported without deletion, no invalid live artifacts.
+Contracts PASS management successes and errors validated against OpenAPI, error request IDs and no-store headers checked.
+Processor CPU limit PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.
+Processor memory limit PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.
+Processor timeout PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.
+SIGKILL during conversion PASS open transaction 0.340729s, zero blockers, backend gone, children reaped, original SHA-256 matched, scratch reclaimed, asset age at recovery 9.855594s, queue drained and public revision unchanged.

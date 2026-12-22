@@ -1,0 +1,12 @@
+Independent csv.DictReader comparison with 2ad23ad0f8614580beb10a9620ec9dfcb5982a64
+ACCEPTANCE_TESTS 175 rows, ordered IDs and all non-evidence fields identical, evidence preserved, 24 appended
+{'PASS': 158, 'NOT RUN': 13, 'BLOCKED': 4}
+NOT RUN AT-M11-02 AT-M12-01 AT-M26-03 AT-M28-03 T-A11Y-02 T-A11Y-03 T-M11 T-M12 T-M14 T-M25 T-M26 T-M28 T-OPS-04
+BLOCKED T-DATA-01 T-DATA-02 T-EMB-06 T-EMB-07
+Modular_CMS_Requirements 232 rows, ordered IDs and all non-evidence fields identical, evidence preserved, 25 appended
+{'IN PROGRESS': 184, 'IMPLEMENTED': 45, 'NOT STARTED': 1, 'BLOCKED': 2}
+VARIANTS 86 rows, ordered IDs and all non-evidence fields identical, evidence preserved, 4 appended
+{'PASS': 68, 'NOT RUN': 18}
+Qualified 22 of 28 M01 M02 M03 M04 M05 M06 M07 M08 M09 M10 M13 M15 M16 M17 M18 M19 M20 M21 M22 M23 M24 M27
+Partial M11 M12 M14 M25 M26 M28
+Verified public_copy_commit trees against identical_tree for 53 mapped commits without accessing private history.

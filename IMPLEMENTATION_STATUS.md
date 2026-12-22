@@ -4,8 +4,8 @@
 
 | Field | Observed value |
 |---|---|
-| Last updated | 2026-12-22 UTC. Application 03879d6, browser extensions through dec4402, register and build checks at 2191514. Public main, /workspace/KemerUi. |
-| Starting point | Clean local work at 34d9edf, fast-forwarded to verified public main 4f1e434c7aec08d94a34143eea2c9231d1734a19. No newer work or applicable AGENTS.md at preflight. Preserved both lockfiles and separate history. Use [public_copy_commit](validation/COMMIT_MAP.csv) for older evidence. |
+| Last updated | 2026-12-22 UTC. Application and build through 4430d79, account isolation check 9814b16. Public history, /workspace/KemerUi. |
+| Starting point | Clean local work at 34d9edf preserved. Created continuation from verified public main 2ad23ad0f8614580beb10a9620ec9dfcb5982a64. No newer work or applicable AGENTS.md at preflight. Preserved both lockfiles and separate history. Use [public_copy_commit](validation/COMMIT_MAP.csv) for older evidence. |
 | Code and CI | [Current evidence](validation/CONTINUATION.md) records direct SHA checks, services and commands. Check the final documentation commit independently against origin/main and Verify. |
 | Specifications | docs/specs, docs/MILESTONE_PROMPTS.md and supplied contracts. B00 awaits owner approval. B01 remains the first incomplete product milestone. |
 
@@ -13,11 +13,13 @@
 
 **158 PASS, 4 BLOCKED and 13 NOT RUN** across 175 cases. **68 of 86 variants** qualify locally across 22 families. **45 IMPLEMENTED, 184 IN PROGRESS, 1 NOT STARTED and 2 BLOCKED** across 232 requirements. These measures have different scopes. See the [release evidence review](validation/RELEASE_REVIEW.md) for gaps and owners. No production approval.
 
+The [packet checks](validation/PACKETS.md) cover paged dependency, invitation and revision choices with separate selection hydration, exact nested action and rich text focus, opt-in offline copies after demotion, scheduled activation versus private restoration, rejoin during media replacement, hard conversion interruption, concurrent M26 retries and slow storage. Fixes include strict comparison of numeric-looking answers, visibility at final acceptance and bilingual guidance after a stale form response. Successful management operations remain 95/96. Live refreshConnector has no authorized transport.
+
 Studio now pages scoped lists and history, focuses nested localized errors and offers tab recovery after a failed save. Amharic-only publication and English preservation passed locally. Non-page content can be restored into private drafts after review. Additional evidence covers bounded converter failures, replacement while publishing mixed pins, overlapping purge retries, encrypted synthetic restore, mixed media delivery and sticky teardown on a synthetic host. All families remain required. T-RELEASE-01 only accounts for the release inventory. QA-006 remains open.
 
 ## 3. Authorization and environment actions
 
-This checkout began without retained private data, key or containers. Only an empty synthetic installation was initialized. Preserve the matching key and storage when returning to a retained installation. [Environment status and owner action](docs/SUPPORT.md#environment-publication-check-after-34d9edf) remain distinct from application and CI results. No draft resave, publication, remote service activation, deployment or host authorization.
+This checkout began without retained private data, key or containers. Only an empty synthetic installation was initialized. Preserve the matching key and storage when returning to a retained installation. [Environment status and owner action](docs/SUPPORT.md#task-from-public-2ad23ad) remain distinct from application and CI results. Scoped probes passed after migrations, the placement audit and worker startup. Only schedule listing was checked. No automatic approval rejection, draft resave, publication, remote service activation, deployment or host authorization.
 
 ## 4. Milestone status
 
@@ -27,16 +29,16 @@ Commits identify the start of each implementation. Later commits extend the earl
 |---|---|---|---|
 | B00 | IMPLEMENTED | 1bd7583, c1c3b0b, migrations, CI definition, bootstrap test, services probe | Hosted Verify passed at 49cf3e8. Owner approval, target browser and deployment evidence remain open in the [matrix](docs/SUPPORT.md) |
 | B01 | IN PROGRESS | 4eb3eef, bfe5ad3, c121b8d, 454322f, 48f3220, 0ab5fcb, 6203112, 022c54e, f961416, 3325208. Reviewed brand withdrawal and private restoration, five-role invitation and URL matrix, scoped navigation, setup overview, MFA, device replacement, invitation renewal, ownership, permissions and selective brand copies. ed400e8 adds typed destinations, direct draft and live consumers, local checks and scope denial auditing. 91b719a checks resolved page delivery, dialog and scroll targets, registry aliases and permission changes on replay. f2b0387 and 78e46d3 check current time, responsive visibility, indirect users and frozen destinations. f1e0886 follows nested references on legacy releases with multiple frozen modules | Last-owner recovery signoff, SMTP, approved host integration, domain verification and device checks |
-| B02 | IN PROGRESS | 31ea284, 4465c89. Upload grants, variants, rights and tags, linked changes, failed processing and rollback. 329a2b5 exercises bounded CPU, memory, wall time, cleanup and retry | Real object storage, device review, hard worker isolation and cross-host recovery |
-| B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest, d3b4334 keyboard and concurrency, 05d416a locale reports and mobile browser. 2adc8b1 through 03879d6 cover scoped windows, recovery, localized focus and Amharic-only delivery | Advanced field paths, large picker and invitation workflows, offline conflicts and device checks |
+| B02 | IN PROGRESS | 31ea284, 4465c89. Upload grants, variants, rights and tags, linked changes, failed processing and rollback. 329a2b5 exercises bounded CPU, memory, wall time, cleanup and retry. a009f35 verifies SIGKILL, child cleanup, original hash and redelivery | Real object storage, device review, hard worker isolation and cross-host recovery |
+| B03 | IN PROGRESS | cadc88b, Documents.php, Contract.php, editor.tsx, fields.tsx. DraftTest, d3b4334 keyboard and concurrency, 05d416a locale reports and mobile browser. 2adc8b1 through 03879d6 cover scoped windows, recovery, localized focus and Amharic-only delivery. e1b174d and 23e4380 add nested focus, off-window choices, recovery scope and conflict checks. 9814b16 covers account switch and storage denial | Picker query cost, archival races, device checks |
 | B04 | IN PROGRESS | 3ea3c24, d298156, dc6bd5e, 253ffbb, 3c4804e and 54f1c72. All 32 M01–M10 variants meet local QA-003 | Physical devices, assistive technology, licensing and integration approval |
 | B05 | IN PROGRESS | 63e12ef through cc75631. All 30 variants have editor, persistence and published browser checks. M13 and M15–M20 qualify locally | Actual screen reader for M11 and M14, approved provider rejection for M12, physical devices and legal review |
-| B06 | IN PROGRESS | 50b5f9d, 8376135, 5c79b80. Follow, exact pins, cross-brand review, footer modes. f451a16 and 0a2352c verify mixed pins through the footer, replacement and indirect exclusions | Review legacy audit findings, deeper transitive usage and simultaneous rejoin or restoration |
-| B07 | IN PROGRESS | 50b5f9d, dd2dadc, c09d55b, 5c79b80. Pinned inventory, failed builds, rollback, ed29e46 and 7cd7201 real PostgreSQL contention and Redis redelivery during replacement. a684f39 and 8a981b8 recover interrupted dispatch and check retained bundles both ways. 1e30ffb restores private documents. b398cbc exercises overlap and backlog | Real edge, adverse transaction and backlog endurance, scheduled work versus restoration |
+| B06 | IN PROGRESS | 50b5f9d, 8376135, 5c79b80. Follow, exact pins, cross-brand review, footer modes. f451a16 and 0a2352c verify mixed pins through the footer, replacement and indirect exclusions. a009f35 races reviewed rejoin against media replacement | Review legacy audit findings, deeper transitive usage and multi-brand contention |
+| B07 | IN PROGRESS | 50b5f9d, dd2dadc, c09d55b, 5c79b80. Pinned inventory, failed builds, rollback, ed29e46 and 7cd7201 real PostgreSQL contention and Redis redelivery during replacement. a684f39 and 8a981b8 recover interrupted dispatch and check retained bundles both ways. 1e30ffb restores private documents. b398cbc exercises overlap and backlog. a009f35 and 4f033f2 verify private restoration during scheduled activation and slow reads during purge retries | Real edge, sustained transaction and queue pressure, lock durations |
 | B08 | IN PROGRESS | e8b6e52, dd2dadc. Public manifest, placement approval, resize and teardown, loader rejection tests | Host action adapters, DG CSP, target mobile devices and stale-client recovery |
-| B09 | IN PROGRESS | e8b6e52, connector configuration and normalized input validation, manual data approval, b13d64e and 9bd4d0b form acceptance, receipt retry and retention. b0b8249 through a1ead12 cover field errors, manual preview parity and M22–M24 layouts. 923b358 checks retained form integrity and active scope | Vendor adapters, stale-source matrix, abuse controls, consent and delivery signoff |
+| B09 | IN PROGRESS | e8b6e52, connector configuration and normalized input validation, manual data approval, b13d64e and 9bd4d0b form acceptance, receipt retry and retention. b0b8249 through a1ead12 cover field errors, manual preview parity and M22–M24 layouts. 923b358 checks retained form integrity and active scope. c89a900 and 4430d79 check acceptance races and localized conflict handling | Vendor adapters, stale-source matrix, abuse controls, consent and delivery signoff |
 | B10 | IN PROGRESS | b0b8249, 0c7257b and cf53b8f. Local popup focus, triggers, frequency and expiry. Sticky controls with simulated insets and synthetic remount in 4e0903d | Host lifecycle, physical device insets, screen reader and host overlay acceptance |
-| B11 | IN PROGRESS | c1c3b0b through 80de43d, cms:check, scripts, b3f7155 mixed lab measurements and 50beb48 synthetic decryption | Production monitoring, staging restore, regional load, security, accessibility and release approval |
+| B11 | IN PROGRESS | c1c3b0b through 80de43d, cms:check, scripts, b3f7155 mixed lab measurements and 50beb48 synthetic decryption. 0c20868 extends image contrast checks. 4f033f2 measures lab queue progress | Production monitoring, staging restore, regional load, security, accessibility and release approval |
 
 ## 5. Requirement traceability
 
@@ -79,7 +81,7 @@ The [variant register](validation/VARIANTS.csv) covers all 28 families and 86 la
 
 ## 7. Verification runs
 
-The [current log](validation/CONTINUATION.md) separates each run from its historical evidence. The full local PHP run on b398cbc passed 97 tests and 4,659 assertions. Later targeted checks overlap that suite. See individual revisions for the 28 smoke renders, 86-layout bilingual gallery, editor and placement checks, Redis and PostgreSQL interruptions, load and recovery drills. Keep the [historical runs](validation/RUN.md) at their tested versions.
+The [current log](validation/CONTINUATION.md) separates each run from its historical evidence. The full local PHP run through 0c20868 passed 101 tests and 4,745 assertions. The later missing-property check at 23e4380 passed 1 test and 7 assertions separately. Hosted Verify [at 2ad23ad](https://github.com/tekleabkidus-commits/KemerUi/actions/runs/50990324783) passed 99 tests and 4,701 assertions. The full local PHP run on b398cbc passed 97 tests and 4,659 assertions. Later targeted checks overlap that suite. See individual revisions for the 28 smoke renders, 86-layout bilingual gallery, editor and placement checks, Redis and PostgreSQL interruptions, load and recovery drills. Keep the [historical runs](validation/RUN.md) at their tested versions.
 
 ## 8. Migrations, configuration and compatibility
 
@@ -99,11 +101,17 @@ Migrations 000003–000009 add staff MFA and invitations, API receipts, metadata
 - Business and content owners must supply legal approval, rights, locale copy, approved destinations, staff and retention policies, EXT-02, 06, 08, 10, 12. Forms remain off by default. No verified financial or login integrations exist.
 - Technical and data owners must supply host origins, lifecycle and CSP, provider API agreements, authentication and freshness rules, EXT-04, 05, 07. Unsupported connector and host modes are blocked from publishing. There is no implemented live connector service.
 - Operations must validate HTTPS, MFA, SMTP, private object storage, capacity, backups, alerts and disaster recovery, EXT-03, 09, 11. Monitoring and backup instructions are preparation only.
-- Independent gaps include API parity, incomplete field/variant behavior, theme and language edge cases, unverified accessibility, scheduled restoration races, historical usage, hard worker isolation, production security and scaling. No external blocker prevents local work on these.
+- Independent gaps include API parity, incomplete field/variant behavior, theme and language edge cases, unverified accessibility, cross-instance throttling, historical usage, hard worker isolation, production security and scaling. No external blocker prevents local work on these.
 
 ## 11. Continuation record
 
 ### Current next three tasks
+
+1. B03 and B06. Measure selection latency and query work with many references per page. The database still scans compatible inventories for copy review and reads the manifest for published revisions. Test concurrent archival during picker hydration, permission changes while a save is in flight and the approved user/device matrix.
+2. B02 and B07. Measure transaction and advisory-lock durations under sustained object delays, repeated isolated worker death and overlapping independent brands. Verify host/container quotas, scratch limits and supervisor alarms. Investigate retained inventory findings without deleting objects. Preserve expanded readers, keys, pending receipts and leases.
+3. B09–B11. Verify shared limiter behavior across instances, complete abuse/privacy review, extend contrast measurements to dialog and form states in resolved themes, and complete the [authorized evidence procedures](validation/RELEASE_REVIEW.md#evidence-to-capture-when-authorized). Keep collection, live providers and external delivery disabled pending approval.
+
+### Historical continuation at 2ad23ad
 
 1. B03 and B06. Extend tests/amharic.mjs and tests/editor.mjs with nested action, array and rich-text validation, offline recovery and a role change while a tab copy exists. Bound picker requests with server search and selected-ID hydration, then prove off-window pins survive filtering. Include invitation and version selectors.
 2. B02, B06 and B07. Extend tests/concurrency.php and tests/queue-drill.sh with scheduled publication versus restored drafts, simultaneous rejoin and media replacement across retained graphs, and hard worker loss during conversion on a separate temporary volume. Compare old and new readers, public IDs, file hashes, queue age, open transactions and lock waits.

@@ -1,0 +1,7 @@
+UX-A02 PASS keyboard Tab and Enter added and reordered a hero and opened the 390 px private preview with matching identities
+T-DRAFT-03 PASS duplicate, undo, redo, reorder, stable distinct IDs after save, published version unchanged
+/nodes/2/content/buttons/1/label/am · Maximum string length is 40, found 41
+/nodes/2/actions/1/payload/url · Maximum string length is 2048, found 2069
+/nodes/3/content/body/am/children/1/children/0/text · Maximum string length is 20000, found 20001
+Offline copy hidden after demotion, restored editor compared and discarded, no automatic writes.
+UX-A01 PASS concurrent button edits returned 412, recovered local copy, persisted winner and unchanged live link
