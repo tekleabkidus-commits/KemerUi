@@ -1,0 +1,4 @@
+S3 emulator PUT 403, failed operation, original published revision still readable, no extra outbox row.
+Local purge receiver 503, 202 and wrong-brand 200 stayed pending after Redis acknowledgement.
+Overlapping reconciliation: 3s delayed reply timed out, replay returned the same final receipt while in flight. Five attempts, one receiver key, acknowledgement retained, no further request.
+Reviewed resubmission published. First S3 artifact retained. No external CDN or remote store tested.

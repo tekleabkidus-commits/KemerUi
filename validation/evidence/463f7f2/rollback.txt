@@ -1,0 +1,4 @@
+T-SHARE-01 PASS draft impact listed both followers and the module, live copy unchanged until activation, one manifest updated both followers, independent copy and unrelated edits preserved
+T-PUB-06 PASS selected historical page, inspected exact theme, footer and module revisions before and after pin, verified public output and unchanged sibling
+T-PUB-09 PASS expired offer hidden and current offer present on both followers after footer and module publication and after page rollback
+PUB-013 PASS reviewed all proposed bindings and opened private candidate before confirmation. Page rejoined latest shared footer and module. Sibling revision and draft preserved.

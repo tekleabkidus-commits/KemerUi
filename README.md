@@ -6,20 +6,22 @@ See the [development support matrix](docs/SUPPORT.md) for tested versions, servi
 
 ## Start locally
 
-Use Node 24 with npm, PHP 8.4 with Composer 2, PDO PostgreSQL, GD, intl, curl, XML, mbstring, zip, fileinfo, FFmpeg with H.264 and ffprobe, Docker and OpenSSL. Commands below assume the project root. On the provided Debian 13 amd64 cloud computer, this optional setup installs PHP and Composer under the ignored .runtime directory.
+For the media worker use Linux with Python 3, /proc and PHP POSIX support. Use Node 24 with npm, PHP 8.4 with Composer 2, PDO PostgreSQL, GD, intl, curl, XML, mbstring, zip, fileinfo, FFmpeg with H.264 and ffprobe, Docker and OpenSSL. Commands below assume the project root. On the provided Debian 13 amd64 cloud computer, this optional setup installs PHP and Composer under the ignored .runtime directory.
 
 ```bash
 bash scripts/debian-tools.sh
 source .runtime/activate
 ```
 
-In subsequent shells with that runtime, only repeat the source command. On a clean development machine, run the following once.
+In subsequent shells with that runtime, only repeat the source command. First inspect the existing configuration, database volume, private files and live pointers without displaying secrets. If any state survives, follow [recovery](docs/RECOVERY.md) and retain the matching key. Only for a confirmed empty, isolated development installation run the following once.
 
 ```bash
 bash scripts/services.sh
 composer install --no-interaction
 php artisan key:generate
 php artisan migrate
+php artisan migrate:status
+php artisan cms:audit-placements
 npm ci
 npm run build
 php artisan cms:owner your-address@example.org "Editorial team"
@@ -35,7 +37,7 @@ php artisan queue:work --tries=2 --timeout=75
 php artisan schedule:work
 ```
 
-The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm run build after frontend changes. Restart long-running workers after a code or configuration change. Stop foreground commands with Ctrl+C. Stop local services with docker stop kemer-cache kemer-db and resume with bash scripts/services.sh. In this checkout the database is already migrated and keyed. Create an owner for your own workspace before first sign-in.
+The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm run build after frontend changes. Restart long-running workers after a code or configuration change. Stop foreground commands with Ctrl+C. Stop local services with docker stop kemer-cache kemer-db and resume with bash scripts/services.sh. Create an owner for your own workspace before first sign-in.
 
 ## Module gallery
 
@@ -51,6 +53,10 @@ Sign in, select a brand and open **Module gallery** at `/admin/brands/{brand}/ga
 6. Use **Review release** to see affected resources, then confirm. For a scheduled release use Addis Ababa local time. Inspect Publish history for confirmation or errors. Retry after correcting the cause. Published pages and modules expose Embed with selectable language, standalone or module URL, auto-height snippet and plain iframe. Add approved HTTPS host origins under Staff & domains first. Host integration still needs acceptance.
 7. For recovery use Rollback on a live page and choose a prior revision. Inspect the theme, destination, module, footer and media inventory before confirmation. Its old dependencies stay pinned. Select Prepare private review, inspect the proposed dependencies, open the private preview and confirm rejoining. Review again if the base changes. Restoring disabled page delivery requires its own confirmation. Restore brand in Publish history replaces the entire active composition with a new release. Withdrawal makes the public page unavailable while preserving revisions.
 8. Manual data uses **Datasets** and a separately published snapshot. Bind it to the matching module. Forms require an approved privacy destination, definition, consent policy and CMS_FORMS_ENABLED. Inbox read permission is separate. No live feed or provider account is bundled.
+
+Use the list search and sort controls to browse 25 records at a time. Publish history has separate controls for operations and releases. In the editor, follow the translation or validation link to the affected field. After a failed save, **Keep in this tab and close** saves a local copy in this browser tab. Reopen the same resource as the same staff user and compare before recovering or discarding it. Avoid this on shared devices. Closing the tab can lose the copy.
+
+For non-page content, open **Versions**, inspect the current draft and the desired publication, then **Restore as private draft**. This replaces the draft content. It retains the resource identity, existing public release and scheduled jobs. Review those jobs and the dependencies before separately publishing the restored draft.
 
 ### Recovering interrupted work
 
@@ -71,6 +77,13 @@ node tests/behaviors.mjs
 node tests/responsive.mjs
 KEMER_TEST_LOCAL=yes php tests/concurrency.php
 KEMER_TEST_LOCAL=yes bash tests/queue-drill.sh
+KEMER_TEST_LOCAL=yes bash tests/encrypted-restore.sh
+KEMER_TEST_LOCAL=yes node tests/paging.mjs
+KEMER_TEST_LOCAL=yes node tests/amharic.mjs
+KEMER_TEST_LOCAL=yes node tests/contrast.mjs
+KEMER_TEST_LOCAL=yes node tests/keyboard.mjs
+KEMER_TEST_LOCAL=yes node tests/placements.mjs
+KEMER_TEST_LOCAL=yes node tests/placements.mjs sticky
 KEMER_TEST_LOCAL=yes bash tests/renderer-drill.sh
 KEMER_TEST_LOCAL=yes node tests/content.mjs
 KEMER_TEST_LOCAL=yes node tests/content-editor.mjs
@@ -78,7 +91,7 @@ KEMER_TEST_LOCAL=yes node tests/content-editor.mjs manual
 KEMER_OVERLAYS=yes node tests/behaviors.mjs
 KEMER_TEST_LOCAL=yes node tests/families.mjs
 KEMER_TEST_LOCAL=yes KEMER_SCREENSHOT=/tmp/large-am.png node tests/hero.mjs
-KEMER_TEST_LOCAL=yes node tests/forms.mjs
+for layout in stacked two_column compact; do KEMER_TEST_LOCAL=yes node tests/forms.mjs "$layout"; done
 KEMER_TEST_LOCAL=yes node tests/editor.mjs
 KEMER_TEST_LOCAL=yes node tests/core-editor.mjs
 KEMER_TEST_LOCAL=yes node tests/video.mjs
