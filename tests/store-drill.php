@@ -56,13 +56,31 @@ $failure = $publish();
 checkDrill($failure->status === 'failed' && $failure->reason === 'Artifact write failed.');
 checkDrill(Delivery::live($id)[1]->revision === $revision && DB::table('outbox')->count() === 1);
 echo "S3 emulator PUT 403, failed operation, original published revision still readable, no extra outbox row.\n";
-foreach (['pending', 'pending', 'acknowledged'] as $status) {
+foreach (['pending', 'pending', 'pending'] as $status) {
     $scan = DispatchRecovery::run();
     $report = ReleaseAudit::inspect($brand, null, false);
     checkDrill($report['cache_marker'] === 'acknowledged' && $report['purge'] === $status && ! $report['invalid']);
     checkDrill($scan['failed'] === (int) ($status === 'pending') && Delivery::live($id)[1]->revision === $revision);
 }
-echo "Local purge receiver 503 and 202 stayed pending after Redis acknowledgement. Matching 200 purged receipt cleared warning.\n";
+echo "Local purge receiver 503, 202 and wrong-brand 200 stayed pending after Redis acknowledgement.\n";
+$stats = fn () => Illuminate\Support\Facades\Http::timeout(1)->get(config('filesystems.disks.s3.endpoint').'/stats')->throw()->json();
+$slow = new Symfony\Component\Process\Process([PHP_BINARY, 'artisan', 'cms:reconcile'], base_path(), timeout: 10);
+$slow->start();
+$deadline = microtime(true) + 5;
+while (! $stats()['waiting']) {
+    checkDrill(microtime(true) < $deadline && $slow->isRunning());
+    usleep(25000);
+}
+checkDrill(ReleaseAudit::inspect($brand, null, false)['purge'] === 'pending');
+$scan = DispatchRecovery::run();
+checkDrill($scan['purged'] === 1 && $slow->isRunning());
+checkDrill($slow->wait() === 1 && json_decode($slow->getOutput(), true)['failed'] === 1);
+$report = $stats();
+checkDrill($report['attempts'][$first->release] === 5 && count($report['receipts']) === 1
+    && $report['receipts'][$first->release]['brand'] === $brand);
+checkDrill(ReleaseAudit::inspect($brand, null, false)['purge'] === 'acknowledged' && Delivery::live($id)[1]->revision === $revision);
+checkDrill(DispatchRecovery::run()['failed'] === 0 && $stats()['attempts'] === $report['attempts']);
+echo "Overlapping reconciliation: 3s delayed reply timed out, replay returned the same final receipt while in flight. Five attempts, one receiver key, acknowledgement retained, no further request.\n";
 checkDrill($publish()->status === 'published' && Delivery::live($id)[1]->revision !== $revision);
 checkDrill(! ReleaseAudit::inspect($brand, $first->release, true)['invalid']);
 echo "Reviewed resubmission published. First S3 artifact retained. No external CDN or remote store tested.\n";

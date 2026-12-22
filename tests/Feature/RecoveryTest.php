@@ -160,6 +160,31 @@ class RecoveryTest extends BrandCase
         $this->assertSame(207, DB::table('outbox')->count());
     }
 
+    public function test_purge_backlog_rotates_past_a_failing_batch_even_when_cache_is_offline()
+    {
+        config(['cms.purge_url' => 'https://purge.invalid/clear']);
+        $ids = [];
+        foreach (range(1, 105) as $i) {
+            $ids[] = $id = (string) Str::uuid();
+            DB::table('releases')->insert(['id' => $id, 'brand' => $this->brand, 'manifest' => '{}']);
+            DB::table('outbox')->insert(['release' => $id, 'purge_required' => true, 'created_at' => now()->subSeconds(120 - $i)]);
+        }
+        Cache::shouldReceive('put')->andReturn(false);
+        Http::fake(function ($request) use ($ids) {
+            $this->assertTrue($request->hasHeader('Idempotency-Key', $request['release']));
+
+            return in_array($request['release'], array_slice($ids, 0, 100), true)
+                ? Http::response([], 503) : Http::response($request->data() + ['status' => 'purged']);
+        });
+        $this->assertSame(200, DispatchRecovery::run()['failed']);
+        $this->assertSame(5, DispatchRecovery::run()['purged']);
+        config(['cms.purge_url' => null]);
+        $this->assertSame(200, DispatchRecovery::run()['failed']);
+        $this->assertSame(100, DB::table('outbox')->whereNull('purged_at')->count());
+        $this->assertSame(105, DB::table('outbox')->whereNull('delivered_at')->count());
+        Http::assertSentCount(200);
+    }
+
     public function test_purge_requires_matching_final_receipt_independent_of_cache()
     {
         config(['cms.purge_url' => 'https://purge.invalid/clear']);
