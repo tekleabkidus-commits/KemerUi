@@ -61,6 +61,11 @@ class Delivery
 
     private function view($snapshot, $ancestors)
     {
-        return response()->view('page', compact('snapshot'))->withHeaders(['Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors $ancestors; base-uri 'none'; object-src 'none'; form-action 'self'", 'Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer', 'X-Content-Type-Options' => 'nosniff']);
+        $requested = request()->query('locale');
+        $supported = $snapshot->document->locales ?? $snapshot->settings->locales ?? ['en', 'am'];
+        $language = in_array($requested, $supported, true) ? $requested
+            : ($snapshot->document->default_locale ?? $snapshot->settings->default_locale ?? 'en');
+
+        return response()->view('page', compact('snapshot', 'language'))->withHeaders(['Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors $ancestors; base-uri 'none'; object-src 'none'; form-action 'self'", 'Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer', 'X-Content-Type-Options' => 'nosniff']);
     }
 }

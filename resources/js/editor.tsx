@@ -355,7 +355,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
             ctx.datasets.map((v: Data) => [v.id, v.document]),
         ),
         forms: Object.fromEntries(ctx.forms.map((v: Data) => [v.id, v])),
-        footer: d.footer?.mode !== "none" && footer?.document,
+        footer: !single && d.footer?.mode !== "none" && footer?.document,
         shared: Object.fromEntries(
             ctx.modules.map((v: Data) => [v.id, v.document]),
         ),

@@ -176,7 +176,11 @@ try {
         .waitFor({ timeout: 25000 });
     const live = await browser.newPage();
     for (const path of ["/p/", "/embed/pages/"]) {
-        await live.goto(origin + path + seed.id + "?locale=en");
+        const response = await live.goto(
+            origin + path + seed.id + "?locale=en",
+        );
+        assert.match(await response.text(), /<html lang="am">/);
+        assert.equal(await live.title(), "መግቢያ");
         for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
             await live.setViewportSize({ width, height: 900 });
             await live.evaluate(
