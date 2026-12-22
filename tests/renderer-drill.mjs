@@ -52,6 +52,9 @@ const check = async (cwd, fixtures, phase) => {
         const page = await browser.newPage({
             viewport: { width: 390, height: 844 },
         });
+        // Cold boot and config parsing can dominate the single-threaded
+        // local server. This drill asserts compatibility, not latency.
+        page.setDefaultNavigationTimeout(30000);
         page.setDefaultTimeout(8500);
         const errors = [];
         page.on("pageerror", (e) => errors.push(e.message));
