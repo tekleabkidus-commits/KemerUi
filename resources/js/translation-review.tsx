@@ -1,5 +1,5 @@
 import type { Data } from "./model";
-export function TranslationReview({ document }: Data) {
+export function TranslationReview({ document, locate }: Data) {
     if (!document?.locales || !document.settings) return null;
     const fallback = document.settings.locale_fallback?.enabled
         ? document.default_locale
@@ -33,7 +33,9 @@ export function TranslationReview({ document }: Data) {
             </p>
             <ul>
                 {messages.map((m) => (
-                    <li key={m}>{m}</li>
+                    <li key={m}>
+                        <button onClick={() => locate(m)}>{m}</button>
+                    </li>
                 ))}
             </ul>
         </details>

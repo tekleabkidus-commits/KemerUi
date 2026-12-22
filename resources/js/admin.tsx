@@ -229,7 +229,14 @@ function Studio({ session: initialSession }: Data) {
         admin = ["Administrator", "Owner"].includes(brand?.role),
         publish = admin || brand?.role === "Publisher",
         edit = admin || brand?.role === "Editor" || brand?.also_editor;
-    const paged = ["pages", "templates"].includes(kind);
+    const paged = [
+        "pages",
+        "templates",
+        "modules",
+        "footers",
+        "datasets",
+        "form-definitions",
+    ].includes(kind);
     const listQuery = paged
         ? "?" +
           new URLSearchParams({ page: String(page), search: q, sort, language })
@@ -325,6 +332,9 @@ function Studio({ session: initialSession }: Data) {
                     pages: result.pages,
                     total: result.total,
                 });
+                // Lists that can select other documents get those collections
+                // separately, without a page query. A standalone module has
+                // no shared-node library of its own.
                 data[kind] = result.items;
             }
             const h = data.releases;
@@ -371,6 +381,7 @@ function Studio({ session: initialSession }: Data) {
     const ctx = {
         ...context,
         preferences: session.user.preferences,
+        actor: session.user.id,
         base,
         edit: canEdit,
         publish,
@@ -1876,7 +1887,11 @@ function Studio({ session: initialSession }: Data) {
                         </form>
                     )}
                     {dialog.embed && (
-                        <Embed item={dialog.embed} origin={origin} />
+                        <Embed
+                            item={dialog.embed}
+                            origin={origin}
+                            settings={context.settings}
+                        />
                     )}
                     {dialog.rollback && (
                         <>
@@ -1913,8 +1928,10 @@ function Studio({ session: initialSession }: Data) {
         </div>
     );
 }
-function Embed({ item, origin }: Data) {
-    const [lang, set] = useState("en"),
+function Embed({ item, origin, settings }: Data) {
+    const [lang, set] = useState(
+            item.document.default_locale ?? settings.default_locale,
+        ),
         page = item.kind === "pages";
     const url =
         origin + "/embed/" + item.kind + "/" + item.id + "?locale=" + lang;

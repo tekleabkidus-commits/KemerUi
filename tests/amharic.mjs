@@ -1,0 +1,223 @@
+import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+if (process.env.KEMER_TEST_LOCAL !== "yes") throw Error("Local test only");
+const actor = { email: randomUUID() + "@example.org", password: randomUUID() };
+const seed = JSON.parse(
+    execFileSync("php", ["tests/seed-staff.php", "am"], {
+        input: JSON.stringify([actor]),
+    }),
+);
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+const origin = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
+const p = await browser.newPage({
+    viewport: { width: 1440, height: 960 },
+    reducedMotion: "reduce",
+});
+p.setDefaultTimeout(18000);
+let checks = 0;
+async function reach(target, action = "Enter", page = p) {
+    await target.waitFor();
+    for (let i = 0; i < 250; i++) {
+        if (await target.evaluate((el) => el === document.activeElement)) {
+            const visible = await target.evaluate((el) => {
+                const r = el.getBoundingClientRect(),
+                    s = getComputedStyle(el);
+                return (
+                    el.matches(":focus-visible") &&
+                    parseFloat(s.outlineWidth) > 0 &&
+                    r.top < innerHeight &&
+                    r.bottom > 0 &&
+                    r.left < innerWidth &&
+                    r.right > 0
+                );
+            });
+            assert.ok(visible, "Invisible focus " + target);
+            checks++;
+            if (action) await page.keyboard.press(action);
+            return;
+        }
+        await page.keyboard.press("Tab");
+    }
+    throw Error("Not reachable: " + target);
+}
+const button = (name) => p.getByRole("button", { name, exact: true }).first();
+async function type(target, value) {
+    await reach(target, null);
+    await p.keyboard.press("Control+a");
+    await p.keyboard.type(value);
+}
+try {
+    await p.goto(origin + "/admin");
+    await type(p.getByLabel("Email address"), actor.email);
+    await type(p.getByLabel("Password", { exact: true }), actor.password);
+    await reach(button("Sign in"));
+    await reach(button("Set up authenticator"));
+    const code = execFileSync(
+        "php",
+        [
+            "-r",
+            'require "vendor/autoload.php"; echo OTPHP\\TOTP::createFromSecret(trim(stream_get_contents(STDIN)))->now();',
+        ],
+        { input: await p.locator("code").innerText(), encoding: "utf8" },
+    );
+    await type(p.getByLabel("Authenticator code"), code);
+    await reach(button("Verify"));
+    await reach(p.getByRole("link", { name: "Continue to studio" }));
+    const field = (name) => p.getByLabel(name, { exact: true });
+    const saved = () => p.getByText("Draft · Saved", { exact: true }).waitFor();
+    const open = async (name) =>
+        p
+            .locator("article")
+            .filter({ hasText: name })
+            .getByRole("button", { name: "Open", exact: true })
+            .click();
+    for (const kind of ["Shared modules", "Standard footers", "Pages"]) {
+        await button(kind).click();
+        console.log("Checking", kind);
+        await p
+            .getByRole("combobox", { name: "Filter by language", exact: true })
+            .selectOption("am");
+        await p.getByText("Page 1 of 2").waitFor();
+        await button("Next page").press("Enter");
+        await p.getByText("Page 2 of 2").waitFor();
+        await open("QA 01");
+        assert.equal(await field("Locale").inputValue(), "am");
+        assert.equal(await field("Locale").locator("option").count(), 1);
+        await p.locator(".editor header button").first().click();
+        await p.getByText("Page 2 of 2").waitFor();
+        assert.equal(
+            await p
+                .getByRole("combobox", {
+                    name: "Filter by language",
+                    exact: true,
+                })
+                .inputValue(),
+            "am",
+        );
+    }
+    await field("Search").fill("QA 27");
+    await p.getByText("1 result", { exact: true }).waitFor();
+    await open("QA 27");
+    await button("Page settings").click();
+    assert.equal(
+        await p
+            .getByRole("combobox", {
+                name: "Default page language",
+                exact: true,
+            })
+            .inputValue(),
+        "am",
+    );
+    assert.ok(await p.getByLabel(/Enable English/).isDisabled());
+    await p
+        .getByRole("combobox", { name: "Footer", exact: true })
+        .selectOption("selected");
+    await p
+        .getByRole("combobox", { name: "Selected footer", exact: true })
+        .selectOption({ label: "QA 01" });
+    await p
+        .getByText(/Language review/)
+        .first()
+        .click();
+    await p
+        .getByRole("button", { name: /headline · missing am/ })
+        .press("Enter");
+    const input = p.getByLabel(/^Headline.*am/).first();
+    await input.waitFor();
+    await p.waitForFunction(
+        () => document.activeElement?.tagName === "TEXTAREA",
+    );
+    assert.ok(await input.evaluate((el) => el === document.activeElement));
+    // Bypass only the browser's maxlength to exercise the actual draft validator.
+    await input.evaluate((el) => el.removeAttribute("maxlength"));
+    console.log("Checking server validation");
+    await input.fill("ሰ".repeat(101));
+    await p.getByText(/Maximum string length is 100/).waitFor();
+    await button("Page settings").click();
+    await button("Go to invalid field").press("Enter");
+    await input.waitFor();
+    await p.waitForFunction(
+        () => document.activeElement?.tagName === "TEXTAREA",
+    );
+    assert.ok(await input.evaluate((el) => el === document.activeElement));
+    assert.equal(await input.inputValue(), "ሰ".repeat(101));
+    await input.fill("ሰላም ዓለም");
+    await p
+        .locator("aside")
+        .getByText("QA 01", { exact: true })
+        .locator("..")
+        .getByRole("button", { name: "Follow" })
+        .click();
+    await saved();
+    await p.reload();
+    await open("QA 27");
+    await button("Page settings").click();
+    assert.equal(
+        await p
+            .getByRole("combobox", { name: "Selected footer", exact: true })
+            .locator("option:checked")
+            .textContent(),
+        "QA 01",
+    );
+    await button("Review release").click();
+    const response = p.waitForResponse((r) =>
+        r.url().endsWith("/publications"),
+    );
+    await button("Confirm publication").click();
+    const job = (await (await response).json()).job_id;
+    await p
+        .locator("article")
+        .filter({ hasText: job })
+        .getByText("published", { exact: true })
+        .waitFor({ timeout: 25000 });
+    const live = await browser.newPage();
+    for (const path of ["/p/", "/embed/pages/"]) {
+        await live.goto(origin + path + seed.id + "?locale=en");
+        for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+            await live.setViewportSize({ width, height: 900 });
+            await live.evaluate(
+                () => (document.documentElement.style.fontSize = "200%"),
+            );
+            for (const text of ["ሰላም ዓለም", "መረጃ", "እንኳን ደህና መጡ"])
+                await live
+                    .getByText(text, { exact: true })
+                    .waitFor({ timeout: 5000 });
+            assert.equal(await live.locator("html").getAttribute("lang"), "am");
+            assert.ok(
+                await live.evaluate(
+                    () => document.documentElement.scrollWidth <= innerWidth,
+                ),
+            );
+        }
+    }
+    await button("Brand theme").click();
+    await button("Open").click();
+    await field("Enable English").check();
+    await saved();
+    await p.locator(".editor header button").first().click();
+    await button("Pages").click();
+    await open("QA 27");
+    await button("Page settings").click();
+    await field("Enable English").check();
+    await field("Locale").selectOption("en");
+    await button("Hero").click();
+    assert.equal(
+        await p
+            .getByLabel(/^Headline.*en/)
+            .first()
+            .inputValue(),
+        "Example headline",
+    );
+    await field("Locale").selectOption("am");
+    assert.equal(await input.inputValue(), "ሰላም ዓለም");
+    await saved();
+    console.log(
+        "Amharic-only brand, three lists 25+2, nested missing translation focus, last-window Follow and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.",
+    );
+} finally {
+    await browser.close();
+}

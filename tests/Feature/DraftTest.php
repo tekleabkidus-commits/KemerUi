@@ -22,7 +22,7 @@ class DraftTest extends BrandCase
 
     public function test_studio_paged_results_are_scoped_stable_and_keep_picker_arrays()
     {
-        foreach (['pages', 'templates'] as $kind) {
+        foreach (['pages', 'templates', 'footers', 'modules', 'datasets', 'form-definitions'] as $kind) {
             $url = $this->url.'/'.$kind;
             $a = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
             $a->nodes = [];
@@ -30,6 +30,23 @@ class DraftTest extends BrandCase
             $b->locales = ['am'];
             $b->default_locale = 'am';
             $b->settings->locale_fallback->fallback_locale = 'am';
+            $fixture = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+            if ($kind === 'modules') {
+                $a = $fixture('modules/M01_hero');
+                unset($a->content->image);
+                $a->variant = 'text_only';
+                $b = json_decode(json_encode($a));
+                $b->content->headline->am = 'ርዕስ';
+            } elseif ($kind === 'datasets') {
+                $a = $fixture('datasets/agents_draft')->content;
+                $b = json_decode(json_encode($a));
+                $a->records = [];
+                $b->records[0]->display_name = (object) ['am' => 'ስም'];
+            } elseif ($kind === 'form-definitions') {
+                $a = $fixture('forms/definition_draft')->document;
+                $b = json_decode(json_encode($a));
+                $b->success_message->am = 'ሰላም';
+            }
             $this->postJson($url, ['name' => 'zulu', 'document' => $a])->assertOk();
             $this->postJson($url, ['name' => 'Alpha%_', 'document' => $b])->assertOk();
             $this->getJson($url)->assertOk()->assertJsonCount(2);

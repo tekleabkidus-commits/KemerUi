@@ -84,8 +84,43 @@ export function Editor({ initial, ctx, close, release }: Data) {
     }, []);
     const [conflict, compare] = useState<Data | null>(null);
     const [grant, review] = useState<Data | null>(null);
+    const recoveryKey =
+        "kemer:draft:" +
+        ctx.actor +
+        ":" +
+        ctx.base +
+        initial.kind +
+        "/" +
+        initial.id;
+    const [recovery, recover] = useState<Data | null>(() => {
+        if (!ctx.edit) return null;
+        try {
+            const value = JSON.parse(
+                sessionStorage.getItem(recoveryKey) ?? "null",
+            );
+            if (
+                value?.item?.id === initial.id &&
+                value.item.kind === initial.kind &&
+                value.item.brand === initial.brand
+            )
+                return value;
+        } catch {
+            /* Storage can be unavailable in private browsing. */
+        }
+        return null;
+    });
+    function forget() {
+        try {
+            sessionStorage.removeItem(recoveryKey);
+        } catch {}
+        recover(null);
+    }
     const [item, change] = useState<Data>(initial),
-        [lang, language] = useState<string>(ctx.preferences.language || "en"),
+        [chosen, language] = useState<string>(
+            ctx.preferences.language ||
+                initial.document.default_locale ||
+                ctx.settings.default_locale,
+        ),
         [width, size] = useState(innerWidth < 768 ? 320 : 768),
         [filter, search] = useState(""),
         [selected, select] = useState(""),
@@ -98,6 +133,8 @@ export function Editor({ initial, ctx, close, release }: Data) {
         redo = useRef<Data[]>([]);
     const { kind, id, document: d } = item,
         single = kind === "modules";
+    const enabled = (kind === "settings" ? d : ctx.settings).locales;
+    const lang = enabled.includes(chosen) ? chosen : enabled[0];
     const path = ctx.base + kind + "/" + id;
     const update = (n: Data) => {
         if (!ctx.edit) return;
@@ -120,6 +157,8 @@ export function Editor({ initial, ctx, close, release }: Data) {
             e.preventDefault();
         };
         window.addEventListener("beforeunload", before);
+        if (status.startsWith("Error"))
+            return () => window.removeEventListener("beforeunload", before);
         const t = setTimeout(async () => {
             if (busy.current) return;
             if (!navigator.onLine) {
@@ -142,8 +181,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     etag: result.etag,
                     version: result.version,
                 };
-                if (current.current === item) state("Saved");
-                else {
+                if (current.current === item) {
+                    forget();
+                    state("Saved");
+                } else {
                     state("Pending");
                     again((i) => i + 1);
                 }
@@ -242,6 +283,51 @@ export function Editor({ initial, ctx, close, release }: Data) {
         save({ ...d, nodes: patch(rest, destination, (a) => [...a, n]) });
     };
     const [media, setMedia] = useState(ctx.media);
+    // Opis reports JSON pointers. Translation review uses dotted paths.
+    function locate(message: string) {
+        const [raw, hint = ""] = message.split(" · ");
+        const parts = raw.replace(/^\//, "").split(/[./]/);
+        let value = d;
+        let nodeId = single ? d.id : "";
+        const locale =
+            parts.at(-1)?.match(/^(am|en)$/)?.[0] ||
+            hint.match(/^(?:missing )?(am|en)\b/)?.[1];
+        if (locale && enabled.includes(locale)) language(locale);
+        if (locale === parts.at(-1)) parts.pop();
+        while (
+            parts.length &&
+            !["content", "settings", "accessibility", "data_source"].includes(
+                parts[0],
+            )
+        ) {
+            value = value?.[parts.shift()!];
+            if (value?.kind && value.id) nodeId = value.id;
+        }
+        select(nodeId);
+        parts.shift();
+        requestAnimationFrame(() => {
+            const panel = document.querySelector(".inspector");
+            if (!panel) return;
+            let field: HTMLElement | null = null;
+            while (parts.length && !field) {
+                field = panel.querySelector<HTMLElement>(
+                    '[data-field="' + CSS.escape(parts.join(".")) + '"]',
+                );
+                parts.pop();
+            }
+            const input = field?.matches("input,textarea,select")
+                ? field
+                : (field?.querySelector<HTMLElement>(
+                      "input,textarea,select,button",
+                  ) ??
+                  panel.querySelector<HTMLElement>("textarea[aria-label]"));
+            if (!input) return;
+            for (let p = input.parentElement; p; p = p.parentElement)
+                if (p instanceof HTMLDetailsElement) p.open = true;
+            input.focus();
+            input.scrollIntoView({ block: "center" });
+        });
+    }
     const fx = {
         ...ctx,
         media,
@@ -293,8 +379,58 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     Draft · {offline ? "Offline · " : ""}
                     {status}
                 </small>
+                {ctx.edit && recovery && status === "Saved" && (
+                    <>
+                        <button
+                            onClick={() => {
+                                saved.current = {
+                                    ...initial,
+                                    etag: recovery.etag,
+                                };
+                                compare(initial);
+                                current.current = recovery.item;
+                                change(recovery.item);
+                                language(recovery.lang);
+                                select(recovery.selected);
+                                state(
+                                    "Error: Recovered local edits. Compare with server before retrying or saving a copy.",
+                                );
+                            }}
+                        >
+                            Recover local edits
+                        </button>
+                        <button onClick={forget}>Discard tab copy</button>
+                    </>
+                )}
                 {status.startsWith("Error") && (
                     <>
+                        {status.startsWith("Error: /") && (
+                            <button onClick={() => locate(status.slice(7))}>
+                                Go to invalid field
+                            </button>
+                        )}
+                        <button
+                            onClick={() => {
+                                try {
+                                    sessionStorage.setItem(
+                                        recoveryKey,
+                                        JSON.stringify({
+                                            item,
+                                            selected,
+                                            lang,
+                                            etag: saved.current.etag,
+                                        }),
+                                    );
+                                    close();
+                                } catch {
+                                    alert(
+                                        "Tab storage unavailable. Copy your edits before leaving.",
+                                    );
+                                }
+                            }}
+                        >
+                            Keep in this tab and close
+                        </button>
                         {conflict && (
                             <details>
                                 <summary>
@@ -321,6 +457,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                             conflict;
                                         change(conflict);
                                         state("Saved");
+                                        forget();
                                         compare(null);
                                         select("");
                                         review(null);
@@ -332,7 +469,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
                         )}
                         <button
                             disabled={offline}
-                            onClick={() => again((i) => i + 1)}
+                            onClick={() => {
+                                state("Pending");
+                                again((i) => i + 1);
+                            }}
                         >
                             Retry
                         </button>
@@ -352,7 +492,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                         name: item.name + " copy",
                                         document: copy(d),
                                     })
-                                        .then(() => close())
+                                        .then(() => {
+                                            forget();
+                                            close();
+                                        })
                                         .catch(alert)
                                 }
                             >
@@ -394,8 +537,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     value={lang}
                     onChange={(e) => language(e.target.value)}
                 >
-                    <option value="en">English</option>
-                    <option value="am">አማርኛ</option>
+                    {enabled.includes("en") && (
+                        <option value="en">English</option>
+                    )}
+                    {enabled.includes("am") && <option value="am">አማርኛ</option>}
                 </select>
                 {isPage && (
                     <>
@@ -613,7 +758,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 <aside className="inspector">
                     <fieldset disabled={!ctx.edit}>
                         <h3>{label(n?.type_key || n?.kind || kind)}</h3>
-                        <TranslationReview document={d} />
+                        <TranslationReview document={d} locate={locate} />
                         {n && (!single || target?.parent) && (
                             <>
                                 {target?.parent &&

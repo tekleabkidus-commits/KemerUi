@@ -45,6 +45,53 @@ $brand = DB::transaction(function () use ($users, $scopes, $matrix) {
 
     return $brand;
 });
+if (($argv[1] ?? '') === 'am') {
+    Queue::fake();
+    $publish = function ($kind, $id) use ($brand) {
+        $pub = new Publishing;
+        $r = Request::create('/', 'POST', $pub->impact($brand, $kind, $id));
+        $r->headers->set('Idempotency-Key', (string) Str::uuid());
+        $job = $pub->submit($r, $brand, $kind, $id, 'publications')->getData()->job_id;
+        (new Activate($job))->handle();
+        $op = DB::table('operations')->find($job);
+        if ($op->status !== 'published') {
+            throw new RuntimeException($op->reason);
+        }
+    };
+    $settings = Documents::find($brand, 'settings');
+    $settings->document->locales = ['am'];
+    $settings->document->default_locale = 'am';
+    DB::table('documents')->whereId($settings->id)->update(['document' => json_encode($settings->document)]);
+    $publish('settings', $settings->id);
+    $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+    unset($page->settings->metadata);
+    $page->settings->title->am = 'መግቢያ';
+    $page->locales = ['am'];
+    $page->default_locale = $page->settings->locale_fallback->fallback_locale = 'am';
+    $hero = json_decode(file_get_contents(base_path('contracts/examples/modules/M01_hero.json')));
+    unset($hero->content->image);
+    $hero->variant = 'text_only';
+    $group = (object) ['id' => 'group_1', 'kind' => 'group', 'layout' => (object) [], 'children' => [$hero]];
+    $shared = Documents::rekey(json_decode(json_encode($hero)));
+    $shared->content->headline->am = 'እንኳን ደህና መጡ';
+    $footer = clone $page;
+    $footer->nodes = [Documents::rekey(json_decode(json_encode($shared)))];
+    $footer->nodes[0]->content->headline->am = 'መረጃ';
+    $page->nodes = [$group];
+    foreach (['modules' => $shared, 'footers' => $footer, 'pages' => $page] as $kind => $document) {
+        foreach (range(1, 27) as $i) {
+            $name = sprintf('QA %02d', $i);
+            $r = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(compact('document', 'name')));
+            $id = (new Documents)->write($r, $brand, $kind)->getData()->id;
+            DB::table("documents")->whereId($id)->update(["updated_at" => now()->subMinutes(28 - $i)]);
+            if ($i === 1 && $kind !== 'pages') {
+                $publish($kind, $id);
+            }
+        }
+    }
+    echo json_encode(compact('brand', 'id'));
+    exit;
+}
 if (($argv[1] ?? '') === 'paging') {
     $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
     $page->settings->title = (object) ['en' => 'Stored English title'];

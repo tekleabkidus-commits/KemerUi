@@ -18,9 +18,21 @@ class Contract
         $result = (new Validator)->validate($doc, $schema);
         if ($result->hasError()) {
             $formatter = new ErrorFormatter;
-            $errors = $formatter->formatFlat($result->error(), fn ($error) =>
-                $formatter->formatErrorKey($error).' · '.$formatter->formatErrorMessage($error));
-            abort(422, mb_substr(implode(' ', array_reverse(array_slice($errors, -4))), 0, 450));
+            // A page node matches one of several schemas. Prefer a concrete
+            // leaf violation over wrapper errors and irrelevant sibling kinds.
+            $best = null;
+            $depth = -1;
+            $formatter->formatFlat($result->error(), function ($error) use (&$best, &$depth) {
+                $score = count($error->data()->fullPath()) * 2
+                    + (int) (! $error->subErrors() && ($error->args()['expected'] ?? null) !== 'null');
+                if ($score > $depth) {
+                    $best = $error;
+                    $depth = $score;
+                }
+
+                return '';
+            });
+            abort(422, mb_substr($formatter->formatErrorKey($best).' · '.$formatter->formatErrorMessage($best), 0, 450));
         }
     }
 

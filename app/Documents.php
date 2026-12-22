@@ -40,15 +40,20 @@ class Documents
         $q = DB::table('documents')->whereBrand($brand)->whereKind($kind)->orderByDesc('updated_at')->orderBy('id');
 
         // Keep the unpaged array for explicit dependency pickers. The
-        // Studio page and template lists only fetch their current window.
-        if (request()->has('page') && in_array($kind, ['pages', 'templates'], true)) {
+        // Studio document lists only fetch their current window.
+        if (request()->has('page') && in_array($kind, ['pages', 'templates', 'modules', 'footers', 'datasets', 'form-definitions'], true)) {
             $input = request()->validate(['page' => 'required|integer|min:1|max:1000000', 'search' => 'nullable|string|max:200',
                 'sort' => 'sometimes|in:recent,name', 'language' => 'nullable|in:en,am']);
             if (($input['sort'] ?? 'recent') === 'name') {
                 $q->reorder()->orderByRaw('lower(name)')->orderBy('id');
             }
             if ($input['language'] ?? null) {
-                $q->whereJsonContains('document->locales', $input['language']);
+                if (in_array($kind, ['pages', 'templates', 'footers'], true)) {
+                    $q->whereJsonContains('document->locales', $input['language']);
+                } else {
+                    // Module, dataset and form drafts store translations without a locale envelope.
+                    $q->whereRaw('jsonb_path_exists(document, ?::jsonpath)', ['$.**.'.$input['language']]);
+                }
             }
             if (($search = trim($input['search'] ?? '')) !== '') {
                 $q->whereRaw("strpos(lower(concat_ws(' ',name,slug,id::text)),lower(?)) > 0", [$search]);

@@ -47,10 +47,11 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
     );
 }
 const icons = Object.keys(bundledIcons);
-export function Fields({ fields, v, set, ctx }: Data) {
+export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
     const { lang, media, actions } = ctx;
     return fields.map((f: Data) => {
         const k = f.key,
+            path = prefix + k,
             t = f.type,
             x = v[k],
             title = label(k) + (f.required ? " *" : "");
@@ -138,10 +139,12 @@ export function Fields({ fields, v, set, ctx }: Data) {
                                         fields={f.item_fields}
                                         v={item}
                                         set={update}
+                                        prefix={path + "." + i + "."}
                                         ctx={ctx}
                                     />
                                 ) : (
                                     <input
+                                        data-field={path + "." + i}
                                         aria-label={
                                             k === "cells"
                                                 ? (ctx.node.content.columns?.[i]
@@ -324,6 +327,7 @@ export function Fields({ fields, v, set, ctx }: Data) {
                             <label>
                                 Alt text · {lang}
                                 <input
+                                    data-field={path + ".alt"}
                                     value={ref.alt?.[lang] ?? ""}
                                     onChange={(e) => {
                                         const alt = { ...ref.alt };
@@ -587,7 +591,7 @@ export function Fields({ fields, v, set, ctx }: Data) {
             );
         }
         return (
-            <div key={k}>
+            <div key={k} data-field={path}>
                 {control}
                 {!f.required && x != null && (
                     <button className="reset" onClick={() => change(undefined)}>

@@ -155,6 +155,15 @@ try {
         .allTextContents();
     assert.match(diff[0], /Other editor/);
     assert.match(diff[1], /First editor/);
+    await button(b, "Keep in this tab and close").click();
+    await button(b, "Open").waitFor();
+    await b.reload();
+    await button(b, "Open").click();
+    await button(b, "Recover local edits").click();
+    assert.equal(await cta(b).inputValue(), "Other editor");
+    await b.getByLabel("Locale", { exact: true }).selectOption("am");
+    await b.getByLabel("Locale", { exact: true }).selectOption("en");
+    assert.equal(await cta(b).inputValue(), "Other editor");
     await button(b, "Save independent copy").press("Enter");
     await b.getByText("Keyboard QA copy", { exact: false }).first().waitFor();
     const copy = (await read(a, base)).find((x) => x.id !== id);
