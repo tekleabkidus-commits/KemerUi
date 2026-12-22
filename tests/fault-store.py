@@ -12,14 +12,23 @@ receipts = {}
 lock = threading.Lock()
 waiting = threading.Event()
 writes = 0
+slow_reads = 0
+backlog = None
 
 
 @Request.application
 def fault(request):
-    global writes
+    global writes, slow_reads, backlog
+    if request.path == '/backlog' and request.method == 'POST':
+        backlog = request.json['slow_release']
+        return Response(status=204)
+    if request.method == 'GET' and '/originals/' in request.path:
+        with lock:
+            slow_reads += 1
+        time.sleep(1.25)
     if request.path == '/stats':
         with lock:
-            return Response(json.dumps(dict(waiting=waiting.is_set(), attempts=attempts, receipts=receipts)),
+            return Response(json.dumps(dict(slow_reads=slow_reads, waiting=waiting.is_set(), attempts=attempts, receipts=receipts)),
                             content_type='application/json')
     if request.path == '/purge':
         body = request.json
@@ -39,7 +48,7 @@ def fault(request):
         with lock:
             receipt = receipts.setdefault(key, body | {'status': 'purged'})
             assert body['brand'] == receipt['brand']
-        if number == 4:
+        if number == 4 and backlog in (None, key):
             waiting.set()
             time.sleep(3)
             waiting.clear()

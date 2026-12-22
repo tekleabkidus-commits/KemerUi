@@ -29,6 +29,7 @@ checkDrill($app->environment('testing') && getenv('KEMER_TEST_LOCAL') === 'yes'
     && DB::connection()->getDatabaseName() === 'kemer_drill'
     && preg_match('~^http://127\.0\.0\.1:\d+$~D', config('filesystems.disks.s3.endpoint'))
     && config('cms.purge_url') === config('filesystems.disks.s3.endpoint').'/purge');
+$manager = Queue::getFacadeRoot();
 Queue::fake();
 Storage::disk('s3')->getClient()->createBucket(['Bucket' => 'kemer-drill']);
 $owner = User::create(['name' => 'QA', 'email' => 'store@example.org', 'password' => Str::random(48)]);
@@ -84,3 +85,56 @@ echo "Overlapping reconciliation: 3s delayed reply timed out, replay returned th
 checkDrill($publish()->status === 'published' && Delivery::live($id)[1]->revision !== $revision);
 checkDrill(! ReleaseAudit::inspect($brand, $first->release, true)['invalid']);
 echo "Reviewed resubmission published. First S3 artifact retained. No external CDN or remote store tested.\n";
+
+// Cross the 100-receipt scan boundary with actual releases. A failed
+// prefix must not starve the last release. Keep the first receipt intact.
+for ($i = 0; $i < 100; $i++) {
+    checkDrill($publish()->status === 'published');
+}
+$pending = fn () => DB::table('outbox')->whereNull('purged_at');
+checkDrill($pending()->count() === 101);
+$winner = Delivery::live($id)[1]->revision;
+$start = microtime(true);
+$scan = DispatchRecovery::run();
+$tail = $pending()->whereNull('purge_attempted_at')->sole()->release;
+checkDrill($scan['marked'] === 100 && $scan['failed'] === 100);
+$slowKey = $pending()->whereNotNull('purge_attempted_at')->value('release');
+Illuminate\Support\Facades\Http::timeout(2)->post(config('filesystems.disks.s3.endpoint').'/backlog', ['slow_release' => $slowKey])->throw();
+Queue::swap($manager);
+$uploads = [];
+foreach ([320, 640, 960] as $width) {
+    $file = Illuminate\Http\UploadedFile::fake()->image('slow.png', $width, 180);
+    $asset = (new App\Media)->upload(Request::create('/', 'POST', [], [], ['file' => $file]), $brand)['id'];
+    $uploads[$asset] = hash_file('sha256', $file->getRealPath());
+}
+checkDrill(Queue::size() === 3);
+$worker = new Symfony\Component\Process\Process([PHP_BINARY, 'artisan', 'queue:work', 'redis', '--stop-when-empty', '--max-jobs=3', '--timeout=30', '--tries=2'], base_path(), timeout: 120);
+$worker->start();
+$deadline = microtime(true) + 30;
+while (! $stats()['slow_reads']) {
+    checkDrill(microtime(true) < $deadline && $worker->isRunning());
+    usleep(50000);
+}
+$scan = DispatchRecovery::run();
+checkDrill($scan['marked'] === 1 && isset($stats()['attempts'][$tail]) && $pending()->count() === 101);
+echo "101 pending purges, cache markers 100+1, final release attempted by scan two during slow media reads.\n";
+$progress = [];
+for ($i = 0; $i < 6 && $pending()->exists(); $i++) {
+    $scan = DispatchRecovery::run();
+    $progress[] = [Queue::size(), $pending()->count(), $scan['failed']];
+    checkDrill(Delivery::live($id)[1]->revision === $winner);
+}
+checkDrill($worker->wait() === 0 && Queue::size() === 0 && ! $pending()->exists());
+$report = $stats();
+checkDrill($report['slow_reads'] >= 3 && count($report['receipts']) === 102 && $report['attempts'][$slowKey] === 5);
+foreach (DB::table('outbox')->pluck('release') as $key) {
+    $receipt = $report['receipts'][$key];
+    checkDrill($receipt['brand'] === $brand && $receipt['release'] === $key && $receipt['status'] === 'purged');
+}
+$age = DB::table('media')->whereIn('id', array_keys($uploads))->selectRaw('extract(epoch from clock_timestamp()-min(created_at)) as age')->first()->age;
+echo "Queue size, pending purges, failures per scan ".json_encode($progress).". Oldest asset age {$age}s at drain, elapsed ".round(microtime(true)-$start, 2)."s.\n";
+foreach ($uploads as $asset => $hash) {
+    checkDrill(DB::table('media')->find($asset)->state === 'ready' && hash('sha256', Storage::get("originals/$asset")) === $hash);
+}
+checkDrill(DispatchRecovery::run()['failed'] === 0 && $stats()['attempts'] === $report['attempts']);
+echo "Three slow originals (1.25s per GET), one Redis worker, one page, 102 exact receipts including prior acknowledgement. No live drift or extra retry.\n";

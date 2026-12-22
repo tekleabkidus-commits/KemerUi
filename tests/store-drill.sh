@@ -16,4 +16,6 @@ port=$(cat "$KEMER_DRILL/port")
 [[ "$port" =~ ^[0-9]+$ ]]
 export AWS_ENDPOINT="http://127.0.0.1:$port" CMS_PURGE_URL="http://127.0.0.1:$port/purge"
 php artisan migrate --no-interaction --quiet
+php artisan migrate:status | grep -E '00001[012]_.*Ran' | awk 'END {exit NR != 3}'
+php artisan cms:audit-placements
 php tests/store-drill.php
