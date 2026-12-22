@@ -27,6 +27,7 @@ class Inbox
     public function submit(Request $r, $id)
     {
         abort_unless(config('cms.forms'), 403, 'Forms are disabled.');
+        abort_unless($r->isJson(), 415, 'Send application/json.');
         abort_if(strlen($r->getContent()) > 65536, 413);
         $body = json_decode($r->getContent());
         Contract::schema('form_submission', $body);
@@ -39,8 +40,9 @@ class Inbox
         abort_unless($entry && $entry->kind === 'form-definitions', 409, 'Form is no longer available.');
         $definition = $entry->document;
         $consumer = null;
+        $visibility = null;
         if ($entry->revision !== $body->form_revision_id) {
-            [$definition, $consumer] = $this->retainedDefinition($manifest, $id, $body->form_revision_id, $definition);
+            [$definition, $consumer, $visibility] = $this->retainedDefinition($manifest, $id, $body->form_revision_id, $definition);
         }
         if ($definition->consent->mode === 'required_checkbox') {
             abort_unless($body->consent ?? false, 422, 'Consent required.');
@@ -70,19 +72,42 @@ class Inbox
         abort_if($r->header('Idempotency-Key') !== $key, 400);
         // No object reads while holding these locks. Serialize acceptance
         // with release switches, form suspension and page withdrawal.
-        return DB::transaction(function () use ($b, $consumer, $id, $body, $key, $definition) {
+        return DB::transaction(function () use ($b, $consumer, $visibility, $id, $body, $key, $definition) {
             $brand = DB::table('brands')->whereId($b->id)->sharedLock()->firstOrFail();
             abort_if($brand->live !== $b->live || $brand->archived_at, 409, 'Release changed. Reload.');
             $active = fn ($target) => DB::table('documents')->whereBrand($b->id)->whereId($target)
                 ->whereArchived(false)->whereDisabled(false)->sharedLock()->first();
             abort_unless($active($id), 410);
-            abort_if($consumer && ! $active($consumer), 409, 'Form is no longer available.');
+            abort_if($consumer && (! $active($consumer) || ! $this->visible($visibility)), 409, 'Form is no longer available.');
             DB::table('submissions')->insertOrIgnore(['id' => Str::uuid(), 'brand' => $b->id, 'form' => $id, 'revision' => $body->form_revision_id, 'request_key' => $key, 'body' => encrypt(json_encode($body), false), 'expires' => now()->addDays($definition->retention_days)]);
             $saved = DB::table('submissions')->whereForm($id)->whereRequestKey($key)->first();
-            abort_if(json_decode(decrypt($saved->body, false)) != $body, 409, 'Duplicate key with changed fields.');
+            // JSON member order is insignificant, but numeric-looking
+            // strings and boolean answers are distinct submissions.
+            abort_if($this->canonical(json_decode(decrypt($saved->body, false))) !== $this->canonical($body), 409, 'Duplicate key with changed fields.');
 
             return response()->json(['receipt_id' => $saved->id, 'received_at' => date(DATE_ATOM, strtotime($saved->created_at)), 'status' => 'accepted'], 202);
         });
+    }
+
+    private function canonical(object $data): array
+    {
+        $values = (array) $data;
+        ksort($values);
+        foreach ($values as $key => $value) {
+            if (is_object($value)) {
+                $values[$key] = $this->canonical($value);
+            }
+        }
+
+        return $values;
+    }
+
+    private function visible(?object $visibility): bool
+    {
+        $time = now();
+
+        return ($visibility->enabled ?? true) && (! isset($visibility->starts_at) || $time->gte($visibility->starts_at))
+            && (! isset($visibility->ends_at) || $time->lt($visibility->ends_at));
     }
 
     // Only an active public artifact may authorize an older version. History alone is insufficient.
@@ -96,7 +121,7 @@ class Inbox
                 continue;
             }
             $visibility = $page->document->settings->visibility ?? null;
-            if (($visibility->enabled ?? true) === false || isset($visibility->starts_at) && now()->lt($visibility->starts_at) || isset($visibility->ends_at) && now()->gte($visibility->ends_at)) {
+            if (! $this->visible($visibility)) {
                 continue;
             }
             $snapshot = ReleaseAudit::read($page);
@@ -105,10 +130,10 @@ class Inbox
                 continue;
             }
             $old = $binding->document;
-            abort_if($old->privacy_action_id !== $current->privacy_action_id || $old->consent != $current->consent, 409, 'Consent has changed. Reload.');
+            abort_if($old->privacy_action_id !== $current->privacy_action_id || $this->canonical($old->consent) !== $this->canonical($current->consent), 409, 'Consent has changed. Reload.');
             $old->retention_days = min($current->retention_days, $old->retention_days);
 
-            return [$old, $page->id];
+            return [$old, $page->id, $visibility];
         }
         abort(409, 'Form has changed. Reload.');
     }

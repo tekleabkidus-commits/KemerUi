@@ -10,6 +10,21 @@ use Illuminate\Support\Str;
 
 class FormLifecycleTest extends BrandCase
 {
+    public function test_disabled_and_wrong_content_type_do_not_collect_or_disclose()
+    {
+        $url = '/public/v1/forms/'.Str::uuid().'/submissions';
+        foreach ([false => 403, true => 415] as $enabled => $expected) {
+            config(['cms.forms' => (bool) $enabled]);
+            $response = $this->post($url, ['unexpected' => 'private'], ['Accept' => 'text/html'])
+                ->assertStatus($expected)->assertHeader('Content-Type', 'application/json')->assertDontSee('private');
+            $response->assertJsonPath('request_id', $response->headers->get('X-Request-ID'));
+            $this->assertTrue((new \Opis\JsonSchema\Validator)->validate(
+                json_decode($response->getContent()), \App\Api\Gateway::schema(config('management.schemas.Error'))
+            )->isValid());
+        }
+        $this->assertDatabaseCount('submissions', 0);
+    }
+
     private function load($name)
     {
         return json_decode(file_get_contents(base_path("contracts/examples/$name.json")));
