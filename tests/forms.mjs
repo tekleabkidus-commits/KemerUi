@@ -52,6 +52,7 @@ try {
     });
     const path = "/public/v1/forms/" + fixture.form + "/submissions";
     const calls = [];
+    let stale = false;
     page.setDefaultTimeout(15000);
     // Inject a transport error after the actual server has committed the first success.
     await page.addInitScript((endpoint) => {
@@ -77,7 +78,14 @@ try {
             body.submission_id,
         );
         calls.push(body);
-        if (calls.length === 1 || calls.length === 4) {
+        if (stale) {
+            await route.continue({
+                postData: JSON.stringify({
+                    ...body,
+                    form_revision_id: "retired_revision",
+                }),
+            });
+        } else if (calls.length === 1 || calls.length === 4) {
             // Tamper with a select key in transit. The real endpoint must refuse it.
             await route.continue({
                 postData: JSON.stringify({
@@ -171,7 +179,7 @@ try {
     await page.waitForFunction(() => !!window.lostReceipt);
     await page
         .getByRole("alert")
-        .filter({ hasText: /Not sent/ })
+        .filter({ hasText: /Receipt unconfirmed/ })
         .waitFor();
     const retry = await send();
     assert.equal(retry.status(), 202);
@@ -191,6 +199,27 @@ try {
     assert.equal(calls[2].fields.topic, "general");
     assert.equal(calls[4].fields.topic, calls[2].fields.topic);
     assert.notEqual(calls[2].submission_id, calls[4].submission_id);
+    stale = true;
+    for (const lang of ["am", "en"]) {
+        await visit(lang);
+        const conflict = await send();
+        assert.equal(conflict.status(), 409);
+        assert.match(conflict.headers()["content-type"], /^application\/json/);
+        const error = await conflict.json();
+        assert.equal(error.request_id, conflict.headers()["x-request-id"]);
+        await page
+            .getByRole("alert")
+            .filter({ hasText: lang === "am" ? /ተቀይሯል/ : /Reload and review/ })
+            .waitFor();
+        assert.equal(
+            await page.locator("select[name=topic]").inputValue(),
+            "general",
+        );
+        assert.ok(await page.getByRole("checkbox").isChecked());
+    }
+    console.log(
+        "Both locales rejected a stale revision with 409, retained answers and requested review.",
+    );
     const count = execFileSync(
         "php",
         [

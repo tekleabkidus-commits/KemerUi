@@ -72,7 +72,34 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                                 .map((field: Data) => field.key),
                         );
                     }
-                    if (result.status !== 202) throw Error();
+                    if (result.status !== 202) {
+                        set("failed");
+                        if (result.status === 409) {
+                            notify(
+                                t(
+                                    "This form or submission has changed. Reload and review the form before sending again.",
+                                    "ቅጹ ወይም ያስገቡት መረጃ ተቀይሯል። እንደገና ከመላክዎ በፊት ገጹን እንደገና ይክፈቱና ቅጹን ይከልሱ።",
+                                ),
+                            );
+                        } else if ([403, 404, 410].includes(result.status)) {
+                            notify(t("This form is unavailable.", "ቅጹ አይገኝም።"));
+                        } else if (result.status === 422) {
+                            notify(
+                                t(
+                                    "Not sent. Review your answers and try again.",
+                                    "አልተላከም። መልሶችዎን ይከልሱና እንደገና ይሞክሩ።",
+                                ),
+                            );
+                        } else if (result.status === 429) {
+                            notify(
+                                t(
+                                    "Too many attempts. Wait before trying again.",
+                                    "ብዙ ጊዜ ሞክረዋል። ትንሽ ቆይተው እንደገና ይሞክሩ።",
+                                ),
+                            );
+                        } else throw Error();
+                        return;
+                    }
                     const receipt = await result.json();
                     if (
                         receipt?.status !== "accepted" ||
@@ -86,8 +113,8 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                     set("failed");
                     notify(
                         t(
-                            "Not sent. Review your answers and try again.",
-                            "አልተላከም። እንደገና ይሞክሩ።",
+                            "Receipt unconfirmed. Retry without changing your answers.",
+                            "ደረሰኙ አልተረጋገጠም። መልሶችዎን ሳይቀይሩ እንደገና ይሞክሩ።",
                         ),
                     );
                 }
