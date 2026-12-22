@@ -25,6 +25,35 @@ class SharedGraphTest extends BrandCase
         return DB::table('brands')->whereId($this->brand)->value('live');
     }
 
+    public function test_hundred_followers_use_four_scoped_reads_and_reject_a_stale_selection()
+    {
+        $page = $this->example('page_shared_bindings');
+        $page->nodes = [];
+        $rows = [];
+        foreach (range(1, 100) as $i) {
+            $id = (string) Str::uuid();
+            $rows[] = ['brand' => $this->brand, 'kind' => 'modules', 'id' => $id, 'name' => "Module $i",
+                'document' => json_encode($this->example('modules/M09_faq'))];
+            $page->nodes[] = $this->bind("item_$i", $id);
+        }
+        DB::table('documents')->insert($rows);
+        DB::enableQueryLog();
+        $start = microtime(true);
+        $url = $this->url.'/modules?page=1&picker=1&';
+        foreach (array_chunk(array_column($rows, 'id'), 25) as $ids) {
+            $this->getJson($url.http_build_query(compact('ids')))->assertOk()->assertJsonCount(25, 'items');
+        }
+        $queries = fn () => collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "documents"'))->count();
+        $this->assertSame(4, $queries());
+        fwrite(STDERR, sprintf("100 selected modules, 4 reads, %.3fs in process\n", microtime(true) - $start));
+        $path = $this->make('pages', $page);
+        $this->assertSame(6, $queries()); // one validation and one draft readback
+        DB::table('documents')->whereId($id)->update(['archived' => true]);
+        $this->getJson($url.http_build_query(compact('ids')))->assertJsonPath('total', 24)->assertJsonCount(24, 'items');
+        $this->putJson($path.'/draft', ['document' => $page], ['If-Match' => '"v1"'])->assertUnprocessable();
+        $this->getJson($path.'/draft')->assertJsonPath('version', 1)->assertJsonPath('document.nodes.99.shared_module_id', $id);
+    }
+
     public function test_expanded_boundaries_self_cycle_and_inaccessible_shared_content()
     {
         Storage::fake();

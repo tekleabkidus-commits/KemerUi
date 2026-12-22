@@ -67,8 +67,7 @@ export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
                         <option key={x.id} value={x.id}>
                             {x.name} · {x.width ?? x.variants.at(-1)?.width} ×{" "}
                             {x.height ?? x.variants.at(-1)?.height} ·{" "}
-                            {Math.ceil(x.bytes / 1024)} KiB · {x.usage_count}{" "}
-                            drafts
+                            {Math.ceil(x.bytes / 1024)} KiB
                         </option>
                     ))}
                 </select>

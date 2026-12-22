@@ -66,6 +66,14 @@ final class StudioList
             };
             $q->whereRaw("strpos(lower(concat_ws(' ',$columns)),lower(?)) > 0", [$search]);
         }
+        // Selected IDs are already capped at one window. A second query can
+        // count a record that disappears before the picker reads it.
+        if (isset($input['ids'])) {
+            $items = $q->limit(25)->get();
+
+            return ['items' => $decode ? $items->map($decode) : $items,
+                'total' => $items->count(), 'page' => 1, 'pages' => 1];
+        }
         $total = (clone $q)->count();
         $pages = max(1, (int) ceil($total / 25));
         $page = min((int) $input['page'], $pages);

@@ -102,12 +102,13 @@ class Contract
         $automatic = 0;
         $guides = [];
         $guideRefs = [];
-        $walk = function ($nodes, $level = 1, $tabs = false) use (&$walk, &$ids, &$count, $strict, $brand, $kind, &$guides, &$guideRefs, &$automatic) {
+        $shared = [];
+        $walk = function ($nodes, $level = 1, $tabs = false) use (&$shared, &$walk, &$ids, &$count, $strict, $brand, $kind, &$guides, &$guideRefs, &$automatic) {
             foreach ($nodes as $n) {
                 abort_if($level > 3 || isset($ids[$n->id]), 422, 'Duplicate node ID or depth exceeds three.');
                 $ids[$n->id] = true;
                 if ($n->kind === 'shared_module') {
-                    self::reference($brand, 'modules', $n->shared_module_id);
+                    $shared[strtolower($n->shared_module_id)] = true;
                     if ($n->mode === 'pinned') {
                         Resolver::pinnedRelease($brand, $n->shared_module_id, $n->revision_id ?? null);
                     }
@@ -358,6 +359,13 @@ class Contract
             }
         };
         $walk($kind === 'modules' ? [$doc] : ($doc->nodes ?? []));
+        if ($shared) {
+            $keys = array_keys($shared);
+            abort_unless(collect($keys)->every(fn ($key) => Str::isUuid($key))
+                && DB::table('documents')->whereBrand($brand)->whereKind('modules')
+                    ->whereArchived(false)->whereIn('id', $keys)->count() === count($keys),
+                422, 'Choose available modules in this brand.');
+        }
         if ($strict) {
             abort_if(array_diff($guideRefs, $guides), 422, 'Guide must reference a step guide in this document.');
         }

@@ -192,7 +192,9 @@ if (($argv[1] ?? '') === '--loss-only') {
     $id = $single(201, ...$create)['id'];
     $single(202, 'POST', "$root/pages/$id/publications", ['draft_version' => 1, 'base_release_id' => null], $key() + ['If-Match' => '"v1"']);
     $process('worker')->mustRun();
-    workerLoss($id, $dir, $brand, $process, $restart);
+    for ($round = 0; $round < 3; $round++) {
+        workerLoss($id, $dir, $brand, $process, $restart);
+    }
     exit;
 }
 [$first, $second] = $race('users', $owner->id, $create, $create);
@@ -217,6 +219,21 @@ verify(array_column($results, 0) === [201, 409] && $results[1][1]['code'] === 'h
     && DB::table('documents')->whereSlug('contested')->count() === 1, 'Concurrent slug collision returned '.json_encode(array_column($results, 0)));
 echo "Two editors claiming one slug PASS one 201, one 409 and one persisted page.\n";
 $update = ['PUT', "$root/pages/$id/draft", $page, ['If-Match' => '"v1"']];
+// The request passes its initial edit check while demotion holds the brand.
+$pending = DB::transaction(function () use ($brand, $editor, $start, $update) {
+    DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
+    $pending = $start(...[...$update, $editor->id]);
+    awaitDrill(function () use ($pending) {
+        verify($pending->isRunning(), 'Save escaped authority barrier.');
+        $pid = (int) $pending->getOutput();
+        return $pid && DB::selectOne('select cardinality(pg_blocking_pids(?)) as locks', [$pid])->locks > 0;
+    });
+    DB::table('members')->whereBrand($brand)->whereStaff($editor->id)->update(['role' => 'Viewer']);
+    return $pending;
+});
+verify($finish($pending)[0] === 403 && DB::table('documents')->find($id)->version === 1, 'Demoted save committed.');
+DB::table('members')->whereBrand($brand)->whereStaff($editor->id)->update(['role' => 'Editor']);
+echo "In-flight save denied after demotion, version unchanged.\n";
 $other = $update;
 $other[2] = json_decode(json_encode($page));
 $other[2]->settings->title->en = 'Second contender';
@@ -381,6 +398,7 @@ function workerLoss($id, $dir, $brand, $process, $restart)
     $media = new App\Media;
     // Lose PHP itself while a converter owns an incomplete rendition. The
     // supervisor must reap the processor even when no PHP finally block runs.
+    if (is_file("$dir/pids")) { unlink("$dir/pids"); }
     file_put_contents("$dir/mode", 'loss');
     $upload = $media->upload(Request::create('/', 'POST', [], [], ['file' => UploadedFile::fake()->image('loss.png', 800, 400)]), $brand)['id'];
     $hash = hash('sha256', Storage::get("originals/$upload"));

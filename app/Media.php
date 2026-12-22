@@ -17,6 +17,10 @@ class Media
             DB::table('documents')->selectRaw('count(*)')->whereColumn('documents.brand', 'media.brand')->whereArchived(false)
                 ->whereRaw("documents.document::text like '%' || media.id::text || '%'"), 'usage_count'
         )->whereBrand($brand)->where('state', '<>', 'archived')->latest()->orderBy('id');
+        if (request()->has('page') && request()->boolean('picker')) {
+            // Usage belongs in the library. Avoid a full document scan per choice.
+            $q->select('media.*');
+        }
         $decode = function ($m) {
             $m->variants = json_decode($m->variants);
             $m->metadata = json_decode($m->metadata);
@@ -63,6 +67,15 @@ class Media
     public function change(Request $r, $brand, $id)
     {
         Scope::check($brand, 'edit');
+        return DB::transaction(function () use ($r, $brand, $id) {
+            DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
+            Scope::check($brand, 'edit');
+            return $this->transition($r, $brand, $id);
+        });
+    }
+
+    private function transition(Request $r, $brand, $id)
+    {
         $q = DB::table('media')->whereBrand($brand)->whereId($id);
         if ($r->is('*/retry')) {
             abort_unless($q->whereState('failed')->update(['state' => 'processing', 'next_dispatch_at' => null]), 409);

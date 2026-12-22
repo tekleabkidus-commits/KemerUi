@@ -103,6 +103,7 @@ class Assets
             return self::job($q->whereId($id)->first());
         }
         if ($op === 'archiveMedia') {
+            DB::table('brands')->whereId($b)->lockForUpdate()->firstOrFail();
             $q->lockForUpdate();
         }
         $m = $q->whereId($id)->firstOrFail();

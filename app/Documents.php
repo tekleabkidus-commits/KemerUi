@@ -36,20 +36,21 @@ class Documents
 
     public function index($brand, $kind)
     {
-        Scope::check($brand);
+        $scope = Scope::check($brand);
         $q = DB::table('documents')->whereBrand($brand)->whereKind($kind)->orderByDesc('updated_at')->orderBy('id');
 
         // Keep legacy array responses for clients without window parameters.
         if (request()->hasAny(['page', 'ids'])) {
-            $window = StudioList::window($q, $kind, self::decode(...));
             if ($kind === 'modules') {
-                $entries = Resolver::manifest($brand, Scope::check($brand)->live);
-                foreach ($window['items'] as $item) {
-                    $item->published_revision = $entries[$item->id]->revision ?? null;
-                }
+                // Project just the revision for each visible row, even on large releases.
+                $q->select('documents.*')->selectSub(
+                    DB::table('releases')->whereBrand($brand)->whereId($scope->live)
+                        ->selectRaw("manifest -> documents.id::text ->> 'revision'"),
+                    'published_revision'
+                );
             }
 
-            return $window;
+            return StudioList::window($q, $kind, self::decode(...));
         }
 
         return $q->get()->map(fn ($d) => self::decode($d));
@@ -114,6 +115,21 @@ class Documents
     }
 
     public function write(Request $r, $brand, $kind, $id = null)
+    {
+        $ability = in_array($kind, ['settings', 'destinations']) ? 'admin' : 'edit';
+        $scope = Scope::check($brand, $ability);
+
+        return DB::transaction(function () use ($scope, $brand, $r, $kind, $id) {
+            // Serialize with transfers, staff changes and withdrawal. Check again
+            // after any lock wait, before validating references or writing a receipt.
+            DB::table('workspaces')->whereId($scope->workspace)->sharedLock()->firstOrFail();
+            DB::table('brands')->whereId($brand)->sharedLock()->firstOrFail();
+
+            return $this->save($r, $brand, $kind, $id);
+        });
+    }
+
+    private function save(Request $r, $brand, $kind, $id)
     {
         Scope::check($brand, in_array($kind, ['settings', 'destinations']) ? 'admin' : 'edit');
         $create = $r->isMethod('post');

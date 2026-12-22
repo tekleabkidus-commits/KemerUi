@@ -1,7 +1,18 @@
 import { useState, useEffect } from "react";
 import { api, type Data } from "./model";
 
+function useRefresh() {
+    const [epoch, update] = useState(0);
+    useEffect(() => {
+        const refresh = () => update((v) => v + 1);
+        window.addEventListener("focus", refresh);
+        return () => window.removeEventListener("focus", refresh);
+    }, []);
+    return epoch;
+}
+
 export function useChoices(path: string, title: string, generation = 0) {
+    const epoch = useRefresh();
     const [search, find] = useState(""),
         [page, turn] = useState(1);
     const [result, set] = useState<Data>({}),
@@ -30,7 +41,7 @@ export function useChoices(path: string, title: string, generation = 0) {
             active = false;
             clearTimeout(timer);
         };
-    }, [url, generation]);
+    }, [url, generation, epoch]);
     const current = result.url === url && !error;
     const controls = (
         <div className="choice-window">
@@ -109,7 +120,9 @@ const kinds: Record<string, string> = {
     page_public_id: "pages",
 };
 export function useReferences(base: string, document: Data, settings: Data) {
-    const [cache, store] = useState<Data>({});
+    const key = base + "#" + useRefresh();
+    const [snapshot, store] = useState<Data>({});
+    const cache = snapshot.key === key ? snapshot : {};
     const [error, fail] = useState("");
     const wanted = new Map<string, Set<string>>();
     function add(kind: string, id: unknown) {
@@ -166,9 +179,10 @@ export function useReferences(base: string, document: Data, settings: Data) {
             }
             if (active)
                 store((previous) => {
-                    const updated = { ...previous };
+                    const updated: Data =
+                        previous.key === key ? { ...previous } : { key };
                     for (const kind in next)
-                        updated[kind] = { ...previous[kind], ...next[kind] };
+                        updated[kind] = { ...updated[kind], ...next[kind] };
                     return updated;
                 });
         }
@@ -179,7 +193,7 @@ export function useReferences(base: string, document: Data, settings: Data) {
         return () => {
             active = false;
         };
-    }, [base, missing]);
+    }, [base, key, missing]);
     const rows = (kind: string) =>
         [...(wanted.get(kind) || [])]
             .map((id) => cache[kind]?.[id])
@@ -191,6 +205,12 @@ export function useReferences(base: string, document: Data, settings: Data) {
         forms: rows("form-definitions"),
         footers: rows("footers"),
         datasets: rows("datasets"),
-        error,
+        error:
+            error ||
+            ([...wanted].some(([kind, ids]) =>
+                [...ids].some((id) => cache[kind]?.[id] === null),
+            )
+                ? "A selected reference is unavailable. Review the selection before saving. Refocus to refresh."
+                : ""),
     };
 }
