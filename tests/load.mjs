@@ -4,18 +4,22 @@ import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 if (process.env.KEMER_TEST_LOCAL !== "yes") throw Error("Local test only");
-const pageId = JSON.parse(
+const queue = () =>
+    console.log(
+        "Runtime and Redis sample",
+        execFileSync("php", ["tests/load-status.php"], {
+            encoding: "utf8",
+        }).trim(),
+    );
+queue();
+const { linked: pageId, mix } = JSON.parse(
     execFileSync("php", ["tests/seed-families.php", "hero", "load"]),
-)[1].linked;
+)[1];
 const servers = [];
 function start() {
     const proc = spawn(
         "php",
-        [
-            "-S",
-            "127.0.0.1:0",
-            "../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
-        ],
+        ["-S", "127.0.0.1:0", "../tests/load-router.php"],
         { cwd: "public" },
     );
     servers.push(proc);
@@ -39,15 +43,19 @@ const browser = await chromium.launch({
 try {
     const pool = await Promise.all(Array.from({ length: 4 }, start));
     console.log(
-        "OPS-006 local cloud Debian amd64 (provider region unavailable), loopback, 4 PHP CLI servers, PostgreSQL, local private disk, no CDN. Published bilingual M01 image_left linked page, 720x1080 deterministic textured mobile source. Percentiles p50/p75/p95/max.",
+        "OPS-006 local cloud Debian amd64 (provider region unavailable), loopback, 4 PHP CLI servers, PostgreSQL, local private disk, no CDN. Published alternating M01 image_left and M01 + M09 FAQ + M10 guide pages, 720x1080 deterministic textured mobile source. Percentiles p50/p75/p95/max.",
     );
     const path = "/p/" + pageId;
     const read = async (i) => {
         const t = performance.now();
-        const r = await fetch(pool[i % pool.length] + path);
+        const mixed = i % 2 === 1;
+        const r = await fetch(
+            pool[i % pool.length] + (mixed ? "/p/" + mix : path),
+        );
         const html = await r.text();
         assert.equal(r.status, 200);
         assert.ok(html.includes("Updated") && html.includes("image_left"));
+        assert.equal(html.includes("Example question"), mixed);
         return [performance.now() - t, Buffer.byteLength(html)];
     };
     const cold = await Promise.all(pool.map((_, i) => read(i)));
@@ -55,7 +63,7 @@ try {
         "First HTTP access per process (OS and DB caches uncontrolled) ms",
         stats(cold.map((x) => x[0])),
         "HTML bytes",
-        cold[0][1],
+        cold.slice(0, 2).map((x) => x[1]),
     );
     for (const concurrency of [1, 4, 12]) {
         let counter = 0;
@@ -64,14 +72,15 @@ try {
         await Promise.all(
             Array.from({ length: concurrency }, async () => {
                 while (counter < 120) {
-                    const [ms, bytes] = await read(counter++);
-                    assert.equal(bytes, cold[0][1]);
+                    const i = counter++;
+                    const [ms, bytes] = await read(i);
+                    assert.equal(bytes, cold[i % 2][1]);
                     times.push(ms);
                 }
             }),
         );
         console.log(
-            "Warm requests",
+            "Warm requests, 0 errors",
             times.length,
             "concurrent",
             concurrency,
@@ -154,6 +163,85 @@ try {
             stats(results.map((x) => x[2])),
         );
     }
+    console.log(
+        "Mixed page, same network and CPU. Fresh then reused browser context with HTTP cache enabled, no object service or CDN. OS, DB, disk page cache uncontrolled. Readiness includes fonts and hero decode. Synthetic iframe only.",
+    );
+    for (const lang of ["en", "am"]) {
+        for (const host of [false, true]) {
+            const p = await browser.newPage({
+                viewport: { width: 390, height: 844 },
+                deviceScaleFactor: 2,
+                isMobile: true,
+                hasTouch: true,
+            });
+            const c = await p.context().newCDPSession(p);
+            await c.send("Network.enable");
+            await c.send("Emulation.setCPUThrottlingRate", { rate: 2 });
+            await c.send("Network.emulateNetworkConditions", {
+                offline: false,
+                latency: 80,
+                downloadThroughput: 1250000,
+                uploadThroughput: 250000,
+            });
+            const errors = [];
+            p.on("response", (r) => {
+                if (r.status() >= 400) errors.push(r.status());
+            });
+            p.on("pageerror", (e) => errors.push(e.message));
+            for (const state of ["fresh", "reused"]) {
+                const t = performance.now();
+                await p.goto(
+                    pool[0] +
+                        (host
+                            ? "/lab/" + mix + "/" + lang
+                            : "/p/" + mix + "?locale=" + lang),
+                );
+                const frame = host ? p.frames()[1] : p.mainFrame();
+                await frame
+                    .locator(".hero img")
+                    .first()
+                    .evaluate((el) => el.decode());
+                await frame.evaluate(() => document.fonts.ready);
+                const ms = performance.now() - t;
+                assert.equal(
+                    await frame.locator(".cms").getAttribute("lang"),
+                    lang,
+                );
+                const content = await frame.locator(".cms").innerText();
+                for (const text of lang === "am"
+                    ? ["የመረጃ", "ጥያቄ", "መመሪያ"]
+                    : [
+                          "Updated",
+                          "Example question",
+                          "Synthetic documentation fixture",
+                      ])
+                    assert.ok(content.includes(text), text);
+                const [delay, bytes] = await frame.evaluate(() => [
+                    performance.timeOrigin - top.performance.timeOrigin,
+                    performance
+                        .getEntriesByType("resource")
+                        .filter((r) => r.name.includes("/media/"))
+                        .reduce((n, r) => n + r.transferSize, 0),
+                ]);
+                assert.deepEqual(errors, []);
+                console.log(
+                    lang,
+                    host ? "lab iframe" : "standalone",
+                    state,
+                    "ready ms",
+                    Math.round(ms),
+                    "host to frame start ms",
+                    Math.round(delay),
+                    "media transfer bytes",
+                    bytes,
+                    "errors",
+                    errors.length,
+                );
+            }
+            await p.close();
+        }
+    }
+    queue();
     const manifest = JSON.parse(readFileSync("public/build/manifest.json"));
     const imports = new Set();
     function add(key) {

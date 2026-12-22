@@ -116,6 +116,20 @@ foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only
     $wrong->actions = [];
     $release($save('modules', $wrong, $module), 'failed');
     $save('modules', $node, Documents::find($brand, 'modules', $module->id));
-    $out[] = ['id' => $module->id, 'linked' => $linked->id, 'reset' => $independent->id, 'variant' => $variant, 'mobile' => $mobile, 'desktop' => $asset, 'content' => $c];
+    if ($loadProfile && $variant === 'image_left') {
+        $mix = $copy($page);
+        $faq = $load('modules/M09_faq');
+        $question = $faq->content->items[0];
+        $question->question->am = 'ጥያቄ';
+        $question->answer->am = $copy($question->answer->en);
+        $question->answer->am->children[0]->children[0]->text = 'መልስ';
+        $guide = $load('modules/M10_rich_text');
+        $guide->content->body->am = $copy($guide->content->body->en);
+        $guide->content->body->am->children[0]->children[0]->text = 'መመሪያ';
+        $mix->nodes = [...$mix->nodes, $faq, $guide];
+        $mixed = $save('pages', $mix);
+        $release($mixed);
+    }
+    $out[] = ['mix' => $mixed->id ?? null, 'id' => $module->id, 'linked' => $linked->id, 'reset' => $independent->id, 'variant' => $variant, 'mobile' => $mobile, 'desktop' => $asset, 'content' => $c];
 }
 echo json_encode($out, JSON_THROW_ON_ERROR);
