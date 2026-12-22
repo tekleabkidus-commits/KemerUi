@@ -104,3 +104,26 @@ Artisan::command('cms:integrations {--strict}', function () {
 
     return $this->option('strict') && in_array(false, $checks, true) ? 1 : 0;
 })->purpose('Check integration configuration without exposing values or contacting external services');
+
+Artisan::command('cms:audit-placements', function () {
+    // Compare as text so malformed legacy JSON is reported rather than cast to UUID.
+    $rows = DB::select(<<<'SQL'
+        SELECT 'placement' AS issue, i.id AS placement, NULL::uuid AS release
+        FROM integrations i
+        WHERE i.kind = 'placements' AND NOT EXISTS (
+            SELECT 1 FROM documents d WHERE d.brand = i.brand
+            AND d.id::text = lower(i.settings->>'target_public_id')
+            AND d.kind IN ('pages','modules') AND d.kind = (i.settings->>'target_kind') || 's'
+        )
+        UNION
+        SELECT 'event', e.placement, e.release FROM public_events e
+        WHERE NOT EXISTS (
+            SELECT 1 FROM integrations i JOIN releases r ON r.brand = i.brand
+            WHERE i.kind = 'placements' AND i.id = e.placement AND r.id = e.release
+        )
+        ORDER BY 1, 2, 3
+    SQL);
+    $this->line(json_encode(['invalid' => count($rows), 'relationships' => $rows], JSON_THROW_ON_ERROR));
+
+    return $rows ? 1 : 0;
+})->purpose('Read-only audit of legacy placement targets and distinct event release bindings');

@@ -155,5 +155,9 @@ class BrandLifecycleTest extends BrandCase
         $reject(fn () => DB::table('public_events')->insert($event + ['release' => $wrong]));
         DB::table('public_events')->insert($event + ['release' => $release]);
         $this->assertDatabaseCount('public_events', 1);
+        $this->artisan("cms:audit-placements")->assertSuccessful();
+        // Simulate legacy rows by changing the fixture target kind.
+        DB::table("documents")->whereId(basename($path))->update(["kind" => "modules"]);
+        $this->artisan("cms:audit-placements")->expectsOutputToContain($pid)->assertFailed();
     }
 }
