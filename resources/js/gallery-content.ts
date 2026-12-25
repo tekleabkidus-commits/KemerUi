@@ -19,6 +19,34 @@ const supplies = body(
     "ውሃ እና ምቹ የእግር ጉዞ ጫማ ይዘው ይምጡ።",
 );
 
+// Standard-gallery examples are private clones. Fill only their unillustrated
+// optional image slots; the existing sampleArtwork preview flag resolves these
+// references to the bundled catalogue landscape without creating media records.
+export function fillMissingSampleImages(n: Data) {
+    const c = n.content;
+    if (!c || c.sample_artwork) return;
+    const fill = (item: Data) => {
+        if (item.image != null || item.artwork_preset) return;
+        item.image = {
+            kind: "image",
+            decorative: false,
+            alt: copy("Illustrative landscape sample", "የመልክዓ ምድር ናሙና ምስል"),
+        };
+    };
+    switch (n.type_key) {
+        case "promotion_collection":
+            c.items?.forEach(fill);
+            break;
+        case "step_guide":
+            c.steps?.forEach(fill);
+            break;
+        case "app_download":
+        case "popup":
+            fill(c);
+            break;
+    }
+}
+
 // Only mutates a cloned example. Synthetic records use the same public
 // projection as a published page, without access to brand data or services.
 export function populate(n: Data, start: number) {
@@ -275,5 +303,6 @@ export function populate(n: Data, start: number) {
             c.items[0].label = copy("View routes", "መንገዶችን ይመልከቱ");
             break;
     }
+    fillMissingSampleImages(n);
     return datasets;
 }

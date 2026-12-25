@@ -10,6 +10,10 @@ import {
 } from "../resources/js/design-renderer.tsx";
 import { node, modules, label, moduleName } from "../resources/js/model.ts";
 import {
+    fillMissingSampleImages,
+    populate,
+} from "../resources/js/gallery-content.ts";
+import {
     designGroups,
     designFamilies,
     designGroup,
@@ -26,6 +30,125 @@ const render = (draft, props = {}) =>
             ...props,
         }),
     );
+
+test("all twelve previously unillustrated standard gallery layouts show the supplied landscape in both languages", () => {
+    const selected = ["M04", "M08", "M19", "M27"];
+    let layouts = 0;
+    for (const family of modules.filter((family) =>
+        selected.includes(family.id),
+    )) {
+        const original = JSON.parse(
+            fs.readFileSync(
+                `contracts/examples/modules/${family.id}_${family.type_key}.json`,
+                "utf8",
+            ),
+        );
+        const before = structuredClone(original);
+        for (const variant of family.variants) {
+            const sample = structuredClone(original);
+            sample.variant = variant.key;
+            const datasets = populate(
+                sample,
+                Date.parse("2026-12-25T12:00:00Z"),
+            );
+            const illustrated =
+                family.id === "M04"
+                    ? sample.content.items
+                    : family.id === "M08"
+                      ? sample.content.steps
+                      : [sample.content];
+            for (const item of illustrated) {
+                assert.equal(item.image.kind, "image");
+                assert.equal(Object.hasOwn(item.image, "asset_id"), false);
+            }
+            for (const lang of ["en", "am"]) {
+                const html = render(sample, {
+                    lang,
+                    snapshot: {
+                        document: sample,
+                        datasets,
+                        sampleArtwork: true,
+                    },
+                });
+                assert.equal(
+                    (
+                        html.match(
+                            /<img\b[^>]*src="\/sample-landscape\.svg"/g,
+                        ) || []
+                    ).length,
+                    illustrated.length,
+                    `${family.id}/${variant.key}/${lang}`,
+                );
+                assert.ok(
+                    html.includes(`alt="${illustrated[0].image.alt[lang]}"`),
+                );
+                assert.ok(!html.includes("Choose ready media"));
+            }
+            layouts++;
+        }
+        assert.deepEqual(
+            original,
+            before,
+            "Only the gallery clone is populated",
+        );
+    }
+    assert.equal(layouts, 12);
+});
+
+test("gallery gap filling preserves exact existing image references, icons and mapped promotion artwork", () => {
+    for (const type of [
+        "promotion_collection",
+        "step_guide",
+        "app_download",
+        "popup",
+    ]) {
+        const image = {
+            asset_id: "existing-ready-image",
+            kind: "image",
+            decorative: false,
+            alt: { en: "Retained English alt", am: "የተጠበቀ አማርኛ" },
+            fit: "contain",
+            focal_point: { x: 0.2, y: 0.7 },
+        };
+        const icon = { source: "bundled", key: "information" };
+        const existing = { image, icon };
+        const missing = { image: null };
+        const mapped = { artwork_preset: "cashback", icon };
+        const content =
+            type === "promotion_collection"
+                ? { items: [existing, missing, mapped] }
+                : type === "step_guide"
+                  ? { steps: [existing, missing, mapped] }
+                  : existing;
+        const sample = { type_key: type, content };
+        const imageBefore = structuredClone(image);
+        fillMissingSampleImages(sample);
+        assert.equal(existing.image, image);
+        assert.deepEqual(existing.image, imageBefore);
+        assert.equal(existing.icon, icon);
+        if (content !== existing) {
+            assert.equal(missing.image.kind, "image");
+            assert.equal(Object.hasOwn(missing.image, "asset_id"), false);
+            assert.equal(mapped.image, undefined);
+            assert.equal(mapped.artwork_preset, "cashback");
+            assert.equal(mapped.icon, icon);
+        }
+    }
+});
+
+test("all 86 picker and new-draft sample mappings stay unchanged by gallery gap filling", () => {
+    let layouts = 0;
+    for (const family of modules) {
+        for (const variant of family.variants) {
+            const draft = node(family.type_key, variant.key);
+            const before = structuredClone(draft);
+            fillMissingSampleImages(draft);
+            assert.deepEqual(draft, before, `${family.id}/${variant.key}`);
+            layouts++;
+        }
+    }
+    assert.equal(layouts, 86);
+});
 
 test("a reusable brand logo never inserts a header or changes unplaced legacy module output", () => {
     const originalNow = Date.now;

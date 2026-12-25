@@ -93,4 +93,17 @@ No acceptance-register outcomes are promoted by this interface change. Existing 
 
 The deployment destination remains the existing **KemerUi CMS on Laravel Cloud**. Build assets and run additive migrations using the application's normal deployment configuration. Existing application keys, persistent storage, database contents and publication artifacts must be retained. A GitHub merge alone is not proof of a successful Laravel Cloud deployment.
 
-The later uploaded sample-image catalogue is a separate follow-up. It must only be applied after this Studio implementation is merged, and only to missing demo-image coverage, preserving existing samples and visitor content.
+## Catalogue image follow-up
+
+The approved Studio implementation was merged first in PR #2 at `b292c0ed6c162413bfd66346eccc38ef439fd4df`. The subsequent image-only follow-up fills missing optional artwork in the standard Module gallery, using the landscape illustration supplied in `KemerUi_Design_Catalogue_79ee7fc(1).zip`.
+
+| Module | Preview image slots filled | Layouts |
+| --- | --- | ---: |
+| M04 Promotion collection | Each sample promotion card | 3 |
+| M08 Step guide | Each sample step | 3 |
+| M19 App/download | Sample app artwork | 3 |
+| M27 Popup/drawer | Sample campaign artwork | 3 |
+
+These 12 gallery layouts reuse `public/sample-landscape.svg`, which is byte-identical to the supplied catalogue asset. The attachment contains one landscape illustration and the existing silent demo video; it does not contain additional module photographs. No duplicate asset files or media records are added.
+
+The module chooser and new-page starters already illustrate all 31 image-capable layouts across ten families. Their stadium artwork and promotion atlases remain unchanged. Existing gallery image references, saved pages, uploads and public module rendering are preserved. Text, icon and data layouts retain their intended appearance. Preview-only sample image objects do not contain fabricated asset IDs and cannot satisfy publication media requirements.
