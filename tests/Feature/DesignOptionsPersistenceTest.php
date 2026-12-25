@@ -28,7 +28,7 @@ class DesignOptionsPersistenceTest extends BrandCase
         $promotion->content->items[] = $second;
         $page->nodes = [$promotion];
 
-        $path = $this->make('pages', $page);
+        $path = $this->make('pages', $page).'/draft';
         $saved = $this->getJson($path)->assertOk()->json();
         $this->assertSame('ticket', $saved['document']['nodes'][0]['content']['items'][0]['design_preset']);
         $this->assertSame('shine', $saved['document']['nodes'][0]['content']['items'][0]['animation_style']);
@@ -56,7 +56,7 @@ class DesignOptionsPersistenceTest extends BrandCase
         $node->content->design_preset = 'floating_circles';
         $node->content->animation_style = 'pulse';
         $page->nodes = [$node];
-        $path = $this->make('pages', $page);
+        $path = $this->make('pages', $page).'/draft';
         $saved = $this->getJson($path)->assertOk()->json();
         $node->content->items[0]->animation_style = 'unregistered_script';
         $this->putJson($path, ['document' => $page], ['If-Match' => $saved['etag']])->assertStatus(422);
