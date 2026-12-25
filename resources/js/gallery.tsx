@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { modules, type Data } from "./model";
+import { modules, node, type Data } from "./model";
 import { populate } from "./gallery-content";
 import { Page } from "./render";
+import { designGroup, sampleSnapshot } from "./starter-content";
+import { CustomizationList } from "./module-picker";
 import register from "../../validation/VARIANTS.csv?raw";
 
 const samples = import.meta.glob<Data>(
@@ -129,9 +131,14 @@ export function Gallery() {
     const [width, resize] = useState(390);
     const [lang, language] = useState("en");
     const [style, design] = useState<Data>({});
+    const [preset, changePreset] = useState("standard");
+    const [animation, animate] = useState("none");
     const [start] = useState(Date.now);
-    const n = sample(family, variant);
-    const datasets = populate(n, start);
+    const group = designGroup(family.type_key);
+    const usesDesignSample = !!group && (preset !== "standard" || animation !== "none");
+    const designSample = usesDesignSample ? sampleSnapshot(node(family.type_key, variant, preset, animation), start) : null;
+    const n = designSample?.document || sample(family, variant);
+    const datasets = designSample?.datasets || populate(n, start);
     n.style = { ...n.style, ...style };
     return (
         <div style={{ minWidth: 0 }}>
@@ -141,6 +148,7 @@ export function Gallery() {
                 artwork only. Live integrations and publication are unavailable
                 here.
             </p>
+            <CustomizationList />
             <div className="bar gallery-controls">
                 <label>
                     Module family
@@ -153,6 +161,8 @@ export function Gallery() {
                             choose(m);
                             change(m.default_variant);
                             design({});
+                            changePreset("standard");
+                            animate("none");
                         }}
                     >
                         {modules.map((m) => (
@@ -162,6 +172,19 @@ export function Gallery() {
                         ))}
                     </select>
                 </label>
+                {group && <>
+                    <label>Design<select value={preset} onChange={(e) => {
+                        changePreset(e.target.value);
+                        if (e.target.value !== "standard") change(group.variant);
+                    }}>
+                        <option value="standard">Existing standard design</option>
+                        {group.designs.map((option: Data) => <option key={option.key} value={option.key}>{option.label}{option.preview ? " · " + option.preview : ""}</option>)}
+                    </select></label>
+                    <label>Animation<select value={animation} onChange={(e) => animate(e.target.value)}>
+                        <option value="none">No animation</option>
+                        {group.animations.map((option: Data) => <option key={option.key} value={option.key}>{option.label}</option>)}
+                    </select></label>
+                </>}
                 <label>
                     Layout variant
                     <select
@@ -269,12 +292,12 @@ export function Gallery() {
                     }}
                 >
                     <Page
-                        key={family.id + variant + lang}
+                        key={family.id + variant + lang + preset + animation}
                         snapshot={{
                             document: n,
                             datasets,
                             revision: "sample",
-                            sampleArtwork: true,
+                            ...(!usesDesignSample ? { sampleArtwork: true } : {}),
                         }}
                         lang={lang}
                         select={() => {}}
@@ -284,3 +307,4 @@ export function Gallery() {
         </div>
     );
 }
+

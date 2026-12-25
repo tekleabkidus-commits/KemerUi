@@ -5,7 +5,7 @@
     "scripts": {
         "build": "tsc --noEmit && vite build",
         "dev": "vite",
-        "test": "node --import tsx --test tests/catalogue.mjs",
+        "test": "node --import tsx --test tests/catalogue.mjs tests/starters.mjs tests/design-renderer.mjs",
         "browser": "node tests/browser.mjs"
     },
     "dependencies": {
@@ -32,3 +32,4 @@
         "tsx": "^4.23.16"
     }
 }
+

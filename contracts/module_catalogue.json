@@ -332,6 +332,18 @@
             "min": 0,
             "max": 0.85
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Desktop split variants use two columns; mobile stacks image and copy in configured reading order. Overlay copy retains padding, natural height and a contrast treatment. Image-only still exposes the accessible headline.",
@@ -558,6 +570,18 @@
           "required": true,
           "default": true,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Slides fill their container; split variants stack on mobile. Reserve artwork aspect ratio, allow text growth, and constrain swipe handling to the carousel rather than blocking page scroll.",
@@ -665,6 +689,53 @@
               "required": true,
               "default": false,
               "limits": {}
+            },
+            {
+              "key": "design_preset",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "standard",
+                  "floating_circles",
+                  "soft_pulse",
+                  "flip_cards",
+                  "gentle_swing",
+                  "sweep_tiles"
+                ]
+              },
+              "description": "Use the module design when unset."
+            },
+            {
+              "key": "animation_style",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "none",
+                  "float",
+                  "pulse",
+                  "flip",
+                  "swing",
+                  "sweep"
+                ]
+              },
+              "description": "Use the module animation when unset; none explicitly disables it."
+            },
+            {
+              "key": "image_treatment",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "circle",
+                  "full_image"
+                ]
+              },
+              "description": "Show the image in a circle or as a full image card."
             }
           ]
         },
@@ -687,6 +758,84 @@
             "min": 2,
             "max": 6
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "design_preset",
+          "type": "enum",
+          "required": false,
+          "default": "standard",
+          "limits": {
+            "values": [
+              "standard",
+              "floating_circles",
+              "soft_pulse",
+              "flip_cards",
+              "gentle_swing",
+              "sweep_tiles"
+            ]
+          },
+          "description": "Choose a numbered design independently from its animation."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "float",
+              "pulse",
+              "flip",
+              "swing",
+              "sweep"
+            ]
+          },
+          "description": "Choose a numbered motion independently from the design. Reduced-motion preferences are respected."
+        },
+        {
+          "key": "autoplay",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "limits": {},
+          "description": "Automatically move the rail when it is visible and not being read or interacted with."
+        },
+        {
+          "key": "interval_ms",
+          "type": "integer",
+          "required": false,
+          "default": 5000,
+          "limits": {
+            "min": 2500,
+            "max": 20000
+          },
+          "description": "Time between automatic card movements, in milliseconds."
+        },
+        {
+          "key": "image_treatment",
+          "type": "enum",
+          "required": false,
+          "default": "circle",
+          "limits": {
+            "values": [
+              "circle",
+              "full_image"
+            ]
+          },
+          "description": "Show the image in a circle or as a full image card."
         }
       ],
       "responsive_behavior": "Grid wraps into configured columns; rail uses a labelled horizontal scroll region on small containers. Labels wrap without shrinking below the type minimum; pills grow to their text.",
@@ -821,6 +970,90 @@
               "required": false,
               "default": null,
               "limits": {}
+            },
+            {
+              "key": "design_preset",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "standard",
+                  "neon",
+                  "ticket",
+                  "depth",
+                  "panorama"
+                ]
+              },
+              "description": "Use the module design when unset."
+            },
+            {
+              "key": "animation_style",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "none",
+                  "slide",
+                  "float",
+                  "cascade",
+                  "tilt",
+                  "shine"
+                ]
+              },
+              "description": "Use the module animation when unset; none explicitly disables it."
+            },
+            {
+              "key": "artwork_preset",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "cashback",
+                  "daily-gifts",
+                  "two-goals",
+                  "big-odds-classic",
+                  "auto-cashout",
+                  "partial-cashout",
+                  "accumulator",
+                  "one-game-loss",
+                  "live-cashout",
+                  "big-odds-stadium",
+                  "single-boost",
+                  "bet-builder",
+                  "builder-boost"
+                ]
+              },
+              "description": "Original bundled promotion artwork. An uploaded image takes priority."
+            },
+            {
+              "key": "highlight_value",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 40
+              }
+            },
+            {
+              "key": "highlight_unit",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 50
+              }
+            },
+            {
+              "key": "highlight_prefix",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 24
+              }
             }
           ]
         },
@@ -850,6 +1083,70 @@
           "required": false,
           "default": null,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "design_preset",
+          "type": "enum",
+          "required": false,
+          "default": "standard",
+          "limits": {
+            "values": [
+              "standard",
+              "neon",
+              "ticket",
+              "depth",
+              "panorama"
+            ]
+          },
+          "description": "Choose a numbered design independently from its animation."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Choose a numbered motion independently from the design. Reduced-motion preferences are respected."
+        },
+        {
+          "key": "autoplay",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "limits": {},
+          "description": "Automatically move the rail when it is visible and not being read or interacted with."
+        },
+        {
+          "key": "interval_ms",
+          "type": "integer",
+          "required": false,
+          "default": 5000,
+          "limits": {
+            "min": 2500,
+            "max": 20000
+          },
+          "description": "Time between automatic card movements, in milliseconds."
         }
       ],
       "responsive_behavior": "Cards use responsive columns and a common image ratio while allowing natural text heights. Mobile carousels retain manual controls; compact lists stack art beside or above text as space permits.",
@@ -1000,6 +1297,18 @@
           "limits": {
             "max_chars": 1000
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Desktop may emphasize the lead prize and artwork. Mobile stacks tiers, titles and action; long currency labels wrap. Images reserve ratio but never impose a maximum on text.",
@@ -1142,6 +1451,18 @@
             "min": 1,
             "max": 3
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Art grids use a selected ratio and natural captions; provider logos use contain fitting. Horizontal rails remain usable by buttons and keyboard. Mobile columns obey minimum touch-target spacing.",
@@ -1261,6 +1582,40 @@
                   "secondary"
                 ]
               }
+            },
+            {
+              "key": "design_preset",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "standard",
+                  "wallet_levitation",
+                  "card_fan",
+                  "traveling_outline",
+                  "soft_spotlight",
+                  "layered_depth"
+                ]
+              },
+              "description": "Use the module design when unset."
+            },
+            {
+              "key": "animation_style",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "none",
+                  "lift",
+                  "fan",
+                  "comet",
+                  "spotlight",
+                  "depth"
+                ]
+              },
+              "description": "Use the module animation when unset; none explicitly disables it."
             }
           ]
         },
@@ -1272,6 +1627,52 @@
           "limits": {
             "max_chars": 240
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "design_preset",
+          "type": "enum",
+          "required": false,
+          "default": "standard",
+          "limits": {
+            "values": [
+              "standard",
+              "wallet_levitation",
+              "card_fan",
+              "traveling_outline",
+              "soft_spotlight",
+              "layered_depth"
+            ]
+          },
+          "description": "Choose a numbered design independently from its animation."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "lift",
+              "fan",
+              "comet",
+              "spotlight",
+              "depth"
+            ]
+          },
+          "description": "Choose a numbered motion independently from the design. Reduced-motion preferences are respected."
         }
       ],
       "responsive_behavior": "Two-button desktop layouts become stacked or equal-width mobile buttons according to available text width. Compact strips wrap; action labels must not be ellipsized to ambiguity.",
@@ -1445,6 +1846,18 @@
               }
             }
           ]
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Desktop card guides may use columns; mobile returns to a single readable sequence. Screenshots have zoom or readable alternatives when needed. Step bodies grow naturally.",
@@ -1560,6 +1973,18 @@
           "limits": {
             "max_items": 10
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "The accordion uses full available width in every band, wrapping question text and expanding answer height. Grouped headings remain outside disclosure controls.",
@@ -1647,6 +2072,18 @@
               "warning"
             ]
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Text uses a readable line measure and natural height. Split layouts collapse to a single column; unbroken URLs wrap. Mobile typography follows the brand scale without tiny fitted text.",
@@ -1761,6 +2198,18 @@
             "min": 1,
             "max": 6
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Grid uses configured ratios; masonry preserves reading order and intrinsic aspect ratios. Mobile reduces columns or uses a controllable carousel. Lazy-loaded media reserves dimensions.",
@@ -1882,6 +2331,18 @@
           "required": true,
           "default": false,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Player width follows the container and reserves the media ratio. Split copy stacks on mobile; portrait footage may use a capped visual frame while controls and text remain natural height.",
@@ -1999,6 +2460,18 @@
             "min": 1,
             "max": 168
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Text wraps in compact bands. Ticker motion must pause and become static when reduced motion is requested. Small containers avoid fixed single-line heights.",
@@ -2121,6 +2594,52 @@
           "required": true,
           "default": true,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "design_preset",
+          "type": "enum",
+          "required": false,
+          "default": "standard",
+          "limits": {
+            "values": [
+              "standard",
+              "split_flap",
+              "rolling_digits",
+              "orbit_marker",
+              "time_ribbon",
+              "prism_glow"
+            ]
+          },
+          "description": "Choose a numbered design independently from its animation."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "flap",
+              "roll",
+              "orbit",
+              "ribbon",
+              "prism"
+            ]
+          },
+          "description": "Choose a numbered motion independently from the design. Reduced-motion preferences are respected."
         }
       ],
       "responsive_behavior": "Digits may use equal-width cells on desktop; narrow containers wrap or use inline text. Localized labels remain visible and natural-height. Time is calculated from the deadline, not animation ticks.",
@@ -2250,6 +2769,18 @@
           "limits": {
             "max_chars": 180
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Large cards split illustration and channels where space allows; compact and mobile layouts stack. Channel buttons wrap and retain full labels. Hours and response notes are visible text.",
@@ -2372,8 +2903,88 @@
               "limits": {
                 "max_chars": 120
               }
+            },
+            {
+              "key": "design_preset",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "standard",
+                  "paper_plane",
+                  "signal_ripple",
+                  "community_orbit",
+                  "message_lift",
+                  "aurora_glide"
+                ]
+              },
+              "description": "Use the module design when unset."
+            },
+            {
+              "key": "animation_style",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "none",
+                  "drift",
+                  "ripple",
+                  "orbit",
+                  "messages",
+                  "aurora"
+                ]
+              },
+              "description": "Use the module animation when unset; none explicitly disables it."
             }
           ]
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "design_preset",
+          "type": "enum",
+          "required": false,
+          "default": "standard",
+          "limits": {
+            "values": [
+              "standard",
+              "paper_plane",
+              "signal_ripple",
+              "community_orbit",
+              "message_lift",
+              "aurora_glide"
+            ]
+          },
+          "description": "Choose a numbered design independently from its animation."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "drift",
+              "ripple",
+              "orbit",
+              "messages",
+              "aurora"
+            ]
+          },
+          "description": "Choose a numbered motion independently from the design. Reduced-motion preferences are respected."
         }
       ],
       "responsive_behavior": "Single strips wrap text beside the action; chips wrap into rows; cards reduce columns on mobile. Icon size is independent from text size and retains comfortable hit targets.",
@@ -2493,6 +3104,18 @@
               "automatic"
             ]
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Desktop vertical tabs may become a horizontal, labelled scrollable tablist on mobile. Active panels use natural content height and notify the embed loader when height changes. Inactive panels are not focusable.",
@@ -2639,6 +3262,18 @@
           "limits": {
             "max_chars": 600
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Desktop tables retain row and column relationships. Mobile uses labelled horizontal scrolling or stacked comparison cards, preserving each cell label. Do not shrink all text to fit.",
@@ -2755,6 +3390,18 @@
           "limits": {
             "max_text_chars": 10000
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Split layouts stack on small containers; QR artwork remains sufficiently sized and sits beside a direct accessible link. Descriptive and instruction text grows independently of the art frame.",
@@ -2886,6 +3533,18 @@
           "limits": {
             "max_chars": 80
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Compact variants remain readable and may expand into full content. Full copy uses a comfortable measure; link collections wrap on mobile. Essential notices must not be reduced to unreadably small text.",
@@ -2991,6 +3650,18 @@
           "required": false,
           "default": null,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Desktop tables or podiums become labelled rows/cards on mobile. Preserve ranking order in the DOM; long aliases wrap. Updates must not move focus to another competitor.",
@@ -3092,6 +3763,18 @@
           "required": true,
           "default": true,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Cards and rows adapt to available width without truncating essential result context. Amount and timestamp labels wrap. Avoid automatic movement that changes the visitor’s reading position.",
@@ -3218,6 +3901,18 @@
           "required": true,
           "default": true,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Tiles reduce columns on mobile; long values wrap or use an approved compact-format rule with the full value available. Units remain beside their corresponding values. No fixed text-box height clips numbers.",
@@ -3324,6 +4019,18 @@
               "name"
             ]
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Cards reduce columns; filter controls stack and become comfortably sized on mobile. Pagination retains filter state and shows result count. Contact labels wrap without exposing private fields.",
@@ -3474,6 +4181,18 @@
           "required": true,
           "default": true,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Map/list desktop split becomes a list with an optional map panel on mobile. Location names and full addresses remain accessible outside the map. Search controls use full-width mobile placement.",
@@ -3628,6 +4347,18 @@
           "required": true,
           "default": null,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Two-column desktop forms collapse to one mobile column. Labels remain above controls; validation messages grow naturally and the submit control remains reachable above mobile keyboards.",
@@ -3809,6 +4540,18 @@
               "host"
             ]
           }
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
         }
       ],
       "responsive_behavior": "Dialog width follows its container; mobile may use a bottom sheet. Embed scope is confined to the iframe. Whole-host overlays require the approved host adapter and never escape iframe boundaries implicitly.",
@@ -3900,6 +4643,40 @@
               "required": true,
               "default": null,
               "limits": {}
+            },
+            {
+              "key": "design_preset",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "standard",
+                  "levitating_dock",
+                  "soft_landing",
+                  "comet_outline",
+                  "blooming_companion",
+                  "aurora_halo"
+                ]
+              },
+              "description": "Use the module design when unset."
+            },
+            {
+              "key": "animation_style",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "none",
+                  "levitate",
+                  "landing",
+                  "comet",
+                  "bloom",
+                  "aurora"
+                ]
+              },
+              "description": "Use the module animation when unset; none explicitly disables it."
             }
           ]
         },
@@ -3938,6 +4715,52 @@
           "required": true,
           "default": true,
           "limits": {}
+        },
+        {
+          "key": "sample_artwork",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "stadium"
+            ]
+          },
+          "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "design_preset",
+          "type": "enum",
+          "required": false,
+          "default": "standard",
+          "limits": {
+            "values": [
+              "standard",
+              "levitating_dock",
+              "soft_landing",
+              "comet_outline",
+              "blooming_companion",
+              "aurora_halo"
+            ]
+          },
+          "description": "Choose a numbered design independently from its animation."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "levitate",
+              "landing",
+              "comet",
+              "bloom",
+              "aurora"
+            ]
+          },
+          "description": "Choose a numbered motion independently from the design. Reduced-motion preferences are respected."
         }
       ],
       "responsive_behavior": "Mobile controls respect safe-area insets and orientation changes; labels remain readable. Embed scope sticks within the iframe’s own scroll/layout behavior and does not imply a phone-viewport fixed bar.",

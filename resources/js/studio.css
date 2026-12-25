@@ -597,3 +597,157 @@ pre {
 :is(.studio, .editor) :is(button, label, summary, [role="status"]) {
     overflow-wrap: anywhere;
 }
+
+/* Illustrated module selection uses the same renderer as published pages. */
+.picker-intro {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #596985;
+}
+.module-library {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-block: 14px;
+}
+.module-choice {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #d9e2ee;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 3px 10px #192d4a06;
+}
+.module-choice:focus-within {
+    outline: 3px solid #6084ff;
+    outline-offset: 2px;
+}
+.module-choice > button {
+    position: static;
+    width: 100%;
+    display: grid;
+    justify-items: start;
+    justify-content: start;
+    text-align: start;
+    gap: 2px;
+    padding: 10px;
+    border: 0;
+    border-radius: 0;
+}
+.module-choice > button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+}
+.module-choice > button > strong { font-size: 0.82rem; }
+.module-choice > button > small { color: #64748b; font-weight: 400; font-size: 0.72rem; }
+.module-thumbnail {
+    height: 120px;
+    overflow: hidden;
+    background: #f8fafc;
+    color: #182640;
+    pointer-events: none;
+    contain: paint;
+}
+.module-thumbnail > img { width: 100%; height: 100%; object-fit: cover; }
+.module-thumbnail-page {
+    width: 760px;
+    transform: scale(0.26);
+    transform-origin: left top;
+}
+.module-thumbnail-page .cms {
+    min-height: 460px;
+    font-size: 16px;
+    background: white;
+}
+.structural-library { border-top: 1px solid var(--border); padding-top: 14px; }
+.customization-list {
+    border: 1px solid #d9e2ee;
+    background: #f4f7fb;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.79rem;
+    margin-top: 14px;
+}
+.customization-list summary { min-height: 44px; align-content: center; }
+.customization-list > div { border-top: 1px solid #d9e2ee; padding-block: 12px; }
+.customization-list p { margin-block: 6px; }
+.customization-list small { display: block; line-height: 1.6; color: #53657d; }
+.studio dialog.module-picker-dialog,
+.editor dialog.module-picker-dialog {
+    width: min(1180px, calc(100vw - 28px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    padding: 22px;
+    border: 1px solid #dce3ee;
+    border-radius: 18px;
+    color: #182640;
+    background: white;
+    box-shadow: 0 28px 100px #08142859;
+}
+.module-picker-dialog::backdrop { background: #081428a3; backdrop-filter: blur(3px); }
+.module-picker-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.module-picker-heading small { color: #526481; }
+.module-picker-heading h2 { margin: 3px 0 8px; font-size: 1.5rem; }
+.module-picker-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-block: 10px 16px;
+}
+.module-picker-options label { margin: 0; font-size: 0.85rem; }
+.module-picker-options select { max-width: 100%; }
+.module-picker-preview {
+    overflow: auto;
+    max-height: 55dvh;
+    min-height: 180px;
+    padding: 14px;
+    background: #e9eef6;
+    border: 1px solid #dce4f0;
+    border-radius: 12px;
+}
+.module-picker-preview > div {
+    max-width: none;
+    margin-inline: auto;
+    background: white;
+    color: #182640;
+}
+.module-picker-preview .cms {
+    min-height: 200px;
+    font-size: 16px;
+    background: white;
+    color: #182640;
+}
+.module-picker-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-top: 14px; }
+.module-picker-footer p { flex: 1 1 300px; margin: 0; color: #526481; font-size: 0.85rem; }
+.module-picker-footer .primary { margin-inline-start: auto; }
+.module-design-settings { border: 1px solid #b9c9e7; background: #f3f7ff; }
+.module-design-settings legend { color: #244787; font-size: 0.85rem; }
+.promotion-preset-tools {
+    padding: 10px;
+    border: 1px solid #b9d8d1;
+    border-radius: 10px;
+    background: #eff9f5;
+    margin-block: 10px 16px;
+}
+.promotion-preset-tools label { margin-top: 0; }
+.promotion-preset-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.promotion-preset-tools small { display: block; color: #45655d; }
+@media (max-width: 700px) {
+    .studio dialog.module-picker-dialog, .editor dialog.module-picker-dialog { padding: 14px; border-radius: 12px; }
+    .module-picker-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .module-picker-heading h2 { font-size: 1.2rem; }
+    .module-picker-preview { padding: 8px; }
+    .module-picker-footer .primary { width: 100%; }
+}
+@media (max-width: 420px) {
+    .module-picker-options { grid-template-columns: minmax(0, 1fr); }
+}
+

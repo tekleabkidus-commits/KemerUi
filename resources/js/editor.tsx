@@ -5,6 +5,8 @@ import { useState, useEffect, useRef } from "react";
 import { api, label, copy, node, modules, type Data } from "./model";
 import { Records, Fields, Json, Select, Style } from "./fields";
 import { Page } from "./render";
+import { ModulePicker, CustomizationList } from "./module-picker";
+import { designGroup } from "./starter-content";
 import {
     ChevronUp,
     ChevronDown,
@@ -228,6 +230,8 @@ export function Editor({ initial, ctx, close, release }: Data) {
         all.find((t) => t.n.id === selected) ?? (single ? all[0] : null);
     const n = target?.n,
         m = modules.find((t) => t.type_key === n?.type_key);
+    const design = designGroup(n?.type_key);
+    const presentationFields = ["design_preset", "animation_style", "sample_artwork", "image_treatment", "autoplay", "interval_ms"];
     const patch = (
         a: Data[],
         key: string,
@@ -738,9 +742,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                         value={filter}
                                         onChange={(e) => search(e.target.value)}
                                     />
-                                    <div className="library">
+                                    <CustomizationList />
+                                    <ModulePicker filter={filter} lang={lang} onAdd={add} />
+                                    <div className="library structural-library">
                                         {[
-                                            ...modules,
                                             ...[
                                                 "section",
                                                 "row",
@@ -965,8 +970,17 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 })
                                             }
                                         />
+                                        {design && <fieldset className="module-design-settings">
+                                            <legend>{design.label} · Design settings</legend>
+                                            <Fields fields={m.fields.filter((field: Data) => presentationFields.includes(field.key))}
+                                                v={n.content} ctx={fx} set={(content: Data) => replace({
+                                                    ...n, content,
+                                                    ...(content.design_preset && content.design_preset !== "standard" && content.design_preset !== n.content.design_preset
+                                                        ? { variant: design.variant } : {}),
+                                                })} />
+                                        </fieldset>}
                                         <Fields
-                                            fields={m.fields}
+                                            fields={m.fields.filter((field: Data) => !design || !presentationFields.includes(field.key))}
                                             v={n.content}
                                             set={(content: Data) =>
                                                 replace({ ...n, content })
@@ -1451,3 +1465,4 @@ export function Editor({ initial, ctx, close, release }: Data) {
         </div>
     );
 }
+

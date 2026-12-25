@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "number": 1,
+      "module_id": "M03",
+      "type_key": "icon_navigation",
+      "label": "1. Category Navigation",
+      "variant": "rail",
+      "collection": "items",
+      "designs": [
+        {
+          "key": "floating_circles",
+          "label": "1. Floating Circles"
+        },
+        {
+          "key": "soft_pulse",
+          "label": "2. Soft Pulse"
+        },
+        {
+          "key": "flip_cards",
+          "label": "3. 3D Flip Cards"
+        },
+        {
+          "key": "gentle_swing",
+          "label": "4. Gentle Swing"
+        },
+        {
+          "key": "sweep_tiles",
+          "label": "5. Light Sweep Tiles"
+        }
+      ],
+      "animations": [
+        {
+          "key": "float",
+          "label": "1. Floating"
+        },
+        {
+          "key": "pulse",
+          "label": "2. Soft Pulse"
+        },
+        {
+          "key": "flip",
+          "label": "3. 3D Flip"
+        },
+        {
+          "key": "swing",
+          "label": "4. Gentle Swing"
+        },
+        {
+          "key": "sweep",
+          "label": "5. Light Sweep"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "module_id": "M07",
+      "type_key": "payment_actions",
+      "label": "2. Payment Banners",
+      "variant": "compact_strip",
+      "collection": "actions_list",
+      "designs": [
+        {
+          "key": "wallet_levitation",
+          "label": "1. Wallet Levitation"
+        },
+        {
+          "key": "card_fan",
+          "label": "2. Card Fan"
+        },
+        {
+          "key": "traveling_outline",
+          "label": "3. Traveling Outline"
+        },
+        {
+          "key": "soft_spotlight",
+          "label": "4. Soft Spotlight"
+        },
+        {
+          "key": "layered_depth",
+          "label": "5. Layered Depth"
+        }
+      ],
+      "animations": [
+        {
+          "key": "lift",
+          "label": "1. Wallet Levitation"
+        },
+        {
+          "key": "fan",
+          "label": "2. Card Fan"
+        },
+        {
+          "key": "comet",
+          "label": "3. Traveling Outline"
+        },
+        {
+          "key": "spotlight",
+          "label": "4. Soft Spotlight"
+        },
+        {
+          "key": "depth",
+          "label": "5. Layered Depth"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "module_id": "M14",
+      "type_key": "countdown",
+      "label": "3. Countdowns",
+      "variant": "inline",
+      "collection": null,
+      "designs": [
+        {
+          "key": "split_flap",
+          "label": "1. Split-Flap Clock"
+        },
+        {
+          "key": "rolling_digits",
+          "label": "2. Rolling Digits"
+        },
+        {
+          "key": "orbit_marker",
+          "label": "3. Orbit Marker"
+        },
+        {
+          "key": "time_ribbon",
+          "label": "4. Time Ribbon"
+        },
+        {
+          "key": "prism_glow",
+          "label": "5. Prism Glow"
+        }
+      ],
+      "animations": [
+        {
+          "key": "flap",
+          "label": "1. Split-Flap"
+        },
+        {
+          "key": "roll",
+          "label": "2. Rolling Digits"
+        },
+        {
+          "key": "orbit",
+          "label": "3. Orbit Marker"
+        },
+        {
+          "key": "ribbon",
+          "label": "4. Time Ribbon"
+        },
+        {
+          "key": "prism",
+          "label": "5. Prism Glow"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "module_id": "M16",
+      "type_key": "social_strip",
+      "label": "4. Social Banners",
+      "variant": "single_strip",
+      "collection": "channels",
+      "designs": [
+        {
+          "key": "paper_plane",
+          "label": "1. Paper-Plane Drift"
+        },
+        {
+          "key": "signal_ripple",
+          "label": "2. Signal Ripple"
+        },
+        {
+          "key": "community_orbit",
+          "label": "3. Community Orbit"
+        },
+        {
+          "key": "message_lift",
+          "label": "4. Message Lift"
+        },
+        {
+          "key": "aurora_glide",
+          "label": "5. Aurora Glide"
+        }
+      ],
+      "animations": [
+        {
+          "key": "drift",
+          "label": "1. Paper-Plane Drift"
+        },
+        {
+          "key": "ripple",
+          "label": "2. Signal Ripple"
+        },
+        {
+          "key": "orbit",
+          "label": "3. Community Orbit"
+        },
+        {
+          "key": "messages",
+          "label": "4. Message Lift"
+        },
+        {
+          "key": "aurora",
+          "label": "5. Aurora Glide"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "module_id": "M28",
+      "type_key": "sticky_actions",
+      "label": "5. Floating Sticky Banners",
+      "variant": "floating",
+      "collection": "items",
+      "designs": [
+        {
+          "key": "levitating_dock",
+          "label": "1. Levitating Dock"
+        },
+        {
+          "key": "soft_landing",
+          "label": "2. Soft Landing"
+        },
+        {
+          "key": "comet_outline",
+          "label": "3. Comet Outline"
+        },
+        {
+          "key": "blooming_companion",
+          "label": "4. Blooming Companion"
+        },
+        {
+          "key": "aurora_halo",
+          "label": "5. Aurora Halo"
+        }
+      ],
+      "animations": [
+        {
+          "key": "levitate",
+          "label": "1. Levitating Dock"
+        },
+        {
+          "key": "landing",
+          "label": "2. Soft Landing"
+        },
+        {
+          "key": "comet",
+          "label": "3. Comet Outline"
+        },
+        {
+          "key": "bloom",
+          "label": "4. Blooming Companion"
+        },
+        {
+          "key": "aurora",
+          "label": "5. Aurora Halo"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "module_id": "M04",
+      "type_key": "promotion_collection",
+      "label": "6. Promotion Cards Carousel",
+      "variant": "cards_carousel",
+      "collection": "items",
+      "designs": [
+        {
+          "key": "neon",
+          "label": "1. Neon Arena",
+          "preview": "D04"
+        },
+        {
+          "key": "ticket",
+          "label": "2. Champions Ticket",
+          "preview": "D06"
+        },
+        {
+          "key": "depth",
+          "label": "3. Stacked Depth",
+          "preview": "D08"
+        },
+        {
+          "key": "panorama",
+          "label": "4. Panorama Rail",
+          "preview": "D09"
+        }
+      ],
+      "animations": [
+        {
+          "key": "slide",
+          "label": "1. Smooth Slide"
+        },
+        {
+          "key": "float",
+          "label": "2. Floating Glide"
+        },
+        {
+          "key": "cascade",
+          "label": "3. Cascade Reveal"
+        },
+        {
+          "key": "tilt",
+          "label": "4. Gentle 3D"
+        },
+        {
+          "key": "shine",
+          "label": "5. Light Sweep"
+        }
+      ]
+    }
+  ]
+}
+

@@ -1,0 +1,65 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\DB;
+
+class DesignOptionsPersistenceTest extends BrandCase
+{
+    public function test_card_designs_and_animations_survive_draft_save_and_independent_edits(): void
+    {
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $promotion = json_decode(file_get_contents(base_path('contracts/examples/modules/M04_promotion_collection.json')));
+        $promotion->variant = 'cards_carousel';
+        $promotion->content->design_preset = 'neon';
+        $promotion->content->animation_style = 'float';
+        $promotion->content->autoplay = true;
+        $promotion->content->interval_ms = 5000;
+        $promotion->content->sample_artwork = 'stadium';
+        $first = $promotion->content->items[0];
+        $first->design_preset = 'ticket';
+        $first->animation_style = 'shine';
+        $presets = json_decode(file_get_contents(base_path('contracts/promotion_presets.json')))->presets;
+        $first->artwork_preset = $presets[0]->id;
+        $second = clone $first;
+        $second->id = 'second_card';
+        $second->design_preset = 'panorama';
+        $second->animation_style = 'none';
+        $promotion->content->items[] = $second;
+        $page->nodes = [$promotion];
+
+        $path = $this->make('pages', $page);
+        $saved = $this->getJson($path)->assertOk()->json();
+        $this->assertSame('ticket', $saved['document']['nodes'][0]['content']['items'][0]['design_preset']);
+        $this->assertSame('shine', $saved['document']['nodes'][0]['content']['items'][0]['animation_style']);
+        $this->assertSame('panorama', $saved['document']['nodes'][0]['content']['items'][1]['design_preset']);
+        $this->assertSame('none', $saved['document']['nodes'][0]['content']['items'][1]['animation_style']);
+
+        $first->animation_style = 'tilt';
+        $this->putJson($path, ['document' => $page], ['If-Match' => $saved['etag']])->assertOk();
+        $stored = json_decode(DB::table('documents')->whereBrand($this->brand)->whereId($saved['id'])->value('document'));
+        $this->assertSame('ticket', $stored->nodes[0]->content->items[0]->design_preset);
+        $this->assertSame('tilt', $stored->nodes[0]->content->items[0]->animation_style);
+        $this->assertSame('panorama', $stored->nodes[0]->content->items[1]->design_preset);
+        $this->assertSame('none', $stored->nodes[0]->content->items[1]->animation_style);
+        $this->assertSame('neon', $stored->nodes[0]->content->design_preset);
+        $this->assertSame('float', $stored->nodes[0]->content->animation_style);
+        $this->assertSame('stadium', $stored->nodes[0]->content->sample_artwork);
+        $this->assertFalse(property_exists($stored->nodes[0]->content->items[0], 'image'));
+        $this->assertDatabaseCount('media', 0);
+    }
+
+    public function test_unknown_animation_is_rejected_without_replacing_the_saved_draft(): void
+    {
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $node = json_decode(file_get_contents(base_path('contracts/examples/modules/M03_icon_navigation.json')));
+        $node->content->design_preset = 'floating_circles';
+        $node->content->animation_style = 'pulse';
+        $page->nodes = [$node];
+        $path = $this->make('pages', $page);
+        $saved = $this->getJson($path)->assertOk()->json();
+        $node->content->items[0]->animation_style = 'unregistered_script';
+        $this->putJson($path, ['document' => $page], ['If-Match' => $saved['etag']])->assertStatus(422);
+        $this->getJson($path)->assertOk()->assertJsonPath('version', 1)->assertJsonPath('document.nodes.0.content.animation_style', 'pulse');
+    }
+}
