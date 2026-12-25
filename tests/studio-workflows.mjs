@@ -44,8 +44,7 @@ async function mutate(page, endpoint, method, action) {
     const receipt = page.waitForResponse((response) =>
         new URL(response.url()).pathname === endpoint && response.request().method() === method,
     );
-    await action();
-    const response = await receipt;
+    const [response] = await Promise.all([receipt, action()]);
     assert.equal(response.status(), 200, `${method} ${endpoint}: ${await response.text()}`);
     return response.json();
 }

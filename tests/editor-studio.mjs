@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { node, modules, defaults } from "../resources/js/model.ts";
-import { Fields } from "../resources/js/fields.tsx";
+import { Fields, Select } from "../resources/js/fields.tsx";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
     editableFields,
     writeInline,
@@ -273,4 +274,59 @@ test("Brand logo reuse is explicit, checks ready image media and copies the refe
     assert.equal(control("processing"), undefined);
     assert.equal(control("ready", "video_asset"), undefined);
     assert.equal(control("ready", "logo", true), undefined);
+});
+
+test("A newly selected image without a fit value renders safely and keeps media and fit controls distinct", () => {
+    const logo = {
+        asset_id: "c4111111-1111-4111-8111-111111111111",
+        kind: "image",
+        decorative: false,
+        alt: { en: "Studio test logo", am: "የስቱዲዮ ሙከራ አርማ" },
+    };
+    let changed;
+    const fields = Fields({
+        fields: [{ key: "logo", label: "Brand logo", type: "media_ref" }],
+        v: { logo, corner_radius_px: 16 },
+        ctx: {
+            lang: "en",
+            studio: true,
+            brandLogoField: true,
+            settings: { theme: {} },
+            media: [
+                {
+                    id: logo.asset_id,
+                    state: "ready",
+                    mime: "image/webp",
+                    name: "Studio logo.webp",
+                    bytes: 100,
+                    metadata: { alt: logo.alt },
+                    variants: [{ file: "logo.webp", width: 100, height: 100 }],
+                },
+            ],
+            actions: [],
+            files: { controls: null },
+        },
+        set: (value) => {
+            changed = value;
+        },
+    });
+    const html = renderToStaticMarkup(fields);
+    assert.match(html, /Brand logo fit/);
+    assert.match(html, /Reset Logo/);
+    assert.equal(changed, undefined);
+    function findFit(element) {
+        if (Array.isArray(element)) return element.map(findFit).find(Boolean);
+        if (!element || typeof element !== "object") return undefined;
+        if (element.type === Select && element.props.title === "Brand logo fit")
+            return element;
+        return findFit(element.props?.children);
+    }
+    const fit = findFit(fields);
+    assert.equal(fit.props.value, "");
+    fit.props.onChange("contain");
+    assert.deepEqual(changed.logo, { ...logo, fit: "contain" });
+    assert.equal(changed.corner_radius_px, 16);
+    fit.props.onChange("");
+    assert.deepEqual(changed.logo, logo);
+    assert.equal(Object.hasOwn(changed.logo, "fit"), false);
 });

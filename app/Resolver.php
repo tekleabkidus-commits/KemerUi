@@ -360,7 +360,7 @@ class Resolver
         // Brand artwork is opt-in and uses the same immutable media inventory
         // as module artwork. A settings preview may be newer than the live
         // settings entry, so collect its candidate reference explicitly.
-        $brandTheme = ($kind === 'settings' ? $d : $settings)->theme;
+        $brandTheme = ($kind === 'settings' ? $d : $settings)->theme ?? (object) [];
         if (($logo = Contract::brandLogo($brandTheme, $this->brand)) !== null) {
             $this->asset($logo);
         }

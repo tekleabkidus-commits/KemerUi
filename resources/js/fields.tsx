@@ -521,11 +521,17 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 />
                                 Decorative image (ignore alt text)
                             </label>
-                            {pick(
-                                ["cover", "contain"],
-                                ref.fit,
-                                (fit: string) => apply({ ...ref, fit }),
-                            )}
+                            <Select
+                                title={(f.label || label(k)) + " fit"}
+                                items={["cover", "contain"]}
+                                value={ref.fit ?? ""}
+                                onChange={(fit: string) => {
+                                    const next = { ...ref };
+                                    if (fit) next.fit = fit;
+                                    else delete next.fit;
+                                    apply(next);
+                                }}
+                            />
                             <label>
                                 Crop ratio
                                 <select
