@@ -80,6 +80,8 @@ class DesignOptionsPersistenceTest extends BrandCase
     {
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
         $hero = json_decode(file_get_contents(base_path('contracts/examples/modules/M01_hero.json')));
+        $hero->variant = 'text_only';
+        unset($hero->content->image);
         $hero->content->animation_style = 'shine';
         $page->nodes = [$hero];
         $path = $this->make('pages', $page).'/draft';

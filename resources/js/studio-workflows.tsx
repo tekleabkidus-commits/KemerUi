@@ -459,7 +459,10 @@ function Archive(props: Data) {
                                 <div>
                                     <h3>{item.name}</h3>
                                     <p>
-                                        {kindNames[item.kind]} · Last modified{" "}
+                                        {kindNames[item.kind]} ·{" "}
+                                        {item.kind === "media"
+                                            ? "Created"
+                                            : "Last modified"}{" "}
                                         {studioDate(item.archived_at)}
                                     </p>
                                 </div>

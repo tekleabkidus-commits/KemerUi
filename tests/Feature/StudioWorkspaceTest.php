@@ -324,10 +324,13 @@ class StudioWorkspaceTest extends BrandCase
         }
         DB::table('integrations')->insert(['id' => (string) Str::uuid(), 'brand' => $foreign, 'kind' => 'connectors',
             'settings' => json_encode(['name' => 'Needle%_ connector'] + $settings), 'state' => 'disabled']);
+        $targetPage = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $targetPage->nodes = [];
+        $target = basename($this->make('pages', $targetPage));
         $placement = (string) Str::uuid();
         DB::table('integrations')->insert(['id' => $placement, 'brand' => $this->brand, 'kind' => 'placements', 'state' => 'unverified',
             'settings' => json_encode(['name' => 'Approved placement', 'placement_key' => 'fixture', 'initial_height' => 640,
-                'exact_origin' => 'https://host.example', 'target_kind' => 'page', 'target_public_id' => (string) Str::uuid(),
+                'exact_origin' => 'https://host.example', 'target_kind' => 'page', 'target_public_id' => $target,
                 'capabilities' => ['resize'], 'private_debug' => 'must-never-leave-storage'])]);
         $path = $this->url.'/integrations/connectors';
         $this->getJson($path.'?page=999')->assertOk()->assertJsonPath('total', 26)->assertJsonPath('page', 2)
