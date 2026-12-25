@@ -27,6 +27,7 @@ jobs:
           node-version: '24'
       - run: cp .env.example .env && composer install -n && php artisan key:generate
       - run: npm ci && npm run build && npm test
+        id: frontend
       - run: php vendor/bin/phpunit
       - name: Verify acceptance register and catalogue coverage
         run: python3 scripts/check-registers.py
@@ -41,6 +42,7 @@ jobs:
       - name: Check Studio animation lifecycle in the production bundle
         run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
       - name: Check Studio workflows against Laravel
+        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
         timeout-minutes: 8
         env:
           APP_ENV: testing
