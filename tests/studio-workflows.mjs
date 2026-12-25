@@ -99,7 +99,7 @@ try {
     await section(page, "Workspace settings");
     await page.getByLabel("Workspace name", { exact: true }).fill("Studio CI reviewed workspace");
     await page.getByLabel("Time zone", { exact: true }).fill("UTC");
-    await page.getByLabel("Start page", { exact: true }).selectOption("pages");
+    await page.getByRole("combobox", { name: "Start page", exact: true }).selectOption("pages");
     await page.getByLabel("Autosave editor drafts", { exact: true }).uncheck();
     const workspace = await mutate(page, base + "workspace", "PUT", () => button(page, "Save workspace").click());
     assert.equal(workspace.version, 2);
@@ -130,7 +130,7 @@ try {
     await button(wizard, "Continue").click();
     await wizard.getByRole("button", { name: /^Blank canvas/ }).click();
     await button(wizard, "Continue").click();
-    await wizard.getByLabel("Page footer", { exact: true }).selectOption("none");
+    await wizard.getByRole("combobox", { name: "Page footer", exact: true }).selectOption("none");
     const created = await mutate(page, base + "pages", "POST", () => button(wizard, "Create draft").click());
     assert.equal(created.name, pageName);
     assert.deepEqual(created.document.locales, ["en", "am"]);
@@ -143,9 +143,9 @@ try {
     await button(page, "Preview " + hero.name).click();
     const picker = page.locator(".module-picker-dialog[open]");
     await picker.locator(".module-picker-preview .hero").waitFor();
-    await picker.getByLabel("Layout", { exact: true }).selectOption("text_only");
-    assert.equal(await picker.getByLabel("Animation", { exact: true }).locator("option").count(), 6);
-    await picker.getByLabel("Animation", { exact: true }).selectOption("float");
+    await picker.getByRole("combobox", { name: "Layout", exact: true }).selectOption("text_only");
+    assert.equal(await picker.getByRole("combobox", { name: "Animation", exact: true }).locator("option").count(), 6);
+    await picker.getByRole("combobox", { name: "Animation", exact: true }).selectOption("float");
     await button(picker, "Add this module").click();
     const heading = page.locator(".studio-rendered-page .hero h2[data-studio-inline]");
     await heading.waitFor();
@@ -159,7 +159,7 @@ try {
     assert.equal(saved.document.nodes[0].content.animation_style, "float");
     await page.getByText("Draft · Saved", { exact: true }).waitFor();
     const amharic = "በስቱዲዮ በቀጥታ የተስተካከለ ገጽ";
-    await page.getByLabel("Locale", { exact: true }).selectOption("am");
+    await page.getByRole("combobox", { name: "Locale", exact: true }).selectOption("am");
     await heading.waitFor();
     await heading.fill(amharic);
     await heading.press("Enter");
