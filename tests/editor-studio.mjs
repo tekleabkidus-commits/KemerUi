@@ -218,3 +218,59 @@ test("Localized metadata fields retain the other language and sibling metadata w
     assert.deepEqual(result.description, source.description);
     assert.deepEqual(source, before);
 });
+
+test("Brand logo reuse is explicit, checks ready image media and copies the reference independently", () => {
+    const logo = {
+        kind: "image",
+        asset_id: "c4111111-1111-4111-8111-111111111111",
+        decorative: false,
+        alt: { en: "Brand logo", am: "የምርት ምልክት" },
+        focal_point: { x: 0.4, y: 0.6 },
+    };
+    const source = { headline: { en: "Retained headline" } };
+    let changed;
+    function findButton(element) {
+        if (Array.isArray(element))
+            return element.map(findButton).find(Boolean);
+        if (!element || typeof element !== "object") return undefined;
+        if (
+            element.type === "button" &&
+            element.props.children === "Use brand logo"
+        )
+            return element;
+        return findButton(element.props?.children);
+    }
+    function control(state = "ready", key = "image", brandLogoField = false) {
+        return findButton(
+            Fields({
+                fields: [{ key, label: "Image", type: "media_ref" }],
+                v: source,
+                ctx: {
+                    lang: "en",
+                    studio: true,
+                    brandLogoField,
+                    settings: { theme: { logo } },
+                    media: [{ id: logo.asset_id, state, mime: "image/webp" }],
+                    actions: [],
+                },
+                set: (value) => {
+                    changed = value;
+                },
+            }),
+        );
+    }
+    const button = control();
+    assert.ok(button);
+    assert.equal(changed, undefined);
+    button.props.onClick();
+    assert.deepEqual(changed.image, logo);
+    assert.notEqual(changed.image, logo);
+    assert.notEqual(changed.image.alt, logo.alt);
+    assert.deepEqual(changed.headline, source.headline);
+    changed.image.alt.en = "Independent copy";
+    assert.equal(logo.alt.en, "Brand logo");
+    assert.equal(source.image, undefined);
+    assert.equal(control("processing"), undefined);
+    assert.equal(control("ready", "video_asset"), undefined);
+    assert.equal(control("ready", "logo", true), undefined);
+});

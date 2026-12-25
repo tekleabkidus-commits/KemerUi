@@ -5,275 +5,490 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Page } from "../resources/js/render.tsx";
 import {
-  hasPresentation,
-  presentation,
+    hasPresentation,
+    presentation,
 } from "../resources/js/design-renderer.tsx";
 import { node, modules, label, moduleName } from "../resources/js/model.ts";
 import {
-  designGroups,
-  designFamilies,
-  designGroup,
-  moduleAnimations,
-  promotionPresets,
+    designGroups,
+    designFamilies,
+    designGroup,
+    moduleAnimations,
+    promotionPresets,
 } from "../resources/js/starter-content.ts";
 
 const render = (draft, props = {}) =>
-  renderToStaticMarkup(
-    React.createElement(Page, {
-      lang: "en",
-      select: () => {},
-      snapshot: { document: { nodes: [draft] } },
-      ...props,
-    }),
-  );
+    renderToStaticMarkup(
+        React.createElement(Page, {
+            lang: "en",
+            select: () => {},
+            snapshot: { document: { nodes: [draft] } },
+            ...props,
+        }),
+    );
+
+test("a reusable brand logo never inserts a header or changes unplaced legacy module output", () => {
+    const originalNow = Date.now;
+    Date.now = () => 1798240000000;
+    try {
+        for (const family of modules) {
+            const sample = JSON.parse(
+                fs.readFileSync(
+                    `contracts/examples/modules/${family.id}_${family.type_key}.json`,
+                    "utf8",
+                ),
+            );
+            for (const variant of family.variants) {
+                sample.variant = variant.key;
+                for (const lang of ["en", "am"]) {
+                    const snapshot = {
+                        document: { nodes: [sample] },
+                        settings: {
+                            theme: {
+                                font_family: ["Arial"],
+                                max_content_width_px: 1200,
+                            },
+                        },
+                    };
+                    const before = render(sample, { lang, snapshot });
+                    const branded = structuredClone(snapshot);
+                    branded.settings.theme.logo = {
+                        asset_id: "brand-logo",
+                        kind: "image",
+                        decorative: false,
+                        alt: { en: "Brand logo", am: "የብራንድ አርማ" },
+                    };
+                    branded.media = {
+                        "brand-logo": [
+                            {
+                                file: 1,
+                                width: 160,
+                                height: 80,
+                                type: "image/png",
+                            },
+                        ],
+                    };
+                    assert.equal(
+                        render(sample, { lang, snapshot: branded }),
+                        before,
+                        `${family.id}/${variant.key}/${lang}`,
+                    );
+                }
+            }
+        }
+    } finally {
+        Date.now = originalNow;
+    }
+});
+
+test("opt-in brand corners affect only default page and ordinary module surfaces with explicit overrides winning", () => {
+    const draft = JSON.parse(
+        fs.readFileSync(
+            "contracts/examples/modules/M10_rich_text.json",
+            "utf8",
+        ),
+    );
+    const snapshot = {
+        document: { nodes: [draft], settings: {} },
+        settings: { theme: {} },
+    };
+    const outer = (html) => html.match(/<div[^>]*class="cms"[^>]*>/)[0];
+    const section = (html) => html.match(/<section\b[^>]*>/)[0];
+    assert.ok(!outer(render(draft, { snapshot })).includes("border-radius"));
+    assert.ok(!section(render(draft, { snapshot })).includes("border-radius"));
+    for (const radius of [0, 8, 16, 24]) {
+        snapshot.settings.theme.corner_radius_px = radius;
+        const html = render(draft, { snapshot });
+        assert.ok(
+            outer(html).includes(
+                `border-radius:${radius}${radius ? "px" : ""}`,
+            ),
+        );
+        assert.ok(
+            section(html).includes(
+                `border-radius:${radius}${radius ? "px" : ""}`,
+            ),
+        );
+    }
+    snapshot.document.settings.theme_overrides = { radius: "medium" };
+    let html = render(draft, { snapshot });
+    assert.ok(outer(html).includes("border-radius:10px"));
+    assert.ok(section(html).includes("border-radius:10px"));
+    draft.style.radius = "none";
+    html = render(draft, { snapshot });
+    assert.ok(section(html).includes("border-radius:0"));
+    draft.responsive.mobile = { radius: "large" };
+    assert.ok(
+        section(render(draft, { snapshot })).includes("border-radius:20px"),
+    );
+    delete snapshot.settings.theme.corner_radius_px;
+    delete draft.style.radius;
+    delete draft.responsive.mobile;
+    assert.ok(
+        outer(render(draft, { snapshot })).includes("border-radius:10px"),
+    );
+    assert.ok(
+        !section(render(draft, { snapshot })).includes("border-radius"),
+        "legacy page overrides must not suddenly restyle all modules",
+    );
+
+    for (const selected of [
+        node("promotion_collection", "cards_carousel", "neon", "float"),
+        node("popup"),
+        node("sticky_actions"),
+    ]) {
+        const plain = {
+            document: { nodes: [selected] },
+            settings: { theme: {} },
+        };
+        const radius = structuredClone(plain);
+        radius.settings.theme.corner_radius_px = 24;
+        const moduleMarkup = (markup) =>
+            markup.slice(
+                markup.indexOf("<section"),
+                markup.lastIndexOf("</section>") + 10,
+            );
+        assert.equal(
+            moduleMarkup(render(selected, { snapshot: radius })),
+            moduleMarkup(render(selected, { snapshot: plain })),
+            selected.type_key,
+        );
+    }
+});
+
+test("the brand image is displayed only after an explicit ordinary media-field placement", () => {
+    const draft = node("hero", "image_left");
+    const logo = {
+        asset_id: "brand-logo",
+        kind: "image",
+        decorative: false,
+        fit: "contain",
+        alt: { en: "Brand logo", am: "የብራንድ አርማ" },
+    };
+    const snapshot = {
+        document: { nodes: [draft] },
+        settings: { theme: { logo } },
+        media: {
+            "brand-logo": [
+                { file: 1, width: 160, height: 80, type: "image/png" },
+            ],
+        },
+    };
+    assert.ok(!render(draft, { snapshot }).includes("/media/brand-logo/1"));
+    draft.content.image = structuredClone(logo);
+    for (const lang of ["en", "am"]) {
+        const html = render(draft, { lang, snapshot });
+        assert.ok(html.includes("/media/brand-logo/1"));
+        assert.ok(html.includes(`alt="${logo.alt[lang]}"`));
+        assert.ok(html.includes("object-fit:contain"));
+    }
+});
 
 for (const group of designFamilies) {
-  test(
-    group.module_id +
-      " independently renders every approved design/motion combination",
-    () => {
-      for (const design of group.designs) {
-        for (const motion of group.animations) {
-          const draft = node(
-            group.type_key,
-            group.variant,
-            design.key,
-            motion.key,
-          );
-          const html = render(draft);
-          assert.ok(
-            html.includes(`data-design="${design.key}"`),
-            `${design.key}/${motion.key}`,
-          );
-          assert.ok(
-            html.includes(`data-motion="${motion.key}"`),
-            `${design.key}/${motion.key}`,
-          );
-          assert.ok(html.includes('data-custom-design="true"'));
-          assert.ok(!html.includes("NaN"));
-        }
-      }
-    },
-  );
+    test(
+        group.module_id +
+            " independently renders every approved design/motion combination",
+        () => {
+            for (const design of group.designs) {
+                for (const motion of group.animations) {
+                    const draft = node(
+                        group.type_key,
+                        group.variant,
+                        design.key,
+                        motion.key,
+                    );
+                    const html = render(draft);
+                    assert.ok(
+                        html.includes(`data-design="${design.key}"`),
+                        `${design.key}/${motion.key}`,
+                    );
+                    assert.ok(
+                        html.includes(`data-motion="${motion.key}"`),
+                        `${design.key}/${motion.key}`,
+                    );
+                    assert.ok(html.includes('data-custom-design="true"'));
+                    assert.ok(!html.includes("NaN"));
+                }
+            }
+        },
+    );
 }
 
 test("per-card design and animation overrides inherit independently and accept explicit none", () => {
-  const draft = node("promotion_collection", "cards_carousel", "neon", "float");
-  draft.content.items = draft.content.items.slice(0, 4);
-  draft.content.items[0].design_preset = "ticket";
-  draft.content.items[1].animation_style = "none";
-  draft.content.items[2].design_preset = null;
-  draft.content.items[2].animation_style = "shine";
-  draft.content.items[3].design_preset = "standard";
-  draft.content.items[3].animation_style = null;
-  const markup = render(draft);
-  const options = [
-    ...markup.matchAll(/data-design="([^"]+)" data-motion="([^"]+)"/g),
-  ].map((m) => m.slice(1));
-  assert.deepEqual(options, [
-    ["ticket", "float"],
-    ["neon", "none"],
-    ["neon", "shine"],
-    ["standard", "float"],
-  ]);
-  assert.deepEqual(
-    presentation("promotion_collection", draft.content, {
-      design_preset: "not-a-preset",
-      animation_style: "not-a-motion",
-    }),
-    {
-      design: "standard",
-      motion: "none",
-      treatment: "circle",
-    },
-  );
+    const draft = node(
+        "promotion_collection",
+        "cards_carousel",
+        "neon",
+        "float",
+    );
+    draft.content.items = draft.content.items.slice(0, 4);
+    draft.content.items[0].design_preset = "ticket";
+    draft.content.items[1].animation_style = "none";
+    draft.content.items[2].design_preset = null;
+    draft.content.items[2].animation_style = "shine";
+    draft.content.items[3].design_preset = "standard";
+    draft.content.items[3].animation_style = null;
+    const markup = render(draft);
+    const options = [
+        ...markup.matchAll(/data-design="([^"]+)" data-motion="([^"]+)"/g),
+    ].map((m) => m.slice(1));
+    assert.deepEqual(options, [
+        ["ticket", "float"],
+        ["neon", "none"],
+        ["neon", "shine"],
+        ["standard", "float"],
+    ]);
+    assert.deepEqual(
+        presentation("promotion_collection", draft.content, {
+            design_preset: "not-a-preset",
+            animation_style: "not-a-motion",
+        }),
+        {
+            design: "standard",
+            motion: "none",
+            treatment: "circle",
+        },
+    );
 });
 
 test("absent presentation fields preserve ordinary registered rendering", () => {
-  for (const group of designFamilies) {
-    const file = `contracts/examples/modules/${group.module_id}_${group.type_key}.json`;
-    const draft = JSON.parse(fs.readFileSync(file, "utf8"));
-    draft.variant = group.variant;
-    delete draft.content.design_preset;
-    delete draft.content.animation_style;
-    if (group.collection)
-      for (const item of draft.content[group.collection] || []) {
-        delete item.design_preset;
-        delete item.animation_style;
-        delete item.artwork_preset;
-      }
-    assert.equal(hasPresentation(group.type_key, draft.content), false);
-    assert.ok(!render(draft).includes("data-custom-design"));
-  }
+    for (const group of designFamilies) {
+        const file = `contracts/examples/modules/${group.module_id}_${group.type_key}.json`;
+        const draft = JSON.parse(fs.readFileSync(file, "utf8"));
+        draft.variant = group.variant;
+        delete draft.content.design_preset;
+        delete draft.content.animation_style;
+        if (group.collection)
+            for (const item of draft.content[group.collection] || []) {
+                delete item.design_preset;
+                delete item.animation_style;
+                delete item.artwork_preset;
+            }
+        assert.equal(hasPresentation(group.type_key, draft.content), false);
+        assert.ok(!render(draft).includes("data-custom-design"));
+    }
 });
 
 test("each requested promotion remains visible and has its bundled artwork in both languages", () => {
-  for (const design of ["neon", "ticket", "depth", "panorama"]) {
-    const draft = node(
-      "promotion_collection",
-      "cards_carousel",
-      design,
-      "shine",
-    );
-    draft.content.autoplay = false;
-    for (const lang of ["en", "am"]) {
-      const html = render(draft, { lang });
-      assert.equal((html.match(/data-promotion=/g) || []).length, 13);
-      assert.equal((html.match(/class="kd-promo-atlas"/g) || []).length, 13);
-      for (const preset of promotionPresets)
-        assert.ok(html.includes(preset.title));
-      assert.ok(html.includes("first-promotions.webp"));
-      assert.ok(html.includes("expanded-promotions.webp"));
-      if (lang === "am") {
-        assert.ok(html.includes("ስንት ብር"));
-        assert.ok(html.includes("ከመደቦ"));
-      }
+    for (const design of ["neon", "ticket", "depth", "panorama"]) {
+        const draft = node(
+            "promotion_collection",
+            "cards_carousel",
+            design,
+            "shine",
+        );
+        draft.content.autoplay = false;
+        for (const lang of ["en", "am"]) {
+            const html = render(draft, { lang });
+            assert.equal((html.match(/data-promotion=/g) || []).length, 13);
+            assert.equal(
+                (html.match(/class="kd-promo-atlas"/g) || []).length,
+                13,
+            );
+            for (const preset of promotionPresets)
+                assert.ok(html.includes(preset.title));
+            assert.ok(html.includes("first-promotions.webp"));
+            assert.ok(html.includes("expanded-promotions.webp"));
+            if (lang === "am") {
+                assert.ok(html.includes("ስንት ብር"));
+                assert.ok(html.includes("ከመደቦ"));
+            }
+        }
     }
-  }
 });
 
 test("bundled sample artwork fills visual starters without replacing uploaded media", () => {
-  for (const type of [
-    "hero",
-    "banner_slider",
-    "image_gallery",
-    "game_showcase",
-    "video",
-    "app_download",
-    "popup",
-  ]) {
-    const draft = node(type);
-    assert.ok(render(draft).includes("/design-presets/stadium.webp"), type);
-  }
-  const draft = node(
-    "promotion_collection",
-    "cards_carousel",
-    "ticket",
-    "none",
-  );
-  draft.content.items = [draft.content.items[0]];
-  draft.content.items[0].image = {
-    asset_id: "uploaded",
-    alt: { en: "Uploaded artwork" },
-    focal_point: { x: 0.2, y: 0.7 },
-    fit: "contain",
-    ratio: "16:9",
-  };
-  const markup = render(draft, {
-    snapshot: {
-      document: { nodes: [draft] },
-      media: { uploaded: [{ file: "image.webp", width: 800, height: 450 }] },
-    },
-  });
-  assert.ok(markup.includes("/media/uploaded/image.webp"));
-  assert.ok(markup.includes('alt="Uploaded artwork"'));
-  assert.ok(markup.includes("object-fit:contain"));
-  assert.ok(markup.includes("object-position:20% 70%"));
-  assert.ok(!markup.includes('class="kd-promo-atlas"'));
+    for (const type of [
+        "hero",
+        "banner_slider",
+        "image_gallery",
+        "game_showcase",
+        "video",
+        "app_download",
+        "popup",
+    ]) {
+        const draft = node(type);
+        assert.ok(render(draft).includes("/design-presets/stadium.webp"), type);
+    }
+    const draft = node(
+        "promotion_collection",
+        "cards_carousel",
+        "ticket",
+        "none",
+    );
+    draft.content.items = [draft.content.items[0]];
+    draft.content.items[0].image = {
+        asset_id: "uploaded",
+        alt: { en: "Uploaded artwork" },
+        focal_point: { x: 0.2, y: 0.7 },
+        fit: "contain",
+        ratio: "16:9",
+    };
+    const markup = render(draft, {
+        snapshot: {
+            document: { nodes: [draft] },
+            media: {
+                uploaded: [{ file: "image.webp", width: 800, height: 450 }],
+            },
+        },
+    });
+    assert.ok(markup.includes("/media/uploaded/image.webp"));
+    assert.ok(markup.includes('alt="Uploaded artwork"'));
+    assert.ok(markup.includes("object-fit:contain"));
+    assert.ok(markup.includes("object-position:20% 70%"));
+    assert.ok(!markup.includes('class="kd-promo-atlas"'));
 });
 
 test("editor samples retain labels without creating destinations and colors remain available", () => {
-  const draft = node("payment_actions", "compact_strip", "card_fan", "depth");
-  draft.style = {
-    background_color: "#204030",
-    text_color: "#fffccc",
-    accent_color: "#66aa77",
-  };
-  const markup = render(draft);
-  assert.ok(markup.includes("Deposit"));
-  assert.ok(markup.includes("Choose a destination"));
-  assert.ok(!markup.includes("href="));
-  assert.ok(markup.includes("--kd-bg:#204030"));
-  assert.ok(markup.includes("--kd-ink:#fffccc"));
-  assert.ok(markup.includes("--kd-accent:#66aa77"));
+    const draft = node("payment_actions", "compact_strip", "card_fan", "depth");
+    draft.style = {
+        background_color: "#204030",
+        text_color: "#fffccc",
+        accent_color: "#66aa77",
+    };
+    const markup = render(draft);
+    assert.ok(markup.includes("Deposit"));
+    assert.ok(markup.includes("Choose a destination"));
+    assert.ok(!markup.includes("href="));
+    assert.ok(markup.includes("--kd-bg:#204030"));
+    assert.ok(markup.includes("--kd-ink:#fffccc"));
+    assert.ok(markup.includes("--kd-accent:#66aa77"));
 });
 
 test("auto rails keep one original actionable card set without inert duplicates", () => {
-  const draft = node("promotion_collection", "cards_carousel", "neon", "slide");
-  draft.content.autoplay = true;
-  const html = render(draft);
-  assert.equal((html.match(/role="listitem"/g) || []).length, 13);
-  assert.equal((html.match(/data-promotion=/g) || []).length, 13);
-  assert.ok(!html.includes("kd-duplicate"));
-  assert.ok(!html.includes("inert"));
-  assert.ok(html.includes("Pause"));
+    const draft = node(
+        "promotion_collection",
+        "cards_carousel",
+        "neon",
+        "slide",
+    );
+    draft.content.autoplay = true;
+    const html = render(draft);
+    assert.equal((html.match(/role="listitem"/g) || []).length, 13);
+    assert.equal((html.match(/data-promotion=/g) || []).length, 13);
+    assert.ok(!html.includes("kd-duplicate"));
+    assert.ok(!html.includes("inert"));
+    assert.ok(html.includes("Pause"));
 });
 
 test("countdown motion has real current and prior digit layers and a stable deadline", () => {
-  const draft = node("countdown", "inline", "split_flap", "roll");
-  const markup = render(draft);
-  assert.ok(markup.includes("kd-digit-current"));
-  assert.ok(markup.includes("kd-digit-old"));
-  assert.ok(markup.includes(`dateTime="${draft.content.ends_at}"`));
-  assert.ok(markup.includes('aria-live="off"'));
+    const draft = node("countdown", "inline", "split_flap", "roll");
+    const markup = render(draft);
+    assert.ok(markup.includes("kd-digit-current"));
+    assert.ok(markup.includes("kd-digit-old"));
+    assert.ok(markup.includes(`dateTime="${draft.content.ends_at}"`));
+    assert.ok(markup.includes('aria-live="off"'));
 });
 
-
 test("original family display names have one prefix and keep stable catalogue identifiers", () => {
-  assert.equal(modules.length, 28);
-  assert.equal(modules.reduce((sum, m) => sum + m.variants.length, 0), 86);
-  for (const family of modules) {
-    assert.match(family.name, /^1\. /);
-    assert.ok(!family.name.startsWith("1. 1. "));
-    assert.equal(moduleName(family), family.name);
-    assert.equal(moduleName(family.id), family.name);
-    assert.equal(moduleName(family.type_key), family.name);
-    assert.equal(label(family.type_key), family.name);
-  }
-  assert.equal(label("publication-history"), "Publication history");
-  assert.equal(moduleName("section"), "Section");
+    assert.equal(modules.length, 28);
+    assert.equal(
+        modules.reduce((sum, m) => sum + m.variants.length, 0),
+        86,
+    );
+    for (const family of modules) {
+        assert.match(family.name, /^1\. /);
+        assert.ok(!family.name.startsWith("1. 1. "));
+        assert.equal(moduleName(family), family.name);
+        assert.equal(moduleName(family.id), family.name);
+        assert.equal(moduleName(family.type_key), family.name);
+        assert.equal(label(family.type_key), family.name);
+    }
+    assert.equal(label("publication-history"), "Publication history");
+    assert.equal(moduleName("section"), "Section");
 });
 
 test("contact banners reuse approved social designs without losing service hours or response notes", () => {
-  const contact = designFamilies.find((g) => g.type_key === "support_panel");
-  const social = designGroups.find((g) => g.type_key === "social_strip");
-  assert.equal(contact.source_type_key, "social_strip");
-  assert.equal(contact.collection, "channels");
-  assert.equal(contact.variant, "large_card");
-  assert.deepEqual(contact.designs, social.designs);
-  assert.deepEqual(contact.animations, social.animations);
-  for (const lang of ["en", "am"]) {
-    const draft = node("support_panel", "large_card", "message_lift", "messages");
-    draft.content.channels[0].hours = {en:"Monday–Friday 09:00–17:00",am:"ከሰኞ እስከ አርብ"};
-    draft.content.response_note = {en:"Response times vary by channel.",am:"የመልስ ጊዜዎች ይለያያሉ።"};
-    draft.content.channels[1].design_preset = "signal_ripple";
-    draft.content.channels[1].animation_style = "none";
-    const html = render(draft, {lang});
-    assert.ok(html.includes('data-design-family="support_panel"'));
-    assert.ok(html.includes('class="kd-frame kd-action kd-social_strip"'));
-    assert.ok(html.includes('data-design="message_lift" data-motion="messages"'));
-    assert.ok(html.includes('data-design="signal_ripple" data-motion="none"'));
-    assert.ok(html.includes(draft.content.channels[0].hours[lang]));
-    assert.ok(html.includes(draft.content.response_note[lang]));
-  }
+    const contact = designFamilies.find((g) => g.type_key === "support_panel");
+    const social = designGroups.find((g) => g.type_key === "social_strip");
+    assert.equal(contact.source_type_key, "social_strip");
+    assert.equal(contact.collection, "channels");
+    assert.equal(contact.variant, "large_card");
+    assert.deepEqual(contact.designs, social.designs);
+    assert.deepEqual(contact.animations, social.animations);
+    for (const lang of ["en", "am"]) {
+        const draft = node(
+            "support_panel",
+            "large_card",
+            "message_lift",
+            "messages",
+        );
+        draft.content.channels[0].hours = {
+            en: "Monday–Friday 09:00–17:00",
+            am: "ከሰኞ እስከ አርብ",
+        };
+        draft.content.response_note = {
+            en: "Response times vary by channel.",
+            am: "የመልስ ጊዜዎች ይለያያሉ።",
+        };
+        draft.content.channels[1].design_preset = "signal_ripple";
+        draft.content.channels[1].animation_style = "none";
+        const html = render(draft, { lang });
+        assert.ok(html.includes('data-design-family="support_panel"'));
+        assert.ok(html.includes('class="kd-frame kd-action kd-social_strip"'));
+        assert.ok(
+            html.includes('data-design="message_lift" data-motion="messages"'),
+        );
+        assert.ok(
+            html.includes('data-design="signal_ripple" data-motion="none"'),
+        );
+        assert.ok(html.includes(draft.content.channels[0].hours[lang]));
+        assert.ok(html.includes(draft.content.response_note[lang]));
+    }
 });
 
-
 test("all original families expose five opt-in motions while standard output stays unchanged", () => {
-  const generic = modules.filter((family) => designGroup(family.type_key)?.motion_only);
-  assert.equal(generic.length, 21);
-  assert.deepEqual(moduleAnimations.map((motion) => motion.key), ["slide", "float", "cascade", "tilt", "shine"]);
-  for (const family of generic) {
-    const group = designGroup(family.type_key);
-    assert.equal(group.designs.length, 0);
-    const base = node(family.type_key);
-    for (const lang of ["en", "am"]) {
-      const unconfigured = render(base, {lang});
-      assert.ok(!unconfigured.includes("data-module-motion"), family.id);
-      const none = structuredClone(base);
-      none.content.animation_style = "none";
-      assert.equal(render(none, {lang}), unconfigured, family.id + " explicit none");
-      for (const animation of moduleAnimations) {
-        const draft = structuredClone(base);
-        draft.content.animation_style = animation.key;
-        assert.equal(hasPresentation(family.type_key, draft.content), false);
-        const html = render(draft, {lang});
-        assert.ok(html.includes('data-module-motion="' + animation.key + '"'), family.id + " " + animation.key);
-        assert.ok(!html.includes('data-custom-design="true"'), family.id);
-        assert.equal((html.match(/<section/g)||[]).length, (unconfigured.match(/<section/g)||[]).length);
-        const restored=html.replace(/ data-module-motion="[^"]+"/g,'').replace(/ data-module-motion-paused="[^"]+"/g,'');
-        assert.equal(restored, unconfigured, family.id+" motion preserves DOM "+animation.key);
-      }
+    const generic = modules.filter(
+        (family) => designGroup(family.type_key)?.motion_only,
+    );
+    assert.equal(generic.length, 21);
+    assert.deepEqual(
+        moduleAnimations.map((motion) => motion.key),
+        ["slide", "float", "cascade", "tilt", "shine"],
+    );
+    for (const family of generic) {
+        const group = designGroup(family.type_key);
+        assert.equal(group.designs.length, 0);
+        const base = node(family.type_key);
+        for (const lang of ["en", "am"]) {
+            const unconfigured = render(base, { lang });
+            assert.ok(!unconfigured.includes("data-module-motion"), family.id);
+            const none = structuredClone(base);
+            none.content.animation_style = "none";
+            assert.equal(
+                render(none, { lang }),
+                unconfigured,
+                family.id + " explicit none",
+            );
+            for (const animation of moduleAnimations) {
+                const draft = structuredClone(base);
+                draft.content.animation_style = animation.key;
+                assert.equal(
+                    hasPresentation(family.type_key, draft.content),
+                    false,
+                );
+                const html = render(draft, { lang });
+                assert.ok(
+                    html.includes('data-module-motion="' + animation.key + '"'),
+                    family.id + " " + animation.key,
+                );
+                assert.ok(
+                    !html.includes('data-custom-design="true"'),
+                    family.id,
+                );
+                assert.equal(
+                    (html.match(/<section/g) || []).length,
+                    (unconfigured.match(/<section/g) || []).length,
+                );
+                const restored = html
+                    .replace(/ data-module-motion="[^"]+"/g, "")
+                    .replace(/ data-module-motion-paused="[^"]+"/g, "");
+                assert.equal(
+                    restored,
+                    unconfigured,
+                    family.id + " motion preserves DOM " + animation.key,
+                );
+            }
+        }
     }
-  }
 });

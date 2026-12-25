@@ -188,7 +188,205 @@ function BrandTypography({ theme, set }: Data) {
                 320–1920 pixels. Individual pages can retain their own width
                 override.
             </p>
+            <label>
+                Corner radius
+                <select
+                    aria-label="Corner radius"
+                    data-field="theme.corner_radius_px"
+                    value={theme.corner_radius_px ?? ""}
+                    onChange={(event) => {
+                        const next = { ...theme };
+                        if (event.target.value === "")
+                            delete next.corner_radius_px;
+                        else next.corner_radius_px = Number(event.target.value);
+                        set(next);
+                    }}
+                >
+                    <option value="">Use existing defaults</option>
+                    <option value="0">Square · 0 px</option>
+                    <option value="8">8 px</option>
+                    <option value="16">16 px</option>
+                    <option value="24">24 px</option>
+                </select>
+            </label>
+            <p className="studio-setting-hint">
+                Set the default for ordinary module surfaces. A module's own
+                corner setting takes precedence.
+            </p>
         </fieldset>
+    );
+}
+
+const brandTabs = [
+    ["colors", "Colors"],
+    ["typography", "Typography"],
+    ["logo", "Logo"],
+    ["languages", "Languages"],
+    ["footer", "Footer"],
+    ["advanced", "Advanced"],
+] as const;
+
+function BrandThemePreview({ settings, snapshot, lang, footer }: Data) {
+    const samples = useMemo(() => {
+        const hero = node("hero", "image_right");
+        hero.content.headline = {
+            en: "Your brand. Every detail.",
+            am: "የእርስዎ ምርት። በሁሉም ዝርዝር።",
+        };
+        hero.content.badge = { en: "LIVE THEME PREVIEW", am: "የገጽታ ቅድመ እይታ" };
+        hero.content.body = {
+            en: "Colors and typography come together across your pages.",
+            am: "ቀለሞችና የፊደል አቀራረብ በገጾችዎ ሁሉ ይታያሉ።",
+        };
+        hero.content.buttons = [
+            {
+                id: "theme-preview-button",
+                action: "theme-preview",
+                label: { en: "Explore the sample", am: "ናሙናውን ይመልከቱ" },
+                treatment: "primary",
+            },
+        ];
+        hero.actions = [
+            {
+                id: "theme-preview",
+                type: "open_url",
+                payload: { url: "https://example.invalid/studio-preview" },
+            },
+        ];
+        const copy = node("rich_text", "plain");
+        copy.content.heading = {
+            en: "One identity. Every page.",
+            am: "አንድ ማንነት። በሁሉም ገጽ።",
+        };
+        copy.content.body = {
+            en: {
+                type: "doc",
+                children: [
+                    {
+                        type: "paragraph",
+                        children: [
+                            {
+                                type: "text",
+                                text: "A sample paragraph helps you compare text, background, width and your font fallback stack.",
+                            },
+                        ],
+                    },
+                ],
+            },
+            am: {
+                type: "doc",
+                children: [
+                    {
+                        type: "paragraph",
+                        children: [
+                            {
+                                type: "text",
+                                text: "ይህ ናሙና ጽሑፍ ቀለም፣ ስፋትና የፊደል አቀራረብን ለማየት ይረዳል።",
+                            },
+                        ],
+                    },
+                ],
+            },
+        };
+        return [hero, copy];
+    }, []);
+    const colors = settings.theme.colors;
+    const logo = settings.theme.logo;
+    const logoVariant = logo && snapshot.media?.[logo.asset_id]?.at(-1);
+    return (
+        <section
+            className="studio-brand-preview"
+            aria-label="Live brand preview"
+        >
+            <header>
+                <div>
+                    <small>YOUR BRAND, IN CONTEXT</small>
+                    <h3>Live theme preview</h3>
+                </div>
+                <span className="studio-brand-preview-live">
+                    <span />
+                    Draft
+                </span>
+            </header>
+            <div className="studio-brand-preview-browser">
+                {logoVariant ? (
+                    <img
+                        className="studio-brand-preview-logo"
+                        src={"/media/" + logo.asset_id + "/" + logoVariant.file}
+                        alt={
+                            logo.decorative
+                                ? ""
+                                : logo.alt?.[lang] || "Brand logo preview"
+                        }
+                    />
+                ) : (
+                    <span aria-hidden="true">● ● ●</span>
+                )}
+                <small>Your website</small>
+                <span>{lang.toUpperCase()}</span>
+            </div>
+            <div
+                className="studio-brand-preview-stage"
+                onClickCapture={(event) => {
+                    if ((event.target as HTMLElement).closest("a"))
+                        event.preventDefault();
+                }}
+                onSubmitCapture={(event) => event.preventDefault()}
+            >
+                <Page
+                    lang={lang}
+                    select={() => {}}
+                    snapshot={{
+                        ...snapshot,
+                        settings,
+                        document: {
+                            locales: settings.locales,
+                            default_locale: settings.default_locale,
+                            nodes: samples,
+                            footer: {
+                                mode: settings.default_footer_id
+                                    ? "brand_default"
+                                    : "none",
+                            },
+                        },
+                        footer,
+                    }}
+                />
+            </div>
+            <div className="studio-brand-preview-specs">
+                <div>
+                    <small>FONT STACK</small>
+                    <strong>
+                        {settings.theme.font_family?.join(", ") ||
+                            "Not configured"}
+                    </strong>
+                </div>
+                <div>
+                    <small>CONTENT WIDTH</small>
+                    <strong>
+                        {settings.theme.max_content_width_px || "—"} px maximum
+                    </strong>
+                </div>
+            </div>
+            <div className="studio-brand-preview-swatches">
+                {[
+                    ["background", "Background"],
+                    ["surface", "Surface"],
+                    ["primary", "Primary"],
+                    ["text", "Text"],
+                ].map(([key, name]) => (
+                    <div key={key}>
+                        <span style={{ backgroundColor: colors[key] }} />
+                        <small>{name}</small>
+                        <code>{colors[key]}</code>
+                    </div>
+                ))}
+            </div>
+            <p className="studio-setting-hint">
+                Preview your draft settings here. Your published pages change
+                after review and publication.
+            </p>
+        </section>
     );
 }
 
@@ -254,6 +452,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
         [selected, select] = useState(initial.document.nodes?.[0]?.id || ""),
         [selectedCard, chooseCard] = useState(""),
         [inspectorTab, setInspectorTab] = useState<InspectorTab>("content"),
+        [brandTab, setBrandTab] = useState("colors"),
         [leftTab, setLeftTab] = useState("layers"),
         [mobilePanel, setMobilePanel] = useState(""),
         [canvasMode, setCanvasMode] = useState("edit"),
@@ -607,6 +806,25 @@ export function Editor({ initial, ctx, close, release }: Data) {
         select(nodeId);
         chooseCard("");
         setInspectorTab("more");
+        if (kind === "settings") {
+            if (parts[0] === "theme" && parts[1] === "colors")
+                setBrandTab("colors");
+            else if (
+                parts[0] === "theme" &&
+                [
+                    "font_family",
+                    "max_content_width_px",
+                    "corner_radius_px",
+                ].includes(parts[1])
+            )
+                setBrandTab("typography");
+            else if (parts[0] === "theme" && parts[1] === "logo")
+                setBrandTab("logo");
+            else if (["locales", "default_locale"].includes(parts[0]))
+                setBrandTab("languages");
+            else if (parts[0] === "default_footer_id") setBrandTab("footer");
+            else setBrandTab("advanced");
+        }
         setMobilePanel("inspector");
         const locatedNode = all.find((row) => row.n.id === nodeId)?.n;
         const locatedFields = modules.find(
@@ -1055,7 +1273,15 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     </button>
                 </div>
             )}
-            <div className={isPage ? "workspace" : "settings"}>
+            <div
+                className={
+                    isPage
+                        ? "workspace"
+                        : kind === "settings"
+                          ? "settings studio-brand-settings"
+                          : "settings"
+                }
+            >
                 {isPage && (
                     <>
                         <aside className="studio-outline">
@@ -1370,7 +1596,9 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                     ? "THIS CARD ONLY"
                                     : n
                                       ? "MODULE SETTINGS"
-                                      : "DOCUMENT SETTINGS"}
+                                      : kind === "settings"
+                                        ? "BRAND SETTINGS"
+                                        : "DOCUMENT SETTINGS"}
                             </small>
                             <h3>
                                 {chosenCard
@@ -1378,7 +1606,9 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                           chosenCard,
                                           cards.indexOf(chosenCard),
                                       )
-                                    : label(n?.type_key || n?.kind || kind)}
+                                    : kind === "settings"
+                                      ? "Brand appearance"
+                                      : label(n?.type_key || n?.kind || kind)}
                             </h3>
                         </div>
                         <button
@@ -1445,6 +1675,59 @@ export function Editor({ initial, ctx, close, release }: Data) {
                             ))}
                         </div>
                     )}
+                    {kind === "settings" && (
+                        <div
+                            className="studio-brand-tabs"
+                            role="tablist"
+                            aria-label="Brand appearance sections"
+                            onKeyDown={(event) => {
+                                if (
+                                    ![
+                                        "ArrowLeft",
+                                        "ArrowRight",
+                                        "Home",
+                                        "End",
+                                    ].includes(event.key)
+                                )
+                                    return;
+                                event.preventDefault();
+                                const position = brandTabs.findIndex(
+                                    ([key]) => key === brandTab,
+                                );
+                                const at =
+                                    event.key === "Home"
+                                        ? 0
+                                        : event.key === "End"
+                                          ? brandTabs.length - 1
+                                          : (position +
+                                                (event.key === "ArrowRight"
+                                                    ? 1
+                                                    : -1) +
+                                                brandTabs.length) %
+                                            brandTabs.length;
+                                setBrandTab(brandTabs[at][0]);
+                                document
+                                    .getElementById(
+                                        "studio-brand-tab-" + brandTabs[at][0],
+                                    )
+                                    ?.focus();
+                            }}
+                        >
+                            {brandTabs.map(([key, title]) => (
+                                <button
+                                    key={key}
+                                    id={"studio-brand-tab-" + key}
+                                    role="tab"
+                                    aria-selected={brandTab === key}
+                                    aria-controls="studio-inspector-body"
+                                    tabIndex={brandTab === key ? 0 : -1}
+                                    onClick={() => setBrandTab(key)}
+                                >
+                                    {title}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                     {cards.length > 0 && (
                         <label className="studio-card-selector">
                             Editing
@@ -1479,9 +1762,17 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     )}
                     <fieldset
                         id="studio-inspector-body"
-                        role={isPage ? "tabpanel" : undefined}
+                        role={
+                            isPage || kind === "settings"
+                                ? "tabpanel"
+                                : undefined
+                        }
                         aria-labelledby={
-                            isPage ? "studio-tab-" + inspectorTab : undefined
+                            isPage
+                                ? "studio-tab-" + inspectorTab
+                                : kind === "settings"
+                                  ? "studio-brand-tab-" + brandTab
+                                  : undefined
                         }
                         disabled={!ctx.edit}
                         className="studio-inspector-body"
@@ -1624,7 +1915,14 @@ export function Editor({ initial, ctx, close, release }: Data) {
                             </div>
                         )}
                         {(!n || (single && !chosenCard)) && (
-                            <div hidden={isPage && inspectorTab !== "content"}>
+                            <div
+                                hidden={
+                                    isPage
+                                        ? inspectorTab !== "content"
+                                        : kind === "settings" &&
+                                          brandTab !== "advanced"
+                                }
+                            >
                                 <label>
                                     Name
                                     <input
@@ -2374,83 +2672,156 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                     )}
                                     {kind === "settings" && (
                                         <>
-                                            <Languages
-                                                document={d}
-                                                save={save}
-                                            />
-                                            <Select
-                                                title="Default locale"
-                                                value={d.default_locale}
-                                                items={d.locales}
-                                                onChange={(
-                                                    default_locale: string,
-                                                ) =>
-                                                    default_locale &&
-                                                    save({
-                                                        ...d,
-                                                        default_locale,
-                                                    })
-                                                }
-                                            />
-                                            <Page
-                                                lang={lang}
-                                                snapshot={{
-                                                    settings: d,
-                                                    document: {
-                                                        nodes: [
-                                                            {
-                                                                ...node("hero"),
-                                                                content: {
-                                                                    headline: {
-                                                                        en: "Theme preview",
-                                                                        am: "የገጽ ቅድመ እይታ",
-                                                                    },
-                                                                    buttons: [],
+                                            <section
+                                                hidden={brandTab !== "colors"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Your color palette</h4>
+                                                <p className="studio-setting-hint">
+                                                    A focused set of colors,
+                                                    reused across your pages.
+                                                </p>
+                                                <div className="studio-brand-colors">
+                                                    <Fields
+                                                        fields={Object.keys(
+                                                            d.theme.colors,
+                                                        ).map((key) => ({
+                                                            key,
+                                                            type: "color",
+                                                            required: true,
+                                                        }))}
+                                                        v={d.theme.colors}
+                                                        prefix="theme.colors."
+                                                        ctx={fx}
+                                                        set={(colors: Data) =>
+                                                            save({
+                                                                ...d,
+                                                                theme: {
+                                                                    ...d.theme,
+                                                                    colors,
                                                                 },
-                                                            },
-                                                        ],
-                                                    },
-                                                }}
-                                            />
-                                            {footers.controls}
-                                            <Select
-                                                title="Brand default footer"
-                                                value={d.default_footer_id}
-                                                items={ctx.footers}
-                                                onChange={(id: string) =>
-                                                    save({
-                                                        ...d,
-                                                        default_footer_id:
-                                                            id || null,
-                                                    })
+                                                            })
+                                                        }
+                                                    />
+                                                </div>
+                                            </section>
+                                            <section
+                                                hidden={
+                                                    brandTab !== "typography"
                                                 }
-                                            />
-                                            <BrandTypography
-                                                theme={d.theme}
-                                                set={(theme: Data) =>
-                                                    save({ ...d, theme })
-                                                }
-                                            />
-                                            <Fields
-                                                fields={Object.keys(
-                                                    d.theme.colors,
-                                                ).map((key) => ({
-                                                    key,
-                                                    type: "color",
-                                                    required: true,
-                                                }))}
-                                                v={d.theme.colors}
-                                                ctx={fx}
-                                                set={(colors: Data) =>
-                                                    save({
-                                                        ...d,
-                                                        theme: {
-                                                            ...d.theme,
-                                                            colors,
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Type & content width</h4>
+                                                <p className="studio-setting-hint">
+                                                    Choose the font fallback
+                                                    order and the standard page
+                                                    width.
+                                                </p>
+                                                <BrandTypography
+                                                    theme={d.theme}
+                                                    set={(theme: Data) =>
+                                                        save({ ...d, theme })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={brandTab !== "logo"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Your brand logo</h4>
+                                                <p className="studio-setting-hint">
+                                                    Choose a reusable image.
+                                                    Apply it explicitly from an
+                                                    individual module's image
+                                                    settings.
+                                                </p>
+                                                <Fields
+                                                    fields={[
+                                                        {
+                                                            key: "logo",
+                                                            label: "Brand logo",
+                                                            type: "media_ref",
                                                         },
-                                                    })
+                                                    ]}
+                                                    v={d.theme}
+                                                    prefix="theme."
+                                                    ctx={{
+                                                        ...fx,
+                                                        studio: true,
+                                                        brandLogoField: true,
+                                                    }}
+                                                    set={(theme: Data) =>
+                                                        save({ ...d, theme })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={
+                                                    brandTab !== "languages"
                                                 }
-                                            />
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Content languages</h4>
+                                                <p className="studio-setting-hint">
+                                                    Enable the languages
+                                                    available to pages and
+                                                    shared content.
+                                                </p>
+                                                <Languages
+                                                    document={d}
+                                                    save={save}
+                                                />
+                                                <Select
+                                                    title="Default locale"
+                                                    value={d.default_locale}
+                                                    items={d.locales}
+                                                    onChange={(
+                                                        default_locale: string,
+                                                    ) =>
+                                                        default_locale &&
+                                                        save({
+                                                            ...d,
+                                                            default_locale,
+                                                        })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={brandTab !== "footer"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>The standard footer</h4>
+                                                <p className="studio-setting-hint">
+                                                    Pages can use this standard,
+                                                    choose their own footer or
+                                                    omit it.
+                                                </p>
+                                                {footers.controls}
+                                                <Select
+                                                    title="Brand default footer"
+                                                    value={d.default_footer_id}
+                                                    items={ctx.footers}
+                                                    onChange={(id: string) =>
+                                                        save({
+                                                            ...d,
+                                                            default_footer_id:
+                                                                id || null,
+                                                        })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={brandTab !== "advanced"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Advanced brand settings</h4>
+                                                <p className="studio-setting-hint">
+                                                    Use the complete structured
+                                                    document for supported
+                                                    settings that need a
+                                                    detailed review.
+                                                </p>
+                                            </section>
                                         </>
                                     )}
                                     {kind === "destinations" && (
@@ -2463,7 +2834,14 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                         />
                                     )}
                                 </div>
-                                <div hidden={isPage && inspectorTab !== "more"}>
+                                <div
+                                    hidden={
+                                        isPage
+                                            ? inspectorTab !== "more"
+                                            : kind === "settings" &&
+                                              brandTab !== "advanced"
+                                    }
+                                >
                                     <Json value={d} set={save} />
                                 </div>
                                 {isPage &&
@@ -2479,6 +2857,19 @@ export function Editor({ initial, ctx, close, release }: Data) {
                         )}
                     </fieldset>
                 </aside>
+                {kind === "settings" && (
+                    <BrandThemePreview
+                        settings={d}
+                        lang={lang}
+                        snapshot={preview}
+                        footer={
+                            ctx.footers.find(
+                                (entry: Data) =>
+                                    entry.id === d.default_footer_id,
+                            )?.document
+                        }
+                    />
+                )}
             </div>
         </div>
     );

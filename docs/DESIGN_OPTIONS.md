@@ -107,6 +107,16 @@ Category Navigation supports circular logos or full-image cards. Category Naviga
 
 Existing module background, text and accent colors still apply. Uploaded images use the existing focal point, crop and alternative-text settings and take precedence over bundled sample artwork.
 
+## Optional brand logo and corners
+
+Brand appearance now includes the approved Studio controls for a reusable logo and **Square (0), 8, 16 or 24 px** corners. Both settings remain absent until selected. Removing either choice restores the prior defaults; existing records are not backfilled.
+
+Choose a ready image from the current brand's media library for the logo. The brand preview shows it as editorial context. **Use brand logo** in an image inspector copies that normal image reference into the selected field, where its alternative text, fit and focal point can be edited independently. Choosing a brand logo alone does not insert a public header or replace any module's artwork. Nondecorative logos require descriptions in the brand's enabled languages before settings publication.
+
+The logo uses the same private-media, publication, replacement and retained-history protections as other uploaded images. Settings previews and published artifacts capture its renditions. Replacing the logo changes drafts; reviewed publication updates current unpinned consumers while earlier artifacts retain their original logo. A simple brand clone omits the source logo. A reviewed clone copies and remaps it only when its media is selected, preventing references to another brand's files.
+
+Corner radius is an opt-in default for the **page outer surface and ordinary module outer sections**. With the brand option enabled, an explicit page radius takes precedence over the brand default, and explicit module or responsive radius takes precedence for that module. Custom preset sections, popup and sticky surfaces, and the internal shapes of existing cards keep their own design. No global card radius rule is added. Without the new brand radius field, legacy page/module styling and markup remain unchanged.
+
 ## Motion for every original module
 
 Every original module now has five opt-in motion choices. The seven families with specialized presentation collections keep their existing motion names and behavior. The remaining 21 families offer:

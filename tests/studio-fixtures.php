@@ -7,8 +7,10 @@ $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 use App\Models\User;
+use App\ProcessMedia;
 use App\Studio;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 if (getenv('KEMER_TEST_LOCAL') !== 'yes' || ! app()->environment('testing') || config('database.default') !== 'pgsql'
@@ -73,6 +75,18 @@ $fixture = DB::transaction(function () {
     $media = (string) Str::uuid();
     DB::table('media')->insert(['id' => $media, 'brand' => $own['brand'], 'name' => 'Studio processing sample',
         'state' => 'failed', 'failed_step' => 'Synthetic conversion observation']);
+    $logo = (string) Str::uuid();
+    $logoBytes = file_get_contents(public_path('design-presets/stadium.webp'));
+    if ($logoBytes === false || ! Storage::put('originals/'.$logo, $logoBytes)) {
+        throw new RuntimeException('Could not prepare isolated Studio logo fixture.');
+    }
+    DB::table('media')->insert(['id' => $logo, 'brand' => $own['brand'], 'name' => 'Studio brand logo.webp',
+        'state' => 'processing', 'mime' => 'image/webp', 'bytes' => strlen($logoBytes),
+        'metadata' => json_encode(['alt' => ['en' => 'Studio test logo', 'am' => 'የስቱዲዮ ሙከራ አርማ']])]);
+    (new ProcessMedia($logo))->handle();
+    if (! DB::table('media')->whereId($logo)->whereState('ready')->exists()) {
+        throw new RuntimeException('Studio logo fixture did not complete normal media processing.');
+    }
     $connector = (string) Str::uuid();
     DB::table('integrations')->insert(['id' => $connector, 'brand' => $own['brand'], 'kind' => 'connectors', 'state' => 'disabled',
         'settings' => json_encode(['name' => 'Studio connector sample', 'adapter' => 'synthetic',
@@ -84,7 +98,7 @@ $fixture = DB::transaction(function () {
 
     return $own + ['credentials' => $credentials, 'foreign_brand' => $foreign['brand'],
         'archived' => $archived, 'submission' => $submission, 'expired' => $expired,
-        'operation' => $operation, 'connector' => $connector];
+        'operation' => $operation, 'connector' => $connector, 'logo' => $logo];
 });
 
 echo json_encode($fixture, JSON_THROW_ON_ERROR);

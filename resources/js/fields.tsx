@@ -393,6 +393,19 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                 ref = icon ? x?.media : x;
             const apply = (m: any) =>
                 change(icon ? { source: "asset", media: m } : m);
+            const brandLogo = ctx.settings?.theme?.logo;
+            const canUseBrandLogo =
+                ctx.studio &&
+                !ctx.brandLogoField &&
+                !icon &&
+                k !== "video_asset" &&
+                brandLogo?.kind === "image" &&
+                media.some(
+                    (asset: Data) =>
+                        asset.id === brandLogo.asset_id &&
+                        asset.state === "ready" &&
+                        asset.mime.startsWith("image/"),
+                );
             control = (
                 <fieldset>
                     {icon &&
@@ -430,6 +443,14 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 });
                             }}
                         />
+                    )}
+                    {canUseBrandLogo && (
+                        <button
+                            type="button"
+                            onClick={() => apply(structuredClone(brandLogo))}
+                        >
+                            Use brand logo
+                        </button>
                     )}
                     <MediaChoices
                         ctx={ctx}

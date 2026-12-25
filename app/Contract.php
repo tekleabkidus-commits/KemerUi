@@ -72,6 +72,20 @@ class Contract
         abort_if(($clip->has_audio ?? false) && ! (array) ($content->captions ?? []), 422, 'Attach captions for the audio track before publication.');
     }
 
+    public static function brandLogo(object $theme, string $brand): ?string
+    {
+        if (! isset($theme->logo)) {
+            return null;
+        }
+        $logo = $theme->logo;
+        $id = $logo->asset_id ?? null;
+        abort_unless(($logo->kind ?? null) === 'image' && is_string($id) && Str::isUuid($id)
+            && DB::table('media')->whereBrand($brand)->whereId($id)->whereState('ready')->where('mime', 'like', 'image/%')->exists(),
+            422, 'Choose a ready image in this brand for the logo.');
+
+        return $id;
+    }
+
     public static function check($kind, $doc, $brand, $strict = false)
     {
         abort_unless(is_object($doc), 422, 'Supply a document.');
@@ -89,6 +103,11 @@ class Contract
         }
         if (isset($doc->locales)) {
             abort_unless(in_array($doc->default_locale, $doc->locales), 422, 'Enable default locale.');
+        }
+        if ($kind === 'settings' && self::brandLogo($doc->theme, $brand) !== null && $strict && ! ($doc->theme->logo->decorative ?? false)) {
+            foreach ($doc->locales as $locale) {
+                abort_unless(trim($doc->theme->logo->alt->$locale ?? '') !== '', 422, 'Provide the brand logo description in '.$locale.'.');
+            }
         }
         if ($kind === 'footers') {
             abort_if($doc->footer->mode !== 'none', 422, 'A footer cannot attach another footer.');

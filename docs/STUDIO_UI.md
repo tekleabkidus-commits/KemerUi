@@ -43,6 +43,8 @@ This change implements the approved Studio concept in the existing Laravel and R
 
 The small-screen interface uses a navigation drawer and editor panels. The command palette is available with **Ctrl/Command K** or **/**; **N** starts page creation and **?** opens help when typing is not in progress.
 
+Brand appearance uses compact **Colors**, **Typography**, **Logo**, **Languages**, **Footer** and **Advanced** sections beside a persistent live preview. Optional corner choices are 0, 8, 16 and 24 pixels; page and module overrides take precedence. The optional brand logo uses a ready image from the same brand. Editors can choose **Use brand logo** in an individual module image field; saving a brand logo does not insert a public header or replace existing module images. These optional choices remain absent in existing settings until selected. Publication includes the selected logo's normal media protections, and independent brand clones never retain a foreign-brand asset reference.
+
 ## Numbering and design compatibility
 
 Every original module display name begins with **`1. `**, for example **1. Hero banner** and **1. Support/contact panel**. Stable type keys, module IDs and the 86 original variant keys are unchanged. This is a display-name change, not a destructive content migration.

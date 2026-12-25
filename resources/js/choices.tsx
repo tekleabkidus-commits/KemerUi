@@ -147,6 +147,9 @@ export function useReferences(base: string, document: Data, settings: Data) {
         }
     }
     visit(document);
+    // Keep the optional reusable logo available when its image is outside
+    // the current media search window. The same scoped picker authorizes it.
+    visit(settings?.theme?.logo);
     if (document.footer?.mode === "brand_default")
         add("footers", settings.default_footer_id);
     const missing = JSON.stringify(

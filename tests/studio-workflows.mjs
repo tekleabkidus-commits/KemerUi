@@ -199,16 +199,39 @@ try {
     await section(page, "Brand appearance");
     const brandDraft = await read(page, base + "settings/draft");
     await button(page.locator(".studio-list-row"), "Open").click();
+    await page.getByRole("tab", { name: "Typography", exact: true }).click();
     await page.getByLabel("Font family stack", { exact: true }).fill("Arial, sans-serif");
     await page.getByLabel("Maximum content width (px)", { exact: true }).fill("1440");
+    await page.getByRole("combobox", { name: "Corner radius", exact: true }).selectOption("16");
     const appearance = await mutate(page, base + "settings/" + brandDraft.id + "/draft", "PUT", () => button(page.locator(".studio-editor-header"), "Save").click());
     assert.deepEqual(appearance.document.theme.font_family, ["Arial", "sans-serif"]);
     assert.equal(appearance.document.theme.max_content_width_px, 1440);
+    assert.equal(appearance.document.theme.corner_radius_px, 16);
     await page.getByText("Draft · Saved", { exact: true }).waitFor();
     const storedAppearance = await read(page, base + "settings/draft");
     assert.deepEqual(storedAppearance.document.theme.font_family, ["Arial", "sans-serif"]);
     assert.equal(storedAppearance.document.theme.max_content_width_px, 1440);
+    assert.equal(storedAppearance.document.theme.corner_radius_px, 16);
     passed("brand typography and content width persist without editing raw JSON");
+
+    await page.getByRole("tab", { name: "Logo", exact: true }).click();
+    await page.getByRole("combobox", { name: "Brand logo", exact: true }).selectOption(fixture.logo);
+    const branded = await mutate(page, base + "settings/" + brandDraft.id + "/draft", "PUT", () => button(page.locator(".studio-editor-header"), "Save").click());
+    assert.equal(branded.document.theme.logo.asset_id, fixture.logo);
+    assert.equal(branded.document.theme.logo.kind, "image");
+    assert.equal(branded.document.theme.logo.alt.en, "Studio test logo");
+    assert.equal(branded.document.theme.logo.alt.am, "የስቱዲዮ ሙከራ አርማ");
+    assert.equal(branded.document.theme.corner_radius_px, 16);
+    await page.getByText("Draft · Saved", { exact: true }).waitFor();
+    assert.equal((await read(page, base + "settings/draft")).document.theme.logo.asset_id, fixture.logo);
+    await page.waitForFunction((asset) => {
+        const image = document.querySelector(".studio-brand-preview-logo");
+        return image instanceof HTMLImageElement && image.src.includes("/media/" + asset + "/") && image.complete && image.naturalWidth > 0;
+    }, fixture.logo);
+    await page.getByRole("tab", { name: "Typography", exact: true }).click();
+    assert.equal(await page.locator(".studio-brand-preview-logo").isVisible(), true);
+    await snapshot(page, "03-brand-appearance");
+    passed("ready brand image selection and optional corner radius persist in versioned brand settings");
 
     await section(page, "Inbox");
     await button(page, "Read message").click();
