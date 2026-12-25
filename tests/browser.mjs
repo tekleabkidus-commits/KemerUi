@@ -107,7 +107,7 @@ try {
     await page
         .getByRole("button", { name: "Check brand setup again", exact: true })
         .click();
-    await button("Continue editing");
+    await button("View pages");
     console.log(
         "B01 PASS blank brand overview and mobile recheck with no destinations or live release",
     );

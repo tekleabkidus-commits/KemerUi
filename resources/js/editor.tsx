@@ -96,6 +96,102 @@ function Languages({ document: d, brand, save }: Data) {
         </fieldset>
     );
 }
+function BrandTypography({ theme, set }: Data) {
+    const [fonts, setFonts] = useState((theme.font_family || []).join(", "));
+    const [error, setError] = useState("");
+    useEffect(() => {
+        setFonts((theme.font_family || []).join(", "));
+        setError("");
+    }, [theme.font_family]);
+    function applyFonts(input: HTMLTextAreaElement) {
+        const values = input.value
+            .split(/[,\r\n]/)
+            .map((value) => value.trim())
+            .filter(Boolean);
+        if (
+            values.length < 1 ||
+            values.length > 8 ||
+            values.some(
+                (value) =>
+                    value.length > 80 ||
+                    !/^[A-Za-z][A-Za-z0-9 -]*$/.test(value),
+            )
+        ) {
+            const message =
+                "Font changes were not applied. Enter one to eight font names, using letters, numbers, spaces or hyphens; each name must start with a letter and contain at most 80 characters.";
+            setError(message);
+            input.setCustomValidity(message);
+            return;
+        }
+        input.setCustomValidity("");
+        setError("");
+        if (JSON.stringify(values) !== JSON.stringify(theme.font_family))
+            set({ ...theme, font_family: values });
+    }
+    return (
+        <fieldset>
+            <legend>Typography & page width</legend>
+            <label>
+                Font family stack
+                <textarea
+                    aria-label="Font family stack"
+                    aria-describedby="studio-font-family-help"
+                    aria-invalid={!!error}
+                    data-field="theme.font_family"
+                    rows={3}
+                    maxLength={648}
+                    value={fonts}
+                    onChange={(event) => {
+                        setFonts(event.target.value);
+                        setError("");
+                        event.currentTarget.setCustomValidity("");
+                    }}
+                    onBlur={(event) => applyFonts(event.currentTarget)}
+                    onKeyDown={(event) => {
+                        if (
+                            (event.ctrlKey || event.metaKey) &&
+                            event.key.toLowerCase() === "s"
+                        )
+                            event.currentTarget.blur();
+                    }}
+                />
+            </label>
+            <p id="studio-font-family-help" className="studio-setting-hint">
+                Enter font names in fallback order, separated by commas or new
+                lines. Use installed or bundled fonts; this field does not
+                upload fonts.
+            </p>
+            {error && <p role="alert">{error}</p>}
+            <label>
+                Maximum content width (px)
+                <input
+                    aria-label="Maximum content width (px)"
+                    data-field="theme.max_content_width_px"
+                    type="number"
+                    required
+                    min={320}
+                    max={1920}
+                    step={1}
+                    value={theme.max_content_width_px ?? ""}
+                    onChange={(event) =>
+                        set({
+                            ...theme,
+                            max_content_width_px:
+                                event.target.value === ""
+                                    ? undefined
+                                    : Number(event.target.value),
+                        })
+                    }
+                />
+            </label>
+            <p className="studio-setting-hint">
+                320–1920 pixels. Individual pages can retain their own width
+                override.
+            </p>
+        </fieldset>
+    );
+}
+
 const isPageEditor = (document: Data, single: boolean) =>
     Array.isArray(document.nodes) || single;
 
@@ -1982,6 +2078,172 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 }
                                                 ctx={fx}
                                             />
+                                            {["pages", "templates"].includes(
+                                                kind,
+                                            ) && (
+                                                <>
+                                                    <fieldset>
+                                                        <legend>
+                                                            SEO & sharing
+                                                        </legend>
+                                                        <Fields
+                                                            fields={[
+                                                                {
+                                                                    key: "title",
+                                                                    label: "SEO title",
+                                                                    type: "localized_string",
+                                                                    limits: {
+                                                                        max_chars: 120,
+                                                                    },
+                                                                },
+                                                                {
+                                                                    key: "description",
+                                                                    label: "SEO description",
+                                                                    type: "localized_string",
+                                                                    limits: {
+                                                                        max_chars: 320,
+                                                                    },
+                                                                },
+                                                            ]}
+                                                            v={
+                                                                d.settings
+                                                                    .metadata ||
+                                                                {}
+                                                            }
+                                                            prefix="metadata."
+                                                            ctx={fx}
+                                                            set={(
+                                                                metadata: Data,
+                                                            ) =>
+                                                                save({
+                                                                    ...d,
+                                                                    settings: {
+                                                                        ...d.settings,
+                                                                        metadata,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label="Allow search indexing"
+                                                                data-field="delivery.robots_index"
+                                                                checked={
+                                                                    d.settings
+                                                                        .delivery
+                                                                        ?.robots_index ??
+                                                                    false
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    save({
+                                                                        ...d,
+                                                                        settings:
+                                                                            {
+                                                                                ...d.settings,
+                                                                                delivery:
+                                                                                    {
+                                                                                        ...d
+                                                                                            .settings
+                                                                                            .delivery,
+                                                                                        robots_index:
+                                                                                            event
+                                                                                                .target
+                                                                                                .checked,
+                                                                                    },
+                                                                            },
+                                                                    })
+                                                                }
+                                                            />
+                                                            Allow search
+                                                            indexing
+                                                        </label>
+                                                    </fieldset>
+                                                    <fieldset>
+                                                        <legend>
+                                                            Page delivery
+                                                        </legend>
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label="Enable standalone page"
+                                                                data-field="delivery.standalone"
+                                                                checked={
+                                                                    d.settings
+                                                                        .delivery
+                                                                        ?.standalone ??
+                                                                    true
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    save({
+                                                                        ...d,
+                                                                        settings:
+                                                                            {
+                                                                                ...d.settings,
+                                                                                delivery:
+                                                                                    {
+                                                                                        ...d
+                                                                                            .settings
+                                                                                            .delivery,
+                                                                                        standalone:
+                                                                                            event
+                                                                                                .target
+                                                                                                .checked,
+                                                                                    },
+                                                                            },
+                                                                    })
+                                                                }
+                                                            />
+                                                            Enable standalone
+                                                            page
+                                                        </label>
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label="Enable embedded page"
+                                                                data-field="delivery.embed"
+                                                                checked={
+                                                                    d.settings
+                                                                        .delivery
+                                                                        ?.embed ??
+                                                                    true
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    save({
+                                                                        ...d,
+                                                                        settings:
+                                                                            {
+                                                                                ...d.settings,
+                                                                                delivery:
+                                                                                    {
+                                                                                        ...d
+                                                                                            .settings
+                                                                                            .delivery,
+                                                                                        embed: event
+                                                                                            .target
+                                                                                            .checked,
+                                                                                    },
+                                                                            },
+                                                                    })
+                                                                }
+                                                            />
+                                                            Enable embedded page
+                                                        </label>
+                                                        <p className="studio-setting-hint">
+                                                            These delivery and
+                                                            metadata choices
+                                                            take effect after
+                                                            publication.
+                                                        </p>
+                                                    </fieldset>
+                                                </>
+                                            )}
                                             <Languages
                                                 document={d}
                                                 save={save}
@@ -2161,6 +2423,12 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                         default_footer_id:
                                                             id || null,
                                                     })
+                                                }
+                                            />
+                                            <BrandTypography
+                                                theme={d.theme}
+                                                set={(theme: Data) =>
+                                                    save({ ...d, theme })
                                                 }
                                             />
                                             <Fields

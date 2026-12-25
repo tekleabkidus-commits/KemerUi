@@ -7,7 +7,7 @@ This change implements the approved Studio concept in the existing Laravel and R
 1. Open **Pages → Create page**. Choose a starter, a name and slug, enabled languages, and a footer choice. Published templates can also create independent pages.
 2. Click eligible text directly on the canvas. The selected language is edited independently. Rich-text marks, links and surrounding content are retained. Ambiguous matches remain editable in the inspector.
 3. Select a module or an individual card. Use **Content**, **Design**, **Motion**, **Image** and **More** to reach its existing fields. Per-card design and motion inherit from the module until an override is selected.
-4. Use the visual **Add modules** chooser to inspect populated samples, variants and animation options. Layers, duplicate, ordering, visibility, media selection, focal points and responsive preview widths remain available.
+4. Use the visual **Add modules** chooser to inspect populated samples, variants and animation options. Layers, duplicate, ordering, visibility, media selection, focal points and responsive preview widths remain available. Page settings expose localized search titles/descriptions, indexing and standalone/embed delivery controls. Brand appearance includes typography and content width.
 5. Autosave follows the workspace preference. **Save** and **Ctrl/Command S** remain available. Conflict comparison, tab recovery, undo/redo and permission checks remain connected to the original save pipeline.
 6. Preview the saved draft, then review, schedule or publish through the existing reviewed publication flow. Opening a global dialog keeps the editor mounted and retains undo history.
 

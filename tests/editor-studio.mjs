@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { node, modules, defaults } from "../resources/js/model.ts";
+import { Fields } from "../resources/js/fields.tsx";
 import {
     editableFields,
     writeInline,
@@ -169,4 +170,51 @@ test("Adding an item from a filtered inspector tab retains identity and defaults
             }
         }
     }
+});
+
+test("Localized metadata fields retain the other language and sibling metadata when editing or clearing a translation", () => {
+    const source = {
+        title: { en: "Original search title", am: "የቀድሞ ርዕስ" },
+        description: { en: "Retained English description", am: "መግለጫ" },
+    };
+    const before = structuredClone(source);
+    let result;
+    const fields = Fields({
+        fields: [
+            {
+                key: "title",
+                label: "SEO title",
+                type: "localized_string",
+                limits: { max_chars: 120 },
+            },
+        ],
+        v: source,
+        prefix: "metadata.",
+        ctx: { lang: "am", media: [], actions: [] },
+        set: (value) => {
+            result = value;
+        },
+    });
+    function findInput(element) {
+        if (Array.isArray(element)) return element.map(findInput).find(Boolean);
+        if (!element || typeof element !== "object") return null;
+        if (element.type === "textarea") return element;
+        return findInput(element.props?.children);
+    }
+    const input = findInput(fields);
+    assert.ok(input);
+    assert.equal(input.props.maxLength, 120);
+    assert.equal(
+        result,
+        undefined,
+        "Displaying optional settings must not create or modify stored metadata",
+    );
+    input.props.onChange({ target: { value: "አዲስ የፍለጋ ርዕስ" } });
+    assert.equal(result.title.am, "አዲስ የፍለጋ ርዕስ");
+    assert.equal(result.title.en, source.title.en);
+    assert.deepEqual(result.description, source.description);
+    input.props.onChange({ target: { value: "" } });
+    assert.deepEqual(result.title, { en: source.title.en });
+    assert.deepEqual(result.description, source.description);
+    assert.deepEqual(source, before);
 });

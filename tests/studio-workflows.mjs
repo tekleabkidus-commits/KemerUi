@@ -176,6 +176,40 @@ try {
     assert.equal((await read(page, draftPath)).document.nodes[0].content.headline.am, amharic);
     passed("three-step page wizard, 28 numbered modules, selected animation and persisted bilingual inline editing");
 
+    await button(page, "Page settings").click();
+    await page.getByLabel("SEO title · en", { exact: true }).fill("Studio search title");
+    await page.getByLabel("SEO description · en", { exact: true }).fill("Search description edited without structured JSON.");
+    await page.getByLabel("Allow search indexing", { exact: true }).check();
+    await page.getByLabel("Enable embedded page", { exact: true }).uncheck();
+    const metadata = await mutate(page, draftPath, "PUT", () => button(page.locator(".studio-editor-header"), "Save").click());
+    assert.equal(metadata.document.settings.metadata.title.en, "Studio search title");
+    assert.equal(metadata.document.settings.delivery.robots_index, true);
+    assert.equal(metadata.document.settings.delivery.embed, false);
+    await page.getByText("Draft · Saved", { exact: true }).waitFor();
+    await page.getByRole("combobox", { name: "Locale", exact: true }).selectOption("am");
+    await page.getByLabel("SEO title · am", { exact: true }).fill("የስቱዲዮ ፍለጋ ርዕስ");
+    const translatedMetadata = await mutate(page, draftPath, "PUT", () => button(page.locator(".studio-editor-header"), "Save").click());
+    assert.equal(translatedMetadata.document.settings.metadata.title.en, "Studio search title");
+    assert.equal(translatedMetadata.document.settings.metadata.title.am, "የስቱዲዮ ፍለጋ ርዕስ");
+    assert.equal(translatedMetadata.document.settings.metadata.description.en, "Search description edited without structured JSON.");
+    await page.getByText("Draft · Saved", { exact: true }).waitFor();
+    assert.equal((await read(page, draftPath)).document.settings.delivery.embed, false);
+    passed("localized search metadata and explicit page delivery preferences persist through focused controls");
+
+    await section(page, "Brand appearance");
+    const brandDraft = await read(page, base + "settings/draft");
+    await button(page.locator(".studio-list-row"), "Open").click();
+    await page.getByLabel("Font family stack", { exact: true }).fill("Arial, sans-serif");
+    await page.getByLabel("Maximum content width (px)", { exact: true }).fill("1440");
+    const appearance = await mutate(page, base + "settings/" + brandDraft.id + "/draft", "PUT", () => button(page.locator(".studio-editor-header"), "Save").click());
+    assert.deepEqual(appearance.document.theme.font_family, ["Arial", "sans-serif"]);
+    assert.equal(appearance.document.theme.max_content_width_px, 1440);
+    await page.getByText("Draft · Saved", { exact: true }).waitFor();
+    const storedAppearance = await read(page, base + "settings/draft");
+    assert.deepEqual(storedAppearance.document.theme.font_family, ["Arial", "sans-serif"]);
+    assert.equal(storedAppearance.document.theme.max_content_width_px, 1440);
+    passed("brand typography and content width persist without editing raw JSON");
+
     await section(page, "Inbox");
     await button(page, "Read message").click();
     const inbox = page.getByRole("dialog", { name: "Studio contact sample", exact: true });
