@@ -1,4 +1,5 @@
 @import "@fontsource/noto-sans-ethiopic/400.css";
+@import "./design-presets.css";
 .cms {
     container-type: inline-size;
     margin: auto;
@@ -837,3 +838,13 @@
         outline-color: Highlight;
     }
 }
+
+
+/* Custom preset containers keep the legacy collection wrappers neutral. */
+.cms .icon_navigation[data-custom-design=true]>nav{border-radius:18px;padding:8px;background:var(--kd-bg,#142a3e);color:var(--kd-ink,#dceaf7);border:1px solid #7193ae55}
+.cms :is(.payment_actions,.social_strip)[data-custom-design=true] .collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.cms :is(.payment_actions,.social_strip)[data-custom-design=true] .tile{display:block;border:0;background:transparent;padding:0;min-width:0}
+.cms .sticky_actions[data-custom-design=true] .row>span{flex:1 1 auto;min-width:0;max-width:100%}
+.cms .sticky_actions[data-custom-design=true].floating .row{padding:0;background:transparent;border:0;box-shadow:none}
+.cms .icon_navigation[data-custom-design=true] .kd-navigation :is(a,button,.kd-unconfigured){gap:12px;padding:12px 5px;background:var(--kd-bg,transparent);color:inherit}
+.cms .kd-countdown .kd-countdown-copy>a{background:var(--kd-accent,#d8c2ef);color:var(--kd-button-ink,#322241)}

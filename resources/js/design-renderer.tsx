@@ -1,0 +1,708 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
+import registry from "../../contracts/design_options.json";
+import artwork from "../../contracts/promotion_presets.json";
+import type { Data } from "./model";
+
+const groups = registry.groups as Data[];
+const artworkById: Data = Object.fromEntries(
+  artwork.presets.map((p) => [p.id, p]),
+);
+export function presentation(type: string, content: Data, item: Data = {}) {
+  const group = groups.find((g) => g.type_key === type);
+  const selectedDesign =
+    item.design_preset ?? content.design_preset ?? "standard";
+  const selectedMotion =
+    item.animation_style ?? content.animation_style ?? "none";
+  return {
+    design: group?.designs.some((d: Data) => d.key === selectedDesign)
+      ? selectedDesign
+      : "standard",
+    motion: group?.animations.some((a: Data) => a.key === selectedMotion)
+      ? selectedMotion
+      : "none",
+    treatment: item.image_treatment ?? content.image_treatment ?? "circle",
+  };
+}
+export function hasPresentation(type: string, content: Data) {
+  const group = groups.find((g) => g.type_key === type);
+  if (!group) return false;
+  const p = presentation(type, content);
+  return (
+    p.design !== "standard" ||
+    p.motion !== "none" ||
+    content.autoplay === true ||
+    content.image_treatment === "full_image" ||
+    (group.collection ? content[group.collection] || [] : []).some(
+      (item: Data) => {
+        const x = presentation(type, content, item);
+        return (
+          x.design !== "standard" ||
+          x.motion !== "none" ||
+          x.treatment === "full_image" ||
+          !!item.artwork_preset
+        );
+      },
+    )
+  );
+}
+
+// One observer per visible design keeps offscreen card effects idle, including
+// horizontal overflow. Preview and public output share the same lifecycle.
+function useMotionState(ref: RefObject<HTMLDivElement | null>) {
+  const [paused, pause] = useState(true);
+  const [reduced, reduce] = useState(false);
+  useEffect(() => {
+    const host = ref.current;
+    if (!host) return;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const root = host.closest("#root") || document.getElementById("root");
+    let visible = false,
+      hovered = false,
+      focused = false,
+      touching = false;
+    let coolUntil = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      reduce(media.matches);
+      pause(
+        media.matches ||
+          document.hidden ||
+          !visible ||
+          hovered ||
+          focused ||
+          touching ||
+          Date.now() < coolUntil ||
+          root?.hasAttribute("data-paused") === true,
+      );
+    };
+    const hover = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") {
+        hovered = true;
+        update();
+      }
+    };
+    const leave = () => {
+      hovered = false;
+      update();
+    };
+    const focus = (event: FocusEvent) => {
+      focused = !(event.target as HTMLElement)?.closest("[data-kd-play]");
+      update();
+    };
+    const blur = (event: FocusEvent) => {
+      focused = host.contains(event.relatedTarget as Node);
+      update();
+    };
+    const down = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") {
+        touching = true;
+        update();
+      }
+    };
+    const release = () => {
+      if (!touching) return;
+      touching = false;
+      coolUntil = Date.now() + 2200;
+      clearTimeout(timer);
+      timer = setTimeout(update, 2250);
+      update();
+    };
+    const intersection = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        update();
+      },
+      { threshold: 0.05 },
+    );
+    intersection.observe(host);
+    const mutation = new MutationObserver(update);
+    if (root)
+      mutation.observe(root, {
+        attributes: true,
+        attributeFilter: ["data-paused"],
+      });
+    media.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    host.addEventListener("pointerenter", hover);
+    host.addEventListener("pointerleave", leave);
+    host.addEventListener("focusin", focus);
+    host.addEventListener("focusout", blur);
+    host.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    update();
+    return () => {
+      intersection.disconnect();
+      mutation.disconnect();
+      clearTimeout(timer);
+      media.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+      host.removeEventListener("pointerenter", hover);
+      host.removeEventListener("pointerleave", leave);
+      host.removeEventListener("focusin", focus);
+      host.removeEventListener("focusout", blur);
+      host.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, [ref]);
+  return { paused, reduced };
+}
+export function DesignFrame({
+  family,
+  content,
+  item = {},
+  children,
+  className = "",
+  style,
+}: Data) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { paused } = useMotionState(ref);
+  const p = presentation(family, content, item);
+  return (
+    <div
+      ref={ref}
+      className={"kd-frame " + className}
+      data-design-family={family}
+      data-design={p.design}
+      data-motion={p.motion}
+      data-motion-paused={paused ? "true" : "false"}
+      style={style}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function DesignRail({
+  items,
+  render,
+  content,
+  family,
+  label,
+  t,
+  enabled = true,
+}: Data) {
+  const outer = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLDivElement>(null);
+  const { paused, reduced } = useMotionState(outer);
+  const [stopped, stop] = useState(false);
+  const [overflowing, overflow] = useState(true);
+  const [edges, edge] = useState({ start: true, end: false });
+  const direction = useRef(1);
+  const signature = items.map((x: Data) => x.id).join("|");
+  const motion = presentation(family, content).motion;
+  const auto = content.autoplay === true && items.length > 1 && enabled;
+  const runningRail = auto && overflowing;
+  useEffect(() => {
+    const el = viewport.current,
+      group = first.current;
+    if (!el || !group) return;
+    const checkEdges = () => {
+      const start = el.scrollLeft <= 1;
+      const end = el.scrollLeft >= el.scrollWidth - el.clientWidth - 1;
+      edge((current) =>
+        current.start === start && current.end === end
+          ? current
+          : { start, end },
+      );
+    };
+    const measure = () => {
+      overflow(el.scrollWidth > el.clientWidth + 2);
+      checkEdges();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(group);
+    el.addEventListener("scroll", checkEdges, { passive: true });
+    measure();
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", checkEdges);
+    };
+  }, [signature, enabled]);
+  useEffect(() => {
+    const el = viewport.current,
+      group = first.current;
+    if (!el || !group || !runningRail || paused || reduced || stopped) return;
+    const interval = Math.max(
+      2500,
+      Math.min(20000, content.interval_ms || 5000),
+    );
+    let raf = 0,
+      nextAt = performance.now() + interval;
+    let width = el.scrollWidth - el.clientWidth;
+    let offsets: number[] = [];
+    let move: { from: number; to: number; start: number } | undefined;
+    const measure = () => {
+      width = Math.max(0, el.scrollWidth - el.clientWidth);
+      const origin = group.getBoundingClientRect().left;
+      offsets = Array.from(group.children, (card) =>
+        Math.min(width, card.getBoundingClientRect().left - origin),
+      );
+      move = undefined;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(group);
+    let cooling = 0;
+    const wheel = () => {
+      cooling = performance.now() + 2200;
+      move = undefined;
+    };
+    el.addEventListener("wheel", wheel, { passive: true });
+    const ease = (p: number) =>
+      p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    function tick(now: number) {
+      if (now < cooling) nextAt = now + interval;
+      else if (width > 0 && offsets.length) {
+        if (!move && now >= nextAt) {
+          if (el!.scrollLeft >= width - 2) direction.current = -1;
+          if (el!.scrollLeft <= 2) direction.current = 1;
+          move = {
+            from: el!.scrollLeft,
+            to:
+              direction.current > 0
+                ? (offsets.find((offset) => offset > el!.scrollLeft + 2) ??
+                  width)
+                : (offsets
+                    .slice()
+                    .reverse()
+                    .find((offset) => offset < el!.scrollLeft - 2) ?? 0),
+            start: now,
+          };
+        }
+        if (move) {
+          const p = Math.min(1, (now - move.start) / 900);
+          el!.scrollLeft = move.from + (move.to - move.from) * ease(p);
+          if (p >= 1) {
+            move = undefined;
+            nextAt = now + interval;
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      el.removeEventListener("wheel", wheel);
+    };
+  }, [
+    signature,
+    runningRail,
+    paused,
+    reduced,
+    stopped,
+    motion,
+    family,
+    content.interval_ms,
+  ]);
+  const move = (delta: number) => {
+    const el = viewport.current,
+      group = first.current;
+    if (!el || !group) return;
+    stop(true);
+    const width = Math.max(0, el.scrollWidth - el.clientWidth);
+    const origin = group.getBoundingClientRect().left;
+    const offsets = Array.from(group.children, (card) =>
+      Math.min(width, card.getBoundingClientRect().left - origin),
+    );
+    const next =
+      delta > 0
+        ? (offsets.find((offset) => offset > el.scrollLeft + 2) ?? width)
+        : (offsets
+            .slice()
+            .reverse()
+            .find((offset) => offset < el.scrollLeft - 2) ?? 0);
+    el.scrollTo({
+      left: next,
+      behavior: reduced ? "instant" : "smooth",
+    });
+  };
+  const cardNodes = () =>
+    items.map((item: Data, i: number) => (
+      <div
+        className="kd-rail-item"
+        data-card-id={item.id}
+        role="listitem"
+        key={item.id || i}
+        style={{ "--kd-card-order": i % 4 } as CSSProperties}
+      >
+        {render(item, i)}
+      </div>
+    ));
+  if (!enabled)
+    return (
+      <div className="kd-grid" role="list" ref={outer}>
+        {cardNodes()}
+      </div>
+    );
+  return (
+    <div
+      ref={outer}
+      className="kd-rail"
+      role="region"
+      aria-label={label}
+      aria-roledescription="carousel"
+      data-auto={runningRail ? "true" : "false"}
+    >
+      <div
+        className="kd-viewport"
+        ref={viewport}
+        tabIndex={0}
+        aria-label={label}
+        onFocus={(event) => {
+          const tile = (event.target as HTMLElement).closest(".kd-rail-item");
+          tile?.scrollIntoView({
+            inline: "center",
+            block: "nearest",
+            behavior: "instant",
+          });
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            ["ArrowLeft", "ArrowRight"].includes(event.key)
+          ) {
+            event.preventDefault();
+            move(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+      >
+        <div className="kd-track">
+          <div className="kd-rail-group" role="list" ref={first}>
+            {cardNodes()}
+          </div>
+        </div>
+      </div>
+      {items.length > 1 && overflowing && (
+        <div className="kd-controls">
+          <button
+            type="button"
+            aria-label={t("Previous cards", "ቀዳሚ ካርዶች")}
+            disabled={edges.start}
+            onClick={() => move(-1)}
+          >
+            ‹
+          </button>
+          <span>
+            {items.length} {t("cards", "ካርዶች")}
+          </span>
+          <button
+            type="button"
+            aria-label={t("Next cards", "ቀጣይ ካርዶች")}
+            disabled={edges.end}
+            onClick={() => move(1)}
+          >
+            ›
+          </button>
+          {runningRail && !reduced && (
+            <button
+              type="button"
+              data-kd-play
+              aria-pressed={stopped}
+              onClick={() => stop(!stopped)}
+            >
+              {stopped ? t("Play", "አጫውት") : t("Pause", "አቁም")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MotionOrnaments({ family }: { family: string }) {
+  return (
+    <span className="kd-ornaments" aria-hidden="true">
+      <span className="kd-ambient" />
+      <span className="kd-sheen" />
+      <svg
+        className="kd-trace"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <rect x="1" y="1" width="98" height="98" rx="8" pathLength="100" />
+      </svg>
+      {family === "social_strip" && (
+        <>
+          <i className="kd-ripple one" />
+          <i className="kd-ripple two" />
+          <span className="kd-orbit">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="kd-message back">
+            <i />
+            <i />
+          </span>
+          <span className="kd-message front">
+            <i />
+            <i />
+          </span>
+        </>
+      )}
+      {family === "sticky_actions" && (
+        <span className="kd-bloom">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function NavigationDesign({
+  content,
+  item,
+  art,
+  title,
+  badge,
+  highlighted,
+  featuredLabel = "Featured",
+  action,
+}: Data) {
+  const p = presentation("icon_navigation", content, item);
+  const face = (
+    <span className="kd-nav-face">
+      <span className="kd-nav-image">{art}</span>
+    </span>
+  );
+  const body = (
+    <>
+      <span className="kd-nav-stage" aria-hidden="true">
+        <span className="kd-nav-flipper">
+          {face}
+          <span className="kd-nav-back">{art}</span>
+        </span>
+        <span className="kd-nav-sweep" />
+      </span>
+      <span className="kd-nav-label">{title}</span>
+      {badge && <small className="kd-nav-badge">{badge}</small>}
+      {highlighted && (
+        <span className="kd-nav-highlight" aria-label={featuredLabel}>
+          ★
+        </span>
+      )}
+    </>
+  );
+  return (
+    <DesignFrame
+      family="icon_navigation"
+      content={content}
+      item={item}
+      className={"kd-navigation kd-treatment-" + p.treatment}
+    >
+      {action(body) || <span className="kd-nav-disabled">{body}</span>}
+    </DesignFrame>
+  );
+}
+
+export function PromotionDesign({
+  content,
+  item,
+  image,
+  title,
+  summary,
+  badge,
+  action,
+  expiry,
+  l,
+}: Data) {
+  const p = artworkById[item.artwork_preset];
+  const color: CSSProperties = p
+    ? ({
+        "--kd-promo-accent": p.accent,
+        "--kd-promo-deep": p.deep,
+        "--kd-promo-soft": p.soft,
+      } as CSSProperties)
+    : {};
+  const value =
+    item.highlight_value != null ? l(item.highlight_value) : p?.value;
+  const unit = item.highlight_unit != null ? l(item.highlight_unit) : p?.unit;
+  const prefix =
+    item.highlight_prefix != null ? l(item.highlight_prefix) : p?.prefix;
+  return (
+    <DesignFrame
+      family="promotion_collection"
+      content={content}
+      item={item}
+      className="kd-promotion"
+      style={color}
+    >
+      <article className="kd-promo-shell" data-promotion={item.id}>
+        <div className="kd-promo-visual">
+          <div className="kd-promo-art">
+            {image ||
+              (p && (
+                <span
+                  className="kd-promo-atlas"
+                  role="img"
+                  aria-label={p.artLabel}
+                  style={{
+                    backgroundImage: `url(/design-presets/${p.atlas === "first" ? "first-promotions" : "expanded-promotions"}.webp)`,
+                    backgroundSize:
+                      p.atlas === "first" ? "300% 200%" : "300% 300%",
+                    backgroundPosition: p.position,
+                  }}
+                />
+              ))}
+          </div>
+          <span className="kd-promo-shade" />
+          {badge && <span className="kd-promo-tag">{badge}</span>}
+          {value && (
+            <div className="kd-promo-badge">
+              {prefix && <span>{prefix}</span>}
+              <strong className={String(value).length > 4 ? "long" : ""}>
+                {value}
+              </strong>
+              {unit && <span>{unit}</span>}
+            </div>
+          )}
+          <MotionOrnaments family="promotion_collection" />
+        </div>
+        <div className="kd-promo-copy">
+          <h3>{action || title}</h3>
+          {summary && <p>{summary}</p>}
+          {expiry}
+        </div>
+      </article>
+    </DesignFrame>
+  );
+}
+
+export function ActionDesign({
+  family,
+  content,
+  item,
+  art,
+  label,
+  body,
+  action,
+  children,
+}: Data) {
+  return (
+    <DesignFrame
+      family={family}
+      content={content}
+      item={item}
+      className={"kd-action kd-" + family}
+    >
+      <MotionOrnaments family={family} />
+      <span className="kd-action-art" aria-hidden="true">
+        <span className="kd-art-layer back" />
+        <span className="kd-art-layer middle" />
+        <span className="kd-art-front">
+          {art || (
+            <svg viewBox="0 0 32 32" fill="none">
+              <rect
+                x="4"
+                y="8"
+                width="24"
+                height="18"
+                rx="4"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+              <path
+                d="M7 8V6a2 2 0 0 1 2-2h15v4M21 15h7v6h-7z"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+            </svg>
+          )}
+        </span>
+      </span>
+      <div className="kd-action-copy">
+        {action || <strong>{label}</strong>}
+        {body && <p>{body}</p>}
+        {children}
+      </div>
+    </DesignFrame>
+  );
+}
+
+function AnimatedDigit({ value, unit }: { value: number; unit: string }) {
+  const prior = useRef(value);
+  const [old, previous] = useState(value);
+  const [changing, change] = useState(false);
+  useEffect(() => {
+    if (value === prior.current) return;
+    previous(prior.current);
+    prior.current = value;
+    change(true);
+    const timer = setTimeout(() => change(false), 580);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return (
+    <span className="kd-clock-unit" aria-hidden="true">
+      <span className={"kd-number " + (changing ? "is-changing" : "")}>
+        <span className="kd-digit-current">
+          {String(value).padStart(2, "0")}
+        </span>
+        <span className="kd-digit-old">{String(old).padStart(2, "0")}</span>
+      </span>
+      <small>{unit}</small>
+    </span>
+  );
+}
+export function CountdownDesign({
+  content,
+  heading,
+  action,
+  parts,
+  units,
+  deadline,
+  summary,
+}: Data) {
+  return (
+    <DesignFrame family="countdown" content={content} className="kd-countdown">
+      <MotionOrnaments family="countdown" />
+      <span className="kd-clock-emblem" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <circle
+            cx="16"
+            cy="16"
+            r="12"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+          <path
+            d="M16 7v10l6 3"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+      <div className="kd-countdown-copy">
+        {heading}
+        <small className="deadline">{deadline}</small>
+        {action}
+      </div>
+      <time
+        dateTime={content.ends_at}
+        title={deadline}
+        aria-live="off"
+        aria-label={summary}
+        className="kd-clock"
+      >
+        {parts.map((value: number, index: number) => (
+          <AnimatedDigit key={units[index]} value={value} unit={units[index]} />
+        ))}
+      </time>
+      <span className="kd-time-ribbon" aria-hidden="true" />
+    </DesignFrame>
+  );
+}

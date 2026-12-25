@@ -1,0 +1,188 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Contract;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
+
+class DesignOptionsTest extends TestCase
+{
+    private function designOptionGroups(): array
+    {
+        return json_decode(file_get_contents(base_path('contracts/design_options.json')), true)['groups'];
+    }
+
+    private function example(string $module): object
+    {
+        return json_decode(file_get_contents(glob(base_path("contracts/examples/modules/{$module}_*.json"))[0]));
+    }
+
+    private function rejects(object $node, string $schema = 'module'): void
+    {
+        try {
+            Contract::schema($schema, $node, 'ModuleNode');
+            $this->fail('Invalid design content was accepted.');
+        } catch (HttpException $error) {
+            $this->assertSame(422, $error->getStatusCode());
+        }
+    }
+
+    public function test_legacy_examples_remain_valid_without_presentation_fields(): void
+    {
+        foreach (glob(base_path('contracts/examples/modules/M*.json')) as $file) {
+            $node = json_decode(file_get_contents($file));
+            Contract::schema('module', $node);
+            Contract::schema('page_draft', $node, 'ModuleNode');
+            $this->assertFalse(property_exists($node->content, 'design_preset'));
+            $this->assertFalse(property_exists($node->content, 'sample_artwork'));
+        }
+        $catalogue = json_decode(file_get_contents(base_path('contracts/module_catalogue.json')), true);
+        $this->assertCount(28, $catalogue['modules']);
+        $this->assertSame(86, array_sum(array_map(fn ($m) => count($m['variants']), $catalogue['modules'])));
+    }
+
+    public function test_design_and_animation_are_independent_at_module_and_item_level(): void
+    {
+        foreach ($this->designOptionGroups() as $group) {
+            foreach ($group['designs'] as $design) {
+                foreach ($group['animations'] as $animation) {
+                    $node = $this->example($group['module_id']);
+                    $node->content->design_preset = $design['key'];
+                    $node->content->animation_style = $animation['key'];
+                    $node->content->sample_artwork = 'stadium';
+                    if ($group['collection']) {
+                        $item = $node->content->{$group['collection']}[0];
+                        $item->design_preset = $group['designs'][count($group['designs']) - 1]['key'];
+                        $item->animation_style = 'none';
+                    }
+                    Contract::schema('module', $node);
+                    Contract::schema('page_draft', $node, 'ModuleNode');
+                    $this->assertSame($design['key'], $node->content->design_preset);
+                    $this->assertSame($animation['key'], $node->content->animation_style);
+                }
+            }
+        }
+    }
+
+    public function test_nullable_overrides_and_safe_rail_limits_are_supported(): void
+    {
+        foreach (['M03', 'M04'] as $module) {
+            $node = $this->example($module);
+            $node->content->autoplay = true;
+            $node->content->interval_ms = 2500;
+            $node->content->items[0]->design_preset = null;
+            $node->content->items[0]->animation_style = null;
+            Contract::schema('module', $node);
+            $node->content->interval_ms = 20000;
+            Contract::schema('module', $node);
+            foreach ([2499, 20001, '5000'] as $invalid) {
+                $node->content->interval_ms = $invalid;
+                $this->rejects($node);
+                $this->rejects($node, 'page_draft');
+            }
+        }
+        $node = $this->example('M03');
+        $node->content->image_treatment = 'circle';
+        $node->content->items[0]->image_treatment = 'full_image';
+        Contract::schema('module', $node);
+        $this->assertSame('full_image', $node->content->items[0]->image_treatment);
+        $node->content->items[0]->image_treatment = 'raw_html';
+        $this->rejects($node);
+    }
+
+    public function test_unknown_or_cross_family_choices_are_rejected(): void
+    {
+        foreach ($this->designOptionGroups() as $group) {
+            foreach (['design_preset', 'animation_style', 'sample_artwork'] as $field) {
+                $node = $this->example($group['module_id']);
+                $node->content->{$field} = 'not_an_approved_option';
+                $this->rejects($node);
+                $this->rejects($node, 'page_draft');
+            }
+            if ($group['collection']) {
+                $node = $this->example($group['module_id']);
+                $node->content->{$group['collection']}[0]->design_preset = 'not_an_approved_option';
+                $this->rejects($node);
+            }
+        }
+        $node = $this->example('M04');
+        $node->content->design_preset = 'floating_circles';
+        $this->rejects($node);
+        $node->content->design_preset = 'editorial'; // D03 was not approved.
+        $this->rejects($node);
+    }
+
+    public function test_promotion_artwork_is_an_allowlisted_preset_not_a_media_id(): void
+    {
+        $presets = json_decode(file_get_contents(base_path('contracts/promotion_presets.json')), true)['presets'];
+        $this->assertCount(13, $presets);
+        foreach ($presets as $preset) {
+            $node = $this->example('M04');
+            $item = $node->content->items[0];
+            $item->artwork_preset = $preset['id'];
+            $item->highlight_value = (object) ['en' => $preset['value']];
+            $item->highlight_unit = (object) ['en' => $preset['unit']];
+            $item->highlight_prefix = (object) ['en' => 'UP TO'];
+            Contract::schema('module', $node);
+            $this->assertFalse(property_exists($item, 'image'));
+        }
+        $node->content->items[0]->artwork_preset = 'https://untrusted.example/image.webp';
+        $this->rejects($node);
+        $node->content->items[0]->artwork_preset = $presets[0]['id'];
+        $node->content->items[0]->highlight_value = (object) ['en' => str_repeat('X', 41)];
+        $this->rejects($node);
+    }
+
+    public function test_sample_artwork_does_not_remove_publication_requirements(): void
+    {
+        $hero = $this->example('M01');
+        $hero->content->sample_artwork = 'stadium';
+        unset($hero->content->image);
+        Contract::schema('page_draft', $hero, 'ModuleNode');
+        $this->rejects($hero);
+
+        $promotion = $this->example('M04');
+        $promotion->content->design_preset = 'neon';
+        $promotion->content->sample_artwork = 'stadium';
+        unset($promotion->content->items[0]->action);
+        Contract::schema('page_draft', $promotion, 'ModuleNode');
+        $this->rejects($promotion);
+    }
+
+    public function test_all_schema_copies_keep_the_same_presentation_allowlists(): void
+    {
+        $expected = json_decode(file_get_contents(base_path('contracts/module.schema.json')), true)['$defs'];
+        $found = 0;
+        foreach (glob(base_path('contracts/*.schema.json')) as $file) {
+            $defs = json_decode(file_get_contents($file), true)['$defs'] ?? [];
+            if (! isset($defs['M03Content'])) {
+                continue;
+            }
+            $found++;
+            foreach (range(1, 28) as $number) {
+                $key = sprintf('M%02dContent', $number);
+                $this->assertSame($expected[$key]['properties']['sample_artwork'], $defs[$key]['properties']['sample_artwork'], basename($file));
+            }
+            foreach ($this->designOptionGroups() as $group) {
+                $key = $group['module_id'].'Content';
+                foreach (['design_preset', 'animation_style'] as $field) {
+                    $this->assertSame($expected[$key]['properties'][$field], $defs[$key]['properties'][$field], basename($file));
+                }
+                if ($group['collection']) {
+                    $property = $defs[$key]['properties'][$group['collection']];
+                    if (! isset($property['items'])) {
+                        $property = $property['anyOf'][0];
+                    }
+                    foreach (['design_preset', 'animation_style'] as $field) {
+                        $this->assertSame($expected[$key]['properties'][$field], $property['items']['properties'][$field], basename($file));
+                    }
+                }
+            }
+        }
+        $this->assertSame(9, $found);
+        $promotions = array_values(array_filter($this->designOptionGroups(), fn ($g) => $g['module_id'] === 'M04'))[0];
+        $this->assertSame(['D04', 'D06', 'D08', 'D09'], array_column($promotions['designs'], 'preview'));
+        $this->assertCount(5, $promotions['animations']);
+    }
+}

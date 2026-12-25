@@ -1,4 +1,5 @@
 import catalog from "../../contracts/module_catalogue.json";
+import { seedNode } from "./starter-content";
 export type Data = Record<string, any>;
 export const modules: Data[] = catalog.modules;
 export const uid = () => crypto.randomUUID();
@@ -12,7 +13,7 @@ export function defaults(fields: Data[]) {
     }
     return v;
 }
-export function node(key: string): Data {
+export function node(key: string, variant?: string, design?: string, animation?: string): Data {
     const m = modules.find((i) => i.type_key === key);
     if (!m)
         return {
@@ -21,13 +22,13 @@ export function node(key: string): Data {
             layout: {},
             ...(["divider", "spacer"].includes(key) ? {} : { children: [] }),
         };
-    return {
+    const result = seedNode({
         id: uid(),
         kind: "module",
         schema_version: "1.0",
         renderer_version: "kemer-1",
         type_key: key,
-        variant: m.default_variant,
+        variant: variant || m.default_variant,
         content: defaults(m.fields),
         ...([
             "leaderboard",
@@ -38,7 +39,10 @@ export function node(key: string): Data {
             ? { data_source: { mode: "manual" } }
             : {}),
         ...(key === "tabs" ? { children: [] } : {}),
-    };
+    });
+    if (design) result.content.design_preset = design;
+    if (animation) result.content.animation_style = animation;
+    return result;
 }
 export function copy(doc: Data) {
     const map = new Map<string, string>();
@@ -134,3 +138,4 @@ export async function api(
         );
     return data;
 }
+

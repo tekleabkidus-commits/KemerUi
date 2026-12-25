@@ -3864,6 +3864,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -4194,6 +4207,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -4319,6 +4345,56 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "design_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "floating_circles",
+                          "soft_pulse",
+                          "flip_cards",
+                          "gentle_swing",
+                          "sweep_tiles"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "animation_style": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "float",
+                          "pulse",
+                          "flip",
+                          "swing",
+                          "sweep"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "image_treatment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "circle",
+                          "full_image"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false,
@@ -4352,6 +4428,91 @@
               "type": "integer",
               "minimum": 2,
               "maximum": 6
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "design_preset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "standard",
+                "floating_circles",
+                "soft_pulse",
+                "flip_cards",
+                "gentle_swing",
+                "sweep_tiles"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "animation_style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "float",
+                "pulse",
+                "flip",
+                "swing",
+                "sweep"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "autoplay": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 2500,
+              "maximum": 20000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image_treatment": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "circle",
+                "full_image"
+              ]
             },
             {
               "type": "null"
@@ -4577,6 +4738,174 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "design_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "neon",
+                          "ticket",
+                          "depth",
+                          "panorama"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "animation_style": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "slide",
+                          "float",
+                          "cascade",
+                          "tilt",
+                          "shine"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "artwork_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "cashback",
+                          "daily-gifts",
+                          "two-goals",
+                          "big-odds-classic",
+                          "auto-cashout",
+                          "partial-cashout",
+                          "accumulator",
+                          "one-game-loss",
+                          "live-cashout",
+                          "big-odds-stadium",
+                          "single-boost",
+                          "bet-builder",
+                          "builder-boost"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "highlight_value": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "am": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "highlight_unit": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 50
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "am": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 50
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "highlight_prefix": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "am": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false,
@@ -4623,6 +4952,76 @@
               "minLength": 1,
               "maxLength": 80,
               "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "design_preset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "standard",
+                "neon",
+                "ticket",
+                "depth",
+                "panorama"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "animation_style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "slide",
+                "float",
+                "cascade",
+                "tilt",
+                "shine"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "autoplay": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 2500,
+              "maximum": 20000
             },
             {
               "type": "null"
@@ -4885,6 +5284,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -5121,6 +5533,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -5263,6 +5688,42 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "design_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "wallet_levitation",
+                          "card_fan",
+                          "traveling_outline",
+                          "soft_spotlight",
+                          "layered_depth"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "animation_style": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "lift",
+                          "fan",
+                          "comet",
+                          "spotlight",
+                          "depth"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false,
@@ -5308,6 +5769,55 @@
               },
               "additionalProperties": false,
               "minProperties": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "design_preset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "standard",
+                "wallet_levitation",
+                "card_fan",
+                "traveling_outline",
+                "soft_spotlight",
+                "layered_depth"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "animation_style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "lift",
+                "fan",
+                "comet",
+                "spotlight",
+                "depth"
+              ]
             },
             {
               "type": "null"
@@ -5591,6 +6101,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -5762,6 +6285,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -5836,6 +6372,19 @@
                 "information",
                 "success",
                 "warning"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
               ]
             },
             {
@@ -5986,6 +6535,19 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 6
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
             },
             {
               "type": "null"
@@ -6169,6 +6731,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -6285,6 +6860,19 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 168
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
             },
             {
               "type": "null"
@@ -6435,6 +7023,55 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "design_preset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "standard",
+                "split_flap",
+                "rolling_digits",
+                "orbit_marker",
+                "time_ribbon",
+                "prism_glow"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "animation_style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "flap",
+                "roll",
+                "orbit",
+                "ribbon",
+                "prism"
+              ]
             },
             {
               "type": "null"
@@ -6677,6 +7314,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -6843,6 +7493,42 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "design_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "paper_plane",
+                          "signal_ripple",
+                          "community_orbit",
+                          "message_lift",
+                          "aurora_glide"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "animation_style": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "drift",
+                          "ripple",
+                          "orbit",
+                          "messages",
+                          "aurora"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false,
@@ -6852,6 +7538,55 @@
               },
               "minItems": 0,
               "maxItems": 8
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "design_preset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "standard",
+                "paper_plane",
+                "signal_ripple",
+                "community_orbit",
+                "message_lift",
+                "aurora_glide"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "animation_style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "drift",
+                "ripple",
+                "orbit",
+                "messages",
+                "aurora"
+              ]
             },
             {
               "type": "null"
@@ -7001,6 +7736,19 @@
               "enum": [
                 "manual",
                 "automatic"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
               ]
             },
             {
@@ -7263,6 +8011,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -7464,6 +8225,19 @@
             {
               "$ref": "#/$defs/RichTextDoc",
               "x-max-total-text-chars-per-locale": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
             },
             {
               "type": "null"
@@ -7671,6 +8445,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -7808,6 +8595,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -7906,6 +8706,19 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
             },
             {
               "type": "null"
@@ -8097,6 +8910,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -8202,6 +9028,19 @@
               "minItems": 0,
               "maxItems": 4,
               "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
             },
             {
               "type": "null"
@@ -8439,6 +9278,19 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
             },
             {
               "type": "null"
@@ -8714,6 +9566,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -8945,6 +9810,19 @@
               "type": "null"
             }
           ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -9024,6 +9902,42 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "design_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "levitating_dock",
+                          "soft_landing",
+                          "comet_outline",
+                          "blooming_companion",
+                          "aurora_halo"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "animation_style": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "levitate",
+                          "landing",
+                          "comet",
+                          "bloom",
+                          "aurora"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false,
@@ -9079,6 +9993,55 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_artwork": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "stadium"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "design_preset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "standard",
+                "levitating_dock",
+                "soft_landing",
+                "comet_outline",
+                "blooming_companion",
+                "aurora_halo"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "animation_style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "levitate",
+                "landing",
+                "comet",
+                "bloom",
+                "aurora"
+              ]
             },
             {
               "type": "null"

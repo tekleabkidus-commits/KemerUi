@@ -1,2143 +1,2053 @@
 import { VideoPlayer } from "./video-player";
+import {
+  ActionDesign,
+  CountdownDesign,
+  DesignRail,
+  NavigationDesign,
+  PromotionDesign,
+  hasPresentation,
+} from "./design-renderer";
 import bundledIcons from "../../contracts/bundled_icons.json";
 import { Contact } from "./form";
 import {
-    Fragment,
-    createElement,
-    useState,
-    useId,
-    useRef,
-    useEffect,
-    type CSSProperties,
-    type ReactNode,
+  Fragment,
+  createElement,
+  useState,
+  useId,
+  useRef,
+  useEffect,
+  type CSSProperties,
+  type ReactNode,
 } from "react";
 import type { Data } from "./model";
 import QRCode from "qrcode";
 const icons: Data = bundledIcons;
 const shown = (x: Data, now: number) =>
-    (!x.starts_at || Date.parse(x.starts_at) <= now) &&
-    (!x.ends_at || Date.parse(x.ends_at) > now);
+  (!x.starts_at || Date.parse(x.starts_at) <= now) &&
+  (!x.ends_at || Date.parse(x.ends_at) > now);
 function style(v: Data = {}): CSSProperties {
-    const p = v.padding;
-    const result: Data = {
-        color: v.text_color,
-        backgroundColor: v.background_color,
+  const p = v.padding;
+  const result: Data = {
+    color: v.text_color,
+    backgroundColor: v.background_color,
 
-        fontSize: v.font_size ? v.font_size / 16 + "rem" : undefined,
-        fontWeight: v.font_weight,
-        lineHeight: v.line_height,
-        maxWidth: v.max_width,
-        minHeight: v.min_height,
-        gap: v.gap,
-        padding:
-            typeof p === "object" && p
-                ? [p.top, p.right, p.bottom, p.left].join("px ") + "px"
-                : p,
-        borderRadius: (
-            { none: 0, small: 4, medium: 10, large: 20, pill: 50 } as Data
-        )[v.radius],
-        fontFamily:
-            v.font_family === "ethiopic"
-                ? '"Noto Sans Ethiopic",system-ui'
-                : v.font_family,
-        boxShadow: (
-            {
-                none: "none",
-                subtle: "0 2px 8px #13204212",
-                raised: "0 6px 22px #13204224",
-            } as Data
-        )[v.shadow],
-        border: v.border_color ? "1px solid " + v.border_color : undefined,
-        textAlign: v.alignment === "stretch" ? undefined : v.alignment,
-        "--primary": v.accent_color,
-        "--space":
-            v.density === "compact"
-                ? "8px"
-                : v.density === "spacious"
-                  ? "26px"
-                  : undefined,
-        "--gap": v.gap != null ? v.gap + "px" : undefined,
-    };
-    return Object.fromEntries(
-        Object.entries(result).filter(([, x]) => x != null),
-    ) as CSSProperties;
+    fontSize: v.font_size ? v.font_size / 16 + "rem" : undefined,
+    fontWeight: v.font_weight,
+    lineHeight: v.line_height,
+    maxWidth: v.max_width,
+    minHeight: v.min_height,
+    gap: v.gap,
+    padding:
+      typeof p === "object" && p
+        ? [p.top, p.right, p.bottom, p.left].join("px ") + "px"
+        : p,
+    borderRadius: (
+      { none: 0, small: 4, medium: 10, large: 20, pill: 50 } as Data
+    )[v.radius],
+    fontFamily:
+      v.font_family === "ethiopic"
+        ? '"Noto Sans Ethiopic",system-ui'
+        : v.font_family,
+    boxShadow: (
+      {
+        none: "none",
+        subtle: "0 2px 8px #13204212",
+        raised: "0 6px 22px #13204224",
+      } as Data
+    )[v.shadow],
+    border: v.border_color ? "1px solid " + v.border_color : undefined,
+    textAlign: v.alignment === "stretch" ? undefined : v.alignment,
+    "--primary": v.accent_color,
+    "--kd-bg": v.background_color,
+    "--kd-ink": v.text_color,
+    "--kd-accent": v.accent_color,
+    "--space":
+      v.density === "compact"
+        ? "8px"
+        : v.density === "spacious"
+          ? "26px"
+          : undefined,
+    "--gap": v.gap != null ? v.gap + "px" : undefined,
+  };
+  return Object.fromEntries(
+    Object.entries(result).filter(([, x]) => x != null),
+  ) as CSSProperties;
 }
 function Carousel({ items, render, c, t }: Data) {
-    const [id, set] = useState(items[0]?.id || ""),
-        [pause, stop] = useState(false),
-        [hover, hovering] = useState(false),
-        start = useRef<{ x: number; y: number } | null>(null);
-    const i = Math.max(
-        0,
-        items.findIndex((x: Data) => x.id === id),
-    );
-    function go(delta: number) {
-        if (items.length)
-            set(items[(i + delta + items.length) % items.length].id);
+  const [id, set] = useState(items[0]?.id || ""),
+    [pause, stop] = useState(false),
+    [hover, hovering] = useState(false),
+    start = useRef<{ x: number; y: number } | null>(null);
+  const i = Math.max(
+    0,
+    items.findIndex((x: Data) => x.id === id),
+  );
+  function go(delta: number) {
+    if (items.length) set(items[(i + delta + items.length) % items.length].id);
+  }
+  const [reduced, motion] = useState(false);
+  const [background, backgrounded] = useState(false);
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => motion(preference.matches);
+    const visible = () =>
+      backgrounded(
+        document.hidden ||
+          document.getElementById("root")?.hasAttribute("data-paused") === true,
+      );
+    const observer = new MutationObserver(visible);
+    const root = document.getElementById("root");
+    if (root)
+      observer.observe(root, {
+        attributes: true,
+        attributeFilter: ["data-paused"],
+      });
+    update();
+    visible();
+    preference.addEventListener("change", update);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      preference.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", visible);
+      observer.disconnect();
+    };
+  }, []);
+  useEffect(() => {
+    if (
+      c.autoplay &&
+      !background &&
+      !hover &&
+      !reduced &&
+      items.length > 1 &&
+      !pause &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      let timer = setTimeout(() => go(1), c.interval_ms);
+      return () => clearTimeout(timer);
     }
-    const [reduced, motion] = useState(false);
-    const [background, backgrounded] = useState(false);
-    useEffect(() => {
-        const preference = matchMedia("(prefers-reduced-motion: reduce)");
-        const update = () => motion(preference.matches);
-        const visible = () =>
-            backgrounded(
-                document.hidden ||
-                    document
-                        .getElementById("root")
-                        ?.hasAttribute("data-paused") === true,
-            );
-        const observer = new MutationObserver(visible);
-        const root = document.getElementById("root");
-        if (root)
-            observer.observe(root, {
-                attributes: true,
-                attributeFilter: ["data-paused"],
-            });
-        update();
-        visible();
-        preference.addEventListener("change", update);
-        document.addEventListener("visibilitychange", visible);
-        return () => {
-            preference.removeEventListener("change", update);
-            document.removeEventListener("visibilitychange", visible);
-            observer.disconnect();
-        };
-    }, []);
-    useEffect(() => {
+  }, [
+    id,
+    pause,
+    c.autoplay,
+    c.interval_ms,
+    items.length,
+    background,
+    hover,
+    reduced,
+  ]);
+  if (!items.length) return null;
+  if (c.ticker && reduced) return <>{items.map(render)}</>;
+  if (items.length === 1) return <>{render(items[0], 0)}</>;
+  return (
+    <div
+      role="region"
+      aria-label={
+        c.ticker ? t("Notices", "ማስታወቂያዎች") : t("Slideshow", "ተንሸራታች ምስሎች")
+      }
+      aria-roledescription={c.ticker ? undefined : "carousel"}
+      onTouchStart={(e) => {
+        const touch = e.touches[0];
+        start.current =
+          e.touches.length === 1
+            ? { x: touch.clientX, y: touch.clientY }
+            : null;
+      }}
+      onTouchCancel={() => {
+        start.current = null;
+      }}
+      onTouchEnd={(e) => {
+        const initial = start.current;
+        start.current = null;
+        if (!initial || e.touches.length) return;
+        const touch = e.changedTouches[0];
+        const dx = initial.x - touch.clientX;
+        const dy = initial.y - touch.clientY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(Math.sign(dx));
+      }}
+      onKeyDown={(e) => {
         if (
-            c.autoplay &&
-            !background &&
-            !hover &&
-            !reduced &&
-            items.length > 1 &&
-            !pause &&
-            !matchMedia("(prefers-reduced-motion: reduce)").matches
-        ) {
-            let timer = setTimeout(() => go(1), c.interval_ms);
-            return () => clearTimeout(timer);
+          !(e.target instanceof HTMLButtonElement) ||
+          e.target.classList.contains("thumbnail") ||
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey
+        )
+          return;
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          go(e.key === "ArrowRight" ? 1 : -1);
         }
-    }, [
-        id,
-        pause,
-        c.autoplay,
-        c.interval_ms,
-        items.length,
-        background,
-        hover,
-        reduced,
-    ]);
-    if (!items.length) return null;
-    if (c.ticker && reduced) return <>{items.map(render)}</>;
-    if (items.length === 1) return <>{render(items[0], 0)}</>;
-    return (
-        <div
-            role="region"
-            aria-label={
-                c.ticker
-                    ? t("Notices", "ማስታወቂያዎች")
-                    : t("Slideshow", "ተንሸራታች ምስሎች")
-            }
-            aria-roledescription={c.ticker ? undefined : "carousel"}
-            onTouchStart={(e) => {
-                const touch = e.touches[0];
-                start.current =
-                    e.touches.length === 1
-                        ? { x: touch.clientX, y: touch.clientY }
-                        : null;
-            }}
-            onTouchCancel={() => {
-                start.current = null;
-            }}
-            onTouchEnd={(e) => {
-                const initial = start.current;
-                start.current = null;
-                if (!initial || e.touches.length) return;
-                const touch = e.changedTouches[0];
-                const dx = initial.x - touch.clientX;
-                const dy = initial.y - touch.clientY;
-                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy))
-                    go(Math.sign(dx));
-            }}
-            onKeyDown={(e) => {
-                if (
-                    !(e.target instanceof HTMLButtonElement) ||
-                    e.target.classList.contains("thumbnail") ||
-                    e.altKey ||
-                    e.ctrlKey ||
-                    e.metaKey
-                )
-                    return;
-                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                    e.preventDefault();
-                    go(e.key === "ArrowRight" ? 1 : -1);
-                }
-            }}
-            onMouseEnter={() => hovering(true)}
-            onMouseLeave={() => hovering(false)}
-            onFocus={(e) => {
-                // Focus must not invert the action of the playback button.
-                if (!e.target.hasAttribute("data-playback")) stop(true);
-            }}
-        >
-            <div
-                key={items[i].id}
-                role="group"
-                aria-label={
-                    t("Slide", "ተንሸራታች ምስል") +
-                    " " +
-                    (i + 1) +
-                    " / " +
-                    items.length
-                }
-                className={c.transition}
-                style={{ animationDuration: c.transition_ms + "ms" }}
+      }}
+      onMouseEnter={() => hovering(true)}
+      onMouseLeave={() => hovering(false)}
+      onFocus={(e) => {
+        // Focus must not invert the action of the playback button.
+        if (!e.target.hasAttribute("data-playback")) stop(true);
+      }}
+    >
+      <div
+        key={items[i].id}
+        role="group"
+        aria-label={
+          t("Slide", "ተንሸራታች ምስል") + " " + (i + 1) + " / " + items.length
+        }
+        className={c.transition}
+        style={{ animationDuration: c.transition_ms + "ms" }}
+      >
+        {render(items[i], i)}
+      </div>
+      <div className="row">
+        <button aria-label={t("Previous", "ቀዳሚ")} onClick={() => go(-1)}>
+          ‹
+        </button>
+        {c.show_dots ? (
+          items.map((x: Data, j: number) => (
+            <button
+              aria-label={
+                t("Slide", "ተንሸራታች ምስል") + " " + (j + 1) + " / " + items.length
+              }
+              aria-current={i === j}
+              key={x.id}
+              onClick={() => set(x.id)}
             >
-                {render(items[i], i)}
-            </div>
-            <div className="row">
-                <button
-                    aria-label={t("Previous", "ቀዳሚ")}
-                    onClick={() => go(-1)}
-                >
-                    ‹
-                </button>
-                {c.show_dots ? (
-                    items.map((x: Data, j: number) => (
-                        <button
-                            aria-label={
-                                t("Slide", "ተንሸራታች ምስል") +
-                                " " +
-                                (j + 1) +
-                                " / " +
-                                items.length
-                            }
-                            aria-current={i === j}
-                            key={x.id}
-                            onClick={() => set(x.id)}
-                        >
-                            {j + 1}
-                        </button>
-                    ))
-                ) : (
-                    <span>
-                        {i + 1} / {items.length}
-                    </span>
-                )}
-                <button aria-label={t("Next", "ቀጣይ")} onClick={() => go(1)}>
-                    ›
-                </button>
-                {c.autoplay && !reduced && items.length > 1 && (
-                    <button data-playback onClick={() => stop(!pause)}>
-                        {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
-                    </button>
-                )}
-            </div>
-        </div>
-    );
+              {j + 1}
+            </button>
+          ))
+        ) : (
+          <span>
+            {i + 1} / {items.length}
+          </span>
+        )}
+        <button aria-label={t("Next", "ቀጣይ")} onClick={() => go(1)}>
+          ›
+        </button>
+        {c.autoplay && !reduced && items.length > 1 && (
+          <button data-playback onClick={() => stop(!pause)}>
+            {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 export function Page({ snapshot, lang, selected, select }: Data) {
-    const root = useRef<HTMLDivElement>(null),
-        [width, size] = useState(390),
-        [now, time] = useState(Date.now);
-    useEffect(() => {
-        const r = new ResizeObserver(([entry]) =>
-            size(entry.contentRect.width),
-        );
-        r.observe(root.current!);
-        let timer = setInterval(() => time(Date.now()), 1000);
-        return () => {
-            r.disconnect();
-            clearInterval(timer);
-        };
-    }, []);
-    const { settings = {}, document: d } = snapshot,
-        theme = settings.theme || {},
-        p = theme.colors || {};
-    const locale =
-        d.locales?.includes(lang) || !d.locales ? lang : d.default_locale;
-    const css = {
-        "--surface": p.surface,
-        "--primary": p.primary,
-        "--on": p.on_primary,
-        "--line": p.border,
-        "--alt": p.surface_alt,
-        backgroundColor: d.settings?.background_color || p.background,
-        color: p.text,
-        fontFamily: theme.font_family?.join(","),
-        maxWidth: d.settings?.max_width || theme.max_content_width_px,
-        ...style(d.settings?.theme_overrides),
+  const root = useRef<HTMLDivElement>(null),
+    [width, size] = useState(390),
+    [now, time] = useState(Date.now);
+  useEffect(() => {
+    const r = new ResizeObserver(([entry]) => size(entry.contentRect.width));
+    r.observe(root.current!);
+    let timer = setInterval(() => time(Date.now()), 1000);
+    return () => {
+      r.disconnect();
+      clearInterval(timer);
     };
-    const ctx = {
-        root,
-        snapshot,
-        lang: locale,
-        selected,
-        select,
-        now,
-        width,
-        band: width < 768 ? "mobile" : width < 1024 ? "tablet" : "desktop",
-        fallback: d.settings?.locale_fallback?.enabled
-            ? d.default_locale
-            : null,
+  }, []);
+  const { settings = {}, document: d } = snapshot,
+    theme = settings.theme || {},
+    p = theme.colors || {};
+  const locale =
+    d.locales?.includes(lang) || !d.locales ? lang : d.default_locale;
+  const css = {
+    "--surface": p.surface,
+    "--primary": p.primary,
+    "--on": p.on_primary,
+    "--line": p.border,
+    "--alt": p.surface_alt,
+    backgroundColor: d.settings?.background_color || p.background,
+    color: p.text,
+    fontFamily: theme.font_family?.join(","),
+    maxWidth: d.settings?.max_width || theme.max_content_width_px,
+    ...style(d.settings?.theme_overrides),
+  };
+  const ctx = {
+    root,
+    snapshot,
+    lang: locale,
+    selected,
+    select,
+    now,
+    width,
+    band: width < 768 ? "mobile" : width < 1024 ? "tablet" : "desktop",
+    fallback: d.settings?.locale_fallback?.enabled ? d.default_locale : null,
+  };
+  useEffect(() => {
+    const host = root.current!;
+    if (select) return;
+    let pending = 0;
+    const keepVisible = () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => {
+        const focus = document.activeElement;
+        if (
+          !focus ||
+          !host.contains(focus) ||
+          focus.closest(".sticky_actions,dialog")
+        )
+          return;
+        for (const bar of host.querySelectorAll(".sticky_actions")) {
+          const rect = bar.getBoundingClientRect(),
+            target = focus.getBoundingClientRect();
+          if (
+            !rect.height ||
+            target.bottom <= rect.top ||
+            target.top >= rect.bottom ||
+            target.right <= rect.left ||
+            target.left >= rect.right
+          )
+            continue;
+          window.scrollBy({
+            top: bar.classList.contains("top")
+              ? target.top - rect.bottom - 8
+              : target.bottom - rect.top + 8,
+            behavior: "instant",
+          });
+        }
+      });
     };
-    useEffect(() => {
-        const host = root.current!;
-        if (select) return;
-        let pending = 0;
-        const keepVisible = () => {
-            cancelAnimationFrame(pending);
-            pending = requestAnimationFrame(() => {
-                const focus = document.activeElement;
-                if (
-                    !focus ||
-                    !host.contains(focus) ||
-                    focus.closest(".sticky_actions,dialog")
-                )
-                    return;
-                for (const bar of host.querySelectorAll(".sticky_actions")) {
-                    const rect = bar.getBoundingClientRect(),
-                        target = focus.getBoundingClientRect();
-                    if (
-                        !rect.height ||
-                        target.bottom <= rect.top ||
-                        target.top >= rect.bottom ||
-                        target.right <= rect.left ||
-                        target.left >= rect.right
-                    )
-                        continue;
-                    window.scrollBy({
-                        top: bar.classList.contains("top")
-                            ? target.top - rect.bottom - 8
-                            : target.bottom - rect.top + 8,
-                        behavior: "instant",
-                    });
-                }
-            });
-        };
-        host.addEventListener("focusin", keepVisible);
-        window.addEventListener("resize", keepVisible);
-        return () => {
-            cancelAnimationFrame(pending);
-            host.removeEventListener("focusin", keepVisible);
-            window.removeEventListener("resize", keepVisible);
-        };
-    }, [select]);
-    const render = (n: Data) => <Block key={n.id} n={n} ctx={ctx} />;
-    return (
-        <div ref={root} style={css} className="cms" lang={locale}>
-            {(d.nodes || [d]).map(render)}
-            {snapshot.footer && (
-                <footer>{snapshot.footer.nodes.map(render)}</footer>
-            )}
-        </div>
-    );
+    host.addEventListener("focusin", keepVisible);
+    window.addEventListener("resize", keepVisible);
+    return () => {
+      cancelAnimationFrame(pending);
+      host.removeEventListener("focusin", keepVisible);
+      window.removeEventListener("resize", keepVisible);
+    };
+  }, [select]);
+  const render = (n: Data) => <Block key={n.id} n={n} ctx={ctx} />;
+  return (
+    <div ref={root} style={css} className="cms" lang={locale}>
+      {(d.nodes || [d]).map(render)}
+      {snapshot.footer && <footer>{snapshot.footer.nodes.map(render)}</footer>}
+    </div>
+  );
 }
 function Faq({ items, variant, initial, l, rich, level }: Data) {
-    const [open, toggle] = useState<string[]>(initial);
-    const prefix = useId();
-    return items.map((item: Data, i: number) => {
-        const id = prefix + "-" + item.id;
-        const expanded = open.includes(item.id);
-        const group = variant === "grouped" && l(item.group);
-        return (
-            <Fragment key={item.id}>
-                {group &&
-                    group !== l(items[i - 1]?.group) &&
-                    createElement("h" + Math.min(level + 1, 6), {}, group)}
-                <button
-                    type="button"
-                    className="question"
-                    aria-controls={id}
-                    aria-expanded={expanded}
-                    onClick={() => {
-                        toggle((current) =>
-                            current.includes(item.id)
-                                ? current.filter((v) => v !== item.id)
-                                : variant === "single_open"
-                                  ? [item.id]
-                                  : [...current, item.id],
-                        );
-                    }}
-                >
-                    {l(item.question)}
-                    <span aria-hidden="true">{expanded ? "−" : "+"}</span>
-                </button>
-                <div id={id} hidden={!expanded}>
-                    {rich(l(item.answer))}
-                </div>
-            </Fragment>
-        );
-    });
+  const [open, toggle] = useState<string[]>(initial);
+  const prefix = useId();
+  return items.map((item: Data, i: number) => {
+    const id = prefix + "-" + item.id;
+    const expanded = open.includes(item.id);
+    const group = variant === "grouped" && l(item.group);
+    return (
+      <Fragment key={item.id}>
+        {group &&
+          group !== l(items[i - 1]?.group) &&
+          createElement("h" + Math.min(level + 1, 6), {}, group)}
+        <button
+          type="button"
+          className="question"
+          aria-controls={id}
+          aria-expanded={expanded}
+          onClick={() => {
+            toggle((current) =>
+              current.includes(item.id)
+                ? current.filter((v) => v !== item.id)
+                : variant === "single_open"
+                  ? [item.id]
+                  : [...current, item.id],
+            );
+          }}
+        >
+          {l(item.question)}
+          <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+        </button>
+        <div id={id} hidden={!expanded}>
+          {rich(l(item.answer))}
+        </div>
+      </Fragment>
+    );
+  });
 }
 
 // Inspect only this renderer instance. Conditional content, hidden tabs and
 // expiry messages can all remove an otherwise valid publication target.
 function LocalTarget({ root, action, treatment, unavailable, children }: Data) {
-    const [ready, setReady] = useState(false);
-    const id = action.payload.node_id;
-    const modal = action.type === "open_dialog";
-    function resolve() {
-        const nodes = root.current?.querySelectorAll(
-            "section[data-band]#" + CSS.escape(id),
-        );
-        if (nodes?.length !== 1 || !nodes[0].getClientRects().length)
-            return null;
-        return modal
-            ? nodes[0].querySelector(":scope.popup > dialog")
-            : nodes[0];
-    }
-    useEffect(() => {
-        const update = () => setReady(!!resolve());
-        const observer = new MutationObserver(update);
-        observer.observe(root.current, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            attributeFilter: ["hidden", "id", "class", "data-band"],
-        });
-        update();
-        return () => observer.disconnect();
-    }, [root, id, modal]);
-    return (
-        <button
-            type="button"
-            className={treatment}
-            disabled={!ready}
-            aria-haspopup={modal ? "dialog" : undefined}
-            onClick={() => {
-                const node = resolve();
-                if (!node) return setReady(false);
-                if (modal) {
-                    if (!node.open) node.showModal();
-                } else {
-                    node.focus({ preventScroll: true });
-                    node.scrollIntoView({ block: "start" });
-                }
-            }}
-        >
-            {children}
-            {!ready && " · " + unavailable}
-        </button>
+  const [ready, setReady] = useState(false);
+  const id = action.payload.node_id;
+  const modal = action.type === "open_dialog";
+  function resolve() {
+    const nodes = root.current?.querySelectorAll(
+      "section[data-band]#" + CSS.escape(id),
     );
+    if (nodes?.length !== 1 || !nodes[0].getClientRects().length) return null;
+    return modal ? nodes[0].querySelector(":scope.popup > dialog") : nodes[0];
+  }
+  useEffect(() => {
+    const update = () => setReady(!!resolve());
+    const observer = new MutationObserver(update);
+    observer.observe(root.current, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["hidden", "id", "class", "data-band"],
+    });
+    update();
+    return () => observer.disconnect();
+  }, [root, id, modal]);
+  return (
+    <button
+      type="button"
+      className={treatment}
+      disabled={!ready}
+      aria-haspopup={modal ? "dialog" : undefined}
+      onClick={() => {
+        const node = resolve();
+        if (!node) return setReady(false);
+        if (modal) {
+          if (!node.open) node.showModal();
+        } else {
+          node.focus({ preventScroll: true });
+          node.scrollIntoView({ block: "start" });
+        }
+      }}
+    >
+      {children}
+      {!ready && " · " + unavailable}
+    </button>
+  );
 }
 
 function GalleryFrame({
-    children,
-    message,
+  children,
+  message,
 }: {
-    children: ReactNode;
-    message: string;
+  children: ReactNode;
+  message: string;
 }) {
-    const [failed, mark] = useState(false);
-    return (
-        <span
-            className="gallery-frame"
-            data-failed={failed}
-            onErrorCapture={() => mark(true)}
-            onLoadCapture={() => mark(false)}
-        >
-            {children}
-            {failed && <span role="status">{message}</span>}
-        </span>
-    );
+  const [failed, mark] = useState(false);
+  return (
+    <span
+      className="gallery-frame"
+      data-failed={failed}
+      onErrorCapture={() => mark(true)}
+      onLoadCapture={() => mark(false)}
+    >
+      {children}
+      {failed && <span role="status">{message}</span>}
+    </span>
+  );
 }
 
 function Block({ n, ctx }: Data) {
-    const { snapshot: s, lang, now, select, selected, band, fallback } = ctx;
-    const [active, set] = useState(""),
-        [dismiss, hide] = useState({ key: "", until: 0 });
-    const [limit, more] = useState(n.content?.page_size || 1000);
-    const dialog = useRef<HTMLDialogElement>(null);
-    const rail = useRef<HTMLDivElement>(null);
-    const v = n.variant,
-        c = n.content || {},
-        r = n.responsive?.[band] || {},
-        vis = n.visibility || {},
-        key = n.type_key || n.kind;
-    const t = (en: string, am: string) => (lang === "am" ? am : en);
-    const l = (o: any) =>
-        typeof o === "string" ? o : (o?.[lang] ?? o?.[fallback] ?? "");
-    const find = (id: string) => {
-        const a = [...(n.actions || []), ...(s.actions || [])].find(
-            (a) => a.id === id,
-        );
-        return a?.type === "brand_destination"
-            ? s.actions?.find((d: Data) => d.id === a.payload.destination_key)
-            : a;
-    };
-    const link = (id: string, title?: ReactNode, treatment = "primary") => {
-        const a = find(id);
-        if (a?.target === "host" || a?.type === "host_action")
-            return (
-                <span role="status">
-                    {t("Host action unavailable", "የአስተናጋጅ ተግባር አይገኝም")}
-                </span>
-            );
-        let href = a?.payload?.url?.startsWith("https://")
-            ? a.payload.url
-            : null;
-        if (a?.type === "telegram")
-            href =
-                "https://t.me/" +
-                a.payload.username +
-                (a.payload.start
-                    ? "?start=" + encodeURIComponent(a.payload.start)
-                    : "");
-        if (a?.type === "open_page")
-            href =
-                (a.target === "embed" ? "/embed/pages/" : "/p/") +
-                a.payload.page_public_id +
-                "?locale=" +
-                (a.payload.locale || lang);
-        if (a?.type === "scroll_to" || a?.type === "open_dialog")
-            return (
-                <LocalTarget
-                    root={ctx.root}
-                    action={a}
-                    treatment={treatment}
-                    unavailable={t("Unavailable", "አይገኝም")}
-                >
-                    {title || l(a.label)}
-                </LocalTarget>
-            );
-        if (a?.type === "download") {
-            const { asset_id, variant_id } = a.payload;
-            const variant = s.media?.[asset_id]?.find(
-                (v: Data) => asset_id + "_" + v.file === variant_id,
-            );
-            href = variant ? "/media/" + asset_id + "/" + variant.file : null;
-        }
-        if (!href) {
-            if (select && id) return <small>{id} · Unresolved</small>;
-            if (
-                id &&
-                [
-                    "support_panel",
-                    "social_strip",
-                    "payment_actions",
-                    "app_download",
-                    "legal",
-                ].includes(key)
-            )
-                return (
-                    <span role="status">
-                        {title} · {t("Unavailable", "አይገኝም")}
-                    </span>
-                );
-            return null;
-        }
-        return (
-            <a
-                className={treatment}
-                href={href}
-                download={
-                    a.type === "download"
-                        ? a.payload.filename || true
-                        : undefined
-                }
-                target={
-                    a.target === "new_tab"
-                        ? "_blank"
-                        : a.target === "embed" || a.type === "scroll_to"
-                          ? "_self"
-                          : "_blank"
-                }
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                    if (select) e.preventDefault();
-                }}
-            >
-                {title || l(a.label)}
-            </a>
-        );
-    };
-    const outer =
-        ["rich_text", "app_download", "legal"].includes(key) &&
-        l(c.heading || c.title)
-            ? n.accessibility?.heading_level || 2
-            : 1;
-    let previousHeading = outer;
-    function rich(o: any): ReactNode {
-        if (!o) return null;
-        const body = o.children?.map((i: any, j: number) => (
-            <Fragment key={j}>{rich(i)}</Fragment>
-        ));
-        switch (o.type) {
-            case "text":
-                return (o.marks || []).reduce(
-                    (val: ReactNode, mark: string) =>
-                        mark === "strong" ? (
-                            <strong>{val}</strong>
-                        ) : (
-                            <em>{val}</em>
-                        ),
-                    o.text,
-                );
-            case "paragraph":
-                return <p>{body}</p>;
-            case "heading": {
-                if (outer === 6)
-                    return (
-                        <p>
-                            <strong>{body}</strong>
-                        </p>
-                    );
-                const requested = [2, 3, 4].includes(o.level) ? o.level : 3;
-                previousHeading = [
-                    "rich_text",
-                    "app_download",
-                    "legal",
-                ].includes(key)
-                    ? Math.min(
-                          previousHeading + 1,
-                          Math.max(outer + 1, requested),
-                      )
-                    : requested;
-                return createElement("h" + previousHeading, {}, body);
-            }
-            case "bullet_list":
-            case "unordered_list":
-                return <ul>{body}</ul>;
-            case "ordered_list":
-                return <ol>{body}</ol>;
-            case "list_item":
-                return <li>{body}</li>;
-            case "callout":
-                return (
-                    <aside className={"callout " + o.tone}>
-                        {toneLabel(o.tone)}
-                        {body}
-                    </aside>
-                );
-            case "strong":
-                return <strong>{body}</strong>;
-            case "emphasis":
-                return <em>{body}</em>;
-            case "link":
-                return link(o.action_id || o.action || o.action_ref, body);
-            default:
-                return body;
-        }
-    }
-    function toneLabel(tone: string) {
-        const name = (
-            {
-                warning: t("Warning", "ማስጠንቀቂያ"),
-                success: t("Success", "ተሳክቷል"),
-                urgent: t("Urgent", "አስቸኳይ"),
-                information: t("Information", "መረጃ"),
-            } as Data
-        )[tone];
-        return name ? <strong className="tone-label">{name}</strong> : null;
-    }
-    function src(o: Data) {
-        const list = s.media?.[o?.asset_id];
-        return list?.length
-            ? "/media/" + o.asset_id + "/" + list.at(-1).file
-            : undefined;
-    }
-    function image(o: Data, mobile?: Data) {
-        if (mobile && band === "mobile") o = mobile;
-        if (!o) return null;
-        const sample = select && s.sampleArtwork;
-        const variants = sample
-                ? [{ width: 960, height: 540 }]
-                : s.media?.[o.asset_id],
-            f = r.crop_position || o.focal_point || { x: 0.5, y: 0.5 },
-            ratio =
-                key === "image_gallery" && v === "masonry"
-                    ? "original"
-                    : r.image_ratio || o.ratio;
-        if (!variants?.length)
-            return select ? <small>Choose ready media</small> : null;
-        return (
-            <img
-                loading="lazy"
-                onError={
-                    key === "promotion_collection"
-                        ? (e) => {
-                              e.currentTarget.hidden = true;
-                          }
-                        : undefined
-                }
-                onLoad={
-                    key === "promotion_collection"
-                        ? (e) => {
-                              e.currentTarget.hidden = false;
-                          }
-                        : undefined
-                }
-                src={sample ? "/sample-landscape.svg" : src(o)}
-                width={variants[0].width}
-                height={variants[0].height}
-                srcSet={
-                    sample
-                        ? undefined
-                        : variants
-                              .map(
-                                  (a: Data) =>
-                                      "/media/" +
-                                      o.asset_id +
-                                      "/" +
-                                      a.file +
-                                      " " +
-                                      a.width +
-                                      "w",
-                              )
-                              .join(",")
-                }
-                sizes={ctx.width + "px"}
-                alt={o.decorative ? "" : l(o.alt)}
-                style={{
-                    aspectRatio:
-                        key === "image_gallery" &&
-                        (!ratio || ratio === "original")
-                            ? variants[0].width + "/" + variants[0].height
-                            : ratio === "original"
-                              ? "auto"
-                              : ratio?.replace(":", "/"),
-                    objectFit: o.fit || "cover",
-                    objectPosition: f.x * 100 + "% " + f.y * 100 + "%",
-                }}
-            />
-        );
-    }
-    const icon = (a: Data) =>
-        a?.icon && (
-            <span className="symbol" style={{ fontSize: n.style?.icon_size }}>
-                {a.icon.media
-                    ? image(a.icon.media)
-                    : Object.hasOwn(icons, a.icon.key)
-                      ? icons[a.icon.key]
-                      : null}
-            </span>
-        );
-    const buttons = (a: Data[] = []) =>
-        !!a.length && (
-            <div className="row">
-                {a.map((x) => (
-                    <span key={x.id}>
-                        {link(x.action, l(x.label), x.treatment)}
-                    </span>
-                ))}
-            </div>
-        );
-    const heading = (a: any) =>
-        l(a)
-            ? createElement(
-                  "h" + (n.accessibility?.heading_level || 2),
-                  null,
-                  l(a),
-              )
-            : null;
-    const collection = (
-        a: Data[],
-        render: (x: Data, i: number) => ReactNode,
-    ) =>
-        ["carousel", "cards_carousel"].includes(v) ? (
-            <Carousel items={a} render={render} c={c} t={t} />
-        ) : (
-            <div
-                className="collection"
-                ref={v === "horizontal_rail" ? rail : undefined}
-                role={key === "leaderboard" ? "list" : undefined}
-                onFocus={(e) => {
-                    if (v === "rail" || v === "horizontal_rail")
-                        e.target.closest(".tile")?.scrollIntoView({
-                            inline: "center",
-                            block: "nearest",
-                            behavior: "instant",
-                        });
-                }}
-            >
-                {a.map((x, i) => (
-                    <div
-                        key={x.id || x.key || i}
-                        className="tile"
-                        role={key === "leaderboard" ? "listitem" : undefined}
-                        tabIndex={
-                            key === "leaderboard" && !select
-                                ? i === 0
-                                    ? 0
-                                    : -1
-                                : undefined
-                        }
-                        onKeyDown={
-                            key === "leaderboard" && !select
-                                ? (e) => {
-                                      const row = e.currentTarget;
-                                      const sibling =
-                                          e.key === "ArrowDown"
-                                              ? row.nextElementSibling
-                                              : e.key === "ArrowUp"
-                                                ? row.previousElementSibling
-                                                : null;
-                                      if (sibling instanceof HTMLElement) {
-                                          e.preventDefault();
-                                          sibling.focus();
-                                      }
-                                  }
-                                : undefined
-                        }
-                        data-item={x.id || x.key}
-                    >
-                        {render(x, i)}
-                    </div>
-                ))}
-            </div>
-        );
-    const items = (c.items || []).filter((x: Data) => shown(x, now));
-    const galleryImage = (item?: Data) =>
-        item?.image && (
-            <GalleryFrame
-                key={item.image.asset_id}
-                message={t("Image unavailable", "ምስሉ አይገኝም")}
-            >
-                {image(item.image)}
-            </GalleryFrame>
-        );
-    const children = (ids?: string[]) =>
-        (n.children || [])
-            .filter((a: Data) => !ids || ids.includes(a.id))
-            .map((a: Data) => <Block key={a.id} n={a} ctx={ctx} />);
-    const slides =
-        key === "banner_slider"
-            ? (c.slides || []).filter((x: Data) => shown(x, now))
-            : [];
-    const banner = (x: Data) => (
-        <div className="banner">
-            {v !== "text_only" &&
-                v !== "image_right" &&
-                image(x.image, x.mobile_image)}
-            <div
-                style={
-                    v === "image_overlay"
-                        ? {
-                              background:
-                                  "rgba(0,0,0," + x.overlay_opacity + ")",
-                          }
-                        : {}
-                }
-            >
-                <div
-                    className={
-                        v === "image_only" ? "banner-description" : undefined
-                    }
-                >
-                    {l(x.badge) && <small>{l(x.badge)}</small>}
-                    {heading(x.headline)}
-                    {l(x.body) && <p>{l(x.body)}</p>}
-                </div>
-                {buttons(x.buttons)}
-            </div>
-            {v === "image_right" && image(x.image, x.mobile_image)}
-        </div>
+  const { snapshot: s, lang, now, select, selected, band, fallback } = ctx;
+  const [active, set] = useState(""),
+    [dismiss, hide] = useState({ key: "", until: 0 });
+  const [limit, more] = useState(n.content?.page_size || 1000);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const v = n.variant,
+    c = n.content || {},
+    r = n.responsive?.[band] || {},
+    vis = n.visibility || {},
+    key = n.type_key || n.kind;
+  const custom = hasPresentation(key, c);
+  const t = (en: string, am: string) => (lang === "am" ? am : en);
+  const l = (o: any) =>
+    typeof o === "string" ? o : (o?.[lang] ?? o?.[fallback] ?? "");
+  const find = (id: string) => {
+    const a = [...(n.actions || []), ...(s.actions || [])].find(
+      (a) => a.id === id,
     );
-    const storageKey = [s.revision, n.id].join(".");
-    if (key === "announcement" && !select) {
-        if (!c.messages?.length) return null;
-        if (c.dismissible) {
-            if (dismiss.key === storageKey && dismiss.until > now) return null;
-            try {
-                if (Number(localStorage.getItem(storageKey)) > now) return null;
-            } catch {
-                /* Page-only dismissal when storage is unavailable. */
-            }
-        }
+    return a?.type === "brand_destination"
+      ? s.actions?.find((d: Data) => d.id === a.payload.destination_key)
+      : a;
+  };
+  const link = (id: string, title?: ReactNode, treatment = "primary") => {
+    const a = find(id);
+    if (a?.target === "host" || a?.type === "host_action")
+      return (
+        <span role="status">
+          {t("Host action unavailable", "የአስተናጋጅ ተግባር አይገኝም")}
+        </span>
+      );
+    let href = a?.payload?.url?.startsWith("https://") ? a.payload.url : null;
+    if (a?.type === "telegram")
+      href =
+        "https://t.me/" +
+        a.payload.username +
+        (a.payload.start
+          ? "?start=" + encodeURIComponent(a.payload.start)
+          : "");
+    if (a?.type === "open_page")
+      href =
+        (a.target === "embed" ? "/embed/pages/" : "/p/") +
+        a.payload.page_public_id +
+        "?locale=" +
+        (a.payload.locale || lang);
+    if (a?.type === "scroll_to" || a?.type === "open_dialog")
+      return (
+        <LocalTarget
+          root={ctx.root}
+          action={a}
+          treatment={treatment}
+          unavailable={t("Unavailable", "አይገኝም")}
+        >
+          {title || l(a.label)}
+        </LocalTarget>
+      );
+    if (a?.type === "download") {
+      const { asset_id, variant_id } = a.payload;
+      const variant = s.media?.[asset_id]?.find(
+        (v: Data) => asset_id + "_" + v.file === variant_id,
+      );
+      href = variant ? "/media/" + asset_id + "/" + variant.file : null;
     }
-    if (
-        key === "countdown" &&
-        !select &&
-        (!c.ends_at ||
-            Date.parse(c.starts_at) > now ||
-            (c.expiry_action === "hide" && Date.parse(c.ends_at) <= now))
-    )
-        return null;
-    const columns =
-        r.stacking === "vertical"
-            ? 1
-            : r.columns ||
-              n.layout?.columns ||
-              (band === "mobile"
-                  ? c.mobile_columns || 1
-                  : c.desktop_columns || 3);
-    if (
-        ([
-            "icon_navigation",
-            "promotion_collection",
-            "game_showcase",
-            "image_gallery",
-        ].includes(key) &&
-            !items.length &&
-            !select) ||
-        (key === "tournament_showcase" && !shown(c, now)) ||
-        (key === "faq" &&
-            !c.items?.some(
-                (x: Data) => l(x.question) && l(x.answer)?.children?.length,
-            )) ||
-        (key === "step_guide" && !c.steps?.length) ||
-        (key === "banner_slider" && !slides.length && !select) ||
-        vis.enabled === false ||
-        (vis.starts_at && Date.parse(vis.starts_at) > now) ||
-        r.visible === false ||
-        (vis.devices && !vis.devices.includes(band)) ||
-        (vis.locales && !vis.locales.includes(lang))
-    )
-        return null;
-    if (vis.ends_at && Date.parse(vis.ends_at) <= now)
-        return vis.expiry_behavior === "message" ? (
-            <section id={n.id}>
-                {t("This content has ended.", "ይህ ይዘት አብቅቷል።")}
-            </section>
-        ) : null;
-    function content(): ReactNode {
-        switch (key) {
-            case "shared_module": {
-                const mod = s.shared?.[n.id] || s.shared?.[n.shared_module_id];
-                return mod ? (
-                    <Block n={mod} ctx={{ ...ctx, select: undefined }} />
-                ) : select ? (
-                    "Publish the shared module first"
-                ) : null;
-            }
-            case "spacer":
-                return (
-                    <div
-                        style={{
-                            height:
-                                band === "mobile"
-                                    ? (n.layout?.mobile_height ??
-                                      n.layout?.height)
-                                    : n.layout?.height,
-                        }}
-                    />
-                );
-            case "divider":
-                return <hr />;
-            case "section":
-            case "group":
-            case "columns":
-            case "row":
-                return <div className="structure">{children()}</div>;
-            case "hero":
-                return banner(c);
-            case "banner_slider":
-                if (!slides.length)
-                    return (
-                        <p role="status">
-                            {t(
-                                "No active slides. Add a slide or review campaign dates.",
-                                "ንቁ ስላይድ የለም። ስላይድ ያክሉ ወይም ቀናትን ያረጋግጡ።",
-                            )}
-                        </p>
-                    );
-                return <Carousel items={slides} c={c} render={banner} t={t} />;
-            case "icon_navigation":
-                if (!items.length)
-                    return <p role="status">Add a navigation item.</p>;
-                return (
-                    <nav
-                        aria-label={
-                            l(n.accessibility?.label) ||
-                            t("Product navigation", "የምርት አሰሳ")
-                        }
-                    >
-                        {collection(items, (x) =>
-                            link(
-                                x.action,
-                                <>
-                                    <span aria-hidden="true">{icon(x)}</span>
-                                    <span>{l(x.label)}</span>
-                                    {l(x.badge) && <small>{l(x.badge)}</small>}
-                                    {x.highlight && (
-                                        <strong
-                                            aria-label={t(
-                                                "Featured",
-                                                "ተለይቶ የቀረበ",
-                                            )}
-                                        >
-                                            ★
-                                        </strong>
-                                    )}
-                                </>,
-                                x.highlight ? "primary" : "soft",
-                            ),
-                        )}
-                    </nav>
-                );
-            case "promotion_collection":
-                if (!items.length)
-                    return (
-                        <p role="status">
-                            No active promotions. Review item dates.
-                        </p>
-                    );
-                return (
-                    <>
-                        {heading(c.heading)}
-                        {collection(items, (x) => (
-                            <article
-                                className="promotion"
-                                data-promotion={x.id}
-                            >
-                                {image(x.image)}
-                                <div>
-                                    {l(x.badge) && <small>{l(x.badge)}</small>}
-                                    {l(x.summary) && <p>{l(x.summary)}</p>}
-                                    {x.ends_at && (
-                                        <p>
-                                            {t("Ends", "ያበቃል")}{" "}
-                                            <time dateTime={x.ends_at}>
-                                                {new Date(
-                                                    x.ends_at,
-                                                ).toLocaleString(
-                                                    lang === "am"
-                                                        ? "am-ET"
-                                                        : "en-GB",
-                                                    {
-                                                        dateStyle: "medium",
-                                                        timeStyle: "short",
-                                                        timeZone: "UTC",
-                                                    },
-                                                )}{" "}
-                                                UTC
-                                            </time>
-                                        </p>
-                                    )}
-                                    {link(x.action, l(x.title), "soft")}
-                                </div>
-                            </article>
-                        ))}
-                        {link(c.show_all_action)}
-                    </>
-                );
-            case "game_showcase": {
-                const move = (direction: number) => {
-                    const track = rail.current;
-                    if (!track) return;
-                    track.scrollBy({
-                        left: direction * Math.max(1, track.clientWidth * 0.8),
-                        behavior: "instant",
-                    });
-                };
-                return (
-                    <>
-                        {heading(c.heading)}
-                        {v === "horizontal_rail" &&
-                            items.length > 1 &&
-                            items.some((item: Data) => find(item.action)) && (
-                                <div className="row rail-controls">
-                                    <button
-                                        type="button"
-                                        onClick={() => move(-1)}
-                                    >
-                                        {t("Previous", "ቀዳሚ")}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => move(1)}
-                                    >
-                                        {t("Next", "ቀጣይ")}
-                                    </button>
-                                </div>
-                            )}
-                        {collection(items, (x) => (
-                            <>
-                                {image(x.image)}
-                                {l(x.badge) && <small>{l(x.badge)}</small>}
-                                {l(x.provider) &&
-                                    l(x.provider) !== l(x.title) && (
-                                        <span>{l(x.provider)}</span>
-                                    )}
-                                {link(x.action, l(x.title), "soft") || (
-                                    <span>
-                                        {l(x.title)} ·{" "}
-                                        {t("Unavailable", "አይገኝም")}
-                                    </span>
-                                )}
-                            </>
-                        ))}
-                    </>
-                );
-            }
-            case "tournament_showcase":
-                return (
-                    <>
-                        <div className="prize-summary">
-                            {image(c.image)}
-                            <div>
-                                {heading(c.title)}
-                                {l(c.description) && <p>{l(c.description)}</p>}
-                            </div>
-                        </div>
-                        {collection(c.prizes || [], (x) => (
-                            <>
-                                <span>{l(x.label)}</span>{" "}
-                                <strong>
-                                    {x.amount} {x.currency}
-                                </strong>
-                            </>
-                        ))}
-                        {l(c.terms) && (
-                            <p className="prize-terms">
-                                <b>{t("Terms", "ውሎች")}</b> {l(c.terms)}
-                            </p>
-                        )}
-                        {link(c.action)}
-                    </>
-                );
-            case "payment_actions":
-                return (
-                    <>
-                        {heading(c.heading)}
-                        {collection(c.actions_list || [], (x) => (
-                            <>
-                                {link(
-                                    x.action,
-                                    <>
-                                        {x.icon && (
-                                            <span aria-hidden="true">
-                                                {icon(x)}
-                                            </span>
-                                        )}
-                                        <span>{l(x.label)}</span>
-                                    </>,
-                                    x.emphasis,
-                                )}
-                                {x.guide_module_id && (
-                                    <button
-                                        type="button"
-                                        aria-haspopup="dialog"
-                                        aria-label={
-                                            t("Guide for ", "መመሪያ · ") +
-                                            l(x.label)
-                                        }
-                                        onClick={() => {
-                                            const el =
-                                                ctx.root.current?.querySelector(
-                                                    "section.step_guide#" +
-                                                        CSS.escape(
-                                                            x.guide_module_id,
-                                                        ),
-                                                );
-                                            if (!el?.getClientRects().length) {
-                                                set("unavailable");
-                                                return;
-                                            }
-                                            set(x.guide_module_id);
-                                            dialog.current?.showModal();
-                                        }}
-                                    >
-                                        {t("Guide", "መመሪያ")}
-                                    </button>
-                                )}
-                            </>
-                        ))}
-                        {active === "unavailable" && (
-                            <p role="status">
-                                {t("Guide unavailable", "መመሪያ አይገኝም")}
-                            </p>
-                        )}
-                        {l(c.supporting_text) && <p>{l(c.supporting_text)}</p>}
-                        <dialog
-                            ref={dialog}
-                            onKeyDown={(e) => {
-                                // Close is the only focusable control inside this modal.
-                                if (e.key === "Tab") {
-                                    e.preventDefault();
-                                    e.currentTarget
-                                        .querySelector("button")
-                                        ?.focus();
-                                }
-                            }}
-                            aria-label={t("Guide", "መመሪያ")}
-                            onClose={() => set("")}
-                        >
-                            <button onClick={() => dialog.current?.close()}>
-                                {t("Close", "ዝጋ")}
-                            </button>
-                            {active &&
-                                (() => {
-                                    const findGuide = (
-                                        nodes: Data[],
-                                    ): Data | undefined => {
-                                        for (const a of nodes) {
-                                            if (
-                                                a.id === active &&
-                                                a.type_key === "step_guide"
-                                            )
-                                                return a;
-                                            const child = findGuide(
-                                                a.children || [],
-                                            );
-                                            if (child) return child;
-                                        }
-                                    };
-                                    const guide = findGuide(
-                                        s.document.nodes || [],
-                                    );
-                                    return (
-                                        guide && (
-                                            <Block
-                                                ctx={ctx}
-                                                n={{
-                                                    ...guide,
-                                                    id: n.id + "-guide",
-                                                }}
-                                            />
-                                        )
-                                    );
-                                })()}
-                        </dialog>
-                    </>
-                );
-            case "step_guide":
-                return (
-                    <>
-                        {heading(c.title)}
-                        {l(c.intro)}
-                        <ol>
-                            {c.steps?.map((x: Data) => (
-                                <li key={x.id} data-item={x.id}>
-                                    <h3>{l(x.title)}</h3>
-                                    {image(x.image)}
-                                    {rich(l(x.body))}
-                                    {link(x.action)}
-                                </li>
-                            ))}
-                        </ol>
-                        {buttons(c.buttons)}
-                    </>
-                );
-            case "faq": {
-                const questions = items.filter(
-                    (x: Data) => l(x.question) && l(x.answer)?.children?.length,
-                );
-                return questions.length ? (
-                    <>
-                        {heading(c.heading)}
-                        <Faq
-                            key={JSON.stringify([v, c.initially_open_ids])}
-                            items={questions}
-                            variant={v}
-                            initial={c.initially_open_ids || []}
-                            l={l}
-                            rich={rich}
-                            level={
-                                c.heading
-                                    ? n.accessibility?.heading_level || 2
-                                    : 1
-                            }
-                        />
-                    </>
-                ) : null;
-            }
-            case "rich_text":
-                return (
-                    <>
-                        {(c.icon || l(c.heading) || c.tone !== "neutral") && (
-                            <header>
-                                {c.icon && (
-                                    <span aria-hidden="true">{icon(c)}</span>
-                                )}
-                                {toneLabel(c.tone)}
-                                {heading(c.heading)}
-                            </header>
-                        )}
-                        <div className="prose">{rich(l(c.body))}</div>
-                    </>
-                );
-            case "image_gallery": {
-                const enlarged = items.find((x: Data) => x.id === active);
-                return (
-                    <>
-                        {heading(c.heading)}
-                        {collection(items, (x, i) => (
-                            <>
-                                {c.lightbox ? (
-                                    <button
-                                        type="button"
-                                        className="thumbnail"
-                                        aria-haspopup="dialog"
-                                        aria-label={
-                                            (!x.image?.decorative &&
-                                                l(x.image?.alt)) ||
-                                            l(x.caption) ||
-                                            t("Enlarge image ", "ምስል አጉላ ") +
-                                                (i + 1)
-                                        }
-                                        onClick={() => {
-                                            set(x.id);
-                                            dialog.current?.showModal();
-                                        }}
-                                    >
-                                        {galleryImage(x)}
-                                    </button>
-                                ) : (
-                                    galleryImage(x)
-                                )}
-                                {l(x.caption) && <p>{l(x.caption)}</p>}
-                            </>
-                        ))}
-                        <dialog
-                            ref={dialog}
-                            onKeyDown={(e) => {
-                                // Close is the only focusable control inside this modal.
-                                if (e.key === "Tab") {
-                                    e.preventDefault();
-                                    e.currentTarget
-                                        .querySelector("button")
-                                        ?.focus();
-                                }
-                            }}
-                            aria-label={
-                                (!enlarged?.image?.decorative &&
-                                    l(enlarged?.image?.alt)) ||
-                                l(enlarged?.caption) ||
-                                t("Enlarged image", "የጎላ ምስል")
-                            }
-                            onClose={() => set("")}
-                        >
-                            <button
-                                type="button"
-                                onClick={() => dialog.current?.close()}
-                            >
-                                × {t("Close", "ዝጋ")}
-                            </button>
-                            {galleryImage(enlarged)}
-                            {l(enlarged?.caption) && (
-                                <p>{l(enlarged?.caption)}</p>
-                            )}
-                        </dialog>
-                    </>
-                );
-            }
-            case "video": {
-                const sample = select && s.sampleArtwork;
-                const clip =
-                    c.source_kind === "uploaded" &&
-                    (sample ? "/sample-colours.mp4" : src(c.video_asset));
-                return (
-                    <>
-                        <div>
-                            {heading(c.title)}
-                            {l(c.description) && <p>{l(c.description)}</p>}
-                        </div>
-                        {clip ? (
-                            <VideoPlayer
-                                key={clip + lang}
-                                src={clip}
-                                poster={
-                                    sample
-                                        ? "/sample-landscape.svg"
-                                        : src(c.poster)
-                                }
-                                title={l(c.title)}
-                                dimensions={
-                                    sample
-                                        ? { width: 480, height: 270 }
-                                        : s.media?.[c.video_asset.asset_id]?.[0]
-                                }
-                                captions={sample ? undefined : c.captions}
-                                lang={lang}
-                                loop={c.loop}
-                            />
-                        ) : (
-                            <div>
-                                {image(c.poster)}
-                                <p role="status">
-                                    {t("Video unavailable", "ቪዲዮ አይገኝም")}
-                                </p>
-                            </div>
-                        )}
-                    </>
-                );
-            }
-            case "announcement": {
-                const message = (x: Data) => (
-                    <p key={x.id}>
-                        {x.action ? link(x.action, l(x.text)) : l(x.text)}
-                    </p>
-                );
-                return (
-                    <>
-                        {toneLabel(c.tone)}
-                        {v === "ticker" && !select ? (
-                            <Carousel
-                                items={c.messages || []}
-                                render={message}
-                                t={t}
-                                c={{
-                                    ticker: true,
-                                    autoplay: true,
-                                    interval_ms: 6000,
-                                }}
-                            />
-                        ) : (
-                            c.messages?.map(message)
-                        )}
-                        {c.dismissible && (
-                            <button
-                                type="button"
-                                disabled={!!select}
-                                onClick={() => {
-                                    const until =
-                                        Date.now() +
-                                        c.persistence_hours * 3600000;
-                                    hide({ key: storageKey, until });
-                                    try {
-                                        localStorage.setItem(
-                                            storageKey,
-                                            String(until),
-                                        );
-                                    } catch {
-                                        /* Keep in memory. */
-                                    }
-                                }}
-                            >
-                                {t("Dismiss", "ዝጋ")}
-                            </button>
-                        )}
-                    </>
-                );
-            }
-            case "countdown": {
-                if (!c.ends_at || Date.parse(c.starts_at) > now) return null;
-                let left = Math.ceil((Date.parse(c.ends_at) - now) / 1000);
-                if (left <= 0)
-                    return c.expiry_action === "hide" ? null : l(c.ended_text);
-                let parts = [
-                    Math.floor(left / 3600),
-                    Math.floor(left / 60) % 60,
-                    left % 60,
-                ];
-                if (c.show_days) {
-                    parts[0] %= 24;
-                    parts.unshift(Math.floor(left / 86400));
-                }
-                const units = [
-                    t("Days", "ቀናት"),
-                    t("Hours", "ሰዓት"),
-                    t("Minutes", "ደቂቃ"),
-                    t("Seconds", "ሰከንድ"),
-                ].slice(-parts.length);
-                let deadline = c.ends_at;
-                try {
-                    deadline =
-                        new Date(c.ends_at).toLocaleString(lang, {
-                            timeZone: c.timezone,
-                        }) +
-                        " · " +
-                        c.timezone;
-                } catch {
-                    /* Show the original UTC instant for legacy data. */
-                }
-                const summary = parts
-                    .slice(0, -1)
-                    .map((n, i) => n + " " + units[i])
-                    .join(", ");
-                return (
-                    <>
-                        {heading(c.title)}
-                        <time
-                            aria-live="off"
-                            dateTime={c.ends_at}
-                            title={deadline}
-                            aria-label={
-                                left < 60
-                                    ? t("Under one minute", "ከአንድ ደቂቃ በታች")
-                                    : summary
-                            }
-                        >
-                            {parts.map((x, i) => (
-                                <span key={units[i]} aria-hidden="true">
-                                    {String(x).padStart(2, "0")}{" "}
-                                    <small>{units[i]}</small>
-                                </span>
-                            ))}
-                        </time>
-                        <small className="deadline">{deadline}</small>
-                        {link(c.action)}
-                    </>
-                );
-            }
-            case "support_panel":
-            case "social_strip":
-                return (
-                    <>
-                        {heading(c.heading)}
-                        {l(c.description)}
-                        {collection(c.channels || [], (x) => (
-                            <>
-                                {link(
-                                    x.action,
-                                    <>
-                                        {x.icon && (
-                                            <span aria-hidden="true">
-                                                {icon(x)}
-                                            </span>
-                                        )}{" "}
-                                        {l(x.label)}
-                                    </>,
-                                )}
-                                {find(x.action)?.type === "telegram" && (
-                                    <small>
-                                        {t("Opens Telegram", "ቴሌግራም ይከፍታል")}
-                                    </small>
-                                )}
-                                {(l(x.hours) || l(x.benefit)) && (
-                                    <p>{l(x.hours) || l(x.benefit)}</p>
-                                )}
-                            </>
-                        ))}
-                        {c.response_note && <p>{l(c.response_note)}</p>}
-                    </>
-                );
-            case "tabs": {
-                const tab =
-                    c.tabs?.find((item: Data) => item.id === active)?.id ||
-                    c.tabs?.find((item: Data) => item.id === c.initial_tab_id)
-                        ?.id ||
-                    c.tabs?.[0]?.id;
-                const vertical = v === "vertical" && band !== "mobile";
-                return (
-                    <>
-                        {heading(c.heading)}
-                        <div
-                            role="tablist"
-                            aria-label={l(c.heading) || t("Sections", "ክፍሎች")}
-                            aria-orientation={
-                                vertical ? "vertical" : "horizontal"
-                            }
-                            className="row"
-                        >
-                            {c.tabs?.map((x: Data, i: number) => (
-                                <button
-                                    role="tab"
-                                    key={x.id}
-                                    id={n.id + "-" + i}
-                                    aria-controls={n.id + "-panel-" + i}
-                                    aria-selected={tab === x.id}
-                                    tabIndex={tab === x.id ? 0 : -1}
-                                    onClick={() => set(x.id)}
-                                    onKeyDown={(e) => {
-                                        const keys = vertical
-                                            ? ["ArrowDown", "ArrowUp"]
-                                            : ["ArrowRight", "ArrowLeft"];
-                                        if (
-                                            ![...keys, "Home", "End"].includes(
-                                                e.key,
-                                            )
-                                        )
-                                            return;
-                                        e.preventDefault();
-                                        const count = c.tabs.length,
-                                            j =
-                                                e.key === "Home"
-                                                    ? 0
-                                                    : e.key === "End"
-                                                      ? count - 1
-                                                      : (i +
-                                                            ([
-                                                                "ArrowRight",
-                                                                "ArrowDown",
-                                                            ].includes(e.key)
-                                                                ? 1
-                                                                : -1) +
-                                                            count) %
-                                                        count;
-                                        const buttons =
-                                            e.currentTarget.parentElement!.querySelectorAll(
-                                                "button",
-                                            );
-                                        buttons.forEach(
-                                            (button, position) =>
-                                                (button.tabIndex =
-                                                    position === j ? 0 : -1),
-                                        );
-                                        buttons[j]?.focus();
-                                        if (c.activation !== "manual")
-                                            set(c.tabs[j].id);
-                                    }}
-                                >
-                                    {l(x.label)}
-                                </button>
-                            ))}
-                        </div>
-                        {c.tabs?.map((x: Data, i: number) => (
-                            <div
-                                key={x.id}
-                                role="tabpanel"
-                                hidden={tab !== x.id}
-                                id={n.id + "-panel-" + i}
-                                aria-labelledby={n.id + "-" + i}
-                            >
-                                {children(x.child_ids)}
-                                <p className="empty-panel">
-                                    {t(
-                                        "Nothing available in this section.",
-                                        "በዚህ ክፍል ይዘት አይገኝም።",
-                                    )}
-                                </p>
-                            </div>
-                        ))}
-                    </>
-                );
-            }
-            case "comparison_table":
-                return (
-                    <>
-                        {heading(c.title)}
-                        {v === "cards" || band === "mobile" ? (
-                            collection(c.rows || [], (x) => (
-                                <>
-                                    <strong>{l(x.label)}</strong>
-                                    {x.cells?.map((cell: any, i: number) => (
-                                        <p
-                                            key={i}
-                                            className={
-                                                c.columns?.[i]?.highlight
-                                                    ? "highlight"
-                                                    : undefined
-                                            }
-                                        >
-                                            {l(c.columns?.[i]?.label)} ·{" "}
-                                            {l(cell)}
-                                        </p>
-                                    ))}
-                                </>
-                            ))
-                        ) : (
-                            <div
-                                style={{ overflow: "auto" }}
-                                tabIndex={0}
-                                role="region"
-                                aria-label={
-                                    l(c.title) || t("Comparison", "ንጽጽር")
-                                }
-                            >
-                                <table
-                                    style={{
-                                        minWidth:
-                                            ((c.columns?.length || 0) + 1) *
-                                                10 +
-                                            "rem",
-                                    }}
-                                >
-                                    <caption>
-                                        {l(c.title) || t("Comparison", "ንጽጽር")}
-                                    </caption>
-                                    <thead>
-                                        <tr>
-                                            <td />
-                                            {c.columns?.map((a: Data) => (
-                                                <th
-                                                    className={
-                                                        a.highlight
-                                                            ? "highlight"
-                                                            : ""
-                                                    }
-                                                    key={a.id}
-                                                    scope="col"
-                                                >
-                                                    {l(a.label)}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {c.rows?.map((a: Data) => (
-                                            <tr key={a.id}>
-                                                <th scope="row">
-                                                    {l(a.label)}
-                                                </th>
-                                                {a.cells?.map(
-                                                    (cell: Data, i: number) => (
-                                                        <td
-                                                            className={
-                                                                c.columns?.[i]
-                                                                    ?.highlight
-                                                                    ? "highlight"
-                                                                    : ""
-                                                            }
-                                                            key={i}
-                                                        >
-                                                            {l(cell)}
-                                                        </td>
-                                                    ),
-                                                )}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                        {l(c.footnote) && <p>{l(c.footnote)}</p>}
-                    </>
-                );
-            case "app_download": {
-                const download = find(c.download_action);
-                const url =
-                    download?.type === "open_url" &&
-                    download.target !== "host" &&
-                    download.payload?.url?.startsWith("https://")
-                        ? download.payload.url
-                        : undefined;
-                return (
-                    <>
-                        {c.image && image(c.image)}
-                        <div>
-                            {heading(c.title)}
-                            {l(c.description) && <p>{l(c.description)}</p>}
-                            {link(c.download_action, l(c.platform_label))}
-                            {l(c.version_label) && <p>{l(c.version_label)}</p>}
-                            {c.show_qr && url && <Qr url={url} />}
-                            {rich(l(c.instructions))}
-                        </div>
-                    </>
-                );
-            }
-            case "legal":
-                return (
-                    <>
-                        {heading(c.title)}
-                        {l(c.age_notice) && (
-                            <p>
-                                <strong>{l(c.age_notice)}</strong>
-                            </p>
-                        )}
-                        <div className="prose">{rich(l(c.body))}</div>
-                        {l(c.effective_date_label) && (
-                            <p>{l(c.effective_date_label)}</p>
-                        )}
-                        {buttons(c.links)}
-                    </>
-                );
-            case "leaderboard":
-            case "results_feed":
-            case "statistics":
-            case "agent_directory":
-            case "location_directory": {
-                const records: Data[] = [
-                    ...(s.datasets?.[c.dataset_id]?.records ||
-                        c.locations ||
-                        c.metrics ||
-                        []),
-                ];
-                if (key === "leaderboard")
-                    records.sort(
-                        (a, b) =>
-                            a.rank - b.rank ||
-                            (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-                    );
-                const search = c.search_enabled || !!c.filters?.length;
-                const staleAt = (row: Data) => {
-                    const observed = Date.parse(row.observed_at);
-                    return (
-                        !Number.isFinite(observed) ||
-                        observed > now ||
-                        now - observed >=
-                            (n.data_source?.max_stale_seconds ?? 300) * 1000
-                    );
-                };
-                const available = (row: Data) =>
-                    staleAt(row)
-                        ? t("unknown", "ያልታወቀ")
-                        : row.availability || t("unknown", "ያልታወቀ");
-                const criteria: Data = {
-                    name: (x: Data) => l(x.display_name),
-                    region: (x: Data) => l(x.region),
-                    payment_method: (x: Data) =>
-                        c.show_payment_methods
-                            ? x.payment_method_keys?.join(" ")
-                            : "",
-                    availability: (x: Data) =>
-                        c.show_availability ? available(x) : "",
-                };
-                const filtered = records.filter((x) => {
-                    if (!search || !active.trim()) return true;
-                    const values =
-                        key === "agent_directory"
-                            ? c.filters.map((field: string) =>
-                                  Object.hasOwn(criteria, field)
-                                      ? criteria[field](x)
-                                      : "",
-                              )
-                            : [l(x.name), l(x.region), l(x.address)];
-                    return values
-                        .join(" ")
-                        .toLocaleLowerCase(lang)
-                        .includes(active.trim().toLocaleLowerCase(lang));
-                });
-                const rows = filtered.slice(
-                    0,
-                    c.max_rows || c.max_items || limit,
-                );
-                return (
-                    <>
-                        {heading(c.title)}
-                        {key === "location_directory" && v === "map_list" && (
-                            <p role="status">
-                                {t(
-                                    "Map unavailable. Addresses and directions are listed below.",
-                                    "ካርታ አይገኝም። አድራሻዎቹ ከታች ተዘርዝረዋል።",
-                                )}
-                            </p>
-                        )}
-                        {key === "leaderboard" &&
-                            (c.period_starts_at || c.period_ends_at) && (
-                                <p>
-                                    {c.period_starts_at} – {c.period_ends_at}
-                                </p>
-                            )}
-                        {search && (
-                            <label>
-                                {t("Search", "ፈልግ")}
-                                <input
-                                    value={active}
-                                    onChange={(e) => {
-                                        set(e.target.value);
-                                        more(c.page_size || 1000);
-                                    }}
-                                />
-                                <button
-                                    onClick={() => {
-                                        set("");
-                                        more(c.page_size || 1000);
-                                    }}
-                                >
-                                    {t("Reset", "አጽዳ")}
-                                </button>
-                            </label>
-                        )}
-                        {key === "agent_directory" && (
-                            <p className="result-count">
-                                {t("Showing", "በማሳየት ላይ")} {rows.length} /{" "}
-                                {filtered.length}
-                            </p>
-                        )}
-                        {!rows.length ? (
-                            <p>
-                                {key === "leaderboard"
-                                    ? t("No published rankings", "የታተመ ደረጃ የለም")
-                                    : t("No records available", "መረጃ አልተገኘም")}
-                            </p>
-                        ) : (
-                            collection(rows, (x) => {
-                                const stale = staleAt(x);
-                                return (
-                                    <>
-                                        {key === "leaderboard" && (
-                                            <>
-                                                <strong>
-                                                    {x.rank}. {x.public_alias}
-                                                </strong>
-                                                {c.show_score && (
-                                                    <p>
-                                                        {l(c.score_label)}{" "}
-                                                        {x.score}
-                                                    </p>
-                                                )}
-                                            </>
-                                        )}
-                                        {key === "results_feed" && (
-                                            <>
-                                                <strong>
-                                                    {l(x.event_label)}
-                                                </strong>
-                                                <p>
-                                                    {c.identity_display ===
-                                                    "masked_identifier"
-                                                        ? x.masked_identifier
-                                                        : x.public_alias}
-                                                </p>
-                                                {c.show_amount && (
-                                                    <p>
-                                                        {x.amount} {x.currency}
-                                                    </p>
-                                                )}
-                                                {c.show_event_time && (
-                                                    <time dateTime={x.event_at}>
-                                                        {x.event_at}
-                                                    </time>
-                                                )}
-                                            </>
-                                        )}
-                                        {key === "statistics" && (
-                                            <>
-                                                {l(x.label)}
-                                                <h3
-                                                    className={
-                                                        c.animate
-                                                            ? "metric-enter"
-                                                            : undefined
-                                                    }
-                                                >
-                                                    {x.manual_value ??
-                                                        t(
-                                                            "Unknown",
-                                                            "ያልታወቀ",
-                                                        )}{" "}
-                                                    {l(x.unit)}
-                                                </h3>
-                                                {l(x.source_label)}
-                                            </>
-                                        )}
-                                        {key === "agent_directory" && (
-                                            <>
-                                                <strong>
-                                                    {l(x.display_name)}
-                                                </strong>
-                                                <p>{l(x.region)}</p>
-                                                {c.show_payment_methods &&
-                                                    x.payment_method_keys.join(
-                                                        ", ",
-                                                    )}
-                                                {c.show_availability && (
-                                                    <p>{available(x)}</p>
-                                                )}
-                                                {link(
-                                                    x.contact_action_id,
-                                                    t("Contact ", "ያነጋግሩ ") +
-                                                        l(x.display_name),
-                                                )}
-                                            </>
-                                        )}
-                                        {key === "location_directory" && (
-                                            <>
-                                                <strong>{l(x.name)}</strong>
-                                                <address>
-                                                    {l(x.address)}
-                                                </address>
-                                                <p>{l(x.hours)}</p>
-                                                {x.directions_action &&
-                                                    link(
-                                                        x.directions_action,
-                                                        t(
-                                                            "Directions to ",
-                                                            "አቅጣጫ ",
-                                                        ) + l(x.name),
-                                                    )}
-                                            </>
-                                        )}
-                                        {x.observed_at &&
-                                            (c.show_updated !== false ||
-                                                stale) && (
-                                                <small>
-                                                    {stale
-                                                        ? t("Stale", "የቆየ")
-                                                        : ""}{" "}
-                                                    {x.observed_at}
-                                                </small>
-                                            )}
-                                    </>
-                                );
-                            })
-                        )}
-                        {c.page_size && filtered.length > limit && (
-                            <button onClick={() => more(limit + c.page_size)}>
-                                {t("More", "ተጨማሪ")}
-                            </button>
-                        )}
-                    </>
-                );
-            }
-            case "form":
-                return (
-                    <>
-                        {heading(c.title)}
-                        <Contact
-                            binding={s.forms?.[c.form_definition_id]}
-                            c={c}
-                            t={t}
-                            l={l}
-                            privacy={link(c.privacy_action)}
-                            preview={!s.public_id}
-                        />
-                    </>
-                );
-            case "popup":
-                if (c.scope === "host" && !select) return null;
-                return (
-                    <Popup
-                        config={c}
-                        variant={v}
-                        preview={!!select}
-                        storageKey={storageKey}
-                        endsAt={vis.ends_at}
-                        trigger={l(c.title)}
-                        close={t("Close", "ዝጋ")}
-                    >
-                        {heading(c.title)}
-                        {image(c.image)}
-                        {rich(l(c.body))}
-                        {buttons(c.buttons)}
-                    </Popup>
-                );
-            case "sticky_actions":
-                return (c.scope === "host" && !select) ||
-                    (c.mobile_only && band !== "mobile") ? null : (
-                    <div className="row">
-                        {c.items?.map((x: Data) => (
-                            <span key={x.id}>
-                                {link(
-                                    x.action,
-                                    <>
-                                        {x.icon && (
-                                            <span aria-hidden="true">
-                                                {icon(x)}
-                                            </span>
-                                        )}
-                                        {l(x.label)}
-                                    </>,
-                                )}
-                            </span>
-                        ))}
-                    </div>
-                );
-            // additional families
-        }
+    if (!href) {
+      if (select && id)
+        return (
+          <span className="kd-unconfigured">
+            {title || t("Configure destination", "መዳረሻ ያዘጋጁ")}
+            <small>{t("Choose a destination", "መዳረሻ ይምረጡ")}</small>
+          </span>
+        );
+      if (
+        id &&
+        [
+          "support_panel",
+          "social_strip",
+          "payment_actions",
+          "app_download",
+          "legal",
+        ].includes(key)
+      )
+        return (
+          <span role="status">
+            {title} · {t("Unavailable", "አይገኝም")}
+          </span>
+        );
+      return null;
     }
     return (
-        <section
-            id={n.id}
-            tabIndex={-1}
-            aria-label={l(n.accessibility?.label) || undefined}
-            aria-description={l(n.accessibility?.description) || undefined}
-            data-band={band}
-            data-stacking={r.stacking}
-            className={[key, v, c.tone, n.id === selected ? "chosen" : ""].join(
-                " ",
-            )}
-            style={
-                {
-                    ...style(n.layout),
-                    ...style({ ...n.style, ...r }),
-                    "--item-width": r.item_width
-                        ? r.item_width + "px"
-                        : undefined,
-                    "--offset": (c.offset_px || 0) + "px",
-                    "--columns": columns,
-                } as CSSProperties
-            }
-            onClick={(e) => {
-                if (select) {
-                    e.stopPropagation();
-                    select(n.id);
-                }
-            }}
-        >
-            {content()}
-        </section>
+      <a
+        className={treatment}
+        href={href}
+        download={
+          a.type === "download" ? a.payload.filename || true : undefined
+        }
+        target={
+          a.target === "new_tab"
+            ? "_blank"
+            : a.target === "embed" || a.type === "scroll_to"
+              ? "_self"
+              : "_blank"
+        }
+        rel="noopener noreferrer"
+        onClick={(e) => {
+          if (select) e.preventDefault();
+        }}
+      >
+        {title || l(a.label)}
+      </a>
     );
+  };
+  const outer =
+    ["rich_text", "app_download", "legal"].includes(key) &&
+    l(c.heading || c.title)
+      ? n.accessibility?.heading_level || 2
+      : 1;
+  let previousHeading = outer;
+  function rich(o: any): ReactNode {
+    if (!o) return null;
+    const body = o.children?.map((i: any, j: number) => (
+      <Fragment key={j}>{rich(i)}</Fragment>
+    ));
+    switch (o.type) {
+      case "text":
+        return (o.marks || []).reduce(
+          (val: ReactNode, mark: string) =>
+            mark === "strong" ? <strong>{val}</strong> : <em>{val}</em>,
+          o.text,
+        );
+      case "paragraph":
+        return <p>{body}</p>;
+      case "heading": {
+        if (outer === 6)
+          return (
+            <p>
+              <strong>{body}</strong>
+            </p>
+          );
+        const requested = [2, 3, 4].includes(o.level) ? o.level : 3;
+        previousHeading = ["rich_text", "app_download", "legal"].includes(key)
+          ? Math.min(previousHeading + 1, Math.max(outer + 1, requested))
+          : requested;
+        return createElement("h" + previousHeading, {}, body);
+      }
+      case "bullet_list":
+      case "unordered_list":
+        return <ul>{body}</ul>;
+      case "ordered_list":
+        return <ol>{body}</ol>;
+      case "list_item":
+        return <li>{body}</li>;
+      case "callout":
+        return (
+          <aside className={"callout " + o.tone}>
+            {toneLabel(o.tone)}
+            {body}
+          </aside>
+        );
+      case "strong":
+        return <strong>{body}</strong>;
+      case "emphasis":
+        return <em>{body}</em>;
+      case "link":
+        return link(o.action_id || o.action || o.action_ref, body);
+      default:
+        return body;
+    }
+  }
+  function toneLabel(tone: string) {
+    const name = (
+      {
+        warning: t("Warning", "ማስጠንቀቂያ"),
+        success: t("Success", "ተሳክቷል"),
+        urgent: t("Urgent", "አስቸኳይ"),
+        information: t("Information", "መረጃ"),
+      } as Data
+    )[tone];
+    return name ? <strong className="tone-label">{name}</strong> : null;
+  }
+  function src(o: Data) {
+    const list = s.media?.[o?.asset_id];
+    return list?.length
+      ? "/media/" + o.asset_id + "/" + list.at(-1).file
+      : undefined;
+  }
+  function image(o: Data, mobile?: Data) {
+    if (mobile && band === "mobile") o = mobile;
+    if (!o)
+      return c.sample_artwork === "stadium" ? (
+        <img
+          loading="lazy"
+          src="/design-presets/stadium.webp"
+          width={960}
+          height={540}
+          alt={t("Sample stadium artwork", "የስታዲየም ናሙና ምስል")}
+          style={{ aspectRatio: "16/9", objectFit: "cover" }}
+        />
+      ) : null;
+    const sample = select && s.sampleArtwork;
+    const variants = sample
+        ? [{ width: 960, height: 540 }]
+        : s.media?.[o.asset_id],
+      f = r.crop_position || o.focal_point || { x: 0.5, y: 0.5 },
+      ratio =
+        key === "image_gallery" && v === "masonry"
+          ? "original"
+          : r.image_ratio || o.ratio;
+    if (!variants?.length)
+      return select ? <small>Choose ready media</small> : null;
+    return (
+      <img
+        loading="lazy"
+        onError={
+          key === "promotion_collection"
+            ? (e) => {
+                e.currentTarget.hidden = true;
+              }
+            : undefined
+        }
+        onLoad={
+          key === "promotion_collection"
+            ? (e) => {
+                e.currentTarget.hidden = false;
+              }
+            : undefined
+        }
+        src={sample ? "/sample-landscape.svg" : src(o)}
+        width={variants[0].width}
+        height={variants[0].height}
+        srcSet={
+          sample
+            ? undefined
+            : variants
+                .map(
+                  (a: Data) =>
+                    "/media/" + o.asset_id + "/" + a.file + " " + a.width + "w",
+                )
+                .join(",")
+        }
+        sizes={ctx.width + "px"}
+        alt={o.decorative ? "" : l(o.alt)}
+        style={{
+          aspectRatio:
+            key === "image_gallery" && (!ratio || ratio === "original")
+              ? variants[0].width + "/" + variants[0].height
+              : ratio === "original"
+                ? "auto"
+                : ratio?.replace(":", "/"),
+          objectFit: o.fit || "cover",
+          objectPosition: f.x * 100 + "% " + f.y * 100 + "%",
+        }}
+      />
+    );
+  }
+  const icon = (a: Data) =>
+    a?.icon && (
+      <span className="symbol" style={{ fontSize: n.style?.icon_size }}>
+        {a.icon.media
+          ? image(a.icon.media)
+          : Object.hasOwn(icons, a.icon.key)
+            ? icons[a.icon.key]
+            : null}
+      </span>
+    );
+  const buttons = (a: Data[] = []) =>
+    !!a.length && (
+      <div className="row">
+        {a.map((x) => (
+          <span key={x.id}>{link(x.action, l(x.label), x.treatment)}</span>
+        ))}
+      </div>
+    );
+  const heading = (a: any) =>
+    l(a)
+      ? createElement("h" + (n.accessibility?.heading_level || 2), null, l(a))
+      : null;
+  const collection = (a: Data[], render: (x: Data, i: number) => ReactNode) =>
+    ["carousel", "cards_carousel"].includes(v) ? (
+      <Carousel items={a} render={render} c={c} t={t} />
+    ) : (
+      <div
+        className="collection"
+        ref={v === "horizontal_rail" ? rail : undefined}
+        role={key === "leaderboard" ? "list" : undefined}
+        onFocus={(e) => {
+          if (v === "rail" || v === "horizontal_rail")
+            e.target.closest(".tile")?.scrollIntoView({
+              inline: "center",
+              block: "nearest",
+              behavior: "instant",
+            });
+        }}
+      >
+        {a.map((x, i) => (
+          <div
+            key={x.id || x.key || i}
+            className="tile"
+            role={key === "leaderboard" ? "listitem" : undefined}
+            tabIndex={
+              key === "leaderboard" && !select ? (i === 0 ? 0 : -1) : undefined
+            }
+            onKeyDown={
+              key === "leaderboard" && !select
+                ? (e) => {
+                    const row = e.currentTarget;
+                    const sibling =
+                      e.key === "ArrowDown"
+                        ? row.nextElementSibling
+                        : e.key === "ArrowUp"
+                          ? row.previousElementSibling
+                          : null;
+                    if (sibling instanceof HTMLElement) {
+                      e.preventDefault();
+                      sibling.focus();
+                    }
+                  }
+                : undefined
+            }
+            data-item={x.id || x.key}
+          >
+            {render(x, i)}
+          </div>
+        ))}
+      </div>
+    );
+  const items = (c.items || []).filter((x: Data) => shown(x, now));
+  const galleryImage = (item?: Data) =>
+    item &&
+    (item.image || c.sample_artwork === "stadium") && (
+      <GalleryFrame
+        key={item.image?.asset_id || item.id}
+        message={t("Image unavailable", "ምስሉ አይገኝም")}
+      >
+        {image(item.image)}
+      </GalleryFrame>
+    );
+  const children = (ids?: string[]) =>
+    (n.children || [])
+      .filter((a: Data) => !ids || ids.includes(a.id))
+      .map((a: Data) => <Block key={a.id} n={a} ctx={ctx} />);
+  const slides =
+    key === "banner_slider"
+      ? (c.slides || []).filter((x: Data) => shown(x, now))
+      : [];
+  const banner = (x: Data) => (
+    <div className="banner">
+      {v !== "text_only" &&
+        v !== "image_right" &&
+        image(x.image, x.mobile_image)}
+      <div
+        style={
+          v === "image_overlay"
+            ? {
+                background: "rgba(0,0,0," + x.overlay_opacity + ")",
+              }
+            : {}
+        }
+      >
+        <div className={v === "image_only" ? "banner-description" : undefined}>
+          {l(x.badge) && <small>{l(x.badge)}</small>}
+          {heading(x.headline)}
+          {l(x.body) && <p>{l(x.body)}</p>}
+        </div>
+        {buttons(x.buttons)}
+      </div>
+      {v === "image_right" && image(x.image, x.mobile_image)}
+    </div>
+  );
+  const storageKey = [s.revision, n.id].join(".");
+  if (key === "announcement" && !select) {
+    if (!c.messages?.length) return null;
+    if (c.dismissible) {
+      if (dismiss.key === storageKey && dismiss.until > now) return null;
+      try {
+        if (Number(localStorage.getItem(storageKey)) > now) return null;
+      } catch {
+        /* Page-only dismissal when storage is unavailable. */
+      }
+    }
+  }
+  if (
+    key === "countdown" &&
+    !select &&
+    (!c.ends_at ||
+      Date.parse(c.starts_at) > now ||
+      (c.expiry_action === "hide" && Date.parse(c.ends_at) <= now))
+  )
+    return null;
+  const columns =
+    r.stacking === "vertical"
+      ? 1
+      : r.columns ||
+        n.layout?.columns ||
+        (band === "mobile" ? c.mobile_columns || 1 : c.desktop_columns || 3);
+  if (
+    ([
+      "icon_navigation",
+      "promotion_collection",
+      "game_showcase",
+      "image_gallery",
+    ].includes(key) &&
+      !items.length &&
+      !select) ||
+    (key === "tournament_showcase" && !shown(c, now)) ||
+    (key === "faq" &&
+      !c.items?.some(
+        (x: Data) => l(x.question) && l(x.answer)?.children?.length,
+      )) ||
+    (key === "step_guide" && !c.steps?.length) ||
+    (key === "banner_slider" && !slides.length && !select) ||
+    vis.enabled === false ||
+    (vis.starts_at && Date.parse(vis.starts_at) > now) ||
+    r.visible === false ||
+    (vis.devices && !vis.devices.includes(band)) ||
+    (vis.locales && !vis.locales.includes(lang))
+  )
+    return null;
+  if (vis.ends_at && Date.parse(vis.ends_at) <= now)
+    return vis.expiry_behavior === "message" ? (
+      <section id={n.id}>
+        {t("This content has ended.", "ይህ ይዘት አብቅቷል።")}
+      </section>
+    ) : null;
+  function content(): ReactNode {
+    switch (key) {
+      case "shared_module": {
+        const mod = s.shared?.[n.id] || s.shared?.[n.shared_module_id];
+        return mod ? (
+          <Block n={mod} ctx={{ ...ctx, select: undefined }} />
+        ) : select ? (
+          "Publish the shared module first"
+        ) : null;
+      }
+      case "spacer":
+        return (
+          <div
+            style={{
+              height:
+                band === "mobile"
+                  ? (n.layout?.mobile_height ?? n.layout?.height)
+                  : n.layout?.height,
+            }}
+          />
+        );
+      case "divider":
+        return <hr />;
+      case "section":
+      case "group":
+      case "columns":
+      case "row":
+        return <div className="structure">{children()}</div>;
+      case "hero":
+        return banner(c);
+      case "banner_slider":
+        if (!slides.length)
+          return (
+            <p role="status">
+              {t(
+                "No active slides. Add a slide or review campaign dates.",
+                "ንቁ ስላይድ የለም። ስላይድ ያክሉ ወይም ቀናትን ያረጋግጡ።",
+              )}
+            </p>
+          );
+        return <Carousel items={slides} c={c} render={banner} t={t} />;
+      case "icon_navigation":
+        if (!items.length) return <p role="status">Add a navigation item.</p>;
+        if (custom)
+          return (
+            <nav
+              aria-label={
+                l(n.accessibility?.label) || t("Product navigation", "የምርት አሰሳ")
+              }
+            >
+              <DesignRail
+                family={key}
+                items={items}
+                content={c}
+                label={
+                  l(n.accessibility?.label) ||
+                  t("Product navigation", "የምርት አሰሳ")
+                }
+                t={t}
+                enabled={v === "rail"}
+                render={(x: Data) => (
+                  <NavigationDesign
+                    content={c}
+                    item={x}
+                    art={icon(x)}
+                    title={l(x.label)}
+                    badge={l(x.badge)}
+                    highlighted={x.highlight}
+                    featuredLabel={t("Featured", "ተለይቶ የቀረበ")}
+                    action={(body: ReactNode) =>
+                      link(x.action, body, x.highlight ? "primary" : "soft")
+                    }
+                  />
+                )}
+              />
+            </nav>
+          );
+        return (
+          <nav
+            aria-label={
+              l(n.accessibility?.label) || t("Product navigation", "የምርት አሰሳ")
+            }
+          >
+            {collection(items, (x) =>
+              link(
+                x.action,
+                <>
+                  <span aria-hidden="true">{icon(x)}</span>
+                  <span>{l(x.label)}</span>
+                  {l(x.badge) && <small>{l(x.badge)}</small>}
+                  {x.highlight && (
+                    <strong aria-label={t("Featured", "ተለይቶ የቀረበ")}>★</strong>
+                  )}
+                </>,
+                x.highlight ? "primary" : "soft",
+              ),
+            )}
+          </nav>
+        );
+      case "promotion_collection":
+        if (!items.length)
+          return <p role="status">No active promotions. Review item dates.</p>;
+        if (custom)
+          return (
+            <>
+              {heading(c.heading)}
+              <DesignRail
+                family={key}
+                items={items}
+                content={c}
+                label={l(c.heading) || t("Promotions", "ማስተዋወቂያዎች")}
+                t={t}
+                enabled={v === "cards_carousel"}
+                render={(x: Data) => (
+                  <PromotionDesign
+                    content={c}
+                    item={x}
+                    image={x.image ? image(x.image) : null}
+                    title={l(x.title)}
+                    summary={l(x.summary)}
+                    badge={l(x.badge)}
+                    action={link(x.action, l(x.title), "kd-promotion-link")}
+                    l={l}
+                    expiry={
+                      x.ends_at && (
+                        <p className="kd-promotion-expiry">
+                          {t("Ends", "ያበቃል")}{" "}
+                          <time dateTime={x.ends_at}>
+                            {new Date(x.ends_at).toLocaleString(
+                              lang === "am" ? "am-ET" : "en-GB",
+                              {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                                timeZone: "UTC",
+                              },
+                            )}{" "}
+                            UTC
+                          </time>
+                        </p>
+                      )
+                    }
+                  />
+                )}
+              />
+              {link(c.show_all_action)}
+            </>
+          );
+        return (
+          <>
+            {heading(c.heading)}
+            {collection(items, (x) => (
+              <article className="promotion" data-promotion={x.id}>
+                {image(x.image)}
+                <div>
+                  {l(x.badge) && <small>{l(x.badge)}</small>}
+                  {l(x.summary) && <p>{l(x.summary)}</p>}
+                  {x.ends_at && (
+                    <p>
+                      {t("Ends", "ያበቃል")}{" "}
+                      <time dateTime={x.ends_at}>
+                        {new Date(x.ends_at).toLocaleString(
+                          lang === "am" ? "am-ET" : "en-GB",
+                          {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                            timeZone: "UTC",
+                          },
+                        )}{" "}
+                        UTC
+                      </time>
+                    </p>
+                  )}
+                  {link(x.action, l(x.title), "soft")}
+                </div>
+              </article>
+            ))}
+            {link(c.show_all_action)}
+          </>
+        );
+      case "game_showcase": {
+        const move = (direction: number) => {
+          const track = rail.current;
+          if (!track) return;
+          track.scrollBy({
+            left: direction * Math.max(1, track.clientWidth * 0.8),
+            behavior: "instant",
+          });
+        };
+        return (
+          <>
+            {heading(c.heading)}
+            {v === "horizontal_rail" &&
+              items.length > 1 &&
+              items.some((item: Data) => find(item.action)) && (
+                <div className="row rail-controls">
+                  <button type="button" onClick={() => move(-1)}>
+                    {t("Previous", "ቀዳሚ")}
+                  </button>
+                  <button type="button" onClick={() => move(1)}>
+                    {t("Next", "ቀጣይ")}
+                  </button>
+                </div>
+              )}
+            {collection(items, (x) => (
+              <>
+                {image(x.image)}
+                {l(x.badge) && <small>{l(x.badge)}</small>}
+                {l(x.provider) && l(x.provider) !== l(x.title) && (
+                  <span>{l(x.provider)}</span>
+                )}
+                {link(x.action, l(x.title), "soft") || (
+                  <span>
+                    {l(x.title)} · {t("Unavailable", "አይገኝም")}
+                  </span>
+                )}
+              </>
+            ))}
+          </>
+        );
+      }
+      case "tournament_showcase":
+        return (
+          <>
+            <div className="prize-summary">
+              {image(c.image)}
+              <div>
+                {heading(c.title)}
+                {l(c.description) && <p>{l(c.description)}</p>}
+              </div>
+            </div>
+            {collection(c.prizes || [], (x) => (
+              <>
+                <span>{l(x.label)}</span>{" "}
+                <strong>
+                  {x.amount} {x.currency}
+                </strong>
+              </>
+            ))}
+            {l(c.terms) && (
+              <p className="prize-terms">
+                <b>{t("Terms", "ውሎች")}</b> {l(c.terms)}
+              </p>
+            )}
+            {link(c.action)}
+          </>
+        );
+      case "payment_actions":
+        return (
+          <>
+            {heading(c.heading)}
+            {collection(c.actions_list || [], (x) => {
+              const guide = x.guide_module_id && (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={t("Guide for ", "መመሪያ · ") + l(x.label)}
+                  onClick={() => {
+                    const el = ctx.root.current?.querySelector(
+                      "section.step_guide#" + CSS.escape(x.guide_module_id),
+                    );
+                    if (!el?.getClientRects().length) {
+                      set("unavailable");
+                      return;
+                    }
+                    set(x.guide_module_id);
+                    dialog.current?.showModal();
+                  }}
+                >
+                  {t("Guide", "መመሪያ")}
+                </button>
+              );
+              return custom ? (
+                <ActionDesign
+                  family={key}
+                  content={c}
+                  item={x}
+                  art={icon(x)}
+                  label={l(x.label)}
+                  action={link(x.action, l(x.label), x.emphasis)}
+                >
+                  {guide}
+                </ActionDesign>
+              ) : (
+                <>
+                  {link(
+                    x.action,
+                    <>
+                      {x.icon && <span aria-hidden="true">{icon(x)}</span>}
+                      <span>{l(x.label)}</span>
+                    </>,
+                    x.emphasis,
+                  )}
+                  {guide}
+                </>
+              );
+            })}
+            {active === "unavailable" && (
+              <p role="status">{t("Guide unavailable", "መመሪያ አይገኝም")}</p>
+            )}
+            {l(c.supporting_text) && <p>{l(c.supporting_text)}</p>}
+            <dialog
+              ref={dialog}
+              onKeyDown={(e) => {
+                // Close is the only focusable control inside this modal.
+                if (e.key === "Tab") {
+                  e.preventDefault();
+                  e.currentTarget.querySelector("button")?.focus();
+                }
+              }}
+              aria-label={t("Guide", "መመሪያ")}
+              onClose={() => set("")}
+            >
+              <button onClick={() => dialog.current?.close()}>
+                {t("Close", "ዝጋ")}
+              </button>
+              {active &&
+                (() => {
+                  const findGuide = (nodes: Data[]): Data | undefined => {
+                    for (const a of nodes) {
+                      if (a.id === active && a.type_key === "step_guide")
+                        return a;
+                      const child = findGuide(a.children || []);
+                      if (child) return child;
+                    }
+                  };
+                  const guide = findGuide(s.document.nodes || []);
+                  return (
+                    guide && (
+                      <Block
+                        ctx={ctx}
+                        n={{
+                          ...guide,
+                          id: n.id + "-guide",
+                        }}
+                      />
+                    )
+                  );
+                })()}
+            </dialog>
+          </>
+        );
+      case "step_guide":
+        return (
+          <>
+            {heading(c.title)}
+            {l(c.intro)}
+            <ol>
+              {c.steps?.map((x: Data) => (
+                <li key={x.id} data-item={x.id}>
+                  <h3>{l(x.title)}</h3>
+                  {image(x.image)}
+                  {rich(l(x.body))}
+                  {link(x.action)}
+                </li>
+              ))}
+            </ol>
+            {buttons(c.buttons)}
+          </>
+        );
+      case "faq": {
+        const questions = items.filter(
+          (x: Data) => l(x.question) && l(x.answer)?.children?.length,
+        );
+        return questions.length ? (
+          <>
+            {heading(c.heading)}
+            <Faq
+              key={JSON.stringify([v, c.initially_open_ids])}
+              items={questions}
+              variant={v}
+              initial={c.initially_open_ids || []}
+              l={l}
+              rich={rich}
+              level={c.heading ? n.accessibility?.heading_level || 2 : 1}
+            />
+          </>
+        ) : null;
+      }
+      case "rich_text":
+        return (
+          <>
+            {(c.icon || l(c.heading) || c.tone !== "neutral") && (
+              <header>
+                {c.icon && <span aria-hidden="true">{icon(c)}</span>}
+                {toneLabel(c.tone)}
+                {heading(c.heading)}
+              </header>
+            )}
+            <div className="prose">{rich(l(c.body))}</div>
+          </>
+        );
+      case "image_gallery": {
+        const enlarged = items.find((x: Data) => x.id === active);
+        return (
+          <>
+            {heading(c.heading)}
+            {collection(items, (x, i) => (
+              <>
+                {c.lightbox ? (
+                  <button
+                    type="button"
+                    className="thumbnail"
+                    aria-haspopup="dialog"
+                    aria-label={
+                      (!x.image?.decorative && l(x.image?.alt)) ||
+                      l(x.caption) ||
+                      t("Enlarge image ", "ምስል አጉላ ") + (i + 1)
+                    }
+                    onClick={() => {
+                      set(x.id);
+                      dialog.current?.showModal();
+                    }}
+                  >
+                    {galleryImage(x)}
+                  </button>
+                ) : (
+                  galleryImage(x)
+                )}
+                {l(x.caption) && <p>{l(x.caption)}</p>}
+              </>
+            ))}
+            <dialog
+              ref={dialog}
+              onKeyDown={(e) => {
+                // Close is the only focusable control inside this modal.
+                if (e.key === "Tab") {
+                  e.preventDefault();
+                  e.currentTarget.querySelector("button")?.focus();
+                }
+              }}
+              aria-label={
+                (!enlarged?.image?.decorative && l(enlarged?.image?.alt)) ||
+                l(enlarged?.caption) ||
+                t("Enlarged image", "የጎላ ምስል")
+              }
+              onClose={() => set("")}
+            >
+              <button type="button" onClick={() => dialog.current?.close()}>
+                × {t("Close", "ዝጋ")}
+              </button>
+              {galleryImage(enlarged)}
+              {l(enlarged?.caption) && <p>{l(enlarged?.caption)}</p>}
+            </dialog>
+          </>
+        );
+      }
+      case "video": {
+        const sample = select && s.sampleArtwork;
+        const clip =
+          c.source_kind === "uploaded" &&
+          (sample ? "/sample-colours.mp4" : src(c.video_asset));
+        return (
+          <>
+            <div>
+              {heading(c.title)}
+              {l(c.description) && <p>{l(c.description)}</p>}
+            </div>
+            {clip ? (
+              <VideoPlayer
+                key={clip + lang}
+                src={clip}
+                poster={sample ? "/sample-landscape.svg" : src(c.poster)}
+                title={l(c.title)}
+                dimensions={
+                  sample
+                    ? { width: 480, height: 270 }
+                    : s.media?.[c.video_asset.asset_id]?.[0]
+                }
+                captions={sample ? undefined : c.captions}
+                lang={lang}
+                loop={c.loop}
+              />
+            ) : (
+              <div>
+                {image(c.poster)}
+                <p role="status">{t("Video unavailable", "ቪዲዮ አይገኝም")}</p>
+              </div>
+            )}
+          </>
+        );
+      }
+      case "announcement": {
+        const message = (x: Data) => (
+          <p key={x.id}>{x.action ? link(x.action, l(x.text)) : l(x.text)}</p>
+        );
+        return (
+          <>
+            {toneLabel(c.tone)}
+            {v === "ticker" && !select ? (
+              <Carousel
+                items={c.messages || []}
+                render={message}
+                t={t}
+                c={{
+                  ticker: true,
+                  autoplay: true,
+                  interval_ms: 6000,
+                }}
+              />
+            ) : (
+              c.messages?.map(message)
+            )}
+            {c.dismissible && (
+              <button
+                type="button"
+                disabled={!!select}
+                onClick={() => {
+                  const until = Date.now() + c.persistence_hours * 3600000;
+                  hide({ key: storageKey, until });
+                  try {
+                    localStorage.setItem(storageKey, String(until));
+                  } catch {
+                    /* Keep in memory. */
+                  }
+                }}
+              >
+                {t("Dismiss", "ዝጋ")}
+              </button>
+            )}
+          </>
+        );
+      }
+      case "countdown": {
+        if (!c.ends_at || Date.parse(c.starts_at) > now) return null;
+        let left = Math.ceil((Date.parse(c.ends_at) - now) / 1000);
+        if (left <= 0)
+          return c.expiry_action === "hide" ? null : l(c.ended_text);
+        let parts = [
+          Math.floor(left / 3600),
+          Math.floor(left / 60) % 60,
+          left % 60,
+        ];
+        if (c.show_days) {
+          parts[0] %= 24;
+          parts.unshift(Math.floor(left / 86400));
+        }
+        const units = [
+          t("Days", "ቀናት"),
+          t("Hours", "ሰዓት"),
+          t("Minutes", "ደቂቃ"),
+          t("Seconds", "ሰከንድ"),
+        ].slice(-parts.length);
+        let deadline = c.ends_at;
+        try {
+          deadline =
+            new Date(c.ends_at).toLocaleString(lang, {
+              timeZone: c.timezone,
+            }) +
+            " · " +
+            c.timezone;
+        } catch {
+          /* Show the original UTC instant for legacy data. */
+        }
+        const summary = parts
+          .slice(0, -1)
+          .map((n, i) => n + " " + units[i])
+          .join(", ");
+        if (custom)
+          return (
+            <CountdownDesign
+              content={c}
+              heading={heading(c.title)}
+              action={link(c.action)}
+              parts={parts}
+              units={units}
+              deadline={deadline}
+              summary={
+                left < 60 ? t("Under one minute", "ከአንድ ደቂቃ በታች") : summary
+              }
+            />
+          );
+        return (
+          <>
+            {heading(c.title)}
+            <time
+              aria-live="off"
+              dateTime={c.ends_at}
+              title={deadline}
+              aria-label={
+                left < 60 ? t("Under one minute", "ከአንድ ደቂቃ በታች") : summary
+              }
+            >
+              {parts.map((x, i) => (
+                <span key={units[i]} aria-hidden="true">
+                  {String(x).padStart(2, "0")} <small>{units[i]}</small>
+                </span>
+              ))}
+            </time>
+            <small className="deadline">{deadline}</small>
+            {link(c.action)}
+          </>
+        );
+      }
+      case "support_panel":
+      case "social_strip":
+        if (key === "social_strip" && custom)
+          return (
+            <>
+              {heading(c.heading)}
+              {l(c.description)}
+              {collection(c.channels || [], (x) => (
+                <ActionDesign
+                  family={key}
+                  content={c}
+                  item={x}
+                  art={icon(x)}
+                  label={l(x.label)}
+                  body={l(x.benefit)}
+                  action={link(x.action, l(x.label))}
+                >
+                  {find(x.action)?.type === "telegram" && (
+                    <small>{t("Opens Telegram", "ቴሌግራም ይከፍታል")}</small>
+                  )}
+                </ActionDesign>
+              ))}
+            </>
+          );
+        return (
+          <>
+            {heading(c.heading)}
+            {l(c.description)}
+            {collection(c.channels || [], (x) => (
+              <>
+                {link(
+                  x.action,
+                  <>
+                    {x.icon && <span aria-hidden="true">{icon(x)}</span>}{" "}
+                    {l(x.label)}
+                  </>,
+                )}
+                {find(x.action)?.type === "telegram" && (
+                  <small>{t("Opens Telegram", "ቴሌግራም ይከፍታል")}</small>
+                )}
+                {(l(x.hours) || l(x.benefit)) && (
+                  <p>{l(x.hours) || l(x.benefit)}</p>
+                )}
+              </>
+            ))}
+            {c.response_note && <p>{l(c.response_note)}</p>}
+          </>
+        );
+      case "tabs": {
+        const tab =
+          c.tabs?.find((item: Data) => item.id === active)?.id ||
+          c.tabs?.find((item: Data) => item.id === c.initial_tab_id)?.id ||
+          c.tabs?.[0]?.id;
+        const vertical = v === "vertical" && band !== "mobile";
+        return (
+          <>
+            {heading(c.heading)}
+            <div
+              role="tablist"
+              aria-label={l(c.heading) || t("Sections", "ክፍሎች")}
+              aria-orientation={vertical ? "vertical" : "horizontal"}
+              className="row"
+            >
+              {c.tabs?.map((x: Data, i: number) => (
+                <button
+                  role="tab"
+                  key={x.id}
+                  id={n.id + "-" + i}
+                  aria-controls={n.id + "-panel-" + i}
+                  aria-selected={tab === x.id}
+                  tabIndex={tab === x.id ? 0 : -1}
+                  onClick={() => set(x.id)}
+                  onKeyDown={(e) => {
+                    const keys = vertical
+                      ? ["ArrowDown", "ArrowUp"]
+                      : ["ArrowRight", "ArrowLeft"];
+                    if (![...keys, "Home", "End"].includes(e.key)) return;
+                    e.preventDefault();
+                    const count = c.tabs.length,
+                      j =
+                        e.key === "Home"
+                          ? 0
+                          : e.key === "End"
+                            ? count - 1
+                            : (i +
+                                (["ArrowRight", "ArrowDown"].includes(e.key)
+                                  ? 1
+                                  : -1) +
+                                count) %
+                              count;
+                    const buttons =
+                      e.currentTarget.parentElement!.querySelectorAll("button");
+                    buttons.forEach(
+                      (button, position) =>
+                        (button.tabIndex = position === j ? 0 : -1),
+                    );
+                    buttons[j]?.focus();
+                    if (c.activation !== "manual") set(c.tabs[j].id);
+                  }}
+                >
+                  {l(x.label)}
+                </button>
+              ))}
+            </div>
+            {c.tabs?.map((x: Data, i: number) => (
+              <div
+                key={x.id}
+                role="tabpanel"
+                hidden={tab !== x.id}
+                id={n.id + "-panel-" + i}
+                aria-labelledby={n.id + "-" + i}
+              >
+                {children(x.child_ids)}
+                <p className="empty-panel">
+                  {t(
+                    "Nothing available in this section.",
+                    "በዚህ ክፍል ይዘት አይገኝም።",
+                  )}
+                </p>
+              </div>
+            ))}
+          </>
+        );
+      }
+      case "comparison_table":
+        return (
+          <>
+            {heading(c.title)}
+            {v === "cards" || band === "mobile" ? (
+              collection(c.rows || [], (x) => (
+                <>
+                  <strong>{l(x.label)}</strong>
+                  {x.cells?.map((cell: any, i: number) => (
+                    <p
+                      key={i}
+                      className={
+                        c.columns?.[i]?.highlight ? "highlight" : undefined
+                      }
+                    >
+                      {l(c.columns?.[i]?.label)} · {l(cell)}
+                    </p>
+                  ))}
+                </>
+              ))
+            ) : (
+              <div
+                style={{ overflow: "auto" }}
+                tabIndex={0}
+                role="region"
+                aria-label={l(c.title) || t("Comparison", "ንጽጽር")}
+              >
+                <table
+                  style={{
+                    minWidth: ((c.columns?.length || 0) + 1) * 10 + "rem",
+                  }}
+                >
+                  <caption>{l(c.title) || t("Comparison", "ንጽጽር")}</caption>
+                  <thead>
+                    <tr>
+                      <td />
+                      {c.columns?.map((a: Data) => (
+                        <th
+                          className={a.highlight ? "highlight" : ""}
+                          key={a.id}
+                          scope="col"
+                        >
+                          {l(a.label)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {c.rows?.map((a: Data) => (
+                      <tr key={a.id}>
+                        <th scope="row">{l(a.label)}</th>
+                        {a.cells?.map((cell: Data, i: number) => (
+                          <td
+                            className={
+                              c.columns?.[i]?.highlight ? "highlight" : ""
+                            }
+                            key={i}
+                          >
+                            {l(cell)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {l(c.footnote) && <p>{l(c.footnote)}</p>}
+          </>
+        );
+      case "app_download": {
+        const download = find(c.download_action);
+        const url =
+          download?.type === "open_url" &&
+          download.target !== "host" &&
+          download.payload?.url?.startsWith("https://")
+            ? download.payload.url
+            : undefined;
+        return (
+          <>
+            {image(c.image)}
+            <div>
+              {heading(c.title)}
+              {l(c.description) && <p>{l(c.description)}</p>}
+              {link(c.download_action, l(c.platform_label))}
+              {l(c.version_label) && <p>{l(c.version_label)}</p>}
+              {c.show_qr && url && <Qr url={url} />}
+              {rich(l(c.instructions))}
+            </div>
+          </>
+        );
+      }
+      case "legal":
+        return (
+          <>
+            {heading(c.title)}
+            {l(c.age_notice) && (
+              <p>
+                <strong>{l(c.age_notice)}</strong>
+              </p>
+            )}
+            <div className="prose">{rich(l(c.body))}</div>
+            {l(c.effective_date_label) && <p>{l(c.effective_date_label)}</p>}
+            {buttons(c.links)}
+          </>
+        );
+      case "leaderboard":
+      case "results_feed":
+      case "statistics":
+      case "agent_directory":
+      case "location_directory": {
+        const records: Data[] = [
+          ...(s.datasets?.[c.dataset_id]?.records ||
+            c.locations ||
+            c.metrics ||
+            []),
+        ];
+        if (key === "leaderboard")
+          records.sort(
+            (a, b) =>
+              a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+          );
+        const search = c.search_enabled || !!c.filters?.length;
+        const staleAt = (row: Data) => {
+          const observed = Date.parse(row.observed_at);
+          return (
+            !Number.isFinite(observed) ||
+            observed > now ||
+            now - observed >= (n.data_source?.max_stale_seconds ?? 300) * 1000
+          );
+        };
+        const available = (row: Data) =>
+          staleAt(row)
+            ? t("unknown", "ያልታወቀ")
+            : row.availability || t("unknown", "ያልታወቀ");
+        const criteria: Data = {
+          name: (x: Data) => l(x.display_name),
+          region: (x: Data) => l(x.region),
+          payment_method: (x: Data) =>
+            c.show_payment_methods ? x.payment_method_keys?.join(" ") : "",
+          availability: (x: Data) => (c.show_availability ? available(x) : ""),
+        };
+        const filtered = records.filter((x) => {
+          if (!search || !active.trim()) return true;
+          const values =
+            key === "agent_directory"
+              ? c.filters.map((field: string) =>
+                  Object.hasOwn(criteria, field) ? criteria[field](x) : "",
+                )
+              : [l(x.name), l(x.region), l(x.address)];
+          return values
+            .join(" ")
+            .toLocaleLowerCase(lang)
+            .includes(active.trim().toLocaleLowerCase(lang));
+        });
+        const rows = filtered.slice(0, c.max_rows || c.max_items || limit);
+        return (
+          <>
+            {heading(c.title)}
+            {key === "location_directory" && v === "map_list" && (
+              <p role="status">
+                {t(
+                  "Map unavailable. Addresses and directions are listed below.",
+                  "ካርታ አይገኝም። አድራሻዎቹ ከታች ተዘርዝረዋል።",
+                )}
+              </p>
+            )}
+            {key === "leaderboard" &&
+              (c.period_starts_at || c.period_ends_at) && (
+                <p>
+                  {c.period_starts_at} – {c.period_ends_at}
+                </p>
+              )}
+            {search && (
+              <label>
+                {t("Search", "ፈልግ")}
+                <input
+                  value={active}
+                  onChange={(e) => {
+                    set(e.target.value);
+                    more(c.page_size || 1000);
+                  }}
+                />
+                <button
+                  onClick={() => {
+                    set("");
+                    more(c.page_size || 1000);
+                  }}
+                >
+                  {t("Reset", "አጽዳ")}
+                </button>
+              </label>
+            )}
+            {key === "agent_directory" && (
+              <p className="result-count">
+                {t("Showing", "በማሳየት ላይ")} {rows.length} / {filtered.length}
+              </p>
+            )}
+            {!rows.length ? (
+              <p>
+                {key === "leaderboard"
+                  ? t("No published rankings", "የታተመ ደረጃ የለም")
+                  : t("No records available", "መረጃ አልተገኘም")}
+              </p>
+            ) : (
+              collection(rows, (x) => {
+                const stale = staleAt(x);
+                return (
+                  <>
+                    {key === "leaderboard" && (
+                      <>
+                        <strong>
+                          {x.rank}. {x.public_alias}
+                        </strong>
+                        {c.show_score && (
+                          <p>
+                            {l(c.score_label)} {x.score}
+                          </p>
+                        )}
+                      </>
+                    )}
+                    {key === "results_feed" && (
+                      <>
+                        <strong>{l(x.event_label)}</strong>
+                        <p>
+                          {c.identity_display === "masked_identifier"
+                            ? x.masked_identifier
+                            : x.public_alias}
+                        </p>
+                        {c.show_amount && (
+                          <p>
+                            {x.amount} {x.currency}
+                          </p>
+                        )}
+                        {c.show_event_time && (
+                          <time dateTime={x.event_at}>{x.event_at}</time>
+                        )}
+                      </>
+                    )}
+                    {key === "statistics" && (
+                      <>
+                        {l(x.label)}
+                        <h3 className={c.animate ? "metric-enter" : undefined}>
+                          {x.manual_value ?? t("Unknown", "ያልታወቀ")} {l(x.unit)}
+                        </h3>
+                        {l(x.source_label)}
+                      </>
+                    )}
+                    {key === "agent_directory" && (
+                      <>
+                        <strong>{l(x.display_name)}</strong>
+                        <p>{l(x.region)}</p>
+                        {c.show_payment_methods &&
+                          x.payment_method_keys.join(", ")}
+                        {c.show_availability && <p>{available(x)}</p>}
+                        {link(
+                          x.contact_action_id,
+                          t("Contact ", "ያነጋግሩ ") + l(x.display_name),
+                        )}
+                      </>
+                    )}
+                    {key === "location_directory" && (
+                      <>
+                        <strong>{l(x.name)}</strong>
+                        <address>{l(x.address)}</address>
+                        <p>{l(x.hours)}</p>
+                        {x.directions_action &&
+                          link(
+                            x.directions_action,
+                            t("Directions to ", "አቅጣጫ ") + l(x.name),
+                          )}
+                      </>
+                    )}
+                    {x.observed_at && (c.show_updated !== false || stale) && (
+                      <small>
+                        {stale ? t("Stale", "የቆየ") : ""} {x.observed_at}
+                      </small>
+                    )}
+                  </>
+                );
+              })
+            )}
+            {c.page_size && filtered.length > limit && (
+              <button onClick={() => more(limit + c.page_size)}>
+                {t("More", "ተጨማሪ")}
+              </button>
+            )}
+          </>
+        );
+      }
+      case "form":
+        return (
+          <>
+            {heading(c.title)}
+            <Contact
+              binding={s.forms?.[c.form_definition_id]}
+              c={c}
+              t={t}
+              l={l}
+              privacy={link(c.privacy_action)}
+              preview={!s.public_id}
+            />
+          </>
+        );
+      case "popup":
+        if (c.scope === "host" && !select) return null;
+        return (
+          <Popup
+            config={c}
+            variant={v}
+            preview={!!select}
+            storageKey={storageKey}
+            endsAt={vis.ends_at}
+            trigger={l(c.title)}
+            close={t("Close", "ዝጋ")}
+          >
+            {heading(c.title)}
+            {image(c.image)}
+            {rich(l(c.body))}
+            {buttons(c.buttons)}
+          </Popup>
+        );
+      case "sticky_actions":
+        return (c.scope === "host" && !select) ||
+          (c.mobile_only && band !== "mobile") ? null : (
+          <div className="row">
+            {c.items?.map((x: Data) => (
+              <span key={x.id}>
+                {custom ? (
+                  <ActionDesign
+                    family={key}
+                    content={c}
+                    item={x}
+                    art={icon(x)}
+                    label={l(x.label)}
+                    action={link(x.action, l(x.label))}
+                  />
+                ) : (
+                  link(
+                    x.action,
+                    <>
+                      {x.icon && <span aria-hidden="true">{icon(x)}</span>}
+                      {l(x.label)}
+                    </>,
+                  )
+                )}
+              </span>
+            ))}
+          </div>
+        );
+      // additional families
+    }
+  }
+  return (
+    <section
+      id={n.id}
+      tabIndex={-1}
+      aria-label={l(n.accessibility?.label) || undefined}
+      aria-description={l(n.accessibility?.description) || undefined}
+      data-band={band}
+      data-stacking={r.stacking}
+      data-custom-design={custom ? "true" : undefined}
+      className={[key, v, c.tone, n.id === selected ? "chosen" : ""].join(" ")}
+      style={
+        {
+          ...style(n.layout),
+          ...style({ ...n.style, ...r }),
+          "--item-width": r.item_width ? r.item_width + "px" : undefined,
+          "--offset": (c.offset_px || 0) + "px",
+          "--columns": columns,
+        } as CSSProperties
+      }
+      onClick={(e) => {
+        if (select) {
+          e.stopPropagation();
+          select(n.id);
+        }
+      }}
+    >
+      {content()}
+    </section>
+  );
 }
 function Qr({ url }: Data) {
-    const canvas = useRef<HTMLCanvasElement>(null);
-    useEffect(() => {
-        if (url && canvas.current)
-            QRCode.toCanvas(canvas.current, url, { width: 162 });
-    }, [url]);
-    return url ? (
-        <canvas ref={canvas} aria-label="QR" style={{ maxWidth: "100%" }} />
-    ) : null;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (url && canvas.current)
+      QRCode.toCanvas(canvas.current, url, { width: 162 });
+  }, [url]);
+  return url ? (
+    <canvas ref={canvas} aria-label="QR" style={{ maxWidth: "100%" }} />
+  ) : null;
 }
 function Popup({
-    config: c,
-    variant,
+  config: c,
+  variant,
+  preview,
+  storageKey,
+  endsAt,
+  trigger,
+  children,
+  close,
+}: Data) {
+  const dialog = useRef<HTMLDialogElement>(null),
+    button = useRef<HTMLButtonElement>(null),
+    opened = useRef(false);
+  useEffect(() => {
+    if (preview || c.trigger === "manual") return;
+    function launch() {
+      if (opened.current || !dialog.current) return;
+      try {
+        if (Number(localStorage.getItem(storageKey)) > Date.now()) return;
+      } catch {}
+      dialog.current.showModal();
+      opened.current = true;
+      try {
+        localStorage.setItem(
+          storageKey,
+          String(Date.now() + c.frequency_hours * 3600000),
+        );
+      } catch {}
+    }
+    function scroll() {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max > 0 && window.scrollY / max >= c.scroll_percent / 100) launch();
+    }
+    const timer =
+      c.trigger === "delay"
+        ? setTimeout(launch, 1000 * c.delay_seconds)
+        : undefined;
+    if (c.trigger === "scroll") window.addEventListener("scroll", scroll);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, [
     preview,
     storageKey,
     endsAt,
-    trigger,
-    children,
-    close,
-}: Data) {
-    const dialog = useRef<HTMLDialogElement>(null),
-        button = useRef<HTMLButtonElement>(null),
-        opened = useRef(false);
-    useEffect(() => {
-        if (preview || c.trigger === "manual") return;
-        function launch() {
-            if (opened.current || !dialog.current) return;
-            try {
-                if (Number(localStorage.getItem(storageKey)) > Date.now())
-                    return;
-            } catch {}
-            dialog.current.showModal();
-            opened.current = true;
-            try {
-                localStorage.setItem(
-                    storageKey,
-                    String(Date.now() + c.frequency_hours * 3600000),
-                );
-            } catch {}
-        }
-        function scroll() {
-            const max =
-                document.documentElement.scrollHeight - window.innerHeight;
-            if (max > 0 && window.scrollY / max >= c.scroll_percent / 100)
-                launch();
-        }
-        const timer =
-            c.trigger === "delay"
-                ? setTimeout(launch, 1000 * c.delay_seconds)
-                : undefined;
-        if (c.trigger === "scroll") window.addEventListener("scroll", scroll);
-        return () => {
-            clearTimeout(timer);
-            window.removeEventListener("scroll", scroll);
-        };
-    }, [
-        preview,
-        storageKey,
-        endsAt,
-        c.trigger,
-        c.delay_seconds,
-        c.frequency_hours,
-        c.scroll_percent,
-    ]);
-    return (
-        <>
-            {(preview || c.trigger === "manual") && (
-                <button
-                    ref={button}
-                    onClick={() => dialog.current?.showModal()}
-                >
-                    {trigger}
-                </button>
-            )}
-            <dialog
-                aria-label={trigger}
-                className={variant}
-                ref={dialog}
-                onKeyDown={(e) => {
-                    if (e.key !== "Tab") return;
-                    const controls =
-                        e.currentTarget.querySelectorAll<HTMLElement>(
-                            "button:enabled,a[href]",
-                        );
-                    const first = controls[0],
-                        last = controls[controls.length - 1];
-                    if (e.shiftKey && document.activeElement === first) {
-                        e.preventDefault();
-                        last.focus();
-                    } else if (!e.shiftKey && document.activeElement === last) {
-                        e.preventDefault();
-                        first.focus();
-                    }
-                }}
-                onClose={() => {
-                    // Native dialogs restore the initiating button, including
-                    // an external destination. Use the manual trigger only as a fallback.
-                    if (document.activeElement === document.body)
-                        button.current?.focus();
-                }}
-            >
-                <button onClick={() => dialog.current?.close()}>
-                    × {close}
-                </button>
-                {children}
-            </dialog>
-        </>
-    );
+    c.trigger,
+    c.delay_seconds,
+    c.frequency_hours,
+    c.scroll_percent,
+  ]);
+  return (
+    <>
+      {(preview || c.trigger === "manual") && (
+        <button ref={button} onClick={() => dialog.current?.showModal()}>
+          {trigger}
+        </button>
+      )}
+      <dialog
+        aria-label={trigger}
+        className={variant}
+        ref={dialog}
+        onKeyDown={(e) => {
+          if (e.key !== "Tab") return;
+          const controls = e.currentTarget.querySelectorAll<HTMLElement>(
+            "button:enabled,a[href]",
+          );
+          const first = controls[0],
+            last = controls[controls.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }}
+        onClose={() => {
+          // Native dialogs restore the initiating button, including
+          // an external destination. Use the manual trigger only as a fallback.
+          if (document.activeElement === document.body) button.current?.focus();
+        }}
+      >
+        <button onClick={() => dialog.current?.close()}>× {close}</button>
+        {children}
+      </dialog>
+    </>
+  );
 }

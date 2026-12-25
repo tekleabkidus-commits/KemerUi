@@ -3,7 +3,8 @@ import bundledIcons from "../../contracts/bundled_icons.json";
 import { MediaChoices } from "./media";
 import { label, defaults, type Data } from "./model";
 import { useState } from "react";
-export function Select({ value, items, onChange, title, path }: Data) {
+import { designGroup, promotionPresets, promotionItem } from "./starter-content";
+export function Select({ value, items, onChange, title, path, emptyLabel = "Choose…" }: Data) {
     return (
         <label>
             {title}
@@ -12,7 +13,7 @@ export function Select({ value, items, onChange, title, path }: Data) {
                 value={value ?? ""}
                 onChange={(e) => onChange(e.target.value)}
             >
-                <option value="">Choose…</option>
+                <option value="">{emptyLabel}</option>
                 {value && !items.some((i: any) => (i.id ?? i) === value) && (
                     <option disabled value={value}>
                         Unavailable · {value}
@@ -53,6 +54,20 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
     );
 }
 const icons = Object.keys(bundledIcons);
+function PromotionPresetTools({ items, change, max = 30 }: Data) {
+    const [selected, choose] = useState(promotionPresets[0].id);
+    return <div className="promotion-preset-tools">
+        <Select title="Add a promotion sample" value={selected} onChange={choose}
+            items={promotionPresets.map((p, i) => ({ id: p.id, name: `${i + 1}. ${p.title}` }))} />
+        <div className="promotion-preset-buttons">
+            <button type="button" disabled={!selected || items.length >= max}
+                onClick={() => { const p = promotionPresets.find((p) => p.id === selected); if (p) change([...items, promotionItem(p)]); }}>Add sample card</button>
+            <button type="button" disabled={items.length + promotionPresets.length > max}
+                onClick={() => change([...items, ...promotionPresets.map(promotionItem)])}>Add all 13 samples</button>
+        </div>
+        <small>New sample cards inherit this module’s design and animation. Existing cards stay unchanged.</small>
+    </div>;
+}
 export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
     const { lang, media, actions } = ctx;
     return fields.map((f: Data) => {
@@ -60,7 +75,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
             path = prefix + k,
             t = f.type,
             x = v[k],
-            title = label(k) + (f.required ? " *" : "");
+            title = (f.label || label(k)) + (f.required ? " *" : "");
         const change = (y: any) => {
             const n = { ...v };
             if (
@@ -128,6 +143,8 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     <summary>
                         {title} · {a.length}
                     </summary>
+                    {k === "items" && ctx.node?.type_key === "promotion_collection" &&
+                        <PromotionPresetTools items={a} change={change} max={f.limits?.max_items || 30} />}
                     {a.map((item: Data, i: number) => {
                         const update = (y: Data) =>
                             change(
@@ -511,7 +528,34 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                         })),
                     });
             });
-        else if (t === "enum") control = pick(f.limits.values);
+        else if (k === "design_preset" || k === "animation_style") {
+            const group = designGroup(ctx.node?.type_key);
+            const inherited = !!prefix;
+            const motion = k === "animation_style";
+            const choices = group?.[motion ? "animations" : "designs"] || [];
+            control = <>
+                <Select title={motion ? "Animation" : "Design"} path={path} value={x}
+                    emptyLabel={inherited ? "Use module default" : motion ? "No animation" : "Existing standard design"}
+                    items={[
+                        { id: motion ? "none" : "standard", name: motion ? "No animation" : "Existing standard design" },
+                        ...choices.map((option: Data) => ({ id: option.key, name: option.label + (option.preview ? " · " + option.preview : "") })),
+                    ]}
+                    onChange={(value: string) => change(value || undefined)} />
+                {inherited && <small>{motion ? "Animation" : "Design"} applies only to this card when selected.</small>}
+            </>;
+        } else if (k === "artwork_preset") {
+            control = <>
+                <Select title="Sample artwork" path={path} value={x}
+                    emptyLabel="No promotion illustration"
+                    items={promotionPresets.map((p, i) => ({ id: p.id, name: `${i + 1}. ${p.title}` }))}
+                    onChange={(value: string) => change(value || undefined)} />
+                <small>Your uploaded image takes precedence over sample artwork.</small>
+            </>;
+        } else if (k === "sample_artwork") {
+            control = <Select title="Included sample image" path={path} value={x}
+                emptyLabel="No starter illustration" items={[{ id: "stadium", name: "Stadium illustration" }]}
+                onChange={(value: string) => change(value || undefined)} />;
+        } else if (t === "enum") control = pick(f.limits.values);
         else if (t === "boolean")
             control = (
                 <label>
@@ -839,3 +883,4 @@ export function Records({ v, set, ctx }: Data) {
         </>
     );
 }
+
