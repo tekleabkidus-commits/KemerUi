@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class DesignOptionsTest extends TestCase
 {
-    private function groups(): array
+    private function designOptionGroups(): array
     {
         return json_decode(file_get_contents(base_path('contracts/design_options.json')), true)['groups'];
     }
@@ -44,7 +44,7 @@ class DesignOptionsTest extends TestCase
 
     public function test_design_and_animation_are_independent_at_module_and_item_level(): void
     {
-        foreach ($this->groups() as $group) {
+        foreach ($this->designOptionGroups() as $group) {
             foreach ($group['designs'] as $design) {
                 foreach ($group['animations'] as $animation) {
                     $node = $this->example($group['module_id']);
@@ -93,7 +93,7 @@ class DesignOptionsTest extends TestCase
 
     public function test_unknown_or_cross_family_choices_are_rejected(): void
     {
-        foreach ($this->groups() as $group) {
+        foreach ($this->designOptionGroups() as $group) {
             foreach (['design_preset', 'animation_style', 'sample_artwork'] as $field) {
                 $node = $this->example($group['module_id']);
                 $node->content->{$field} = 'not_an_approved_option';
@@ -164,7 +164,7 @@ class DesignOptionsTest extends TestCase
                 $key = sprintf('M%02dContent', $number);
                 $this->assertSame($expected[$key]['properties']['sample_artwork'], $defs[$key]['properties']['sample_artwork'], basename($file));
             }
-            foreach ($this->groups() as $group) {
+            foreach ($this->designOptionGroups() as $group) {
                 $key = $group['module_id'].'Content';
                 foreach (['design_preset', 'animation_style'] as $field) {
                     $this->assertSame($expected[$key]['properties'][$field], $defs[$key]['properties'][$field], basename($file));
@@ -181,7 +181,7 @@ class DesignOptionsTest extends TestCase
             }
         }
         $this->assertSame(9, $found);
-        $promotions = array_values(array_filter($this->groups(), fn ($g) => $g['module_id'] === 'M04'))[0];
+        $promotions = array_values(array_filter($this->designOptionGroups(), fn ($g) => $g['module_id'] === 'M04'))[0];
         $this->assertSame(['D04', 'D06', 'D08', 'D09'], array_column($promotions['designs'], 'preview'));
         $this->assertCount(5, $promotions['animations']);
     }
