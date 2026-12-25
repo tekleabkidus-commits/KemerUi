@@ -1,3 +1,8 @@
+import {
+    addModule,
+    inspectorTab,
+    layerButton,
+} from "./studio-interactions.mjs";
 import { delivery } from "./delivery.mjs";
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
@@ -32,6 +37,39 @@ try {
     const button = (name) =>
         page.getByRole("button", { name, exact: true }).first().click();
     const label = (text) => page.getByLabel(text, { exact: true });
+    const navigate = async (name) => {
+        const navigation = page.getByRole("navigation", {
+            name: "Studio sections",
+        });
+        if (!(await navigation.isVisible())) await button("Open navigation");
+        await navigation.getByRole("button", { name, exact: true }).click();
+    };
+    const newBrand = async () => {
+        await button("Create");
+        await page
+            .getByRole("menuitem", { name: "New brand", exact: true })
+            .click();
+    };
+    const showOutline = async () => {
+        if (!(await page.locator(".studio-outline").isVisible()))
+            await button("Page outline");
+    };
+    const showInspector = async () => {
+        if (!(await page.locator(".inspector").isVisible()))
+            await button("Selected item settings");
+    };
+    const pageSettings = async () => {
+        await showOutline();
+        await button("Page settings");
+        await showInspector();
+        await inspectorTab(page, "Content");
+    };
+    const heroSettings = async () => {
+        await showOutline();
+        await layerButton(page, "hero").last().click();
+        await showInspector();
+        await inspectorTab(page, "Content");
+    };
     await page.goto("http://127.0.0.1:8000/");
     await label("Email address").fill(email);
     await label("Password").fill(password);
@@ -57,44 +95,61 @@ try {
     );
     await label("Brand name").fill("Local QA");
     await button("Create brand");
-    await button("Brand setup");
-    await page.getByText("No live release", { exact: true }).waitFor();
+    await navigate("Overview");
     await page
-        .getByText("No brand destinations configured", { exact: true })
+        .getByText("Your first release is ahead", { exact: true })
         .waitFor();
-    await button("Check again");
-    await button("Start your first page");
+    await page
+        .locator(".studio-readiness-row")
+        .filter({ hasText: "Destinations" })
+        .getByText("0 configured · Review required", { exact: true })
+        .waitFor();
+    await page
+        .getByRole("button", { name: "Check brand setup again", exact: true })
+        .click();
+    await button("View pages");
     console.log(
-        "B01 PASS blank brand setup and mobile recheck with no destinations or live release",
+        "B01 PASS blank brand overview and mobile recheck with no destinations or live release",
     );
     await button("Create page");
     await label("Name").fill("Home");
+    await button("Continue");
+    await page.getByRole("button", { name: /Blank canvas/ }).click();
+    await button("Continue");
+    await label("Page footer").selectOption("none");
     await button("Create draft");
-    await button("+ Hero banner");
+    await button("Add a module");
+    await addModule(page, "hero");
+    await showInspector();
+    await inspectorTab(page, "Design");
     const variant = page
-        .locator(".inspector label")
-        .filter({ hasText: /^Variant/ })
-        .locator("select")
-        .first();
+        .locator(".inspector")
+        .getByRole("combobox", { name: "Variant", exact: true });
     assert.equal(await variant.inputValue(), "image_overlay");
     await variant.selectOption("text_only");
+    await inspectorTab(page, "Content");
     await label("Headline * · en").fill("A published heading");
     await label("Body · en").fill("Body in English");
+    // New modules contain bilingual samples. Clear the supplied translations
+    // through their real fields to exercise missing-language and fallback behavior.
+    await label("Locale").selectOption("am");
+    await label("Headline * · am").fill("");
+    await label("Body · am").fill("");
+    await label("Locale").selectOption("en");
     await page.getByText("Draft · Saved", { exact: true }).waitFor();
-    await button("Page settings");
-    await page
-        .locator("label")
-        .filter({ hasText: /^Footer/ })
-        .locator("select")
-        .selectOption("none");
-    await page.getByText("Draft · Saved", { exact: true }).waitFor();
+    await pageSettings();
+    await label("Footer").selectOption("none");
     await label("Enable Amharic").check();
+    await inspectorTab(page, "More");
     const review = page.locator(".translation-check");
     await review.locator("summary").click();
-    await review.getByText("nodes.0.content.headline · missing am").waitFor();
+    await review
+        .getByText("nodes.0.content.headline · missing am", { exact: true })
+        .waitFor();
+    await inspectorTab(page, "Content");
     await label("Locale").selectOption("am");
     await label("Title · am").fill("ዋና ገጽ");
-    await button("Hero");
+    await heroSettings();
     await label("Headline * · am").fill("የመረጃ ገጽ");
     await page
         .locator(".canvas")
@@ -104,7 +159,7 @@ try {
         await page.locator(".canvas").getByText("Body in English").count(),
         0,
     );
-    await button("Page settings");
+    await pageSettings();
     await label("Allow fallback to default language").check();
     await page.locator(".canvas").getByText("Body in English").waitFor();
     assert.ok(
@@ -137,8 +192,16 @@ try {
     await page
         .getByText("published", { exact: true })
         .waitFor({ timeout: 20000 });
-    await button("Pages");
-    await button("Embed");
+    await navigate("Pages");
+    const homeRow = page
+        .locator(".studio-list-row")
+        .filter({ hasText: "Home" })
+        .first();
+    await homeRow
+        .locator("summary")
+        .filter({ hasText: "More actions" })
+        .click();
+    await homeRow.getByRole("button", { name: "Embed", exact: true }).click();
     const direct = await page
         .getByText("Open published content")
         .getAttribute("href");
@@ -329,7 +392,7 @@ try {
     );
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("http://127.0.0.1:8000/admin");
-    await button("New brand");
+    await newBrand();
     await label("Brand name").fill("Copied QA");
     await page.locator("select[name=clone]").selectOption({ index: 1 });
     await page.getByText("Review independent drafts").waitFor();
@@ -360,8 +423,8 @@ try {
             ["pages", "footers", "releases", "settings/draft"].map(get),
         );
         return {
-            pages: pages.map((p) => p.id),
-            footers: footers.map((f) => f.id),
+            pages: pages.items.map((p) => p.id),
+            footers: footers.items.map((f) => f.id),
             live: history.live,
             standard: settings.document.default_footer_id,
         };
@@ -379,6 +442,7 @@ try {
         "B01 PASS mobile owner reviewed and copied two pages and two footers, reset optional links, remapped default and verified no public release",
     );
     await page.goto("http://127.0.0.1:8000/admin/profile");
+    await page.getByRole("button", { name: "Security", exact: true }).click();
     await page.getByRole("link", { name: "Replace authenticator" }).click();
     await label("Current password").fill(password);
     await label("Authenticator or recovery code").fill(recoveryCode);
@@ -401,7 +465,7 @@ try {
         !(await page.locator("code").allTextContents()).includes(recoveryCode),
     );
     await page.getByRole("link", { name: "Continue to studio" }).click();
-    await button("New brand");
+    await newBrand();
     console.log(
         "B01 PASS mobile owner replaced authenticator with password and recovery code, verified new key and received eight new codes",
     );

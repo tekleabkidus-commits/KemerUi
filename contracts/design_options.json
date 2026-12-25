@@ -207,6 +207,15 @@
           "key": "aurora",
           "label": "5. Aurora Glide"
         }
+      ],
+      "compatible_modules": [
+        {
+          "module_id": "M15",
+          "type_key": "support_panel",
+          "label": "4. Support / Contact Banners",
+          "variant": "large_card",
+          "collection": "channels"
+        }
       ]
     },
     {
@@ -313,6 +322,27 @@
         }
       ]
     }
+  ],
+  "module_animations": [
+    {
+      "key": "slide",
+      "label": "1. Smooth Slide"
+    },
+    {
+      "key": "float",
+      "label": "2. Floating Glide"
+    },
+    {
+      "key": "cascade",
+      "label": "3. Cascade Reveal"
+    },
+    {
+      "key": "tilt",
+      "label": "4. Gentle 3D"
+    },
+    {
+      "key": "shine",
+      "label": "5. Light Sweep"
+    }
   ]
 }
-

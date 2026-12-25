@@ -35,6 +35,12 @@ try {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     const choose = (label, v) =>
         page.getByRole("combobox", { name: label }).selectOption(v);
+    await page
+        .getByRole("heading", { name: "Start with something you can see." })
+        .waitFor();
+    await page
+        .getByRole("button", { name: "Detailed preview", exact: true })
+        .click();
     await page.getByRole("heading", { name: "Module gallery" }).waitFor();
     const catalogue = JSON.parse(
         readFileSync("contracts/module_catalogue.json"),

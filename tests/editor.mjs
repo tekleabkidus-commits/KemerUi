@@ -1,3 +1,9 @@
+import {
+    inspectorTab,
+    selectModule,
+    layerButton,
+    addModule,
+} from "./studio-interactions.mjs";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -66,7 +72,7 @@ async function recoveryScope() {
             writes.push(r.method());
     });
     const inspect = async () => {
-        await button(tab, "Hero").click();
+        await selectModule(tab, "hero");
         const input = tab
             .locator(".inspector label")
             .filter({ hasText: /^Label \* · en/ })
@@ -134,7 +140,7 @@ async function editorJourney() {
         a
             .locator(".canvas .cms > section")
             .evaluateAll((els) => els.map((el) => el.id));
-    await review(a, button(a, "+ Hero banner"));
+    await addModule(a, "hero");
     const added = (await keys())[1];
     assert.ok(added && added !== original);
     await review(a, a.locator('[title="Move up"]').last());
@@ -142,6 +148,7 @@ async function editorJourney() {
     const width = a.getByLabel("Width", { exact: true });
     await review(a, width, false);
     await a.keyboard.press("Home");
+    await a.keyboard.press("ArrowDown");
     await a.keyboard.press("ArrowDown");
     await a.keyboard.press("ArrowDown");
     assert.equal(await width.inputValue(), "390");
@@ -170,7 +177,7 @@ async function editorJourney() {
     console.log(
         "UX-A02 PASS keyboard Tab and Enter added and reordered a hero and opened the 390 px private preview with matching identities",
     );
-    await button(a, "Hero").last().press("Enter");
+    await selectModule(a, "hero");
     await a.locator('[title="Duplicate"]').press("Enter");
     const duplicated = await keys();
     assert.equal(duplicated.length, 3);
@@ -205,9 +212,14 @@ async function editorJourney() {
     const lang = a.getByLabel("Locale", { exact: true });
     const advanced = a.getByLabel("Advanced module fields", { exact: true });
     async function structured(edit) {
+        await inspectorTab(a, "More");
+        const details = a
+            .locator(".inspector details")
+            .filter({ has: advanced });
+        if (!(await details.evaluate((element) => element.open)))
+            await details.locator(":scope > summary").click();
         const value = JSON.parse(await advanced.inputValue());
         edit(value);
-        await advanced.evaluate((el) => (el.closest("details").open = true));
         await advanced.fill(JSON.stringify(value));
         await advanced.blur();
     }
@@ -235,10 +247,7 @@ async function editorJourney() {
         await target.fill(correct);
         await saved(a);
     }
-    await a
-        .getByRole("button", { name: "Hero", exact: true })
-        .last()
-        .press("Enter");
+    await selectModule(a, "hero");
     await structured((node) => {
         node.actions.push({ ...node.actions[0], id: "second" });
         node.content.buttons.push({
@@ -248,6 +257,7 @@ async function editorJourney() {
         });
     });
     await lang.selectOption("am");
+    await inspectorTab(a, "Content");
     await invalid(
         a.locator('[data-field="buttons.1.label"] textarea'),
         "ሰ".repeat(41),
@@ -255,6 +265,7 @@ async function editorJourney() {
         "am",
     );
     await lang.selectOption("en");
+    await inspectorTab(a, "More");
     await a.locator("summary").filter({ hasText: "Module actions" }).click();
     await invalid(
         a.locator('[data-field="actions.1.payload.url"]'),
@@ -262,7 +273,7 @@ async function editorJourney() {
         "https://example.org/second",
         null,
     );
-    await button(a, "+ Text and editorial section").click();
+    await addModule(a, "rich_text");
     await structured(
         (node) =>
             (node.content.body = {
@@ -276,6 +287,7 @@ async function editorJourney() {
             }),
     );
     await lang.selectOption("am");
+    await inspectorTab(a, "Content");
     await invalid(
         a.locator('[data-field="body.am.children.1.children.0.text"]'),
         "ሰ".repeat(20001),
@@ -291,10 +303,7 @@ async function editorJourney() {
             .locator("textarea")
             .first();
     for (const p of [a, b]) {
-        await p
-            .getByRole("button", { name: "Hero", exact: true })
-            .last()
-            .press("Enter");
+        await selectModule(p, "hero");
         assert.equal(await cta(p).inputValue(), "Published link");
     }
     await cta(a).fill("First editor");
@@ -316,6 +325,7 @@ async function editorJourney() {
     await b.reload();
     await button(b, "Open").click();
     await button(b, "Recover local edits").click();
+    await inspectorTab(b, "Content");
     assert.equal(await cta(b).inputValue(), "Other editor");
     await b.getByLabel("Locale", { exact: true }).selectOption("am");
     await b.getByLabel("Locale", { exact: true }).selectOption("en");
@@ -343,10 +353,7 @@ async function editorJourney() {
             .getByRole("button", { name: "Open", exact: true })
             .first()
             .click();
-        await b
-            .getByRole("button", { name: "Hero", exact: true })
-            .last()
-            .click();
+        await selectModule(b, "hero");
     };
     await reopen();
     await b.context().setOffline(true);

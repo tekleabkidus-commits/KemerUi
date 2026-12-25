@@ -1,10 +1,20 @@
 import catalog from "../../contracts/module_catalogue.json";
-import { seedNode } from "./starter-content";
+import { seedNode, designGroup } from "./starter-content";
 export type Data = Record<string, any>;
 export const modules: Data[] = catalog.modules;
 export const uid = () => crypto.randomUUID();
-export const label = (s: string) =>
+const plainLabel = (s: string) =>
     s.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
+/** Editorial family names use the requested original-module collection prefix. */
+export function moduleName(value: string | Data): string {
+    const family = typeof value === "string"
+        ? modules.find((m) => m.type_key === value || m.id === value)
+        : value;
+    if (!family) return plainLabel(String(value));
+    return "1. " + String(family.name || family.type_key).replace(/^1[.·]\s*/, "");
+}
+export const label = (s: string) =>
+    modules.some((m) => m.type_key === s) ? moduleName(s) : plainLabel(s);
 export function defaults(fields: Data[]) {
     const v: Data = {};
     for (const f of fields) {
@@ -40,7 +50,7 @@ export function node(key: string, variant?: string, design?: string, animation?:
             : {}),
         ...(key === "tabs" ? { children: [] } : {}),
     });
-    if (design) result.content.design_preset = design;
+    if (design && designGroup(key)?.designs.length) result.content.design_preset = design;
     if (animation) result.content.animation_style = animation;
     return result;
 }

@@ -1,10 +1,22 @@
 import { RichBody } from "./rich-body";
 import bundledIcons from "../../contracts/bundled_icons.json";
 import { MediaChoices } from "./media";
+import { StudioMediaPicker } from "./studio-editor";
 import { label, defaults, type Data } from "./model";
 import { useState } from "react";
-import { designGroup, promotionPresets, promotionItem } from "./starter-content";
-export function Select({ value, items, onChange, title, path, emptyLabel = "Choose…" }: Data) {
+import {
+    designGroup,
+    promotionPresets,
+    promotionItem,
+} from "./starter-content";
+export function Select({
+    value,
+    items,
+    onChange,
+    title,
+    path,
+    emptyLabel = "Choose…",
+}: Data) {
     return (
         <label>
             {title}
@@ -56,17 +68,49 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
 const icons = Object.keys(bundledIcons);
 function PromotionPresetTools({ items, change, max = 30 }: Data) {
     const [selected, choose] = useState(promotionPresets[0].id);
-    return <div className="promotion-preset-tools">
-        <Select title="Add a promotion sample" value={selected} onChange={choose}
-            items={promotionPresets.map((p, i) => ({ id: p.id, name: `${i + 1}. ${p.title}` }))} />
-        <div className="promotion-preset-buttons">
-            <button type="button" disabled={!selected || items.length >= max}
-                onClick={() => { const p = promotionPresets.find((p) => p.id === selected); if (p) change([...items, promotionItem(p)]); }}>Add sample card</button>
-            <button type="button" disabled={items.length + promotionPresets.length > max}
-                onClick={() => change([...items, ...promotionPresets.map(promotionItem)])}>Add all 13 samples</button>
+    return (
+        <div className="promotion-preset-tools">
+            <Select
+                title="Add a promotion sample"
+                value={selected}
+                onChange={choose}
+                items={promotionPresets.map((p, i) => ({
+                    id: p.id,
+                    name: `${i + 1}. ${p.title}`,
+                }))}
+            />
+            <div className="promotion-preset-buttons">
+                <button
+                    type="button"
+                    disabled={!selected || items.length >= max}
+                    onClick={() => {
+                        const p = promotionPresets.find(
+                            (p) => p.id === selected,
+                        );
+                        if (p) change([...items, promotionItem(p)]);
+                    }}
+                >
+                    Add sample card
+                </button>
+                <button
+                    type="button"
+                    disabled={items.length + promotionPresets.length > max}
+                    onClick={() =>
+                        change([
+                            ...items,
+                            ...promotionPresets.map(promotionItem),
+                        ])
+                    }
+                >
+                    Add all 13 samples
+                </button>
+            </div>
+            <small>
+                New sample cards inherit this module’s design and animation.
+                Existing cards stay unchanged.
+            </small>
         </div>
-        <small>New sample cards inherit this module’s design and animation. Existing cards stay unchanged.</small>
-    </div>;
+    );
 }
 export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
     const { lang, media, actions } = ctx;
@@ -143,8 +187,15 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     <summary>
                         {title} · {a.length}
                     </summary>
-                    {k === "items" && ctx.node?.type_key === "promotion_collection" &&
-                        <PromotionPresetTools items={a} change={change} max={f.limits?.max_items || 30} />}
+                    {k === "items" &&
+                        !ctx.selectedCard &&
+                        ctx.node?.type_key === "promotion_collection" && (
+                            <PromotionPresetTools
+                                items={a}
+                                change={change}
+                                max={f.limits?.max_items || 30}
+                            />
+                        )}
                     {a.map((item: Data, i: number) => {
                         const update = (y: Data) =>
                             change(
@@ -153,67 +204,101 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 ),
                             );
                         return (
-                            <fieldset key={item.id ?? i}>
-                                <legend>
-                                    {label(k)} {i + 1}
-                                </legend>
-                                {f.item_fields ? (
-                                    <Fields
-                                        fields={f.item_fields}
-                                        v={item}
-                                        set={update}
-                                        prefix={path + "." + i + "."}
-                                        ctx={ctx}
-                                    />
-                                ) : (
-                                    <input
-                                        data-field={path + "." + i}
-                                        aria-label={
-                                            k === "cells"
-                                                ? (ctx.node.content.columns?.[i]
-                                                      ?.label?.[lang] ||
-                                                      title) +
-                                                  " · " +
-                                                  lang
-                                                : title
-                                        }
-                                        value={item[lang] ?? ""}
-                                        onChange={(e) =>
-                                            update({
-                                                ...item,
-                                                [lang]: e.target.value,
-                                            })
-                                        }
-                                    />
-                                )}
-                                {k !== "cells" && (
-                                    <>
-                                        <button
-                                            disabled={!i}
-                                            onClick={() => {
-                                                let b = [...a];
-                                                b.splice(i, 1);
-                                                b.splice(i - 1, 0, item);
-                                                change(b);
-                                            }}
-                                        >
-                                            Move up
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                change(
-                                                    a.filter(
-                                                        (_: any, j: number) =>
-                                                            i !== j,
-                                                    ),
-                                                )
+                            <details
+                                key={item.id ?? i}
+                                className={
+                                    ctx.studio ? "studio-array-entry" : ""
+                                }
+                                open={
+                                    !ctx.studio ||
+                                    ctx.selectedCard === item.id ||
+                                    a.length === 1
+                                }
+                                hidden={
+                                    !!(
+                                        ctx.studio &&
+                                        ctx.selectedCard &&
+                                        a.some(
+                                            (entry: Data) =>
+                                                entry.id === ctx.selectedCard,
+                                        ) &&
+                                        item.id !== ctx.selectedCard
+                                    )
+                                }
+                            >
+                                <summary>
+                                    {i + 1}.{" "}
+                                    {item.title?.[lang] ||
+                                        item.label?.[lang] ||
+                                        item.headline?.[lang] ||
+                                        item.question?.[lang] ||
+                                        label(k)}
+                                </summary>
+                                <fieldset>
+                                    <legend>
+                                        {label(k)} {i + 1}
+                                    </legend>
+                                    {f.item_fields ? (
+                                        <Fields
+                                            fields={f.item_fields}
+                                            v={item}
+                                            set={update}
+                                            prefix={path + "." + i + "."}
+                                            ctx={ctx}
+                                        />
+                                    ) : (
+                                        <input
+                                            data-field={path + "." + i}
+                                            aria-label={
+                                                k === "cells"
+                                                    ? (ctx.node.content
+                                                          .columns?.[i]
+                                                          ?.label?.[lang] ||
+                                                          title) +
+                                                      " · " +
+                                                      lang
+                                                    : title
                                             }
-                                        >
-                                            Remove
-                                        </button>
-                                    </>
-                                )}
-                            </fieldset>
+                                            value={item[lang] ?? ""}
+                                            onChange={(e) =>
+                                                update({
+                                                    ...item,
+                                                    [lang]: e.target.value,
+                                                })
+                                            }
+                                        />
+                                    )}
+                                    {k !== "cells" && (
+                                        <>
+                                            <button
+                                                disabled={!i}
+                                                onClick={() => {
+                                                    let b = [...a];
+                                                    b.splice(i, 1);
+                                                    b.splice(i - 1, 0, item);
+                                                    change(b);
+                                                }}
+                                            >
+                                                Move up
+                                            </button>
+                                            <button
+                                                onClick={() =>
+                                                    change(
+                                                        a.filter(
+                                                            (
+                                                                _: any,
+                                                                j: number,
+                                                            ) => i !== j,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                Remove
+                                            </button>
+                                        </>
+                                    )}
+                                </fieldset>
+                            </details>
                         );
                     })}
                     {k !== "cells" && (
@@ -223,7 +308,11 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 change([
                                     ...a,
                                     {
-                                        ...defaults(f.item_fields || []),
+                                        ...defaults(
+                                            f.studio_item_fields ||
+                                                f.item_fields ||
+                                                [],
+                                        ),
                                         ...(k === "rows" &&
                                         ctx.node?.type_key ===
                                             "comparison_table"
@@ -304,6 +393,19 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                 ref = icon ? x?.media : x;
             const apply = (m: any) =>
                 change(icon ? { source: "asset", media: m } : m);
+            const brandLogo = ctx.settings?.theme?.logo;
+            const canUseBrandLogo =
+                ctx.studio &&
+                !ctx.brandLogoField &&
+                !icon &&
+                k !== "video_asset" &&
+                brandLogo?.kind === "image" &&
+                media.some(
+                    (asset: Data) =>
+                        asset.id === brandLogo.asset_id &&
+                        asset.state === "ready" &&
+                        asset.mime.startsWith("image/"),
+                );
             control = (
                 <fieldset>
                     {icon &&
@@ -312,6 +414,44 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 key ? { source: "bundled", key } : undefined,
                             ),
                         )}
+                    {ctx.studio && (
+                        <StudioMediaPicker
+                            ctx={ctx}
+                            video={k === "video_asset"}
+                            value={ref?.asset_id}
+                            onChange={(id: string) => {
+                                const meta = media.find(
+                                    (asset: Data) => asset.id === id,
+                                )?.metadata;
+                                apply({
+                                    asset_id: id,
+                                    kind: icon
+                                        ? "icon"
+                                        : k === "video_asset"
+                                          ? "video"
+                                          : "image",
+                                    ...(k === "video_asset"
+                                        ? {}
+                                        : {
+                                              decorative:
+                                                  ctx.node?.type_key !==
+                                                      "image_gallery" &&
+                                                  !meta?.alt,
+                                              alt: meta?.alt,
+                                              focal_point: meta?.focal_point,
+                                          }),
+                                });
+                            }}
+                        />
+                    )}
+                    {canUseBrandLogo && (
+                        <button
+                            type="button"
+                            onClick={() => apply(structuredClone(brandLogo))}
+                        >
+                            Use brand logo
+                        </button>
+                    )}
                     <MediaChoices
                         ctx={ctx}
                         title={title}
@@ -381,11 +521,17 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 />
                                 Decorative image (ignore alt text)
                             </label>
-                            {pick(
-                                ["cover", "contain"],
-                                ref.fit,
-                                (fit: string) => apply({ ...ref, fit }),
-                            )}
+                            <Select
+                                title={(f.label || label(k)) + " fit"}
+                                items={["cover", "contain"]}
+                                value={ref.fit ?? ""}
+                                onChange={(fit: string) => {
+                                    const next = { ...ref };
+                                    if (fit) next.fit = fit;
+                                    else delete next.fit;
+                                    apply(next);
+                                }}
+                            />
                             <label>
                                 Crop ratio
                                 <select
@@ -533,28 +679,76 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
             const inherited = !!prefix;
             const motion = k === "animation_style";
             const choices = group?.[motion ? "animations" : "designs"] || [];
-            control = <>
-                <Select title={motion ? "Animation" : "Design"} path={path} value={x}
-                    emptyLabel={inherited ? "Use module default" : motion ? "No animation" : "Existing standard design"}
-                    items={[
-                        { id: motion ? "none" : "standard", name: motion ? "No animation" : "Existing standard design" },
-                        ...choices.map((option: Data) => ({ id: option.key, name: option.label + (option.preview ? " · " + option.preview : "") })),
-                    ]}
-                    onChange={(value: string) => change(value || undefined)} />
-                {inherited && <small>{motion ? "Animation" : "Design"} applies only to this card when selected.</small>}
-            </>;
+            control = (
+                <>
+                    <Select
+                        title={motion ? "Animation" : "Design"}
+                        path={path}
+                        value={x}
+                        emptyLabel={
+                            inherited
+                                ? "Use module default"
+                                : motion
+                                  ? "No animation"
+                                  : "Existing standard design"
+                        }
+                        items={[
+                            {
+                                id: motion ? "none" : "standard",
+                                name: motion
+                                    ? "No animation"
+                                    : "Existing standard design",
+                            },
+                            ...choices.map((option: Data) => ({
+                                id: option.key,
+                                name:
+                                    option.label +
+                                    (option.preview
+                                        ? " · " + option.preview
+                                        : ""),
+                            })),
+                        ]}
+                        onChange={(value: string) => change(value || undefined)}
+                    />
+                    {inherited && (
+                        <small>
+                            {motion ? "Animation" : "Design"} applies only to
+                            this card when selected.
+                        </small>
+                    )}
+                </>
+            );
         } else if (k === "artwork_preset") {
-            control = <>
-                <Select title="Sample artwork" path={path} value={x}
-                    emptyLabel="No promotion illustration"
-                    items={promotionPresets.map((p, i) => ({ id: p.id, name: `${i + 1}. ${p.title}` }))}
-                    onChange={(value: string) => change(value || undefined)} />
-                <small>Your uploaded image takes precedence over sample artwork.</small>
-            </>;
+            control = (
+                <>
+                    <Select
+                        title="Sample artwork"
+                        path={path}
+                        value={x}
+                        emptyLabel="No promotion illustration"
+                        items={promotionPresets.map((p, i) => ({
+                            id: p.id,
+                            name: `${i + 1}. ${p.title}`,
+                        }))}
+                        onChange={(value: string) => change(value || undefined)}
+                    />
+                    <small>
+                        Your uploaded image takes precedence over sample
+                        artwork.
+                    </small>
+                </>
+            );
         } else if (k === "sample_artwork") {
-            control = <Select title="Included sample image" path={path} value={x}
-                emptyLabel="No starter illustration" items={[{ id: "stadium", name: "Stadium illustration" }]}
-                onChange={(value: string) => change(value || undefined)} />;
+            control = (
+                <Select
+                    title="Included sample image"
+                    path={path}
+                    value={x}
+                    emptyLabel="No starter illustration"
+                    items={[{ id: "stadium", name: "Stadium illustration" }]}
+                    onChange={(value: string) => change(value || undefined)}
+                />
+            );
         } else if (t === "enum") control = pick(f.limits.values);
         else if (t === "boolean")
             control = (
@@ -883,4 +1077,3 @@ export function Records({ v, set, ctx }: Data) {
         </>
     );
 }
-

@@ -173,13 +173,13 @@ export function Gallery() {
                     </select>
                 </label>
                 {group && <>
-                    <label>Design<select value={preset} onChange={(e) => {
+                    {group.designs.length > 0 && <label>Design<select value={preset} onChange={(e) => {
                         changePreset(e.target.value);
                         if (e.target.value !== "standard") change(group.variant);
                     }}>
                         <option value="standard">Existing standard design</option>
                         {group.designs.map((option: Data) => <option key={option.key} value={option.key}>{option.label}{option.preview ? " · " + option.preview : ""}</option>)}
-                    </select></label>
+                    </select></label>}
                     <label>Animation<select value={animation} onChange={(e) => animate(e.target.value)}>
                         <option value="none">No animation</option>
                         {group.animations.map((option: Data) => <option key={option.key} value={option.key}>{option.label}</option>)}

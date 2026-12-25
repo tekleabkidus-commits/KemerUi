@@ -10,14 +10,16 @@ The samples are editorial starting points. Configure destinations, uploaded medi
 
 ## Numbered customization groups
 
-These are presentation presets within existing modules. They do not replace or rename the existing module IDs and layout keys. There are 29 new design presets and five independent animation choices in each of six groups.
+All 28 original module family display names now begin with **1.** (for example, **1. Hero banner** and **1. Support/contact panel**). The prefix is used by the module picker, gallery, editor labels and module selectors. Stable module IDs, type keys and the 86 layout keys are unchanged. User-created resource names and page titles are not rewritten.
+
+These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 29 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
 
 | Number and name | Existing module | Preferred layout | New designs | Animation choices |
 | --- | --- | --- | ---: | ---: |
 | 1. Category Navigation | M03 · `icon_navigation` | `rail` | 5 | 5 |
 | 2. Payment Banners | M07 · `payment_actions` | `compact_strip` | 5 | 5 |
 | 3. Countdowns | M14 · `countdown` | `inline` | 5 | 5 |
-| 4. Social Banners | M16 · `social_strip` | `single_strip` | 5 | 5 |
+| 4. Social Banners | M16 · `social_strip`; also M15 · `support_panel` | `single_strip`; support `large_card` | 5 shared | 5 shared |
 | 5. Floating Sticky Banners | M28 · `sticky_actions` | `floating` | 5 | 5 |
 | 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 4 | 5 |
 
@@ -69,6 +71,8 @@ The two columns are independent choices; an animation can be used with any desig
 
 The two columns are independent choices; an animation can be used with any design in this group.
 
+Support/contact panels expose these same five choices at the module level and on each channel. Service hours, response notes, approved destinations, English/Amharic content and unconfigured-channel warnings remain visible. Existing support panels keep their original layout until a presentation option is selected.
+
 ### 5. Floating Sticky Banners
 
 | Design option | Original sample | Animation option |
@@ -103,6 +107,28 @@ Category Navigation supports circular logos or full-image cards. Category Naviga
 
 Existing module background, text and accent colors still apply. Uploaded images use the existing focal point, crop and alternative-text settings and take precedence over bundled sample artwork.
 
+## Optional brand logo and corners
+
+Brand appearance now includes the approved Studio controls for a reusable logo and **Square (0), 8, 16 or 24 px** corners. Both settings remain absent until selected. Removing either choice restores the prior defaults; existing records are not backfilled.
+
+Choose a ready image from the current brand's media library for the logo. The brand preview shows it as editorial context. **Use brand logo** in an image inspector copies that normal image reference into the selected field, where its alternative text, fit and focal point can be edited independently. Choosing a brand logo alone does not insert a public header or replace any module's artwork. Nondecorative logos require descriptions in the brand's enabled languages before settings publication.
+
+The logo uses the same private-media, publication, replacement and retained-history protections as other uploaded images. Settings previews and published artifacts capture its renditions. Replacing the logo changes drafts; reviewed publication updates current unpinned consumers while earlier artifacts retain their original logo. A simple brand clone omits the source logo. A reviewed clone copies and remaps it only when its media is selected, preventing references to another brand's files.
+
+Corner radius is an opt-in default for the **page outer surface and ordinary module outer sections**. With the brand option enabled, an explicit page radius takes precedence over the brand default, and explicit module or responsive radius takes precedence for that module. Custom preset sections, popup and sticky surfaces, and the internal shapes of existing cards keep their own design. No global card radius rule is added. Without the new brand radius field, legacy page/module styling and markup remain unchanged.
+
+## Motion for every original module
+
+Every original module now has five opt-in motion choices. The seven families with specialized presentation collections keep their existing motion names and behavior. The remaining 21 families offer:
+
+1. Smooth Slide.
+2. Floating Glide.
+3. Cascade Reveal.
+4. Gentle 3D.
+5. Light Sweep.
+
+These choices move or highlight the existing module content; they do not choose a new layout or replace its visual design. **No animation** remains the default. Generic motion uses the same section element and adds no layout wrapper. Motion pauses outside the viewport, when the document is hidden, and during pointer or keyboard interaction. Reduced-motion preferences disable it. All listeners and observers are removed when the module unmounts.
+
 ## Thirteen promotion samples
 
 New promotion collections start with all 13 requested cards. Existing collections can append one sample using **Add sample card**, or append the complete set using **Add all 13 samples**, subject to the existing 30-card limit. Existing cards are not replaced.
@@ -125,41 +151,41 @@ The supplied Amharic copy is retained on Auto Cash Out, Partial Cash Out and Bet
 
 ## Existing module inventory
 
-| Module | Family | Existing layouts |
+| Module | 1. Family | Existing layouts |
 | --- | --- | --- |
-| M01 | Hero banner | Image Overlay; Image Left; Image Right; Image Only; Text Only |
-| M02 | Banner slider | Full Bleed; Rounded; Split |
-| M03 | Product and icon navigation | Rail; Grid; Pill |
-| M04 | Promotion collection | Cards Grid; Cards Carousel; Compact List |
-| M05 | Tournament showcase | Prize Hero; Compact Card; Tier List |
-| M06 | Game or provider showcase | Art Grid; Horizontal Rail; Provider Logos |
-| M07 | Deposit and withdrawal action panel | Two Buttons; Stacked; Compact Strip |
-| M08 | Step-by-step guide | Vertical; Cards; Compact |
-| M09 | FAQ accordion | Single Open; Multiple Open; Grouped |
-| M10 | Text and editorial section | Plain; Callout; Split |
-| M11 | Image gallery | Grid; Masonry; Carousel |
-| M12 | Video section | Player; Split; Poster |
-| M13 | Announcement strip or ticker | Static; Ticker; Dismissible |
-| M14 | Countdown campaign | Digits; Inline; Card |
-| M15 | Support/contact panel | Large Card; Compact; Channel Grid |
-| M16 | Telegram and social strip | Single Strip; Chips; Cards |
-| M17 | Tabbed content | Underline; Pills; Vertical |
-| M18 | Comparison or benefits table | Table; Cards; Benefits |
-| M19 | App/download card | Split; Compact; Qr |
-| M20 | Legal and responsible-gaming section | Compact; Full; Links |
-| M21 | Leaderboard | Table; Podium; Cards |
-| M22 | Results or winners list | List; Cards; Table |
-| M23 | Statistics panel | Tiles; Strip; Large |
-| M24 | Agent directory | Cards; List; Featured |
-| M25 | Shop/location directory | Cards; List; Map List |
-| M26 | Contact or feedback form | Stacked; Two Column; Compact |
-| M27 | Popup or drawer campaign | Modal; Bottom Sheet; Side Drawer |
-| M28 | Sticky action bar | Bottom; Top; Floating |
+| M01 | 1. Hero banner | Image Overlay; Image Left; Image Right; Image Only; Text Only |
+| M02 | 1. Banner slider | Full Bleed; Rounded; Split |
+| M03 | 1. Product and icon navigation | Rail; Grid; Pill |
+| M04 | 1. Promotion collection | Cards Grid; Cards Carousel; Compact List |
+| M05 | 1. Tournament showcase | Prize Hero; Compact Card; Tier List |
+| M06 | 1. Game or provider showcase | Art Grid; Horizontal Rail; Provider Logos |
+| M07 | 1. Deposit and withdrawal action panel | Two Buttons; Stacked; Compact Strip |
+| M08 | 1. Step-by-step guide | Vertical; Cards; Compact |
+| M09 | 1. FAQ accordion | Single Open; Multiple Open; Grouped |
+| M10 | 1. Text and editorial section | Plain; Callout; Split |
+| M11 | 1. Image gallery | Grid; Masonry; Carousel |
+| M12 | 1. Video section | Player; Split; Poster |
+| M13 | 1. Announcement strip or ticker | Static; Ticker; Dismissible |
+| M14 | 1. Countdown campaign | Digits; Inline; Card |
+| M15 | 1. Support/contact panel | Large Card; Compact; Channel Grid |
+| M16 | 1. Telegram and social strip | Single Strip; Chips; Cards |
+| M17 | 1. Tabbed content | Underline; Pills; Vertical |
+| M18 | 1. Comparison or benefits table | Table; Cards; Benefits |
+| M19 | 1. App/download card | Split; Compact; Qr |
+| M20 | 1. Legal and responsible-gaming section | Compact; Full; Links |
+| M21 | 1. Leaderboard | Table; Podium; Cards |
+| M22 | 1. Results or winners list | List; Cards; Table |
+| M23 | 1. Statistics panel | Tiles; Strip; Large |
+| M24 | 1. Agent directory | Cards; List; Featured |
+| M25 | 1. Shop/location directory | Cards; List; Map List |
+| M26 | 1. Contact or feedback form | Stacked; Two Column; Compact |
+| M27 | 1. Popup or drawer campaign | Modal; Bottom Sheet; Side Drawer |
+| M28 | 1. Sticky action bar | Bottom; Top; Floating |
 
 ## Compatibility and verification
 
 Optional settings are allowlisted in the existing draft/publication contracts and all mirrored module schemas. Unconfigured existing modules retain their previous rendering. The deployment contains no database migration, dependency lockfile change or change to application keys.
 
-New tests cover starter drafts for all 86 variants, all 145 design/animation combinations, inherited and overridden card choices, the 13 promotion samples, exact supplied Amharic copy, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
+New tests cover starter drafts for all 86 variants, all 145 unique design/animation combinations, plus all 25 combinations on Support/contact panels, inherited and overridden card choices, the 13 promotion samples, exact supplied Amharic copy, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
 
 This update does not change the global product acceptance or production-readiness registers.

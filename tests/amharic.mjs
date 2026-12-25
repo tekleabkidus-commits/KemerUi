@@ -2,6 +2,7 @@ import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
+import { inspectorTab, layerButton } from "./studio-interactions.mjs";
 if (process.env.KEMER_TEST_LOCAL !== "yes") throw Error("Local test only");
 const actor = { email: randomUUID() + "@example.org", password: randomUUID() };
 const seed = JSON.parse(
@@ -87,7 +88,11 @@ try {
             .filter({ hasText: name })
             .getByRole("button", { name: "Open", exact: true })
             .click();
-    await button("Staff & domains").click();
+    await button("Team & access").click();
+    await p
+        .locator("summary")
+        .filter({ hasText: "Invite people & manage invitations" })
+        .click();
     await button("Next invitations").click();
     await p.getByText(/window27@example.org/).waitFor();
     await field("Search invitations").fill("window1@");
@@ -147,6 +152,7 @@ try {
             .textContent(),
         "QA 01",
     );
+    await inspectorTab(p, "More");
     await p
         .getByText(/Language review/)
         .first()
@@ -174,6 +180,7 @@ try {
     assert.ok(await input.evaluate((el) => el === document.activeElement));
     assert.equal(await input.inputValue(), "ሰ".repeat(101));
     await input.fill("ሰላም ዓለም");
+    await button("Add modules").click();
     await field("Search shared modules").fill("QA 01");
     await p
         .locator("aside")
@@ -185,6 +192,7 @@ try {
         .getByRole("combobox", { name: "Binding", exact: true })
         .selectOption("pinned");
     const pin = await p.getByText(/^Pinned to /).textContent();
+    await button("Add modules").click();
     await field("Search shared modules").fill("QA 27");
     await p.getByText("1 shared modules · 1 / 1").waitFor();
     await saved();
@@ -240,6 +248,10 @@ try {
     await button("Confirm publication").click();
     const job = (await (await response).json()).job_id;
     await p
+        .locator("summary")
+        .filter({ hasText: "Delivery operations & scheduled publications" })
+        .click();
+    await p
         .locator("article")
         .filter({ hasText: job })
         .getByText("published", { exact: true })
@@ -268,7 +280,7 @@ try {
             );
         }
     }
-    await button("Brand theme").click();
+    await button("Brand appearance").click();
     await button("Open").click();
     await field("Enable English").check();
     await saved();
@@ -278,7 +290,7 @@ try {
     await button("Page settings").click();
     await field("Enable English").check();
     await field("Locale").selectOption("en");
-    await button("Hero").click();
+    await layerButton(p, "hero").click();
     assert.equal(
         await p
             .getByLabel(/^Headline.*en/)
@@ -295,7 +307,8 @@ try {
         "Amharic-only brand, three lists 25+2, nested missing translation focus, off-window pin and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.",
     );
     await p.locator(".editor header button").first().click();
-    await button("Brand theme").click();
+    await button("Brand appearance").click();
+    await p.locator("summary").filter({ hasText: "More actions" }).click();
     await button("Versions").click();
     const versions = p.getByRole("dialog", { name: "Publication history" });
     await versions.getByText(/Current draft v2/).waitFor();

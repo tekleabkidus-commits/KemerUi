@@ -1,5 +1,81 @@
 /* Numbered presentation presets. These classes leave all unconfigured modules on
    the historical renderer. Layout and motion are independent data attributes. */
+
+/* Five approved Studio motions for families without a specialized collection.
+   The existing section and its layout are retained; nothing moves until an
+   animation is explicitly selected. Focus, pointer interaction, hidden pages
+   and offscreen sections suspend motion through the shared lifecycle hook. */
+.cms [data-module-motion="slide"] > :not(dialog),
+.cms [data-module-motion="slide"] > dialog > * {
+  animation: kd-module-slide 700ms cubic-bezier(.2,.75,.3,1) both;
+}
+.cms [data-module-motion="float"] > :not(dialog),
+.cms [data-module-motion="float"] > dialog > * {
+  animation: kd-module-float 6s ease-in-out infinite;
+}
+.cms [data-module-motion="cascade"] > :not(dialog),
+.cms [data-module-motion="cascade"] > dialog > * {
+  animation: kd-module-reveal 650ms cubic-bezier(.2,.75,.3,1) both;
+}
+.cms [data-module-motion="cascade"] > :nth-child(2) { animation-delay: 90ms; }
+.cms [data-module-motion="cascade"] > :nth-child(3) { animation-delay: 180ms; }
+.cms [data-module-motion="cascade"] > :nth-child(4) { animation-delay: 270ms; }
+.cms [data-module-motion="cascade"] > :nth-child(n+5) { animation-delay: 360ms; }
+.cms [data-module-motion="tilt"] > :not(dialog),
+.cms [data-module-motion="tilt"] > dialog > * {
+  animation: kd-module-tilt 8s ease-in-out infinite;
+  transform-origin: center center;
+}
+.cms [data-module-motion="shine"] { position: relative; }
+.cms [data-module-motion="shine"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 43%, #ffffff20 50%, transparent 57%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: kd-module-shine 7s ease-in-out infinite;
+  z-index: 1;
+}
+.cms [data-module-motion-paused="true"] > *,
+.cms [data-module-motion-paused="true"] > dialog > *,
+.cms [data-module-motion-paused="true"]::after {
+  animation-play-state: paused !important;
+}
+@keyframes kd-module-slide {
+  from { transform: translateX(16px); opacity: .78; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes kd-module-float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes kd-module-reveal {
+  from { transform: translateY(12px); opacity: .78; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes kd-module-tilt {
+  0%,100% { transform: perspective(1100px) rotateY(0deg); }
+  50% { transform: perspective(1100px) rotateY(1.4deg); }
+}
+@keyframes kd-module-shine {
+  0%,30% { background-position: 200% 0; opacity: 0; }
+  36% { opacity: 1; }
+  72% { background-position: -160% 0; opacity: 1; }
+  80%,100% { background-position: -200% 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cms [data-module-motion] > *,
+  .cms [data-module-motion] > dialog > * {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .cms [data-module-motion]::after { animation: none !important; display: none; }
+}
+
 .cms .kd-frame {
   position: relative;
   isolation: isolate;

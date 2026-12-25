@@ -169,9 +169,18 @@ class BrandCopies
                     Contract::check($draft->kind, $draft->document, $brand);
                     Scope::audit($brand, 'copied '.$draft->kind, $new, 1);
                 }
-                if ($footer = $map[$review['default_footer_id']] ?? null) {
+                $footer = $map[$review['default_footer_id']] ?? null;
+                $logo = $review['theme']->logo ?? null;
+                $logoId = $logo ? ($map[$logo->asset_id] ?? null) : null;
+                if ($footer || $logoId) {
                     $settings = Documents::find($brand, 'settings');
-                    $settings->document->default_footer_id = $footer;
+                    if ($footer) {
+                        $settings->document->default_footer_id = $footer;
+                    }
+                    if ($logoId) {
+                        $settings->document->theme->logo = clone $logo;
+                        Media::replaceReference($settings->document->theme->logo, $logoId);
+                    }
                     Contract::check('settings', $settings->document, $brand);
                     DB::table('documents')->whereId($settings->id)->update(['document' => json_encode($settings->document)]);
                 }

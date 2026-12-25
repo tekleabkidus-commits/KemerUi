@@ -1,0 +1,1049 @@
+import {
+    lazy,
+    Suspense,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
+import {
+    ArrowRight,
+    Archive,
+    Bell,
+    BookOpen,
+    Boxes,
+    Check,
+    ChevronRight,
+    ClipboardList,
+    Command,
+    Database,
+    FileText,
+    Files,
+    Globe,
+    HelpCircle,
+    History,
+    Image,
+    Inbox,
+    LayoutDashboard,
+    LayoutTemplate,
+    Link,
+    LogOut,
+    Menu,
+    Palette,
+    PanelBottom,
+    Plus,
+    Search,
+    Settings,
+    Shield,
+    Sparkles,
+    Users,
+    Workflow,
+    X,
+} from "lucide-react";
+import { api, modules, node, type Data } from "./model";
+import { ModulePicker } from "./module-picker";
+const Gallery = lazy(() =>
+    import("./gallery").then((module) => ({ default: module.Gallery })),
+);
+import { designGroups, designGroup, sampleSnapshot } from "./starter-content";
+import { Page } from "./render";
+
+export const studioSections = [
+    {
+        title: "Workspace",
+        items: [
+            ["overview", "Overview", LayoutDashboard],
+            ["pages", "Pages", Files],
+            ["gallery", "Module library", Boxes],
+            ["templates", "Templates", LayoutTemplate],
+            ["designs", "Design & motion", Sparkles],
+        ],
+    },
+    {
+        title: "Content",
+        items: [
+            ["media", "Media library", Image],
+            ["modules", "Shared modules", Boxes],
+            ["footers", "Standard footers", PanelBottom],
+            ["translations", "Translations", Globe],
+            ["form-definitions", "Forms", ClipboardList],
+            ["submissions", "Inbox", Inbox],
+            ["datasets", "Datasets", Database],
+        ],
+    },
+    {
+        title: "Delivery",
+        items: [
+            ["releases", "Publishing", History],
+            ["embeds", "Embeds & domains", Globe],
+            ["destinations", "Destinations", Link],
+            ["operations", "Operations", Workflow],
+        ],
+    },
+    {
+        title: "Manage",
+        items: [
+            ["brands", "Brands", Boxes],
+            ["settings", "Brand appearance", Palette],
+            ["members", "Team & access", Users],
+            ["audit-events", "Activity log", Shield],
+            ["archive", "Archive", Archive],
+            ["workspace", "Workspace settings", Settings],
+        ],
+    },
+] as const;
+
+export const studioTitles: Record<string, string> = Object.fromEntries(
+    studioSections.flatMap((g) => g.items.map(([key, name]) => [key, name])),
+);
+export const studioWorkflowKinds = [
+    "translations",
+    "embeds",
+    "operations",
+    "brands",
+    "archive",
+    "workspace",
+    "help",
+    "coverage",
+    "account",
+];
+
+export function StudioWordmark() {
+    return (
+        <div className="studio-wordmark">
+            <span className="studio-mark" aria-hidden="true">
+                k<span>•</span>
+            </span>
+            <span>
+                Kemer <strong>Studio</strong>
+            </span>
+        </div>
+    );
+}
+
+export function StudioShell({
+    brand,
+    session,
+    kind,
+    go: navigate,
+    create,
+    newBrand,
+    logout,
+    children,
+    dialogs,
+    notifications,
+    openResource,
+    compact = false,
+}: {
+    brand?: Data;
+    session: Data;
+    kind: string;
+    go: (kind: string, brand?: Data, query?: string) => void | boolean;
+    create: (kind: string) => void;
+    newBrand: () => void;
+    logout: () => void;
+    children: ReactNode;
+    dialogs?: ReactNode;
+    notifications?: ReactNode;
+    openResource?: (record: Data) => void;
+    compact?: boolean;
+}) {
+    const [menu, setMenu] = useState(false),
+        [command, setCommand] = useState(false),
+        [term, setTerm] = useState(""),
+        [quick, setQuick] = useState(false),
+        [matches, setMatches] = useState<Data[]>([]),
+        [finding, setFinding] = useState(false),
+        [searchError, setSearchError] = useState("");
+    const palette = useRef<HTMLDialogElement>(null);
+    const commandButton = useRef<HTMLButtonElement>(null);
+    const menuButton = useRef<HTMLButtonElement>(null);
+    const navigation = useRef<HTMLElement>(null);
+    function closeMenu() {
+        setMenu(false);
+        menuButton.current?.focus();
+    }
+    function go(target: string, targetBrand = brand, query?: string) {
+        const changed = navigate(target, targetBrand, query);
+        if (changed !== false) {
+            if (menu) closeMenu();
+            setQuick(false);
+        }
+        return changed;
+    }
+    useEffect(() => {
+        if (!menu || !window.matchMedia("(max-width: 800px)").matches) return;
+        navigation.current
+            ?.querySelector<HTMLElement>("[aria-current=page],button")
+            ?.focus();
+        function drawerKeys(event: KeyboardEvent) {
+            if (!window.matchMedia("(max-width: 800px)").matches) return;
+            if ((event.target as HTMLElement).closest("dialog[open]")) return;
+            if (event.key === "Escape") {
+                event.preventDefault();
+                closeMenu();
+            }
+            if (event.key === "Tab") {
+                const items = Array.from(
+                    navigation.current?.querySelectorAll<HTMLElement>(
+                        "button:not(:disabled),select:not(:disabled),a[href]",
+                    ) || [],
+                ).filter((item) => item.getClientRects().length > 0);
+                const first = items[0],
+                    last = items.at(-1);
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last?.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first?.focus();
+                }
+            }
+        }
+        window.addEventListener("keydown", drawerKeys);
+        return () => window.removeEventListener("keydown", drawerKeys);
+    }, [menu]);
+    const isAdmin = ["Owner", "Administrator"].includes(brand?.role);
+    const editable = isAdmin || brand?.role === "Editor" || brand?.also_editor;
+    const available = (key: string) =>
+        !(
+            (key === "members" && !isAdmin) ||
+            (key === "audit-events" && brand?.role === "Viewer") ||
+            (key === "submissions" && !brand?.inbox)
+        );
+    const commands = useMemo(
+        () => [
+            ...studioSections.flatMap((group) =>
+                group.items
+                    .filter(([key]) => available(key))
+                    .map(([key, name, Icon]) => ({
+                        key,
+                        name,
+                        Icon,
+                        hint: group.title,
+                        action: () => go(key),
+                    })),
+            ),
+            {
+                key: "coverage",
+                name: "Full-site map",
+                Icon: BookOpen,
+                hint: "Navigate every workflow",
+                action: () => go("coverage"),
+            },
+            {
+                key: "help",
+                name: "Help & shortcuts",
+                Icon: HelpCircle,
+                hint: "Learn the workspace",
+                action: () => go("help"),
+            },
+            {
+                key: "account",
+                name: "My account",
+                Icon: Users,
+                hint: "Profile, security and preferences",
+                action: () => go("account"),
+            },
+            ...(editable
+                ? [
+                      {
+                          key: "new-page",
+                          name: "Create a page",
+                          Icon: Plus,
+                          hint: "New draft",
+                          action: () => create("pages"),
+                      },
+                  ]
+                : []),
+        ],
+        [brand, session, go, create],
+    );
+    const results = [
+        ...commands.filter((v) =>
+            (v.name + " " + v.hint).toLowerCase().includes(term.toLowerCase()),
+        ),
+        ...(term.trim()
+            ? modules
+                  .filter((m) =>
+                      (m.name + " " + m.type_key)
+                          .toLowerCase()
+                          .includes(term.toLowerCase()),
+                  )
+                  .map((m) => ({
+                      key: "family-" + m.type_key,
+                      name: m.name,
+                      Icon: Boxes,
+                      hint: "Module family · " + m.variants.length + " layouts",
+                      action: () => go("gallery", brand, m.name),
+                  }))
+            : []),
+        ...matches.map((record) => ({
+            key: record.kind + "-" + record.id,
+            name: record.name,
+            Icon: Files,
+            hint:
+                (studioTitles[record.kind] || record.kind) +
+                " · Draft v" +
+                record.version,
+            action: () =>
+                openResource
+                    ? openResource(record)
+                    : go(record.kind, brand, record.name),
+        })),
+    ];
+    useEffect(() => {
+        let active = true;
+        setMatches([]);
+        setSearchError("");
+        setFinding(false);
+        if (!command || !brand || term.trim().length < 2) return;
+        setFinding(true);
+        const timer = setTimeout(() => {
+            Promise.all(
+                ["pages", "modules", "templates"].map((type) =>
+                    api(
+                        "brands/" +
+                            brand.id +
+                            "/" +
+                            type +
+                            "?page=1&search=" +
+                            encodeURIComponent(term.trim().slice(0, 200)),
+                    ).then((result) => (result.items || []).slice(0, 10)),
+                ),
+            )
+                .then(
+                    (results) => {
+                        if (active) setMatches(results.flat());
+                    },
+                    (error) => {
+                        if (active)
+                            setSearchError(
+                                "Content search could not load. Screen shortcuts are still available.",
+                            );
+                    },
+                )
+                .finally(() => {
+                    if (active) setFinding(false);
+                });
+        }, 200);
+        return () => {
+            active = false;
+            clearTimeout(timer);
+        };
+    }, [command, term, brand?.id]);
+    function closePalette() {
+        setCommand(false);
+        setTerm("");
+        palette.current?.close();
+        commandButton.current?.focus();
+    }
+    useEffect(() => {
+        if (command && !palette.current?.open) {
+            palette.current?.showModal();
+            palette.current?.querySelector<HTMLInputElement>("input")?.focus();
+        }
+    }, [command]);
+    useEffect(() => {
+        function keys(event: KeyboardEvent) {
+            if (event.defaultPrevented) return;
+            const target = event.target as HTMLElement;
+            if (
+                (event.metaKey || event.ctrlKey) &&
+                event.key.toLowerCase() === "k"
+            ) {
+                event.preventDefault();
+                setMenu(false);
+                setCommand(true);
+                return;
+            }
+            if (
+                target.closest(
+                    "input,select,textarea,[contenteditable=true],dialog[open]",
+                )
+            )
+                return;
+            if (event.key === "/") {
+                event.preventDefault();
+                setMenu(false);
+                setCommand(true);
+            }
+            if (event.key === "?") {
+                event.preventDefault();
+                go("help");
+            }
+            if (
+                event.key.toLowerCase() === "n" &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                editable
+            ) {
+                event.preventDefault();
+                create("pages");
+            }
+            if (event.key === "Escape") {
+                setMenu(false);
+                setQuick(false);
+            }
+        }
+        window.addEventListener("keydown", keys);
+        return () => window.removeEventListener("keydown", keys);
+    }, [go, create, editable]);
+    useEffect(() => {
+        if (menu) menuButton.current?.focus();
+        setMenu(false);
+        setQuick(false);
+    }, [kind, brand?.id]);
+    return (
+        <div
+            className={
+                "studio studio-shell " +
+                (compact ? "studio-editor-shell " : "") +
+                (menu ? "studio-menu-open" : "")
+            }
+        >
+            {menu && (
+                <button
+                    className="studio-nav-scrim"
+                    aria-label="Close navigation"
+                    tabIndex={-1}
+                    onClick={closeMenu}
+                />
+            )}
+            <nav
+                ref={navigation}
+                id="studio-navigation"
+                className="studio-sidebar"
+                aria-label="Studio sections"
+            >
+                <div className="studio-sidebar-head">
+                    <StudioWordmark />
+                    <button
+                        className="studio-mobile-menu studio-icon-button"
+                        aria-label="Close navigation"
+                        onClick={closeMenu}
+                    >
+                        <X />
+                    </button>
+                </div>
+                {brand && (
+                    <label className="studio-workspace-picker">
+                        <span
+                            className="studio-brand-avatar"
+                            aria-hidden="true"
+                        >
+                            {brand.name.slice(0, 1)}
+                        </span>
+                        <span>
+                            <span className="visually-hidden">Brand</span>
+                            <select
+                                aria-label="Brand"
+                                value={brand.id}
+                                onChange={(event) =>
+                                    go(
+                                        "overview",
+                                        session.brands.find(
+                                            (b: Data) =>
+                                                b.id === event.target.value,
+                                        ),
+                                    )
+                                }
+                            >
+                                {session.brands.map((b: Data) => (
+                                    <option key={b.id} value={b.id}>
+                                        {b.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <small>{brand.role} workspace</small>
+                        </span>
+                    </label>
+                )}
+                <div className="studio-nav-scroll">
+                    {brand &&
+                        studioSections.map((group) => (
+                            <div className="studio-nav-group" key={group.title}>
+                                <span className="studio-nav-heading">
+                                    {group.title}
+                                </span>
+                                {group.items
+                                    .filter(([key]) => available(key))
+                                    .map(([key, name, Icon]) => (
+                                        <button
+                                            key={key}
+                                            className={
+                                                "studio-nav-link " +
+                                                (kind === key ? "active" : "")
+                                            }
+                                            aria-current={
+                                                kind === key
+                                                    ? "page"
+                                                    : undefined
+                                            }
+                                            onClick={() => go(key)}
+                                        >
+                                            <Icon />
+                                            <span>{name}</span>
+                                            {key === "gallery" && (
+                                                <small>{modules.length}</small>
+                                            )}
+                                        </button>
+                                    ))}
+                            </div>
+                        ))}
+                    {!brand && !!session.workspaces.length && (
+                        <button onClick={newBrand}>
+                            <Plus /> Create your first brand
+                        </button>
+                    )}
+                </div>
+                <div className="studio-sidebar-bottom">
+                    <button
+                        className="studio-nav-link"
+                        onClick={() => go("coverage")}
+                    >
+                        <BookOpen />
+                        Full-site map
+                    </button>
+                    <button
+                        className="studio-nav-link"
+                        onClick={() => go("help")}
+                    >
+                        <HelpCircle />
+                        Help & shortcuts
+                    </button>
+                    <div className="studio-profile">
+                        <button onClick={() => go("account")}>
+                            <span
+                                className="studio-account-avatar"
+                                aria-hidden="true"
+                            >
+                                {(
+                                    session.user.name ||
+                                    session.user.email ||
+                                    "S"
+                                )
+                                    .slice(0, 1)
+                                    .toUpperCase()}
+                            </span>
+                            <span>
+                                <strong>
+                                    {session.user.name || "My account"}
+                                </strong>
+                                <small>{session.user.email}</small>
+                            </span>
+                        </button>
+                        <button
+                            className="studio-icon-button"
+                            onClick={logout}
+                            aria-label="Sign out"
+                        >
+                            <LogOut />
+                        </button>
+                    </div>
+                </div>
+            </nav>
+            <main className="studio-main">
+                <header className="studio-global-bar">
+                    <button
+                        className="studio-mobile-menu studio-icon-button"
+                        ref={menuButton}
+                        aria-label="Open navigation"
+                        aria-expanded={menu}
+                        aria-controls="studio-navigation"
+                        onClick={() => (menu ? closeMenu() : setMenu(true))}
+                    >
+                        <Menu />
+                    </button>
+                    <div className="studio-breadcrumb">
+                        <span>{brand?.name || "Workspace"}</span>
+                        <ChevronRight />
+                        <strong>
+                            {studioTitles[kind] ||
+                                {
+                                    help: "Help & shortcuts",
+                                    coverage: "Full-site map",
+                                    account: "My account",
+                                }[kind as "help"] ||
+                                kind}
+                        </strong>
+                    </div>
+                    <button
+                        className="studio-global-search"
+                        ref={commandButton}
+                        onClick={() => setCommand(true)}
+                        aria-label="Search pages, modules and settings"
+                    >
+                        <Search />
+                        <span>Search anything</span>
+                        <kbd>⌘ K</kbd>
+                    </button>
+                    <div className="studio-global-actions">
+                        {notifications}
+                        {editable && (
+                            <div className="studio-quick-wrap">
+                                <button
+                                    className="primary"
+                                    aria-expanded={quick}
+                                    onClick={() => setQuick(!quick)}
+                                >
+                                    <Plus />
+                                    Create
+                                </button>
+                                {quick && (
+                                    <div
+                                        className="studio-quick-menu"
+                                        role="menu"
+                                    >
+                                        {[
+                                            ["pages", "Page"],
+                                            ["modules", "Shared module"],
+                                            ["templates", "Template"],
+                                            ["footers", "Footer"],
+                                            ["form-definitions", "Form"],
+                                            ["datasets", "Dataset"],
+                                        ].map(([key, name]) => (
+                                            <button
+                                                key={key}
+                                                role="menuitem"
+                                                onClick={() => {
+                                                    setQuick(false);
+                                                    create(key);
+                                                }}
+                                            >
+                                                <Plus />
+                                                {name}
+                                            </button>
+                                        ))}
+                                        <button
+                                            role="menuitem"
+                                            onClick={() => go("media")}
+                                        >
+                                            <Image />
+                                            Upload media
+                                        </button>
+                                        {!!session.workspaces.length && (
+                                            <button
+                                                role="menuitem"
+                                                onClick={newBrand}
+                                            >
+                                                <Boxes />
+                                                New brand
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        <button
+                            className="studio-icon-button"
+                            aria-label="My account"
+                            onClick={() => go("account")}
+                        >
+                            <Users />
+                        </button>
+                    </div>
+                </header>
+                <div className={"studio-main-content studio-route-" + kind}>
+                    {children}
+                </div>
+            </main>
+            {dialogs}
+            <dialog
+                className="studio-command-dialog"
+                ref={palette}
+                aria-label="Search Studio"
+                onCancel={(event) => {
+                    event.preventDefault();
+                    closePalette();
+                }}
+            >
+                <div className="studio-command-input">
+                    <Search />
+                    <input
+                        type="search"
+                        value={term}
+                        aria-label="Search screens and actions"
+                        maxLength={200}
+                        placeholder="Where would you like to go?"
+                        onChange={(event) => setTerm(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter" && results[0]) {
+                                event.preventDefault();
+                                const action = results[0].action;
+                                closePalette();
+                                action();
+                            }
+                        }}
+                    />
+                    <button
+                        className="studio-icon-button"
+                        aria-label="Close search"
+                        onClick={closePalette}
+                    >
+                        <X />
+                    </button>
+                </div>
+                <div className="studio-command-results">
+                    {results.map(({ key, name, Icon, hint, action }) => (
+                        <button
+                            key={key}
+                            onClick={() => {
+                                closePalette();
+                                action();
+                            }}
+                        >
+                            <Icon />
+                            <span>
+                                <strong>{name}</strong>
+                                <small>{hint}</small>
+                            </span>
+                            <ArrowRight />
+                        </button>
+                    ))}
+                    {finding && (
+                        <p role="status">Searching this brand’s content…</p>
+                    )}
+                    {searchError && <p role="status">{searchError}</p>}
+                    {!results.length && !finding && (
+                        <p>
+                            No screens match “{term}”. Try pages, media, forms
+                            or publishing.
+                        </p>
+                    )}
+                </div>
+                <footer>
+                    Search screens and shortcuts <kbd>Enter</kbd> open first
+                    result <kbd>Esc</kbd> close
+                </footer>
+            </dialog>
+        </div>
+    );
+}
+
+export function StudioModuleLibrary({
+    edit,
+    onAdd,
+    lang = "en",
+    filter = "",
+}: Data) {
+    const [query, setQuery] = useState(filter),
+        [tab, setTab] = useState("visual");
+    useEffect(() => {
+        setQuery(filter);
+        setTab("visual");
+    }, [filter]);
+    return (
+        <section className="studio-library-page">
+            <div className="studio-page-heading">
+                <div>
+                    <p className="studio-eyebrow">BUILD / MODULE LIBRARY</p>
+                    <h1>Start with something you can see.</h1>
+                    <p>
+                        Explore {modules.length} module families with populated
+                        examples. Choose a layout, then make it yours.
+                    </p>
+                </div>
+                <span className="studio-count-pill">
+                    {modules.reduce((sum, m) => sum + m.variants.length, 0)}{" "}
+                    layouts
+                </span>
+            </div>
+            <div className="studio-section-tabs">
+                <button
+                    className={tab === "visual" ? "active" : ""}
+                    onClick={() => setTab("visual")}
+                >
+                    Visual library
+                </button>
+                <button
+                    className={tab === "detail" ? "active" : ""}
+                    onClick={() => setTab("detail")}
+                >
+                    Detailed preview
+                </button>
+            </div>
+            {tab === "visual" ? (
+                <>
+                    <label className="studio-filter-input">
+                        <Search />
+                        <span className="visually-hidden">Find a module</span>
+                        <input
+                            type="search"
+                            placeholder="Find a module, layout or animation…"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                        />
+                    </label>
+                    {edit && (
+                        <p className="studio-help-copy">
+                            Add a module here to create reusable shared content.
+                            Inside a page, use Add modules to insert it
+                            directly.
+                        </p>
+                    )}
+                    <ModulePicker
+                        filter={query}
+                        lang={lang}
+                        onAdd={onAdd}
+                        readOnly={!edit}
+                    />
+                </>
+            ) : (
+                <Suspense
+                    fallback={<p role="status">Loading detailed previews…</p>}
+                >
+                    <Gallery />
+                </Suspense>
+            )}
+        </section>
+    );
+}
+
+export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
+    const [selected, choose] = useState<Data | null>(null),
+        [targetType, target] = useState(""),
+        [motion, animate] = useState("none"),
+        [width, resize] = useState(390),
+        [language, translate] = useState(lang);
+    const dialog = useRef<HTMLDialogElement>(null);
+    const targetGroup =
+        selected && designGroup(targetType || selected.group.type_key);
+    const sample = useMemo(
+        () =>
+            selected
+                ? sampleSnapshot(
+                      node(
+                          targetGroup?.type_key || selected.group.type_key,
+                          targetGroup?.variant || selected.group.variant,
+                          selected.design.key,
+                          motion,
+                      ),
+                      Date.now(),
+                  )
+                : null,
+        [selected, motion, targetType],
+    );
+    useEffect(() => {
+        if (selected && !dialog.current?.open) dialog.current?.showModal();
+    }, [selected]);
+    function close() {
+        dialog.current?.close();
+        choose(null);
+    }
+    return (
+        <section>
+            <div className="studio-page-heading">
+                <div>
+                    <p className="studio-eyebrow">
+                        CREATIVE TOOLS / DESIGN & MOTION
+                    </p>
+                    <h1>One design. Your kind of movement.</h1>
+                    <p>
+                        Choose design and animation independently. Individual
+                        cards can override their module’s choices.
+                    </p>
+                </div>
+                <span className="studio-count-pill">
+                    {designGroups.reduce(
+                        (sum, group) => sum + group.designs.length,
+                        0,
+                    )}{" "}
+                    designs
+                </span>
+            </div>
+            {designGroups.map((group) => (
+                <section className="studio-design-group" key={group.type_key}>
+                    <div className="studio-section-heading">
+                        <h2>{group.label}</h2>
+                        <small>
+                            {group.designs.length} designs ·{" "}
+                            {group.animations.length} animations
+                        </small>
+                    </div>
+                    <div className="studio-design-grid">
+                        {group.designs.map((design: Data) => (
+                            <button
+                                className="studio-design-tile"
+                                key={design.key}
+                                onClick={() => {
+                                    animate("none");
+                                    target(group.type_key);
+                                    choose({ group, design });
+                                }}
+                            >
+                                <div
+                                    className="studio-design-art"
+                                    data-family={group.type_key}
+                                >
+                                    <img
+                                        src={
+                                            group.type_key ===
+                                            "promotion_collection"
+                                                ? "/design-presets/expanded-promotions.webp"
+                                                : "/design-presets/stadium.webp"
+                                        }
+                                        alt=""
+                                        loading="lazy"
+                                    />
+                                    <span>{design.label.split(".")[0]}</span>
+                                </div>
+                                <strong>{design.label}</strong>
+                                <small>
+                                    {design.preview ||
+                                        "Preview design and animation"}
+                                </small>
+                                <span className="studio-design-open">
+                                    Explore <ArrowRight />
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </section>
+            ))}
+            <dialog
+                className="studio-design-preview-dialog"
+                ref={dialog}
+                aria-labelledby="studio-design-preview-title"
+                onCancel={(event) => {
+                    event.preventDefault();
+                    close();
+                }}
+            >
+                {selected && sample && (
+                    <>
+                        <header>
+                            <div>
+                                <small>{selected.group.label}</small>
+                                <h2 id="studio-design-preview-title">
+                                    {selected.design.label}
+                                </h2>
+                            </div>
+                            <button onClick={close}>Close</button>
+                        </header>
+                        <div className="studio-preview-controls">
+                            {selected.group.compatible_modules?.length > 0 && (
+                                <label>
+                                    Module type
+                                    <select
+                                        value={targetType}
+                                        onChange={(event) =>
+                                            target(event.target.value)
+                                        }
+                                    >
+                                        {[
+                                            selected.group,
+                                            ...selected.group
+                                                .compatible_modules,
+                                        ].map((g: Data) => (
+                                            <option
+                                                key={g.type_key}
+                                                value={g.type_key}
+                                            >
+                                                {modules.find(
+                                                    (m) =>
+                                                        m.type_key ===
+                                                        g.type_key,
+                                                )?.name || g.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                            <label>
+                                Animation
+                                <select
+                                    value={motion}
+                                    onChange={(event) =>
+                                        animate(event.target.value)
+                                    }
+                                >
+                                    <option value="none">No animation</option>
+                                    {selected.group.animations.map(
+                                        (a: Data) => (
+                                            <option key={a.key} value={a.key}>
+                                                {a.label}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </label>
+                            <label>
+                                Preview width
+                                <select
+                                    value={width}
+                                    onChange={(event) =>
+                                        resize(+event.target.value)
+                                    }
+                                >
+                                    {[320, 390, 768, 1120].map((w) => (
+                                        <option key={w} value={w}>
+                                            {w}px
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label>
+                                Language
+                                <select
+                                    value={language}
+                                    onChange={(event) =>
+                                        translate(event.target.value)
+                                    }
+                                >
+                                    <option value="en">English</option>
+                                    <option value="am">አማርኛ</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div
+                            className="studio-live-preview"
+                            onSubmitCapture={(event) => event.preventDefault()}
+                            onClickCapture={(event) => {
+                                if ((event.target as Element).closest("a"))
+                                    event.preventDefault();
+                            }}
+                        >
+                            <div style={{ width }}>
+                                <Page
+                                    key={selected.design.key + motion}
+                                    snapshot={sample}
+                                    lang={language}
+                                    select={() => {}}
+                                />
+                            </div>
+                        </div>
+                        <footer>
+                            <p>
+                                Sample content. Your saved pages and visitor
+                                designs are unchanged by this preview.
+                            </p>
+                            {edit && (
+                                <button
+                                    className="primary"
+                                    onClick={() => {
+                                        const n = node(
+                                            targetGroup?.type_key ||
+                                                selected.group.type_key,
+                                            targetGroup?.variant ||
+                                                selected.group.variant,
+                                            selected.design.key,
+                                            motion,
+                                        );
+                                        close();
+                                        onAdd(n);
+                                    }}
+                                >
+                                    <Plus />
+                                    Create shared module
+                                </button>
+                            )}
+                        </footer>
+                    </>
+                )}
+            </dialog>
+        </section>
+    );
+}

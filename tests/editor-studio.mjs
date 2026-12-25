@@ -1,0 +1,332 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { node, modules, defaults } from "../resources/js/model.ts";
+import { Fields, Select } from "../resources/js/fields.tsx";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+    editableFields,
+    writeInline,
+    tabFields,
+    inspectorTabs,
+} from "../resources/js/studio-editor.tsx";
+
+test("Studio inline edits change only the selected locale and preserve the module identity", () => {
+    const original = node("hero");
+    const before = structuredClone(original);
+    const field = editableFields(original, "en").find(
+        (f) => f.path.join(".") === "content.headline.en",
+    );
+    assert.ok(field);
+    const changed = writeInline(
+        original,
+        field,
+        "A headline edited on the canvas",
+    );
+    assert.equal(
+        changed.content.headline.en,
+        "A headline edited on the canvas",
+    );
+    assert.equal(changed.content.headline.am, original.content.headline.am);
+    assert.equal(changed.id, original.id);
+    assert.equal(changed.variant, original.variant);
+    assert.deepEqual(original, before);
+});
+
+test("Studio individual-card inline edits do not change sibling cards or card design and motion", () => {
+    const original = node("promotion_collection");
+    original.content.items[0].design_preset = "ticket";
+    original.content.items[0].animation_style = "shine";
+    const field = editableFields(original, "am").find(
+        (f) =>
+            f.cardId === original.content.items[0].id &&
+            f.path.at(-2) === "title",
+    );
+    assert.ok(field);
+    const changed = writeInline(original, field, "የሙከራ ርዕስ");
+    assert.equal(changed.content.items[0].title.am, "የሙከራ ርዕስ");
+    assert.equal(
+        changed.content.items[0].title.en,
+        original.content.items[0].title.en,
+    );
+    assert.equal(changed.content.items[0].design_preset, "ticket");
+    assert.equal(changed.content.items[0].animation_style, "shine");
+    assert.deepEqual(
+        changed.content.items.slice(1),
+        original.content.items.slice(1),
+    );
+});
+
+test("Studio rich inline edits retain rich formatting, links and surrounding paragraphs", () => {
+    const original = node("rich_text");
+    original.content.body.en = {
+        type: "doc",
+        children: [
+            {
+                type: "paragraph",
+                children: [
+                    { type: "text", text: "Bold phrase", marks: ["strong"] },
+                    {
+                        type: "link",
+                        action_id: "support",
+                        children: [{ type: "text", text: "Contact us" }],
+                    },
+                ],
+            },
+            {
+                type: "paragraph",
+                children: [{ type: "text", text: "Retained second paragraph" }],
+            },
+        ],
+    };
+    const field = editableFields(original, "en").find(
+        (f) => f.value === "Bold phrase",
+    );
+    const changed = writeInline(original, field, "Updated bold phrase");
+    assert.deepEqual(changed.content.body.en.children[0].children[0], {
+        type: "text",
+        text: "Updated bold phrase",
+        marks: ["strong"],
+    });
+    assert.deepEqual(
+        changed.content.body.en.children[0].children[1],
+        original.content.body.en.children[0].children[1],
+    );
+    assert.deepEqual(
+        changed.content.body.en.children[1],
+        original.content.body.en.children[1],
+    );
+    assert.deepEqual(changed.content.body.am, original.content.body.am);
+});
+
+test("Studio respects field length limits and does not convert text into HTML", () => {
+    const original = node("hero");
+    const field = { ...editableFields(original, "en")[0], maxLength: 6 };
+    const changed = writeInline(original, field, "<img>🦁more");
+    assert.equal(changed.content.headline.en, "<img>🦁");
+});
+
+test("Every catalogue field remains reachable through the Studio inspector tabs", () => {
+    function flatten(fields, prefix = "") {
+        return fields.flatMap((field) =>
+            field.type === "array" && field.item_fields
+                ? flatten(field.item_fields, prefix + field.key + "[].")
+                : [prefix + field.key],
+        );
+    }
+    for (const family of modules) {
+        const all = flatten(family.fields).sort();
+        const tabs = inspectorTabs
+            .flatMap(([key]) => flatten(tabFields(family.fields, key)))
+            .sort();
+        assert.deepEqual(tabs, all, family.type_key);
+    }
+});
+
+test("Studio never synthesizes missing translations from another locale", () => {
+    const original = node("hero");
+    delete original.content.headline.am;
+    assert.ok(
+        editableFields(original, "en").some(
+            (f) => f.path.join(".") === "content.headline.en",
+        ),
+    );
+    assert.ok(
+        !editableFields(original, "am").some(
+            (f) => f.path.join(".") === "content.headline.am",
+        ),
+    );
+});
+
+test("Adding an item from a filtered inspector tab retains identity and defaults from its complete schema", () => {
+    for (const family of modules) {
+        for (const [tab] of inspectorTabs) {
+            for (const field of tabFields(family.fields, tab)) {
+                if (!field.studio_item_fields) continue;
+                const original = family.fields.find(
+                    (value) => value.key === field.key,
+                );
+                assert.deepEqual(
+                    field.studio_item_fields,
+                    original.item_fields,
+                );
+                const seeded = defaults(field.studio_item_fields);
+                if (original.item_fields.some((value) => value.key === "id"))
+                    assert.match(seeded.id, /^[a-f0-9-]{36}$/);
+                for (const child of original.item_fields)
+                    if (
+                        child.default != null &&
+                        !["id", "key"].includes(child.key)
+                    )
+                        assert.deepEqual(
+                            seeded[child.key],
+                            child.default,
+                            family.type_key +
+                                "/" +
+                                tab +
+                                "/" +
+                                field.key +
+                                "/" +
+                                child.key,
+                        );
+            }
+        }
+    }
+});
+
+test("Localized metadata fields retain the other language and sibling metadata when editing or clearing a translation", () => {
+    const source = {
+        title: { en: "Original search title", am: "የቀድሞ ርዕስ" },
+        description: { en: "Retained English description", am: "መግለጫ" },
+    };
+    const before = structuredClone(source);
+    let result;
+    const fields = Fields({
+        fields: [
+            {
+                key: "title",
+                label: "SEO title",
+                type: "localized_string",
+                limits: { max_chars: 120 },
+            },
+        ],
+        v: source,
+        prefix: "metadata.",
+        ctx: { lang: "am", media: [], actions: [] },
+        set: (value) => {
+            result = value;
+        },
+    });
+    function findInput(element) {
+        if (Array.isArray(element)) return element.map(findInput).find(Boolean);
+        if (!element || typeof element !== "object") return null;
+        if (element.type === "textarea") return element;
+        return findInput(element.props?.children);
+    }
+    const input = findInput(fields);
+    assert.ok(input);
+    assert.equal(input.props.maxLength, 120);
+    assert.equal(
+        result,
+        undefined,
+        "Displaying optional settings must not create or modify stored metadata",
+    );
+    input.props.onChange({ target: { value: "አዲስ የፍለጋ ርዕስ" } });
+    assert.equal(result.title.am, "አዲስ የፍለጋ ርዕስ");
+    assert.equal(result.title.en, source.title.en);
+    assert.deepEqual(result.description, source.description);
+    input.props.onChange({ target: { value: "" } });
+    assert.deepEqual(result.title, { en: source.title.en });
+    assert.deepEqual(result.description, source.description);
+    assert.deepEqual(source, before);
+});
+
+test("Brand logo reuse is explicit, checks ready image media and copies the reference independently", () => {
+    const logo = {
+        kind: "image",
+        asset_id: "c4111111-1111-4111-8111-111111111111",
+        decorative: false,
+        alt: { en: "Brand logo", am: "የምርት ምልክት" },
+        focal_point: { x: 0.4, y: 0.6 },
+    };
+    const source = { headline: { en: "Retained headline" } };
+    let changed;
+    function findButton(element) {
+        if (Array.isArray(element))
+            return element.map(findButton).find(Boolean);
+        if (!element || typeof element !== "object") return undefined;
+        if (
+            element.type === "button" &&
+            element.props.children === "Use brand logo"
+        )
+            return element;
+        return findButton(element.props?.children);
+    }
+    function control(state = "ready", key = "image", brandLogoField = false) {
+        return findButton(
+            Fields({
+                fields: [{ key, label: "Image", type: "media_ref" }],
+                v: source,
+                ctx: {
+                    lang: "en",
+                    studio: true,
+                    brandLogoField,
+                    settings: { theme: { logo } },
+                    media: [{ id: logo.asset_id, state, mime: "image/webp" }],
+                    actions: [],
+                },
+                set: (value) => {
+                    changed = value;
+                },
+            }),
+        );
+    }
+    const button = control();
+    assert.ok(button);
+    assert.equal(changed, undefined);
+    button.props.onClick();
+    assert.deepEqual(changed.image, logo);
+    assert.notEqual(changed.image, logo);
+    assert.notEqual(changed.image.alt, logo.alt);
+    assert.deepEqual(changed.headline, source.headline);
+    changed.image.alt.en = "Independent copy";
+    assert.equal(logo.alt.en, "Brand logo");
+    assert.equal(source.image, undefined);
+    assert.equal(control("processing"), undefined);
+    assert.equal(control("ready", "video_asset"), undefined);
+    assert.equal(control("ready", "logo", true), undefined);
+});
+
+test("A newly selected image without a fit value renders safely and keeps media and fit controls distinct", () => {
+    const logo = {
+        asset_id: "c4111111-1111-4111-8111-111111111111",
+        kind: "image",
+        decorative: false,
+        alt: { en: "Studio test logo", am: "የስቱዲዮ ሙከራ አርማ" },
+    };
+    let changed;
+    const fields = Fields({
+        fields: [{ key: "logo", label: "Brand logo", type: "media_ref" }],
+        v: { logo, corner_radius_px: 16 },
+        ctx: {
+            lang: "en",
+            studio: true,
+            brandLogoField: true,
+            settings: { theme: {} },
+            media: [
+                {
+                    id: logo.asset_id,
+                    state: "ready",
+                    mime: "image/webp",
+                    name: "Studio logo.webp",
+                    bytes: 100,
+                    metadata: { alt: logo.alt },
+                    variants: [{ file: "logo.webp", width: 100, height: 100 }],
+                },
+            ],
+            actions: [],
+            files: { controls: null },
+        },
+        set: (value) => {
+            changed = value;
+        },
+    });
+    const html = renderToStaticMarkup(fields);
+    assert.match(html, /Brand logo fit/);
+    assert.match(html, /Reset Logo/);
+    assert.equal(changed, undefined);
+    function findFit(element) {
+        if (Array.isArray(element)) return element.map(findFit).find(Boolean);
+        if (!element || typeof element !== "object") return undefined;
+        if (element.type === Select && element.props.title === "Brand logo fit")
+            return element;
+        return findFit(element.props?.children);
+    }
+    const fit = findFit(fields);
+    assert.equal(fit.props.value, "");
+    fit.props.onChange("contain");
+    assert.deepEqual(changed.logo, { ...logo, fit: "contain" });
+    assert.equal(changed.corner_radius_px, 16);
+    fit.props.onChange("");
+    assert.deepEqual(changed.logo, logo);
+    assert.equal(Object.hasOwn(changed.logo, "fit"), false);
+});

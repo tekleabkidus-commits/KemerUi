@@ -1,12 +1,22 @@
 import { useReferences, useChoices, Choices } from "./choices";
 import { Destinations } from "./destinations";
 import { TranslationReview } from "./translation-review";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { api, label, copy, node, modules, type Data } from "./model";
 import { Records, Fields, Json, Select, Style } from "./fields";
 import { Page } from "./render";
 import { ModulePicker, CustomizationList } from "./module-picker";
 import { designGroup } from "./starter-content";
+import {
+    EditableCanvas,
+    fieldTab,
+    tabFields,
+    inspectorTabs,
+    writeInline,
+    type InlineField,
+    type InspectorTab,
+} from "./studio-editor";
+import "./studio-editor.css";
 import {
     ChevronUp,
     ChevronDown,
@@ -14,6 +24,20 @@ import {
     Copy,
     Undo2,
     Redo2,
+    Monitor,
+    Tablet,
+    Smartphone,
+    Maximize2,
+    MousePointer2,
+    SlidersHorizontal,
+    Layers3,
+    Plus,
+    Eye,
+    EyeOff,
+    Check,
+    X,
+    Save,
+    ChevronLeft,
 } from "lucide-react";
 function Languages({ document: d, brand, save }: Data) {
     const supported: string[] = brand?.locales || ["en", "am"];
@@ -72,6 +96,303 @@ function Languages({ document: d, brand, save }: Data) {
         </fieldset>
     );
 }
+function BrandTypography({ theme, set }: Data) {
+    const [fonts, setFonts] = useState((theme.font_family || []).join(", "));
+    const [error, setError] = useState("");
+    useEffect(() => {
+        setFonts((theme.font_family || []).join(", "));
+        setError("");
+    }, [theme.font_family]);
+    function applyFonts(input: HTMLTextAreaElement) {
+        const values = input.value
+            .split(/[,\r\n]/)
+            .map((value) => value.trim())
+            .filter(Boolean);
+        if (
+            values.length < 1 ||
+            values.length > 8 ||
+            values.some(
+                (value) =>
+                    value.length > 80 ||
+                    !/^[A-Za-z][A-Za-z0-9 -]*$/.test(value),
+            )
+        ) {
+            const message =
+                "Font changes were not applied. Enter one to eight font names, using letters, numbers, spaces or hyphens; each name must start with a letter and contain at most 80 characters.";
+            setError(message);
+            input.setCustomValidity(message);
+            return;
+        }
+        input.setCustomValidity("");
+        setError("");
+        if (JSON.stringify(values) !== JSON.stringify(theme.font_family))
+            set({ ...theme, font_family: values });
+    }
+    return (
+        <fieldset>
+            <legend>Typography & page width</legend>
+            <label>
+                Font family stack
+                <textarea
+                    aria-label="Font family stack"
+                    aria-describedby="studio-font-family-help"
+                    aria-invalid={!!error}
+                    data-field="theme.font_family"
+                    rows={3}
+                    maxLength={648}
+                    value={fonts}
+                    onChange={(event) => {
+                        setFonts(event.target.value);
+                        setError("");
+                        event.currentTarget.setCustomValidity("");
+                    }}
+                    onBlur={(event) => applyFonts(event.currentTarget)}
+                    onKeyDown={(event) => {
+                        if (
+                            (event.ctrlKey || event.metaKey) &&
+                            event.key.toLowerCase() === "s"
+                        )
+                            event.currentTarget.blur();
+                    }}
+                />
+            </label>
+            <p id="studio-font-family-help" className="studio-setting-hint">
+                Enter font names in fallback order, separated by commas or new
+                lines. Use installed or bundled fonts; this field does not
+                upload fonts.
+            </p>
+            {error && <p role="alert">{error}</p>}
+            <label>
+                Maximum content width (px)
+                <input
+                    aria-label="Maximum content width (px)"
+                    data-field="theme.max_content_width_px"
+                    type="number"
+                    required
+                    min={320}
+                    max={1920}
+                    step={1}
+                    value={theme.max_content_width_px ?? ""}
+                    onChange={(event) =>
+                        set({
+                            ...theme,
+                            max_content_width_px:
+                                event.target.value === ""
+                                    ? undefined
+                                    : Number(event.target.value),
+                        })
+                    }
+                />
+            </label>
+            <p className="studio-setting-hint">
+                320–1920 pixels. Individual pages can retain their own width
+                override.
+            </p>
+            <label>
+                Corner radius
+                <select
+                    aria-label="Corner radius"
+                    data-field="theme.corner_radius_px"
+                    value={theme.corner_radius_px ?? ""}
+                    onChange={(event) => {
+                        const next = { ...theme };
+                        if (event.target.value === "")
+                            delete next.corner_radius_px;
+                        else next.corner_radius_px = Number(event.target.value);
+                        set(next);
+                    }}
+                >
+                    <option value="">Use existing defaults</option>
+                    <option value="0">Square · 0 px</option>
+                    <option value="8">8 px</option>
+                    <option value="16">16 px</option>
+                    <option value="24">24 px</option>
+                </select>
+            </label>
+            <p className="studio-setting-hint">
+                Set the default for ordinary module surfaces. A module's own
+                corner setting takes precedence.
+            </p>
+        </fieldset>
+    );
+}
+
+const brandTabs = [
+    ["colors", "Colors"],
+    ["typography", "Typography"],
+    ["logo", "Logo"],
+    ["languages", "Languages"],
+    ["footer", "Footer"],
+    ["advanced", "Advanced"],
+] as const;
+
+function BrandThemePreview({ settings, snapshot, lang, footer }: Data) {
+    const samples = useMemo(() => {
+        const hero = node("hero", "image_right");
+        hero.content.headline = {
+            en: "Your brand. Every detail.",
+            am: "የእርስዎ ምርት። በሁሉም ዝርዝር።",
+        };
+        hero.content.badge = { en: "LIVE THEME PREVIEW", am: "የገጽታ ቅድመ እይታ" };
+        hero.content.body = {
+            en: "Colors and typography come together across your pages.",
+            am: "ቀለሞችና የፊደል አቀራረብ በገጾችዎ ሁሉ ይታያሉ።",
+        };
+        hero.content.buttons = [
+            {
+                id: "theme-preview-button",
+                action: "theme-preview",
+                label: { en: "Explore the sample", am: "ናሙናውን ይመልከቱ" },
+                treatment: "primary",
+            },
+        ];
+        hero.actions = [
+            {
+                id: "theme-preview",
+                type: "open_url",
+                payload: { url: "https://example.invalid/studio-preview" },
+            },
+        ];
+        const copy = node("rich_text", "plain");
+        copy.content.heading = {
+            en: "One identity. Every page.",
+            am: "አንድ ማንነት። በሁሉም ገጽ።",
+        };
+        copy.content.body = {
+            en: {
+                type: "doc",
+                children: [
+                    {
+                        type: "paragraph",
+                        children: [
+                            {
+                                type: "text",
+                                text: "A sample paragraph helps you compare text, background, width and your font fallback stack.",
+                            },
+                        ],
+                    },
+                ],
+            },
+            am: {
+                type: "doc",
+                children: [
+                    {
+                        type: "paragraph",
+                        children: [
+                            {
+                                type: "text",
+                                text: "ይህ ናሙና ጽሑፍ ቀለም፣ ስፋትና የፊደል አቀራረብን ለማየት ይረዳል።",
+                            },
+                        ],
+                    },
+                ],
+            },
+        };
+        return [hero, copy];
+    }, []);
+    const colors = settings.theme.colors;
+    const logo = settings.theme.logo;
+    const logoVariant = logo && snapshot.media?.[logo.asset_id]?.at(-1);
+    return (
+        <section
+            className="studio-brand-preview"
+            aria-label="Live brand preview"
+        >
+            <header>
+                <div>
+                    <small>YOUR BRAND, IN CONTEXT</small>
+                    <h3>Live theme preview</h3>
+                </div>
+                <span className="studio-brand-preview-live">
+                    <span />
+                    Draft
+                </span>
+            </header>
+            <div className="studio-brand-preview-browser">
+                {logoVariant ? (
+                    <img
+                        className="studio-brand-preview-logo"
+                        src={"/media/" + logo.asset_id + "/" + logoVariant.file}
+                        alt={
+                            logo.decorative
+                                ? ""
+                                : logo.alt?.[lang] || "Brand logo preview"
+                        }
+                    />
+                ) : (
+                    <span aria-hidden="true">● ● ●</span>
+                )}
+                <small>Your website</small>
+                <span>{lang.toUpperCase()}</span>
+            </div>
+            <div
+                className="studio-brand-preview-stage"
+                onClickCapture={(event) => {
+                    if ((event.target as HTMLElement).closest("a"))
+                        event.preventDefault();
+                }}
+                onSubmitCapture={(event) => event.preventDefault()}
+            >
+                <Page
+                    lang={lang}
+                    select={() => {}}
+                    snapshot={{
+                        ...snapshot,
+                        settings,
+                        document: {
+                            locales: settings.locales,
+                            default_locale: settings.default_locale,
+                            nodes: samples,
+                            footer: {
+                                mode: settings.default_footer_id
+                                    ? "brand_default"
+                                    : "none",
+                            },
+                        },
+                        footer,
+                    }}
+                />
+            </div>
+            <div className="studio-brand-preview-specs">
+                <div>
+                    <small>FONT STACK</small>
+                    <strong>
+                        {settings.theme.font_family?.join(", ") ||
+                            "Not configured"}
+                    </strong>
+                </div>
+                <div>
+                    <small>CONTENT WIDTH</small>
+                    <strong>
+                        {settings.theme.max_content_width_px || "—"} px maximum
+                    </strong>
+                </div>
+            </div>
+            <div className="studio-brand-preview-swatches">
+                {[
+                    ["background", "Background"],
+                    ["surface", "Surface"],
+                    ["primary", "Primary"],
+                    ["text", "Text"],
+                ].map(([key, name]) => (
+                    <div key={key}>
+                        <span style={{ backgroundColor: colors[key] }} />
+                        <small>{name}</small>
+                        <code>{colors[key]}</code>
+                    </div>
+                ))}
+            </div>
+            <p className="studio-setting-hint">
+                Preview your draft settings here. Your published pages change
+                after review and publication.
+            </p>
+        </section>
+    );
+}
+
+const isPageEditor = (document: Data, single: boolean) =>
+    Array.isArray(document.nodes) || single;
+
 export function Editor({ initial, ctx, close, release }: Data) {
     const [offline, setOffline] = useState(!navigator.onLine);
     useEffect(() => {
@@ -126,14 +447,21 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 initial.document.default_locale ||
                 ctx.settings.default_locale,
         ),
-        [width, size] = useState(innerWidth < 768 ? 320 : 768),
+        [width, size] = useState(0),
         [filter, search] = useState(""),
-        [selected, select] = useState(""),
+        [selected, select] = useState(initial.document.nodes?.[0]?.id || ""),
+        [selectedCard, chooseCard] = useState(""),
+        [inspectorTab, setInspectorTab] = useState<InspectorTab>("content"),
+        [brandTab, setBrandTab] = useState("colors"),
+        [leftTab, setLeftTab] = useState("layers"),
+        [mobilePanel, setMobilePanel] = useState(""),
+        [canvasMode, setCanvasMode] = useState("edit"),
         [status, state] = useState("Saved"),
         [retry, again] = useState(0);
     const saved = useRef(initial),
         current = useRef(item),
         busy = useRef(false),
+        manualSave = useRef(false),
         undo = useRef<Data[]>([]),
         redo = useRef<Data[]>([]);
     const { kind, id, document: d } = item,
@@ -155,7 +483,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
     };
     const save = (document: Data) => edit({ ...item, document });
     useEffect(() => {
-        if (saved.current === item || status === "Saved") return;
+        if (saved.current === item || status === "Saved") {
+            manualSave.current = false;
+            return;
+        }
         if (!ctx.edit) {
             state("Error: Editing access changed. Automatic saving stopped.");
             return;
@@ -168,56 +499,138 @@ export function Editor({ initial, ctx, close, release }: Data) {
         window.addEventListener("beforeunload", before);
         if (status.startsWith("Error"))
             return () => window.removeEventListener("beforeunload", before);
-        const t = setTimeout(async () => {
-            if (busy.current) return;
-            if (!navigator.onLine) {
-                state(
-                    "Error: Waiting for connection. Your edits are still here.",
-                );
-                return;
-            }
-            busy.current = true;
-            state("Saving…");
-            try {
-                const result = await api(
-                    path + "/draft",
-                    "PUT",
-                    { name: item.name, slug: item.slug, document: d },
-                    saved.current.etag,
-                );
-                saved.current = {
-                    ...item,
-                    etag: result.etag,
-                    version: result.version,
-                };
-                if (current.current === item) {
-                    forget();
-                    state("Saved");
-                } else {
-                    state("Pending");
-                    again((i) => i + 1);
+        if (
+            ctx.workspace?.preferences?.autosave === false &&
+            !manualSave.current
+        )
+            return () => window.removeEventListener("beforeunload", before);
+        const t = setTimeout(
+            async () => {
+                if (busy.current) return;
+                if (!navigator.onLine) {
+                    state(
+                        "Error: Waiting for connection. Your edits are still here.",
+                    );
+                    return;
                 }
-            } catch (e) {
-                if ((e as Data)?.status === 412) {
-                    const latest = await api(path + "/draft").catch(() => null);
-                    if (latest) compare(latest);
+                busy.current = true;
+                state("Saving…");
+                try {
+                    const result = await api(
+                        path + "/draft",
+                        "PUT",
+                        { name: item.name, slug: item.slug, document: d },
+                        saved.current.etag,
+                    );
+                    saved.current = {
+                        ...item,
+                        etag: result.etag,
+                        version: result.version,
+                    };
+                    if (current.current === item) {
+                        forget();
+                        state("Saved");
+                    } else {
+                        state("Pending");
+                        again((i) => i + 1);
+                    }
+                } catch (e) {
+                    if ((e as Data)?.status === 412) {
+                        const latest = await api(path + "/draft").catch(
+                            () => null,
+                        );
+                        if (latest) compare(latest);
+                    }
+                    state(
+                        navigator.onLine
+                            ? "Error: " +
+                                  (e instanceof Error ? e.message : String(e))
+                            : "Error: Waiting for connection. Your edits are still here.",
+                    );
+                } finally {
+                    busy.current = false;
                 }
-                state(
-                    navigator.onLine
-                        ? "Error: " +
-                              (e instanceof Error ? e.message : String(e))
-                        : "Error: Waiting for connection. Your edits are still here.",
-                );
-            } finally {
-                busy.current = false;
-            }
-        }, 2000);
+            },
+            manualSave.current ? 0 : 2000,
+        );
+        manualSave.current = false;
         return () => {
             clearTimeout(t);
             window.removeEventListener("beforeunload", before);
         };
-    }, [item, retry, status === "Saved", ctx.edit]);
-    const nodes: Data[] = single ? [d] : d.nodes || [];
+    }, [
+        item,
+        retry,
+        status === "Saved",
+        ctx.edit,
+        ctx.workspace?.preferences?.autosave,
+    ]);
+    const requestSave = () => {
+        const active = document.activeElement as HTMLElement;
+        if (active?.isContentEditable) active.blur();
+        manualSave.current = true;
+        if (status.startsWith("Error")) state("Pending");
+        again((value) => value + 1);
+    };
+    useEffect(() => {
+        const handler = (event: KeyboardEvent) => {
+            const control = event.ctrlKey || event.metaKey;
+            const typing = (event.target as HTMLElement)?.closest(
+                "input,textarea,select,[contenteditable]",
+            );
+            if (control && event.key.toLowerCase() === "s") {
+                event.preventDefault();
+                requestSave();
+            }
+            if (
+                control &&
+                event.key.toLowerCase() === "z" &&
+                !typing &&
+                ctx.edit
+            ) {
+                event.preventDefault();
+                const source = event.shiftKey ? redo.current : undo.current;
+                const destination = event.shiftKey
+                    ? undo.current
+                    : redo.current;
+                if (source.length) {
+                    destination.push(current.current);
+                    update(source.pop()!);
+                }
+            }
+            if (event.key === "Escape" && !typing) setMobilePanel("");
+        };
+        window.addEventListener("keydown", handler);
+        return () => window.removeEventListener("keydown", handler);
+    }, [ctx.edit, status]);
+    useEffect(() => {
+        const beforeNavigate = (event: Event) => {
+            const active = document.activeElement as HTMLElement;
+            if (active?.isContentEditable) active.blur();
+            const value = current.current;
+            const dirty =
+                value.document !== saved.current.document ||
+                value.name !== saved.current.name ||
+                value.slug !== saved.current.slug;
+            if (
+                (dirty || busy.current || status.startsWith("Error")) &&
+                !confirm(
+                    "Leave this editor? Unsaved changes will be discarded. Choose Cancel to save or keep a tab recovery copy first.",
+                )
+            )
+                event.preventDefault();
+        };
+        window.addEventListener("studio:before-navigate", beforeNavigate);
+        return () =>
+            window.removeEventListener(
+                "studio:before-navigate",
+                beforeNavigate,
+            );
+    }, [status]);
+    const nodes: Data[] = useMemo(
+        () => (single ? [d] : d.nodes || []),
+        [single, d],
+    );
     const all: Data[] = [];
     function flatten(a: Data[], parent = "", depth = 0) {
         a.forEach((n, i) => {
@@ -231,7 +644,44 @@ export function Editor({ initial, ctx, close, release }: Data) {
     const n = target?.n,
         m = modules.find((t) => t.type_key === n?.type_key);
     const design = designGroup(n?.type_key);
-    const presentationFields = ["design_preset", "animation_style", "sample_artwork", "image_treatment", "autoplay", "interval_ms"];
+    const inspect = (id: string, cardId?: string, tab?: InspectorTab) => {
+        if (id !== selected) chooseCard(cardId || "");
+        else if (cardId !== undefined) chooseCard(cardId);
+        select(id);
+        if (tab) setInspectorTab(tab);
+    };
+    const selectLayer = (id: string) => {
+        inspect(id, "");
+        setMobilePanel("");
+    };
+    const cardCollection =
+        design?.collection ||
+        m?.fields?.find(
+            (field: Data) =>
+                field.type === "array" &&
+                field.item_fields?.some((item: Data) => item.key === "id"),
+        )?.key;
+    const cards: Data[] = Array.isArray(n?.content?.[cardCollection])
+        ? n.content[cardCollection]
+        : [];
+    const chosenCard = cards.find((card: Data) => card.id === selectedCard);
+    const cardTitle = (card: Data, index: number) =>
+        card.title?.[lang] ||
+        card.label?.[lang] ||
+        card.headline?.[lang] ||
+        card.question?.[lang] ||
+        card.name?.[lang] ||
+        `Item ${index + 1}`;
+    const activeFields = m
+        ? tabFields(
+              chosenCard
+                  ? m.fields.filter(
+                        (field: Data) => field.key === cardCollection,
+                    )
+                  : m.fields,
+              inspectorTab,
+          )
+        : [];
     const patch = (
         a: Data[],
         key: string,
@@ -260,7 +710,9 @@ export function Editor({ initial, ctx, close, release }: Data) {
         modify(target!.parent, (a) => a.map((v) => (v === n ? next : v)));
     const add = (v: Data) => {
         modify(n?.children ? n.id : "", (a) => [...a, v]);
-        select(v.id);
+        inspect(v.id, "", "content");
+        setLeftTab("layers");
+        setMobilePanel("");
     };
     const move = (t: Data, i: number) =>
         modify(t.parent, (a) => {
@@ -352,6 +804,48 @@ export function Editor({ initial, ctx, close, release }: Data) {
             if (value?.kind && value.id) nodeId = value.id;
         }
         select(nodeId);
+        chooseCard("");
+        setInspectorTab("more");
+        if (kind === "settings") {
+            if (parts[0] === "theme" && parts[1] === "colors")
+                setBrandTab("colors");
+            else if (
+                parts[0] === "theme" &&
+                [
+                    "font_family",
+                    "max_content_width_px",
+                    "corner_radius_px",
+                ].includes(parts[1])
+            )
+                setBrandTab("typography");
+            else if (parts[0] === "theme" && parts[1] === "logo")
+                setBrandTab("logo");
+            else if (["locales", "default_locale"].includes(parts[0]))
+                setBrandTab("languages");
+            else if (parts[0] === "default_footer_id") setBrandTab("footer");
+            else setBrandTab("advanced");
+        }
+        setMobilePanel("inspector");
+        const locatedNode = all.find((row) => row.n.id === nodeId)?.n;
+        const locatedFields = modules.find(
+            (family) => family.type_key === locatedNode?.type_key,
+        )?.fields;
+        if (parts[0] === "content" && locatedFields) {
+            let fields = locatedFields;
+            for (let at = 1; at < parts.length; at++) {
+                const field = fields.find(
+                    (candidate: Data) => candidate.key === parts[at],
+                );
+                if (!field) continue;
+                if (field.type === "array" && field.item_fields) {
+                    fields = field.item_fields;
+                    at++;
+                } else {
+                    setInspectorTab(fieldTab(field));
+                    break;
+                }
+            }
+        }
         if (
             [
                 "content",
@@ -394,6 +888,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
 
         lang,
         node: n,
+        studio: isPageEditor(d, single),
+        selectedCard,
+        chooseCard,
+        inspectorTab,
         all,
         actions: [...ctx.actions, ...(n?.actions || [])],
     };
@@ -421,24 +919,38 @@ export function Editor({ initial, ctx, close, release }: Data) {
         ),
     };
     return (
-        <div className="editor">
-            <header>
+        <div
+            className={
+                "editor studio-visual-editor" +
+                (canvasMode === "preview" ? " canvas-preview-mode" : "")
+            }
+            data-mobile-panel={mobilePanel}
+        >
+            <header className="studio-editor-header">
                 {selectedRefs.error && (
                     <span role="alert">{selectedRefs.error}</span>
                 )}
                 <button
+                    aria-label={"Back to " + label(kind)}
                     onClick={() => {
-                        if (
-                            status === "Saved" ||
-                            confirm("Leave and discard unsaved changes?")
-                        )
-                            close();
+                        const active = document.activeElement as HTMLElement;
+                        if (active?.isContentEditable) active.blur();
+                        close();
                     }}
                 >
-                    ‹ {label(kind)}
+                    <ChevronLeft /> <span>{label(kind)}</span>
                 </button>
-                <strong>{item.name}</strong>
-                <small role="status">
+                <strong className="studio-editor-name">
+                    <span>Editing / {label(kind)}</span>
+                    {item.name}
+                </strong>
+                <small
+                    role="status"
+                    className={
+                        "studio-save-state " +
+                        (status.startsWith("Error") ? "error" : "")
+                    }
+                >
                     Draft · {offline ? "Offline · " : ""}
                     {status}
                 </small>
@@ -492,7 +1004,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                             etag: saved.current.etag,
                                         }),
                                     );
-                                    close();
+                                    close(true);
                                 } catch {
                                     alert(
                                         "Tab storage unavailable. Copy your edits before leaving.",
@@ -538,13 +1050,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                 </button>
                             </details>
                         )}
-                        <button
-                            disabled={offline}
-                            onClick={() => {
-                                state("Pending");
-                                again((i) => i + 1);
-                            }}
-                        >
+                        <button disabled={offline} onClick={requestSave}>
                             Retry
                         </button>
                         <button
@@ -565,7 +1071,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                     })
                                         .then(() => {
                                             forget();
-                                            close();
+                                            close(true);
                                         })
                                         .catch(alert)
                                 }
@@ -576,7 +1082,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                         <button
                             onClick={() => {
                                 if (confirm("Discard local edits and reload?"))
-                                    close();
+                                    close(true);
                             }}
                         >
                             Reload list
@@ -615,17 +1121,6 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 </select>
                 {isPage && (
                     <>
-                        <select
-                            aria-label="Width"
-                            value={width}
-                            onChange={(e) => size(+e.target.value)}
-                        >
-                            {[320, 360, 390, 430, 768, 1024, 1440].map((w) => (
-                                <option value={w} key={w}>
-                                    {w} px
-                                </option>
-                            ))}
-                        </select>
                         <button
                             disabled={offline || status !== "Saved"}
                             onClick={() =>
@@ -637,6 +1132,21 @@ export function Editor({ initial, ctx, close, release }: Data) {
                             Preview
                         </button>
                     </>
+                )}
+                {ctx.edit && (
+                    <button
+                        className="studio-save-button"
+                        disabled={
+                            offline ||
+                            status === "Saved" ||
+                            status === "Saving…"
+                        }
+                        onClick={requestSave}
+                        title="Save · Ctrl or Command S"
+                    >
+                        <Save />
+                        <span>Save</span>
+                    </button>
                 )}
                 {ctx.publish && (
                     <button
@@ -667,184 +1177,611 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     </>
                 )}
             </header>
-            <div className={isPage ? "workspace" : "settings"}>
+            {isPage && (
+                <div className="studio-editor-toolbar">
+                    <div className="studio-mobile-tools">
+                        <button
+                            onClick={() =>
+                                setMobilePanel(
+                                    mobilePanel === "layers" ? "" : "layers",
+                                )
+                            }
+                            aria-label="Page outline"
+                        >
+                            <Layers3 />
+                        </button>
+                        <button
+                            onClick={() => {
+                                setLeftTab("library");
+                                setMobilePanel("layers");
+                            }}
+                            aria-label="Add a module"
+                        >
+                            <Plus />
+                        </button>
+                        <button
+                            onClick={() =>
+                                setMobilePanel(
+                                    mobilePanel === "inspector"
+                                        ? ""
+                                        : "inspector",
+                                )
+                            }
+                            aria-label="Selected item settings"
+                        >
+                            <SlidersHorizontal />
+                        </button>
+                    </div>
+                    <span className="studio-canvas-path">
+                        {item.name}{" "}
+                        <span>/ {lang === "am" ? "አማርኛ" : "English"}</span>
+                    </span>
+                    <div
+                        className="studio-device-switch"
+                        aria-label="Canvas size"
+                    >
+                        {[
+                            [0, "Fit", Maximize2],
+                            [1440, "Desktop", Monitor],
+                            [768, "Tablet", Tablet],
+                            [390, "Mobile", Smartphone],
+                        ].map(([value, text, Icon]: any) => (
+                            <button
+                                key={value}
+                                aria-label={text + " preview"}
+                                aria-pressed={width === value}
+                                className={width === value ? "active" : ""}
+                                onClick={() => size(value)}
+                            >
+                                <Icon />
+                                <span>{text}</span>
+                            </button>
+                        ))}
+                    </div>
+                    <select
+                        aria-label="Width"
+                        value={width}
+                        onChange={(event) => size(+event.target.value)}
+                    >
+                        <option value={0}>Fit canvas</option>
+                        {[320, 360, 390, 430, 768, 1024, 1440].map((w) => (
+                            <option key={w} value={w}>
+                                {w} px
+                            </option>
+                        ))}
+                    </select>
+                    <button
+                        className="studio-interaction-toggle"
+                        aria-label={
+                            canvasMode === "edit"
+                                ? "Try interactions"
+                                : "Edit page"
+                        }
+                        aria-pressed={canvasMode === "preview"}
+                        onClick={() =>
+                            setCanvasMode(
+                                canvasMode === "edit" ? "preview" : "edit",
+                            )
+                        }
+                    >
+                        {canvasMode === "edit" ? <Eye /> : <MousePointer2 />}
+                        <span>
+                            {canvasMode === "edit"
+                                ? "Try interactions"
+                                : "Edit page"}
+                        </span>
+                    </button>
+                </div>
+            )}
+            <div
+                className={
+                    isPage
+                        ? "workspace"
+                        : kind === "settings"
+                          ? "settings studio-brand-settings"
+                          : "settings"
+                }
+            >
                 {isPage && (
                     <>
-                        <aside>
-                            <h3>{single ? "Module" : "Outline"}</h3>
-                            {!single && (
-                                <button onClick={() => select("")}>
-                                    Page settings
-                                </button>
-                            )}
-                            {all.map((t) => (
-                                <div
-                                    key={t.n.id}
-                                    style={{ paddingLeft: t.depth * 10 }}
-                                    className={
-                                        "line " + (n === t.n ? "active" : "")
-                                    }
-                                    draggable={ctx.edit && !single}
-                                    onDragStart={(e) =>
-                                        e.dataTransfer.setData(
-                                            "text/plain",
-                                            t.n.id,
-                                        )
-                                    }
-                                    onDragOver={(e) => e.preventDefault()}
-                                    onDrop={(e) => {
-                                        const src = all.find(
-                                            (q) =>
-                                                q.n.id ===
-                                                e.dataTransfer.getData(
-                                                    "text/plain",
-                                                ),
-                                        );
-                                        if (src && src.parent === t.parent)
-                                            move(src, t.i);
-                                    }}
-                                >
-                                    <button onClick={() => select(t.n.id)}>
-                                        {label(t.n.type_key || t.n.kind)}
-                                    </button>
-                                    {ctx.edit && !single && (
-                                        <>
-                                            <button
-                                                title="Move up"
-                                                disabled={!t.i}
-                                                onClick={() => move(t, t.i - 1)}
-                                            >
-                                                <ChevronUp />
-                                            </button>
-                                            <button
-                                                title="Move down"
-                                                disabled={
-                                                    t.i === t.a.length - 1
-                                                }
-                                                onClick={() => move(t, t.i + 1)}
-                                            >
-                                                <ChevronDown />
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-                            ))}
-                            {(!single || n?.children) && ctx.edit && (
-                                <>
+                        <aside className="studio-outline">
+                            <div className="studio-panel-heading">
+                                <div>
+                                    <small>YOUR WORKSPACE</small>
                                     <h3>
-                                        Add{" "}
-                                        {n?.children
-                                            ? "inside selection"
-                                            : "to page"}
+                                        {single ? "Module" : "Page sections"}
                                     </h3>
-                                    <input
-                                        placeholder="Find a module"
-                                        value={filter}
-                                        onChange={(e) => search(e.target.value)}
-                                    />
-                                    <CustomizationList />
-                                    <ModulePicker filter={filter} lang={lang} onAdd={add} />
-                                    <div className="library structural-library">
-                                        {[
-                                            ...[
-                                                "section",
-                                                "row",
-                                                "columns",
-                                                "group",
-                                                "spacer",
-                                                "divider",
-                                            ].map((type_key) => ({
-                                                type_key,
-                                                name: label(type_key),
-                                            })),
-                                        ]
-                                            .filter((t) =>
-                                                t.name
-                                                    .toLowerCase()
-                                                    .includes(
-                                                        filter.toLowerCase(),
-                                                    ),
+                                </div>
+                                <button
+                                    className="studio-panel-close"
+                                    aria-label="Close page sections"
+                                    onClick={() => setMobilePanel("")}
+                                >
+                                    <X />
+                                </button>
+                            </div>
+                            <div className="studio-left-tabs">
+                                <button
+                                    className={
+                                        leftTab === "layers" ? "active" : ""
+                                    }
+                                    onClick={() => setLeftTab("layers")}
+                                >
+                                    <Layers3 /> Layers
+                                </button>
+                                {ctx.edit && (!single || n?.children) && (
+                                    <button
+                                        className={
+                                            leftTab === "library"
+                                                ? "active"
+                                                : ""
+                                        }
+                                        onClick={() => setLeftTab("library")}
+                                    >
+                                        <Plus /> Add modules
+                                    </button>
+                                )}
+                            </div>
+                            <div
+                                hidden={leftTab !== "layers"}
+                                className="studio-layer-list"
+                            >
+                                {!single && (
+                                    <button
+                                        className="studio-page-settings"
+                                        onClick={() => {
+                                            selectLayer("");
+                                            setInspectorTab("content");
+                                            setMobilePanel("inspector");
+                                        }}
+                                    >
+                                        <SlidersHorizontal /> Page settings
+                                    </button>
+                                )}
+                                {all.map((t) => (
+                                    <div
+                                        key={t.n.id}
+                                        style={{ paddingLeft: t.depth * 10 }}
+                                        className={
+                                            "line " +
+                                            (n === t.n ? "active" : "")
+                                        }
+                                        draggable={ctx.edit && !single}
+                                        onDragStart={(e) =>
+                                            e.dataTransfer.setData(
+                                                "text/plain",
+                                                t.n.id,
                                             )
-                                            .map((t) => (
+                                        }
+                                        onDragOver={(e) => e.preventDefault()}
+                                        onDrop={(e) => {
+                                            const src = all.find(
+                                                (q) =>
+                                                    q.n.id ===
+                                                    e.dataTransfer.getData(
+                                                        "text/plain",
+                                                    ),
+                                            );
+                                            if (src && src.parent === t.parent)
+                                                move(src, t.i);
+                                        }}
+                                    >
+                                        <button
+                                            onClick={() => selectLayer(t.n.id)}
+                                        >
+                                            {label(t.n.type_key || t.n.kind)}
+                                        </button>
+                                        {ctx.edit && !single && (
+                                            <>
                                                 <button
-                                                    key={t.type_key}
+                                                    title="Move up"
+                                                    disabled={!t.i}
                                                     onClick={() =>
-                                                        add(node(t.type_key))
+                                                        move(t, t.i - 1)
                                                     }
                                                 >
-                                                    + {t.name}
+                                                    <ChevronUp />
                                                 </button>
-                                            ))}
+                                                <button
+                                                    title="Move down"
+                                                    disabled={
+                                                        t.i === t.a.length - 1
+                                                    }
+                                                    onClick={() =>
+                                                        move(t, t.i + 1)
+                                                    }
+                                                >
+                                                    <ChevronDown />
+                                                </button>
+                                            </>
+                                        )}
                                     </div>
-                                    <Choices
-                                        path={ctx.base + "modules?picker=1"}
-                                        title="shared modules"
-                                    >
-                                        {(items: Data[]) =>
-                                            items.map((v: Data) => (
-                                                <div key={v.id}>
-                                                    <p>{v.name}</p>
+                                ))}
+                            </div>
+                            <div
+                                hidden={leftTab !== "library"}
+                                className="studio-add-library"
+                            >
+                                {(!single || n?.children) && ctx.edit && (
+                                    <>
+                                        <h3>
+                                            Add{" "}
+                                            {n?.children
+                                                ? "inside selection"
+                                                : "to page"}
+                                        </h3>
+                                        <input
+                                            placeholder="Find a module"
+                                            value={filter}
+                                            onChange={(e) =>
+                                                search(e.target.value)
+                                            }
+                                        />
+                                        <CustomizationList />
+                                        <ModulePicker
+                                            filter={filter}
+                                            lang={lang}
+                                            onAdd={add}
+                                        />
+                                        <div className="library structural-library">
+                                            {[
+                                                ...[
+                                                    "section",
+                                                    "row",
+                                                    "columns",
+                                                    "group",
+                                                    "spacer",
+                                                    "divider",
+                                                ].map((type_key) => ({
+                                                    type_key,
+                                                    name: label(type_key),
+                                                })),
+                                            ]
+                                                .filter((t) =>
+                                                    t.name
+                                                        .toLowerCase()
+                                                        .includes(
+                                                            filter.toLowerCase(),
+                                                        ),
+                                                )
+                                                .map((t) => (
                                                     <button
+                                                        key={t.type_key}
                                                         onClick={() =>
                                                             add(
-                                                                copy(
-                                                                    v.document,
+                                                                node(
+                                                                    t.type_key,
                                                                 ),
                                                             )
                                                         }
                                                     >
-                                                        Copy
+                                                        + {t.name}
                                                     </button>
-                                                    <button
-                                                        onClick={() =>
-                                                            add({
-                                                                id: crypto.randomUUID(),
-                                                                kind: "shared_module",
-                                                                mode: "follow",
-                                                                shared_module_id:
-                                                                    v.id,
-                                                            })
-                                                        }
-                                                    >
-                                                        Follow
-                                                    </button>
-                                                </div>
-                                            ))
-                                        }
-                                    </Choices>
-                                </>
-                            )}
+                                                ))}
+                                        </div>
+                                        <Choices
+                                            path={ctx.base + "modules?picker=1"}
+                                            title="shared modules"
+                                        >
+                                            {(items: Data[]) =>
+                                                items.map((v: Data) => (
+                                                    <div key={v.id}>
+                                                        <p>{v.name}</p>
+                                                        <button
+                                                            onClick={() =>
+                                                                add(
+                                                                    copy(
+                                                                        v.document,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        >
+                                                            Copy
+                                                        </button>
+                                                        <button
+                                                            onClick={() =>
+                                                                add({
+                                                                    id: crypto.randomUUID(),
+                                                                    kind: "shared_module",
+                                                                    mode: "follow",
+                                                                    shared_module_id:
+                                                                        v.id,
+                                                                })
+                                                            }
+                                                        >
+                                                            Follow
+                                                        </button>
+                                                    </div>
+                                                ))
+                                            }
+                                        </Choices>
+                                    </>
+                                )}
+                            </div>
+                            <div className="studio-edit-tip">
+                                <MousePointer2 />
+                                <strong>Click text to edit</strong>
+                                <p>
+                                    Select a card to change its design or
+                                    animation.{" "}
+                                    {ctx.workspace?.preferences?.autosave ===
+                                    false
+                                        ? "Use Save or Ctrl / ⌘ S to save your draft."
+                                        : "Your page saves automatically."}
+                                </p>
+                            </div>
                         </aside>
                         <div className="canvas">
-                            <small>
-                                {width}px · Draft preview ·{" "}
-                                {d.settings?.locale_fallback?.enabled
-                                    ? "Fallback on"
-                                    : "No fallback"}
-                            </small>
-                            <div style={{ width, margin: "14px auto" }}>
+                            <div className="studio-canvas-caption">
+                                <span>
+                                    {width ? width + " px" : "Fit to workspace"}{" "}
+                                    · Draft preview
+                                </span>
+                                <span>
+                                    {d.settings?.locale_fallback?.enabled
+                                        ? "Fallback on"
+                                        : "No fallback"}
+                                </span>
+                            </div>
+                            <div
+                                className="studio-page-frame"
+                                style={{
+                                    width: width || "100%",
+                                    maxWidth: width ? "none" : "100%",
+                                    margin: "14px auto",
+                                }}
+                            >
                                 {nodes.length ? (
-                                    <Page
+                                    <EditableCanvas
                                         snapshot={preview}
+                                        nodes={nodes}
                                         lang={lang}
                                         selected={selected}
-                                        select={select}
+                                        editable={
+                                            ctx.edit && canvasMode === "edit"
+                                        }
+                                        inspect={inspect}
+                                        commit={(
+                                            id: string,
+                                            field: InlineField,
+                                            value: string,
+                                        ) => {
+                                            const row = all.find(
+                                                (entry) => entry.n.id === id,
+                                            );
+                                            if (row && ctx.edit)
+                                                modify(row.parent, (list) =>
+                                                    list.map((entry) =>
+                                                        entry.id === id
+                                                            ? writeInline(
+                                                                  entry,
+                                                                  field,
+                                                                  value,
+                                                              )
+                                                            : entry,
+                                                    ),
+                                                );
+                                        }}
                                     />
                                 ) : (
-                                    <p className="empty">
-                                        Add a module from the library to start.
-                                    </p>
+                                    <div className="studio-empty-canvas">
+                                        <span>
+                                            <Plus />
+                                        </span>
+                                        <h2>Start with a visual sample.</h2>
+                                        <p>
+                                            Add a module and make it yours,
+                                            right here on the page.
+                                        </p>
+                                        <button
+                                            className="primary"
+                                            onClick={() => {
+                                                setLeftTab("library");
+                                                setMobilePanel("layers");
+                                            }}
+                                        >
+                                            Explore modules
+                                        </button>
+                                    </div>
                                 )}
                             </div>
                         </div>
                     </>
                 )}
                 <aside className="inspector">
-                    <fieldset disabled={!ctx.edit}>
-                        <h3>{label(n?.type_key || n?.kind || kind)}</h3>
-                        <TranslationReview document={d} locate={locate} />
-                        {n && (!single || target?.parent) && (
-                            <>
+                    <div className="studio-panel-heading">
+                        <div>
+                            <small>
+                                {chosenCard
+                                    ? "THIS CARD ONLY"
+                                    : n
+                                      ? "MODULE SETTINGS"
+                                      : kind === "settings"
+                                        ? "BRAND SETTINGS"
+                                        : "DOCUMENT SETTINGS"}
+                            </small>
+                            <h3>
+                                {chosenCard
+                                    ? cardTitle(
+                                          chosenCard,
+                                          cards.indexOf(chosenCard),
+                                      )
+                                    : kind === "settings"
+                                      ? "Brand appearance"
+                                      : label(n?.type_key || n?.kind || kind)}
+                            </h3>
+                        </div>
+                        <button
+                            className="studio-panel-close"
+                            aria-label="Close selected item settings"
+                            onClick={() => setMobilePanel("")}
+                        >
+                            <X />
+                        </button>
+                    </div>
+                    {isPage && (
+                        <div
+                            className="studio-inspector-tabs"
+                            role="tablist"
+                            aria-label="Selected item settings"
+                            onKeyDown={(event) => {
+                                if (
+                                    ![
+                                        "ArrowLeft",
+                                        "ArrowRight",
+                                        "Home",
+                                        "End",
+                                    ].includes(event.key)
+                                )
+                                    return;
+                                event.preventDefault();
+                                const position = inspectorTabs.findIndex(
+                                    ([key]) => key === inspectorTab,
+                                );
+                                const index =
+                                    event.key === "Home"
+                                        ? 0
+                                        : event.key === "End"
+                                          ? inspectorTabs.length - 1
+                                          : (position +
+                                                (event.key === "ArrowRight"
+                                                    ? 1
+                                                    : -1) +
+                                                inspectorTabs.length) %
+                                            inspectorTabs.length;
+                                setInspectorTab(inspectorTabs[index][0]);
+                                document
+                                    .getElementById(
+                                        "studio-tab-" + inspectorTabs[index][0],
+                                    )
+                                    ?.focus();
+                            }}
+                        >
+                            {inspectorTabs.map(([key, title]) => (
+                                <button
+                                    id={"studio-tab-" + key}
+                                    key={key}
+                                    role="tab"
+                                    aria-selected={inspectorTab === key}
+                                    aria-controls="studio-inspector-body"
+                                    tabIndex={inspectorTab === key ? 0 : -1}
+                                    className={
+                                        inspectorTab === key ? "active" : ""
+                                    }
+                                    onClick={() => setInspectorTab(key)}
+                                >
+                                    {title}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {kind === "settings" && (
+                        <div
+                            className="studio-brand-tabs"
+                            role="tablist"
+                            aria-label="Brand appearance sections"
+                            onKeyDown={(event) => {
+                                if (
+                                    ![
+                                        "ArrowLeft",
+                                        "ArrowRight",
+                                        "Home",
+                                        "End",
+                                    ].includes(event.key)
+                                )
+                                    return;
+                                event.preventDefault();
+                                const position = brandTabs.findIndex(
+                                    ([key]) => key === brandTab,
+                                );
+                                const at =
+                                    event.key === "Home"
+                                        ? 0
+                                        : event.key === "End"
+                                          ? brandTabs.length - 1
+                                          : (position +
+                                                (event.key === "ArrowRight"
+                                                    ? 1
+                                                    : -1) +
+                                                brandTabs.length) %
+                                            brandTabs.length;
+                                setBrandTab(brandTabs[at][0]);
+                                document
+                                    .getElementById(
+                                        "studio-brand-tab-" + brandTabs[at][0],
+                                    )
+                                    ?.focus();
+                            }}
+                        >
+                            {brandTabs.map(([key, title]) => (
+                                <button
+                                    key={key}
+                                    id={"studio-brand-tab-" + key}
+                                    role="tab"
+                                    aria-selected={brandTab === key}
+                                    aria-controls="studio-inspector-body"
+                                    tabIndex={brandTab === key ? 0 : -1}
+                                    onClick={() => setBrandTab(key)}
+                                >
+                                    {title}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {cards.length > 0 && (
+                        <label className="studio-card-selector">
+                            Editing
+                            <select
+                                aria-label="Editing"
+                                value={selectedCard}
+                                onChange={(event) =>
+                                    chooseCard(event.target.value)
+                                }
+                            >
+                                <option value="">
+                                    Entire module · {cards.length} items
+                                </option>
+                                {cards.map((card, index) => (
+                                    <option
+                                        key={card.id || index}
+                                        value={card.id}
+                                    >
+                                        {index + 1}. {cardTitle(card, index)}
+                                    </option>
+                                ))}
+                            </select>
+                            {chosenCard && (
+                                <button
+                                    className="link"
+                                    onClick={() => chooseCard("")}
+                                >
+                                    Back to module settings
+                                </button>
+                            )}
+                        </label>
+                    )}
+                    <fieldset
+                        id="studio-inspector-body"
+                        role={
+                            isPage || kind === "settings"
+                                ? "tabpanel"
+                                : undefined
+                        }
+                        aria-labelledby={
+                            isPage
+                                ? "studio-tab-" + inspectorTab
+                                : kind === "settings"
+                                  ? "studio-brand-tab-" + brandTab
+                                  : undefined
+                        }
+                        disabled={!ctx.edit}
+                        className="studio-inspector-body"
+                    >
+                        <div hidden={isPage && inspectorTab !== "more"}>
+                            <TranslationReview document={d} locate={locate} />
+                        </div>
+                        {n && !chosenCard && (!single || target?.parent) && (
+                            <div className="studio-selection-actions">
                                 {target?.parent &&
                                     !single &&
                                     parentNode(target.parent)?.type_key !==
@@ -890,10 +1827,102 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                 >
                                     <Trash2 />
                                 </button>
-                            </>
+                                {n.kind === "module" && (
+                                    <button
+                                        title={
+                                            n.visibility?.enabled === false
+                                                ? "Show module"
+                                                : "Hide module"
+                                        }
+                                        onClick={() =>
+                                            replace({
+                                                ...n,
+                                                visibility: {
+                                                    ...n.visibility,
+                                                    enabled:
+                                                        n.visibility
+                                                            ?.enabled === false,
+                                                },
+                                            })
+                                        }
+                                    >
+                                        {n.visibility?.enabled === false ? (
+                                            <Eye />
+                                        ) : (
+                                            <EyeOff />
+                                        )}
+                                    </button>
+                                )}
+                            </div>
                         )}
-                        {(!n || single) && (
-                            <>
+                        {n && chosenCard && (
+                            <div className="studio-selection-actions">
+                                <button
+                                    title="Duplicate card"
+                                    disabled={
+                                        cards.length >=
+                                        (m?.fields.find(
+                                            (field: Data) =>
+                                                field.key === cardCollection,
+                                        )?.limits?.max_items || 100)
+                                    }
+                                    onClick={() => {
+                                        const duplicate = {
+                                            ...structuredClone(chosenCard),
+                                            id: crypto.randomUUID(),
+                                        };
+                                        replace({
+                                            ...n,
+                                            content: {
+                                                ...n.content,
+                                                [cardCollection]: [
+                                                    ...cards,
+                                                    duplicate,
+                                                ],
+                                            },
+                                        });
+                                        chooseCard(duplicate.id);
+                                    }}
+                                >
+                                    <Copy /> Duplicate card
+                                </button>
+                                <button
+                                    title="Remove card"
+                                    disabled={
+                                        cards.length <=
+                                        (m?.fields.find(
+                                            (field: Data) =>
+                                                field.key === cardCollection,
+                                        )?.limits?.min_items || 0)
+                                    }
+                                    onClick={() => {
+                                        replace({
+                                            ...n,
+                                            content: {
+                                                ...n.content,
+                                                [cardCollection]: cards.filter(
+                                                    (card) =>
+                                                        card.id !==
+                                                        chosenCard.id,
+                                                ),
+                                            },
+                                        });
+                                        chooseCard("");
+                                    }}
+                                >
+                                    <Trash2 /> Remove card
+                                </button>
+                            </div>
+                        )}
+                        {(!n || (single && !chosenCard)) && (
+                            <div
+                                hidden={
+                                    isPage
+                                        ? inspectorTab !== "content"
+                                        : kind === "settings" &&
+                                          brandTab !== "advanced"
+                                }
+                            >
                                 <label>
                                     Name
                                     <input
@@ -920,260 +1949,331 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                         />
                                     </label>
                                 )}
-                            </>
+                            </div>
                         )}
                         {n ? (
                             <>
                                 {m && (
                                     <>
-                                        <Select
-                                            title="Variant"
-                                            value={n.variant}
-                                            items={m.variants.map(
-                                                (v: Data) => ({
-                                                    id: v.key,
-                                                    name: v.label,
-                                                }),
-                                            )}
-                                            onChange={(variant: string) =>
-                                                variant &&
-                                                replace({
-                                                    ...n,
-                                                    variant,
-                                                    content: {
-                                                        ...n.content,
-                                                        ...(variant ===
-                                                        "single_open"
-                                                            ? {
-                                                                  initially_open_ids:
-                                                                      (
-                                                                          n
-                                                                              .content
-                                                                              .initially_open_ids ||
-                                                                          []
-                                                                      ).slice(
-                                                                          0,
-                                                                          1,
-                                                                      ),
-                                                              }
-                                                            : {}),
-                                                        ...(variant === "qr"
-                                                            ? { show_qr: true }
-                                                            : {}),
-                                                        ...(variant ===
-                                                        "dismissible"
-                                                            ? {
-                                                                  dismissible: true,
-                                                              }
-                                                            : {}),
-                                                    },
-                                                })
+                                        <div
+                                            hidden={
+                                                inspectorTab !== "design" ||
+                                                !!chosenCard
                                             }
-                                        />
-                                        {design && <fieldset className="module-design-settings">
-                                            <legend>{design.label} · Design settings</legend>
-                                            <Fields fields={m.fields.filter((field: Data) => presentationFields.includes(field.key))}
-                                                v={n.content} ctx={fx} set={(content: Data) => replace({
-                                                    ...n, content,
-                                                    ...(content.design_preset && content.design_preset !== "standard" && content.design_preset !== n.content.design_preset
-                                                        ? { variant: design.variant } : {}),
-                                                })} />
-                                        </fieldset>}
+                                        >
+                                            <Select
+                                                title="Variant"
+                                                value={n.variant}
+                                                items={m.variants.map(
+                                                    (v: Data) => ({
+                                                        id: v.key,
+                                                        name: v.label,
+                                                    }),
+                                                )}
+                                                onChange={(variant: string) =>
+                                                    variant &&
+                                                    replace({
+                                                        ...n,
+                                                        variant,
+                                                        content: {
+                                                            ...n.content,
+                                                            ...(variant ===
+                                                            "single_open"
+                                                                ? {
+                                                                      initially_open_ids:
+                                                                          (
+                                                                              n
+                                                                                  .content
+                                                                                  .initially_open_ids ||
+                                                                              []
+                                                                          ).slice(
+                                                                              0,
+                                                                              1,
+                                                                          ),
+                                                                  }
+                                                                : {}),
+                                                            ...(variant === "qr"
+                                                                ? {
+                                                                      show_qr: true,
+                                                                  }
+                                                                : {}),
+                                                            ...(variant ===
+                                                            "dismissible"
+                                                                ? {
+                                                                      dismissible: true,
+                                                                  }
+                                                                : {}),
+                                                        },
+                                                    })
+                                                }
+                                            />
+                                        </div>
+                                        {design && (
+                                            <p className="studio-setting-hint">
+                                                {chosenCard
+                                                    ? "This card inherits the module’s settings until you choose an override."
+                                                    : design.label +
+                                                      " · Choose design and motion independently."}
+                                            </p>
+                                        )}
                                         <Fields
-                                            fields={m.fields.filter((field: Data) => !design || !presentationFields.includes(field.key))}
+                                            fields={activeFields}
                                             v={n.content}
                                             set={(content: Data) =>
-                                                replace({ ...n, content })
+                                                replace({
+                                                    ...n,
+                                                    content,
+                                                    ...(design &&
+                                                    content.design_preset &&
+                                                    content.design_preset !==
+                                                        "standard" &&
+                                                    content.design_preset !==
+                                                        n.content.design_preset
+                                                        ? {
+                                                              variant:
+                                                                  design.variant,
+                                                          }
+                                                        : {}),
+                                                })
                                             }
                                             ctx={fx}
                                         />
-                                        {n.kind === "module" && (
-                                            <details>
-                                                <summary>
-                                                    Module actions
-                                                </summary>
-                                                <Destinations
-                                                    inline
-                                                    actions={n.actions ?? []}
-                                                    ctx={fx}
-                                                    set={(actions: Data[]) =>
-                                                        replace({
-                                                            ...n,
-                                                            actions,
-                                                        })
-                                                    }
-                                                />
-                                            </details>
-                                        )}
-                                        <Style
-                                            v={n}
-                                            set={replace}
-                                            ctx={{ ...fx, node: true }}
-                                        />
-                                        <details>
-                                            <summary>Accessibility</summary>
-                                            <Fields
-                                                fields={[
-                                                    {
-                                                        key: "label",
-                                                        type: "localized_string",
-                                                    },
-                                                    {
-                                                        key: "description",
-                                                        type: "localized_string",
-                                                    },
-                                                    {
-                                                        key: "heading_level",
-                                                        type: "integer",
-                                                    },
-                                                ]}
-                                                v={n.accessibility || {}}
-                                                set={(accessibility: Data) =>
-                                                    replace({
-                                                        ...n,
-                                                        accessibility,
-                                                    })
-                                                }
-                                                ctx={fx}
+                                        {!activeFields.length &&
+                                            inspectorTab !== "design" &&
+                                            inspectorTab !== "more" && (
+                                                <p className="studio-setting-hint">
+                                                    This module has no{" "}
+                                                    {inspectorTab} controls.
+                                                    Choose another tab to
+                                                    continue.
+                                                </p>
+                                            )}
+                                        <div
+                                            hidden={
+                                                inspectorTab !== "more" ||
+                                                !!chosenCard
+                                            }
+                                        >
+                                            {n.kind === "module" && (
+                                                <details>
+                                                    <summary>
+                                                        Module actions
+                                                    </summary>
+                                                    <Destinations
+                                                        inline
+                                                        actions={
+                                                            n.actions ?? []
+                                                        }
+                                                        ctx={fx}
+                                                        set={(
+                                                            actions: Data[],
+                                                        ) =>
+                                                            replace({
+                                                                ...n,
+                                                                actions,
+                                                            })
+                                                        }
+                                                    />
+                                                </details>
+                                            )}
+                                        </div>
+                                        <div
+                                            hidden={
+                                                inspectorTab !== "design" ||
+                                                !!chosenCard
+                                            }
+                                        >
+                                            <Style
+                                                v={n}
+                                                set={replace}
+                                                ctx={{ ...fx, node: true }}
                                             />
-                                        </details>
-                                        {n.data_source && (
+                                        </div>
+                                        <div
+                                            hidden={
+                                                inspectorTab !== "more" ||
+                                                !!chosenCard
+                                            }
+                                        >
                                             <details>
-                                                <summary>
-                                                    Data freshness
-                                                </summary>
+                                                <summary>Accessibility</summary>
                                                 <Fields
                                                     fields={[
                                                         {
-                                                            key: "max_stale_seconds",
-                                                            type: "integer",
+                                                            key: "label",
+                                                            type: "localized_string",
                                                         },
                                                         {
-                                                            key: "failure_mode",
+                                                            key: "description",
+                                                            type: "localized_string",
+                                                        },
+                                                        {
+                                                            key: "heading_level",
+                                                            type: "integer",
+                                                        },
+                                                    ]}
+                                                    v={n.accessibility || {}}
+                                                    set={(
+                                                        accessibility: Data,
+                                                    ) =>
+                                                        replace({
+                                                            ...n,
+                                                            accessibility,
+                                                        })
+                                                    }
+                                                    ctx={fx}
+                                                />
+                                            </details>
+                                            {n.data_source && (
+                                                <details>
+                                                    <summary>
+                                                        Data freshness
+                                                    </summary>
+                                                    <Fields
+                                                        fields={[
+                                                            {
+                                                                key: "max_stale_seconds",
+                                                                type: "integer",
+                                                            },
+                                                            {
+                                                                key: "failure_mode",
+                                                                type: "enum",
+                                                                limits: {
+                                                                    values: [
+                                                                        "hide",
+                                                                        "message",
+                                                                        "stale_labelled",
+                                                                    ],
+                                                                },
+                                                            },
+                                                        ]}
+                                                        v={n.data_source}
+                                                        set={(
+                                                            data_source: Data,
+                                                        ) =>
+                                                            replace({
+                                                                ...n,
+                                                                data_source,
+                                                            })
+                                                        }
+                                                        ctx={fx}
+                                                    />
+                                                </details>
+                                            )}
+                                            <details>
+                                                <summary>Visibility</summary>
+                                                {Object.entries({
+                                                    locales: ["en", "am"],
+                                                    devices: [
+                                                        "mobile",
+                                                        "tablet",
+                                                        "desktop",
+                                                    ],
+                                                }).map(([key, choices]) => (
+                                                    <fieldset key={key}>
+                                                        <legend>
+                                                            {label(key)}
+                                                        </legend>
+                                                        {choices.map(
+                                                            (value) => {
+                                                                const list =
+                                                                    n
+                                                                        .visibility?.[
+                                                                        key
+                                                                    ] ??
+                                                                    choices;
+                                                                return (
+                                                                    <label
+                                                                        key={
+                                                                            value
+                                                                        }
+                                                                    >
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={list.includes(
+                                                                                value,
+                                                                            )}
+                                                                            disabled={
+                                                                                list.includes(
+                                                                                    value,
+                                                                                ) &&
+                                                                                list.length ===
+                                                                                    1
+                                                                            }
+                                                                            onChange={(
+                                                                                e,
+                                                                            ) =>
+                                                                                replace(
+                                                                                    {
+                                                                                        ...n,
+                                                                                        visibility:
+                                                                                            {
+                                                                                                ...n.visibility,
+                                                                                                [key]: e
+                                                                                                    .target
+                                                                                                    .checked
+                                                                                                    ? [
+                                                                                                          ...list,
+                                                                                                          value,
+                                                                                                      ]
+                                                                                                    : list.filter(
+                                                                                                          (
+                                                                                                              x: string,
+                                                                                                          ) =>
+                                                                                                              x !==
+                                                                                                              value,
+                                                                                                      ),
+                                                                                            },
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                        {label(
+                                                                            value,
+                                                                        )}
+                                                                    </label>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </fieldset>
+                                                ))}
+                                                <Fields
+                                                    fields={[
+                                                        {
+                                                            key: "enabled",
+                                                            type: "boolean",
+                                                            default: true,
+                                                        },
+                                                        {
+                                                            key: "expiry_behavior",
                                                             type: "enum",
                                                             limits: {
                                                                 values: [
                                                                     "hide",
                                                                     "message",
-                                                                    "stale_labelled",
                                                                 ],
                                                             },
                                                         },
+                                                        {
+                                                            key: "starts_at",
+                                                            type: "timestamp",
+                                                        },
+                                                        {
+                                                            key: "ends_at",
+                                                            type: "timestamp",
+                                                        },
                                                     ]}
-                                                    v={n.data_source}
-                                                    set={(data_source: Data) =>
+                                                    v={n.visibility || {}}
+                                                    set={(visibility: Data) =>
                                                         replace({
                                                             ...n,
-                                                            data_source,
+                                                            visibility,
                                                         })
                                                     }
                                                     ctx={fx}
                                                 />
                                             </details>
-                                        )}
-                                        <details>
-                                            <summary>Visibility</summary>
-                                            {Object.entries({
-                                                locales: ["en", "am"],
-                                                devices: [
-                                                    "mobile",
-                                                    "tablet",
-                                                    "desktop",
-                                                ],
-                                            }).map(([key, choices]) => (
-                                                <fieldset key={key}>
-                                                    <legend>
-                                                        {label(key)}
-                                                    </legend>
-                                                    {choices.map((value) => {
-                                                        const list =
-                                                            n.visibility?.[
-                                                                key
-                                                            ] ?? choices;
-                                                        return (
-                                                            <label key={value}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={list.includes(
-                                                                        value,
-                                                                    )}
-                                                                    disabled={
-                                                                        list.includes(
-                                                                            value,
-                                                                        ) &&
-                                                                        list.length ===
-                                                                            1
-                                                                    }
-                                                                    onChange={(
-                                                                        e,
-                                                                    ) =>
-                                                                        replace(
-                                                                            {
-                                                                                ...n,
-                                                                                visibility:
-                                                                                    {
-                                                                                        ...n.visibility,
-                                                                                        [key]: e
-                                                                                            .target
-                                                                                            .checked
-                                                                                            ? [
-                                                                                                  ...list,
-                                                                                                  value,
-                                                                                              ]
-                                                                                            : list.filter(
-                                                                                                  (
-                                                                                                      x: string,
-                                                                                                  ) =>
-                                                                                                      x !==
-                                                                                                      value,
-                                                                                              ),
-                                                                                    },
-                                                                            },
-                                                                        )
-                                                                    }
-                                                                />
-                                                                {label(value)}
-                                                            </label>
-                                                        );
-                                                    })}
-                                                </fieldset>
-                                            ))}
-                                            <Fields
-                                                fields={[
-                                                    {
-                                                        key: "enabled",
-                                                        type: "boolean",
-                                                        default: true,
-                                                    },
-                                                    {
-                                                        key: "expiry_behavior",
-                                                        type: "enum",
-                                                        limits: {
-                                                            values: [
-                                                                "hide",
-                                                                "message",
-                                                            ],
-                                                        },
-                                                    },
-                                                    {
-                                                        key: "starts_at",
-                                                        type: "timestamp",
-                                                    },
-                                                    {
-                                                        key: "ends_at",
-                                                        type: "timestamp",
-                                                    },
-                                                ]}
-                                                v={n.visibility || {}}
-                                                set={(visibility: Data) =>
-                                                    replace({
-                                                        ...n,
-                                                        visibility,
-                                                    })
-                                                }
-                                                ctx={fx}
-                                            />
-                                        </details>
+                                        </div>
                                     </>
                                 )}
                                 {n.kind === "shared_module" && (
@@ -1212,257 +2312,565 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                     </>
                                 )}
                                 {n.layout && (
-                                    <Fields
-                                        fields={[
-                                            "height",
-                                            "gap",
-                                            "columns",
-                                            "padding",
-                                        ].map((key) => ({
-                                            key,
-                                            type: "integer",
-                                        }))}
-                                        v={n.layout}
-                                        set={(layout: Data) =>
-                                            replace({ ...n, layout })
-                                        }
-                                        ctx={fx}
-                                    />
-                                )}
-                                <Json
-                                    value={n}
-                                    set={replace}
-                                    title="Advanced module fields"
-                                />
-                            </>
-                        ) : (
-                            <>
-                                {(kind === "datasets" ||
-                                    kind === "form-definitions") && (
-                                    <Records v={d} set={save} ctx={fx} />
-                                )}
-                                {d.settings && (
-                                    <>
+                                    <div hidden={inspectorTab !== "design"}>
                                         <Fields
                                             fields={[
-                                                {
-                                                    key: "title",
-                                                    type: "localized_string",
-                                                },
-                                                {
-                                                    key: "max_width",
-                                                    type: "integer",
-                                                },
-                                            ]}
-                                            v={d.settings}
-                                            set={(settings: Data) =>
-                                                save({ ...d, settings })
+                                                "height",
+                                                "gap",
+                                                "columns",
+                                                "padding",
+                                            ].map((key) => ({
+                                                key,
+                                                type: "integer",
+                                            }))}
+                                            v={n.layout}
+                                            set={(layout: Data) =>
+                                                replace({ ...n, layout })
                                             }
                                             ctx={fx}
                                         />
-                                        <Languages
-                                            document={d}
-                                            save={save}
-                                            brand={ctx.settings}
-                                        />
-                                        <Select
-                                            title="Default page language"
-                                            items={d.locales}
-                                            value={d.default_locale}
-                                            onChange={(code: string) =>
-                                                code &&
-                                                save({
-                                                    ...d,
-                                                    default_locale: code,
-                                                    settings: {
-                                                        ...d.settings,
-                                                        locale_fallback: {
-                                                            enabled:
-                                                                d.settings
-                                                                    .locale_fallback
-                                                                    ?.enabled ??
-                                                                false,
-                                                            fallback_locale:
-                                                                code,
-                                                        },
+                                    </div>
+                                )}
+                                <div
+                                    hidden={
+                                        inspectorTab !== "more" || !!chosenCard
+                                    }
+                                >
+                                    <Json
+                                        value={n}
+                                        set={replace}
+                                        title="Advanced module fields"
+                                    />
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div
+                                    hidden={
+                                        isPage &&
+                                        !["content", "design", "more"].includes(
+                                            inspectorTab,
+                                        )
+                                    }
+                                >
+                                    {(kind === "datasets" ||
+                                        kind === "form-definitions") && (
+                                        <Records v={d} set={save} ctx={fx} />
+                                    )}
+                                    {d.settings && (
+                                        <>
+                                            <Fields
+                                                fields={[
+                                                    {
+                                                        key: "title",
+                                                        type: "localized_string",
                                                     },
-                                                })
-                                            }
-                                        />
-                                        <label>
-                                            <input
-                                                type="checkbox"
-                                                checked={
-                                                    !!d.settings.locale_fallback
-                                                        ?.enabled
+                                                    {
+                                                        key: "max_width",
+                                                        type: "integer",
+                                                    },
+                                                ]}
+                                                v={d.settings}
+                                                set={(settings: Data) =>
+                                                    save({ ...d, settings })
                                                 }
-                                                onChange={(e) =>
+                                                ctx={fx}
+                                            />
+                                            {["pages", "templates"].includes(
+                                                kind,
+                                            ) && (
+                                                <>
+                                                    <fieldset>
+                                                        <legend>
+                                                            SEO & sharing
+                                                        </legend>
+                                                        <Fields
+                                                            fields={[
+                                                                {
+                                                                    key: "title",
+                                                                    label: "SEO title",
+                                                                    type: "localized_string",
+                                                                    limits: {
+                                                                        max_chars: 120,
+                                                                    },
+                                                                },
+                                                                {
+                                                                    key: "description",
+                                                                    label: "SEO description",
+                                                                    type: "localized_string",
+                                                                    limits: {
+                                                                        max_chars: 320,
+                                                                    },
+                                                                },
+                                                            ]}
+                                                            v={
+                                                                d.settings
+                                                                    .metadata ||
+                                                                {}
+                                                            }
+                                                            prefix="metadata."
+                                                            ctx={fx}
+                                                            set={(
+                                                                metadata: Data,
+                                                            ) =>
+                                                                save({
+                                                                    ...d,
+                                                                    settings: {
+                                                                        ...d.settings,
+                                                                        metadata,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label="Allow search indexing"
+                                                                data-field="delivery.robots_index"
+                                                                checked={
+                                                                    d.settings
+                                                                        .delivery
+                                                                        ?.robots_index ??
+                                                                    false
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    save({
+                                                                        ...d,
+                                                                        settings:
+                                                                            {
+                                                                                ...d.settings,
+                                                                                delivery:
+                                                                                    {
+                                                                                        ...d
+                                                                                            .settings
+                                                                                            .delivery,
+                                                                                        robots_index:
+                                                                                            event
+                                                                                                .target
+                                                                                                .checked,
+                                                                                    },
+                                                                            },
+                                                                    })
+                                                                }
+                                                            />
+                                                            Allow search
+                                                            indexing
+                                                        </label>
+                                                    </fieldset>
+                                                    <fieldset>
+                                                        <legend>
+                                                            Page delivery
+                                                        </legend>
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label="Enable standalone page"
+                                                                data-field="delivery.standalone"
+                                                                checked={
+                                                                    d.settings
+                                                                        .delivery
+                                                                        ?.standalone ??
+                                                                    true
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    save({
+                                                                        ...d,
+                                                                        settings:
+                                                                            {
+                                                                                ...d.settings,
+                                                                                delivery:
+                                                                                    {
+                                                                                        ...d
+                                                                                            .settings
+                                                                                            .delivery,
+                                                                                        standalone:
+                                                                                            event
+                                                                                                .target
+                                                                                                .checked,
+                                                                                    },
+                                                                            },
+                                                                    })
+                                                                }
+                                                            />
+                                                            Enable standalone
+                                                            page
+                                                        </label>
+                                                        <label>
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label="Enable embedded page"
+                                                                data-field="delivery.embed"
+                                                                checked={
+                                                                    d.settings
+                                                                        .delivery
+                                                                        ?.embed ??
+                                                                    true
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    save({
+                                                                        ...d,
+                                                                        settings:
+                                                                            {
+                                                                                ...d.settings,
+                                                                                delivery:
+                                                                                    {
+                                                                                        ...d
+                                                                                            .settings
+                                                                                            .delivery,
+                                                                                        embed: event
+                                                                                            .target
+                                                                                            .checked,
+                                                                                    },
+                                                                            },
+                                                                    })
+                                                                }
+                                                            />
+                                                            Enable embedded page
+                                                        </label>
+                                                        <p className="studio-setting-hint">
+                                                            These delivery and
+                                                            metadata choices
+                                                            take effect after
+                                                            publication.
+                                                        </p>
+                                                    </fieldset>
+                                                </>
+                                            )}
+                                            <Languages
+                                                document={d}
+                                                save={save}
+                                                brand={ctx.settings}
+                                            />
+                                            <Select
+                                                title="Default page language"
+                                                items={d.locales}
+                                                value={d.default_locale}
+                                                onChange={(code: string) =>
+                                                    code &&
                                                     save({
                                                         ...d,
+                                                        default_locale: code,
                                                         settings: {
                                                             ...d.settings,
                                                             locale_fallback: {
                                                                 enabled:
-                                                                    e.target
-                                                                        .checked,
+                                                                    d.settings
+                                                                        .locale_fallback
+                                                                        ?.enabled ??
+                                                                    false,
                                                                 fallback_locale:
-                                                                    d.default_locale,
+                                                                    code,
                                                             },
                                                         },
                                                     })
                                                 }
                                             />
-                                            Allow fallback to default language
-                                        </label>
-                                        <Style
-                                            v={{
-                                                style: d.settings
-                                                    .theme_overrides,
-                                            }}
-                                            ctx={fx}
-                                            set={(v: Data) =>
-                                                save({
-                                                    ...d,
-                                                    settings: {
-                                                        ...d.settings,
-                                                        theme_overrides:
-                                                            v.style,
-                                                    },
-                                                })
-                                            }
-                                        />
-                                        {kind !== "footers" && (
-                                            <>
-                                                <Select
-                                                    title="Footer"
-                                                    value={d.footer.mode}
-                                                    items={[
-                                                        "brand_default",
-                                                        "selected",
-                                                        "none",
-                                                    ]}
-                                                    onChange={(mode: string) =>
-                                                        mode &&
+                                            <label>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={
+                                                        !!d.settings
+                                                            .locale_fallback
+                                                            ?.enabled
+                                                    }
+                                                    onChange={(e) =>
                                                         save({
                                                             ...d,
-                                                            footer: { mode },
+                                                            settings: {
+                                                                ...d.settings,
+                                                                locale_fallback:
+                                                                    {
+                                                                        enabled:
+                                                                            e
+                                                                                .target
+                                                                                .checked,
+                                                                        fallback_locale:
+                                                                            d.default_locale,
+                                                                    },
+                                                            },
                                                         })
                                                     }
                                                 />
-                                                {d.footer.mode ===
-                                                    "selected" && (
-                                                    <>
-                                                        {footers.controls}
-                                                        <Select
-                                                            title="Selected footer"
-                                                            items={ctx.footers}
-                                                            value={
-                                                                d.footer
-                                                                    .footer_id
-                                                            }
-                                                            onChange={(
-                                                                footer_id: string,
-                                                            ) =>
-                                                                save({
-                                                                    ...d,
-                                                                    footer: {
-                                                                        mode: "selected",
-                                                                        footer_id,
-                                                                    },
-                                                                })
-                                                            }
-                                                        />
-                                                    </>
-                                                )}
-                                            </>
-                                        )}
-                                    </>
-                                )}
-                                {kind === "settings" && (
-                                    <>
-                                        <Languages document={d} save={save} />
-                                        <Select
-                                            title="Default locale"
-                                            value={d.default_locale}
-                                            items={d.locales}
-                                            onChange={(
-                                                default_locale: string,
-                                            ) =>
-                                                default_locale &&
-                                                save({ ...d, default_locale })
-                                            }
-                                        />
-                                        <Page
-                                            lang={lang}
-                                            snapshot={{
-                                                settings: d,
-                                                document: {
-                                                    nodes: [
-                                                        {
-                                                            ...node("hero"),
-                                                            content: {
-                                                                headline: {
-                                                                    en: "Theme preview",
-                                                                    am: "የገጽ ቅድመ እይታ",
-                                                                },
-                                                                buttons: [],
-                                                            },
+                                                Allow fallback to default
+                                                language
+                                            </label>
+                                            <Style
+                                                v={{
+                                                    style: d.settings
+                                                        .theme_overrides,
+                                                }}
+                                                ctx={fx}
+                                                set={(v: Data) =>
+                                                    save({
+                                                        ...d,
+                                                        settings: {
+                                                            ...d.settings,
+                                                            theme_overrides:
+                                                                v.style,
                                                         },
-                                                    ],
-                                                },
-                                            }}
-                                        />
-                                        {footers.controls}
-                                        <Select
-                                            title="Brand default footer"
-                                            value={d.default_footer_id}
-                                            items={ctx.footers}
-                                            onChange={(id: string) =>
-                                                save({
-                                                    ...d,
-                                                    default_footer_id:
-                                                        id || null,
-                                                })
-                                            }
-                                        />
-                                        <Fields
-                                            fields={Object.keys(
-                                                d.theme.colors,
-                                            ).map((key) => ({
-                                                key,
-                                                type: "color",
-                                                required: true,
-                                            }))}
-                                            v={d.theme.colors}
+                                                    })
+                                                }
+                                            />
+                                            {kind !== "footers" && (
+                                                <>
+                                                    <Select
+                                                        title="Footer"
+                                                        value={d.footer.mode}
+                                                        items={[
+                                                            "brand_default",
+                                                            "selected",
+                                                            "none",
+                                                        ]}
+                                                        onChange={(
+                                                            mode: string,
+                                                        ) =>
+                                                            mode &&
+                                                            save({
+                                                                ...d,
+                                                                footer: {
+                                                                    mode,
+                                                                },
+                                                            })
+                                                        }
+                                                    />
+                                                    {d.footer.mode ===
+                                                        "selected" && (
+                                                        <>
+                                                            {footers.controls}
+                                                            <Select
+                                                                title="Selected footer"
+                                                                items={
+                                                                    ctx.footers
+                                                                }
+                                                                value={
+                                                                    d.footer
+                                                                        .footer_id
+                                                                }
+                                                                onChange={(
+                                                                    footer_id: string,
+                                                                ) =>
+                                                                    save({
+                                                                        ...d,
+                                                                        footer: {
+                                                                            mode: "selected",
+                                                                            footer_id,
+                                                                        },
+                                                                    })
+                                                                }
+                                                            />
+                                                        </>
+                                                    )}
+                                                </>
+                                            )}
+                                        </>
+                                    )}
+                                    {kind === "settings" && (
+                                        <>
+                                            <section
+                                                hidden={brandTab !== "colors"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Your color palette</h4>
+                                                <p className="studio-setting-hint">
+                                                    A focused set of colors,
+                                                    reused across your pages.
+                                                </p>
+                                                <div className="studio-brand-colors">
+                                                    <Fields
+                                                        fields={Object.keys(
+                                                            d.theme.colors,
+                                                        ).map((key) => ({
+                                                            key,
+                                                            type: "color",
+                                                            required: true,
+                                                        }))}
+                                                        v={d.theme.colors}
+                                                        prefix="theme.colors."
+                                                        ctx={fx}
+                                                        set={(colors: Data) =>
+                                                            save({
+                                                                ...d,
+                                                                theme: {
+                                                                    ...d.theme,
+                                                                    colors,
+                                                                },
+                                                            })
+                                                        }
+                                                    />
+                                                </div>
+                                            </section>
+                                            <section
+                                                hidden={
+                                                    brandTab !== "typography"
+                                                }
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Type & content width</h4>
+                                                <p className="studio-setting-hint">
+                                                    Choose the font fallback
+                                                    order and the standard page
+                                                    width.
+                                                </p>
+                                                <BrandTypography
+                                                    theme={d.theme}
+                                                    set={(theme: Data) =>
+                                                        save({ ...d, theme })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={brandTab !== "logo"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Your brand logo</h4>
+                                                <p className="studio-setting-hint">
+                                                    Choose a reusable image.
+                                                    Apply it explicitly from an
+                                                    individual module's image
+                                                    settings.
+                                                </p>
+                                                <Fields
+                                                    fields={[
+                                                        {
+                                                            key: "logo",
+                                                            label: "Brand logo",
+                                                            type: "media_ref",
+                                                        },
+                                                    ]}
+                                                    v={d.theme}
+                                                    prefix="theme."
+                                                    ctx={{
+                                                        ...fx,
+                                                        studio: true,
+                                                        brandLogoField: true,
+                                                    }}
+                                                    set={(theme: Data) =>
+                                                        save({ ...d, theme })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={
+                                                    brandTab !== "languages"
+                                                }
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Content languages</h4>
+                                                <p className="studio-setting-hint">
+                                                    Enable the languages
+                                                    available to pages and
+                                                    shared content.
+                                                </p>
+                                                <Languages
+                                                    document={d}
+                                                    save={save}
+                                                />
+                                                <Select
+                                                    title="Default locale"
+                                                    value={d.default_locale}
+                                                    items={d.locales}
+                                                    onChange={(
+                                                        default_locale: string,
+                                                    ) =>
+                                                        default_locale &&
+                                                        save({
+                                                            ...d,
+                                                            default_locale,
+                                                        })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={brandTab !== "footer"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>The standard footer</h4>
+                                                <p className="studio-setting-hint">
+                                                    Pages can use this standard,
+                                                    choose their own footer or
+                                                    omit it.
+                                                </p>
+                                                {footers.controls}
+                                                <Select
+                                                    title="Brand default footer"
+                                                    value={d.default_footer_id}
+                                                    items={ctx.footers}
+                                                    onChange={(id: string) =>
+                                                        save({
+                                                            ...d,
+                                                            default_footer_id:
+                                                                id || null,
+                                                        })
+                                                    }
+                                                />
+                                            </section>
+                                            <section
+                                                hidden={brandTab !== "advanced"}
+                                                className="studio-brand-control-group"
+                                            >
+                                                <h4>Advanced brand settings</h4>
+                                                <p className="studio-setting-hint">
+                                                    Use the complete structured
+                                                    document for supported
+                                                    settings that need a
+                                                    detailed review.
+                                                </p>
+                                            </section>
+                                        </>
+                                    )}
+                                    {kind === "destinations" && (
+                                        <Destinations
+                                            actions={d.actions}
                                             ctx={fx}
-                                            set={(colors: Data) =>
-                                                save({
-                                                    ...d,
-                                                    theme: {
-                                                        ...d.theme,
-                                                        colors,
-                                                    },
-                                                })
+                                            set={(actions: Data[]) =>
+                                                save({ actions })
                                             }
                                         />
-                                    </>
-                                )}
-                                {kind === "destinations" && (
-                                    <Destinations
-                                        actions={d.actions}
-                                        ctx={fx}
-                                        set={(actions: Data[]) =>
-                                            save({ actions })
-                                        }
-                                    />
-                                )}
-                                <Json value={d} set={save} />
+                                    )}
+                                </div>
+                                <div
+                                    hidden={
+                                        isPage
+                                            ? inspectorTab !== "more"
+                                            : kind === "settings" &&
+                                              brandTab !== "advanced"
+                                    }
+                                >
+                                    <Json value={d} set={save} />
+                                </div>
+                                {isPage &&
+                                    ["motion", "image"].includes(
+                                        inspectorTab,
+                                    ) && (
+                                        <p className="studio-setting-hint">
+                                            Select a module on the page to edit
+                                            its {inspectorTab} settings.
+                                        </p>
+                                    )}
                             </>
                         )}
                     </fieldset>
                 </aside>
+                {kind === "settings" && (
+                    <BrandThemePreview
+                        settings={d}
+                        lang={lang}
+                        snapshot={preview}
+                        footer={
+                            ctx.footers.find(
+                                (entry: Data) =>
+                                    entry.id === d.default_footer_id,
+                            )?.document
+                        }
+                    />
+                )}
             </div>
         </div>
     );
 }
-

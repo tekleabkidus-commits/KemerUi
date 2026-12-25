@@ -27,6 +27,7 @@ jobs:
           node-version: '24'
       - run: cp .env.example .env && composer install -n && php artisan key:generate
       - run: npm ci && npm run build && npm test
+        id: frontend
       - run: php vendor/bin/phpunit
       - name: Verify acceptance register and catalogue coverage
         run: python3 scripts/check-registers.py
@@ -38,3 +39,48 @@ jobs:
         run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
       - name: Check responsive fixtures
         run: node --import ./tests/ci-report.mjs tests/responsive.mjs
+      - name: Check Studio animation lifecycle in the production bundle
+        run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
+      - name: Check Studio workflows against Laravel
+        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
+        timeout-minutes: 8
+        env:
+          APP_ENV: testing
+          APP_DEBUG: 'false'
+          APP_URL: http://127.0.0.1:8000
+          DB_DATABASE: kemer_test
+          DB_URL: ''
+          SESSION_DRIVER: database
+          SESSION_SECURE_COOKIE: 'false'
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+          CMS_HOSTED_TEST: 'false'
+          CMS_FORMS_ENABLED: 'false'
+          CMS_EVENTS_ENABLED: 'false'
+          CMS_PROVIDER_ENDPOINTS: ''
+          CMS_PURGE_URL: ''
+          KEMER_TEST_LOCAL: 'yes'
+          KEMER_UI_FIXTURE: ${{ runner.temp }}/kemer-studio-fixture.json
+          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+        run: |
+          php artisan migrate --force
+          umask 077
+          php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
+          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/kemer-studio-server.log" 2>&1 &
+          kemer_ui_pid=$!
+          trap 'kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/up > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/up > /dev/null
+          node --import ./tests/ci-report.mjs tests/studio-workflows.mjs
+      - name: Retain synthetic Studio workflow screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-workflows-${{ github.sha }}
+          path: ${{ runner.temp }}/kemer-studio-ui
+          if-no-files-found: ignore
+          retention-days: 14

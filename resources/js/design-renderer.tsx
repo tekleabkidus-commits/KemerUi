@@ -5,16 +5,15 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
-import registry from "../../contracts/design_options.json";
+import { designGroup } from "./design-options";
 import artwork from "../../contracts/promotion_presets.json";
 import type { Data } from "./model";
 
-const groups = registry.groups as Data[];
 const artworkById: Data = Object.fromEntries(
   artwork.presets.map((p) => [p.id, p]),
 );
 export function presentation(type: string, content: Data, item: Data = {}) {
-  const group = groups.find((g) => g.type_key === type);
+  const group = designGroup(type);
   const selectedDesign =
     item.design_preset ?? content.design_preset ?? "standard";
   const selectedMotion =
@@ -30,8 +29,8 @@ export function presentation(type: string, content: Data, item: Data = {}) {
   };
 }
 export function hasPresentation(type: string, content: Data) {
-  const group = groups.find((g) => g.type_key === type);
-  if (!group) return false;
+  const group = designGroup(type);
+  if (!group || group.motion_only) return false;
   const p = presentation(type, content);
   return (
     p.design !== "standard" ||
@@ -54,7 +53,7 @@ export function hasPresentation(type: string, content: Data) {
 
 // One observer per visible design keeps offscreen card effects idle, including
 // horizontal overflow. Preview and public output share the same lifecycle.
-function useMotionState(ref: RefObject<HTMLDivElement | null>) {
+function useMotionState(ref: RefObject<HTMLElement | null>) {
   const [paused, pause] = useState(true);
   const [reduced, reduce] = useState(false);
   useEffect(() => {
@@ -154,6 +153,16 @@ function useMotionState(ref: RefObject<HTMLDivElement | null>) {
   }, [ref]);
   return { paused, reduced };
 }
+/** The same section element is retained: opt-in motion adds no layout wrapper. */
+export function ModuleMotionSection({ motion, children, ...props }: Data) {
+  const ref = useRef<HTMLElement>(null);
+  const { paused } = useMotionState(ref);
+  return <section {...props} ref={ref} data-module-motion={motion}
+    data-module-motion-paused={paused ? "true" : "false"}>
+    {children}
+  </section>;
+}
+
 export function DesignFrame({
   family,
   content,
@@ -592,14 +601,15 @@ export function ActionDesign({
   action,
   children,
 }: Data) {
+  const visualFamily = designGroup(family)?.source_type_key || family;
   return (
     <DesignFrame
       family={family}
       content={content}
       item={item}
-      className={"kd-action kd-" + family}
+      className={"kd-action kd-" + visualFamily}
     >
-      <MotionOrnaments family={family} />
+      <MotionOrnaments family={visualFamily} />
       <span className="kd-action-art" aria-hidden="true">
         <span className="kd-art-layer back" />
         <span className="kd-art-layer middle" />

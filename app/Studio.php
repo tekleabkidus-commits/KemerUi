@@ -86,6 +86,9 @@ class Studio
                 $src = Scope::check($r->clone, 'owner');
                 abort_if($src->workspace !== $r->workspace, 403);
                 $settings = json_decode(DB::table('documents')->whereBrand($src->id)->whereKind('settings')->value('document'));
+                // Brand media must be copied and remapped through the reviewed
+                // resource-copy flow; never retain a foreign brand asset ID.
+                unset($settings->theme->logo);
             }
             $settings->default_footer_id = null;
             $settings->theme->name = $r->name;

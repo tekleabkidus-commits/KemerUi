@@ -8182,8 +8182,7 @@ components:
           - string
           - 'null'
         theme:
-          type: object
-          additionalProperties: true
+          $ref: '#/components/schemas/BrandTheme'
       additionalProperties: false
       required:
       - default_locale
@@ -8192,6 +8191,181 @@ components:
       - theme
       description: Theme validates against the registered design-token schema. The default locale must belong to
         locales.
+    BrandTheme:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 240
+        colors:
+          type: object
+          properties:
+            background:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            surface:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            surface_alt:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            text:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            muted:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            border:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            primary:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            on_primary:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            accent:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            on_accent:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            danger:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+            focus:
+              type: string
+              pattern: ^(#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?|transparent)$
+          additionalProperties: false
+        font_family:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+            pattern: ^[A-Za-z][A-Za-z0-9 -]*$
+          minItems: 1
+          maxItems: 8
+        max_content_width_px:
+          type: integer
+          minimum: 320
+          maximum: 1920
+        logo:
+          allOf:
+          - $ref: '#/components/schemas/BrandMediaRef'
+          - properties:
+              kind:
+                const: image
+          description: Optional reusable brand image. Select a ready image in this brand; rendered only when
+            explicitly placed in a module.
+        corner_radius_px:
+          type: integer
+          enum:
+          - 0
+          - 8
+          - 16
+          - 24
+          description: Optional default radius for page and ordinary module outer surfaces. Explicit page
+            or module radius overrides win. Preset card interiors, popup and sticky surfaces are unchanged.
+      additionalProperties: false
+      required:
+      - colors
+      - font_family
+      - max_content_width_px
+    BrandMediaRef:
+      type: object
+      properties:
+        asset_id:
+          $ref: '#/components/schemas/BrandAssetIdentifier'
+        variant_id:
+          $ref: '#/components/schemas/BrandAssetIdentifier'
+        kind:
+          type: string
+          enum:
+          - image
+          - video
+          - icon
+          - caption
+        alt:
+          type: object
+          properties:
+            en:
+              type: string
+              maxLength: 300
+              minLength: 1
+            am:
+              type: string
+              maxLength: 300
+              minLength: 1
+          additionalProperties: false
+          minProperties: 1
+        decorative:
+          type: boolean
+          default: false
+        fit:
+          type: string
+          enum:
+          - cover
+          - contain
+        ratio:
+          $ref: '#/components/schemas/BrandImageRatio'
+        focal_point:
+          $ref: '#/components/schemas/BrandFocalPoint'
+      additionalProperties: false
+      required:
+      - asset_id
+      - kind
+      allOf:
+      - if:
+          properties:
+            kind:
+              enum:
+              - image
+              - icon
+          required:
+          - kind
+          not:
+            properties:
+              decorative:
+                const: true
+            required:
+            - decorative
+        then:
+          required:
+          - alt
+      description: Asset identity is scoped by the server. Published artifacts pin ready variant_id; authoring
+        may omit it before resolution.
+    BrandAssetIdentifier:
+      type: string
+      minLength: 1
+      maxLength: 80
+      pattern: ^[A-Za-z0-9_-]+$
+    BrandImageRatio:
+      type: string
+      enum:
+      - '21:9'
+      - '16:9'
+      - '3:2'
+      - '1:1'
+      - '4:5'
+      - '9:16'
+      - original
+      - auto
+    BrandFocalPoint:
+      type: object
+      properties:
+        x:
+          type: number
+          minimum: 0
+          maximum: 1
+        y:
+          type: number
+          minimum: 0
+          maximum: 1
+      additionalProperties: false
+      required:
+      - x
+      - y
     BrandSettingsDraft:
       type: object
       properties:

@@ -184,7 +184,7 @@ class Gateway
             case 'listSubmissions':case 'getSubmission':
                 $query = DB::table('submissions')->whereBrand($b)->where('expires', '>', now());
                 Scope::audit($b, 'inbox.read', $r->route('submissionId') ?? $b);
-                $view = fn ($s) => ['id' => $s->id, 'form_revision_id' => $s->revision, 'fields' => json_decode(decrypt($s->body, false))->fields, 'received_at' => date(DATE_ATOM, strtotime($s->created_at)), 'retention_until' => date(DATE_ATOM, strtotime($s->expires)), 'status' => 'new'];
+                $view = fn ($s) => ['id' => $s->id, 'form_revision_id' => $s->revision, 'fields' => json_decode(decrypt($s->body, false))->fields, 'received_at' => date(DATE_ATOM, strtotime($s->created_at)), 'retention_until' => date(DATE_ATOM, strtotime($s->expires)), 'status' => $s->status];
 
                 return $op === 'listSubmissions' ? Pages::of($query, $view) : $view($query->whereId($r->route('submissionId'))->firstOrFail());
             case 'revokePreview':return (new Publishing)->revoke($b, $r->route('grantId'));
