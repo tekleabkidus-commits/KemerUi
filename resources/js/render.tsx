@@ -5,9 +5,11 @@ import {
   DesignRail,
   NavigationDesign,
   PromotionDesign,
+  ModuleMotionSection,
   hasPresentation,
 } from "./design-renderer";
 import bundledIcons from "../../contracts/bundled_icons.json";
+import { moduleMotion } from "./design-options";
 import { Contact } from "./form";
 import {
   Fragment,
@@ -441,6 +443,8 @@ function Block({ n, ctx }: Data) {
     vis = n.visibility || {},
     key = n.type_key || n.kind;
   const custom = hasPresentation(key, c);
+  const motion = moduleMotion(key, c);
+  const ModuleSection = motion ? ModuleMotionSection : "section";
   const t = (en: string, am: string) => (lang === "am" ? am : en);
   const l = (o: any) =>
     typeof o === "string" ? o : (o?.[lang] ?? o?.[fallback] ?? "");
@@ -1447,7 +1451,7 @@ function Block({ n, ctx }: Data) {
       }
       case "support_panel":
       case "social_strip":
-        if (key === "social_strip" && custom)
+        if (custom)
           return (
             <>
               {heading(c.heading)}
@@ -1459,7 +1463,7 @@ function Block({ n, ctx }: Data) {
                   item={x}
                   art={icon(x)}
                   label={l(x.label)}
-                  body={l(x.benefit)}
+                  body={l(key === "support_panel" ? x.hours : x.benefit)}
                   action={link(x.action, l(x.label))}
                 >
                   {find(x.action)?.type === "telegram" && (
@@ -1467,6 +1471,7 @@ function Block({ n, ctx }: Data) {
                   )}
                 </ActionDesign>
               ))}
+              {c.response_note && <p>{l(c.response_note)}</p>}
             </>
           );
         return (
@@ -1923,7 +1928,8 @@ function Block({ n, ctx }: Data) {
     }
   }
   return (
-    <section
+    <ModuleSection
+      {...(motion ? { motion } : {})}
       id={n.id}
       tabIndex={-1}
       aria-label={l(n.accessibility?.label) || undefined}
@@ -1949,7 +1955,7 @@ function Block({ n, ctx }: Data) {
       }}
     >
       {content()}
-    </section>
+    </ModuleSection>
   );
 }
 function Qr({ url }: Data) {

@@ -199,6 +199,10 @@ try {
                 "switched HTTPS to Telegram and reloaded without stale fields",
             );
             await page.goto(route + "members");
+            await page
+                .locator("summary")
+                .filter({ hasText: "Invite people & manage invitations" })
+                .click();
             await button(page, "Invite").waitFor();
             assert.equal(
                 await page
@@ -209,7 +213,9 @@ try {
                 owner ? 1 : 0,
             );
             assert.equal(
-                await page.locator('input[name="inbox"]').first().isVisible(),
+                await page
+                    .locator('details.studio-fold[open] input[name="inbox"]')
+                    .isVisible(),
                 owner,
             );
             const email = await invite(
@@ -218,6 +224,10 @@ try {
             );
             assert.equal(seed("expire-invite", { brand, email }), "1");
             await page.reload();
+            await page
+                .locator("summary")
+                .filter({ hasText: "Invite people & manage invitations" })
+                .click();
             const expired = inviteRow(page, email, "expired");
             await expired.waitFor();
             assert.equal(await button(expired, "Revoke invitation").count(), 0);
@@ -244,8 +254,11 @@ try {
                 0,
             );
         }
-        await page.goto(route + "overview");
-        await page.getByRole("heading", { name: "Brand setup" }).waitFor();
+        await page.goto(route + "brands");
+        await page
+            .getByRole("heading", { name: "One workspace. Every brand." })
+            .waitFor();
+        if (admin) await button(page, "Details").click();
         assert.equal(
             await button(page, "Review withdrawal").count(),
             owner ? 1 : 0,
@@ -269,7 +282,9 @@ try {
                 .click();
             await page.getByLabel("Owner password").fill(actors[i].password);
             await button(page, "Restore drafts").click();
-            await page.getByText("No live release", { exact: true }).waitFor();
+            await page
+                .getByText("Your first release is ahead", { exact: true })
+                .waitFor();
             assert.equal(
                 (await read(page, base + "destinations")).document.actions
                     .length,

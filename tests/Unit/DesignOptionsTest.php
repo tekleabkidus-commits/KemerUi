@@ -10,7 +10,11 @@ class DesignOptionsTest extends TestCase
 {
     private function designOptionGroups(): array
     {
-        return json_decode(file_get_contents(base_path('contracts/design_options.json')), true)['groups'];
+        $groups = json_decode(file_get_contents(base_path('contracts/design_options.json')), true)['groups'];
+        return array_merge($groups, ...array_map(fn ($group) => array_map(
+            fn ($compatible) => array_merge($group, $compatible),
+            $group['compatible_modules'] ?? []
+        ), $groups));
     }
 
     private function example(string $module): object
@@ -39,6 +43,10 @@ class DesignOptionsTest extends TestCase
         }
         $catalogue = json_decode(file_get_contents(base_path('contracts/module_catalogue.json')), true);
         $this->assertCount(28, $catalogue['modules']);
+        foreach ($catalogue['modules'] as $module) {
+            $this->assertStringStartsWith('1. ', $module['name']);
+            $this->assertDoesNotMatchRegularExpression('/^1\. 1\. /', $module['name']);
+        }
         $this->assertSame(86, array_sum(array_map(fn ($m) => count($m['variants']), $catalogue['modules'])));
     }
 
@@ -150,6 +158,31 @@ class DesignOptionsTest extends TestCase
         $this->rejects($promotion);
     }
 
+    public function test_remaining_module_motions_are_optional_allowlisted_and_schema_compatible(): void
+    {
+        $configured = array_column($this->designOptionGroups(), 'module_id');
+        $catalogue = json_decode(file_get_contents(base_path('contracts/module_catalogue.json')), true)['modules'];
+        $motions = json_decode(file_get_contents(base_path('contracts/design_options.json')), true)['module_animations'];
+        $families = array_values(array_filter($catalogue, fn ($m) => !in_array($m['id'], $configured, true)));
+        $this->assertCount(21, $families);
+        $this->assertCount(5, $motions);
+        foreach ($families as $family) {
+            foreach ($motions as $motion) {
+                $node = $this->example($family['id']);
+                $node->content->animation_style = $motion['key'];
+                Contract::schema('module', $node);
+                Contract::schema('page_draft', $node, 'ModuleNode');
+                $this->assertSame($motion['key'], $node->content->animation_style);
+            }
+            $node->content->animation_style = 'unapproved_script';
+            $this->rejects($node);
+            $node->content->animation_style = 'none';
+            Contract::schema('module', $node);
+            $node->content->animation_style = null;
+            Contract::schema('page_draft', $node, 'ModuleNode');
+        }
+    }
+
     public function test_all_schema_copies_keep_the_same_presentation_allowlists(): void
     {
         $expected = json_decode(file_get_contents(base_path('contracts/module.schema.json')), true)['$defs'];
@@ -163,6 +196,7 @@ class DesignOptionsTest extends TestCase
             foreach (range(1, 28) as $number) {
                 $key = sprintf('M%02dContent', $number);
                 $this->assertSame($expected[$key]['properties']['sample_artwork'], $defs[$key]['properties']['sample_artwork'], basename($file));
+                $this->assertSame($expected[$key]['properties']['animation_style'], $defs[$key]['properties']['animation_style'], basename($file));
             }
             foreach ($this->designOptionGroups() as $group) {
                 $key = $group['module_id'].'Content';

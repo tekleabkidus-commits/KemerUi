@@ -160,10 +160,14 @@ class SecondFactor
     {
         $u = $r->user();
         if ($r->isMethod('patch')) {
-            $data = $r->validate(['name' => 'required|string|max:120', 'language' => 'required|in:en,am', 'timezone' => 'required|timezone', 'reduce_motion' => 'required|boolean']);
+            $data = $r->validate(['name' => 'required|string|max:120', 'language' => 'required|in:en,am', 'timezone' => 'required|timezone', 'reduce_motion' => 'required|boolean', 'compact' => 'sometimes|boolean',
+                'notifications' => 'sometimes|array:publication,review,failure,inbox', 'notifications.*' => 'boolean']);
             $u->name = $data['name'];
             unset($data['name']);
-            $u->preferences = $data;
+            if (isset($data['notifications'])) {
+                $data['notifications'] += (array) ($u->preferences['notifications'] ?? []);
+            }
+            $u->preferences = $data + (array) ($u->preferences ?? []);
             $u->save();
         }
         $sessions = DB::table('sessions')->whereUserId($u->id)->orderByDesc('last_activity')->get()->map(fn ($row) => ['id' => hash('sha256', $row->id), 'current' => $row->id === $r->session()->getId(), 'last_activity' => date(DATE_ATOM, $row->last_activity)]);

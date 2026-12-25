@@ -198,7 +198,7 @@
       "id": "M01",
       "requirement_id": "MOD-001",
       "type_key": "hero",
-      "name": "Hero banner",
+      "name": "1. Hero banner",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -344,6 +344,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Desktop split variants use two columns; mobile stacks image and copy in configured reading order. Overlay copy retains padding, natural height and a contrast treatment. Image-only still exposes the accessible headline.",
@@ -373,7 +390,7 @@
       "id": "M02",
       "requirement_id": "MOD-002",
       "type_key": "banner_slider",
-      "name": "Banner slider",
+      "name": "1. Banner slider",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -582,6 +599,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Slides fill their container; split variants stack on mobile. Reserve artwork aspect ratio, allow text growth, and constrain swipe handling to the carousel rather than blocking page scroll.",
@@ -611,7 +645,7 @@
       "id": "M03",
       "requirement_id": "MOD-003",
       "type_key": "icon_navigation",
-      "name": "Product and icon navigation",
+      "name": "1. Product and icon navigation",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -865,7 +899,7 @@
       "id": "M04",
       "requirement_id": "MOD-004",
       "type_key": "promotion_collection",
-      "name": "Promotion collection",
+      "name": "1. Promotion collection",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -1176,7 +1210,7 @@
       "id": "M05",
       "requirement_id": "MOD-005",
       "type_key": "tournament_showcase",
-      "name": "Tournament showcase",
+      "name": "1. Tournament showcase",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -1309,6 +1343,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Desktop may emphasize the lead prize and artwork. Mobile stacks tiers, titles and action; long currency labels wrap. Images reserve ratio but never impose a maximum on text.",
@@ -1338,7 +1389,7 @@
       "id": "M06",
       "requirement_id": "MOD-006",
       "type_key": "game_showcase",
-      "name": "Game or provider showcase",
+      "name": "1. Game or provider showcase",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -1463,6 +1514,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Art grids use a selected ratio and natural captions; provider logos use contain fitting. Horizontal rails remain usable by buttons and keyboard. Mobile columns obey minimum touch-target spacing.",
@@ -1492,7 +1560,7 @@
       "id": "M07",
       "requirement_id": "MOD-007",
       "type_key": "payment_actions",
-      "name": "Deposit and withdrawal action panel",
+      "name": "1. Deposit and withdrawal action panel",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -1702,7 +1770,7 @@
       "id": "M08",
       "requirement_id": "MOD-008",
       "type_key": "step_guide",
-      "name": "Step-by-step guide",
+      "name": "1. Step-by-step guide",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -1858,6 +1926,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Desktop card guides may use columns; mobile returns to a single readable sequence. Screenshots have zoom or readable alternatives when needed. Step bodies grow naturally.",
@@ -1887,7 +1972,7 @@
       "id": "M09",
       "requirement_id": "MOD-009",
       "type_key": "faq",
-      "name": "FAQ accordion",
+      "name": "1. FAQ accordion",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -1985,6 +2070,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "The accordion uses full available width in every band, wrapping question text and expanding answer height. Grouped headings remain outside disclosure controls.",
@@ -2014,7 +2116,7 @@
       "id": "M10",
       "requirement_id": "MOD-010",
       "type_key": "rich_text",
-      "name": "Text and editorial section",
+      "name": "1. Text and editorial section",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -2084,6 +2186,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Text uses a readable line measure and natural height. Split layouts collapse to a single column; unbroken URLs wrap. Mobile typography follows the brand scale without tiny fitted text.",
@@ -2113,7 +2232,7 @@
       "id": "M11",
       "requirement_id": "MOD-011",
       "type_key": "image_gallery",
-      "name": "Image gallery",
+      "name": "1. Image gallery",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -2210,6 +2329,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Grid uses configured ratios; masonry preserves reading order and intrinsic aspect ratios. Mobile reduces columns or uses a controllable carousel. Lazy-loaded media reserves dimensions.",
@@ -2239,7 +2375,7 @@
       "id": "M12",
       "requirement_id": "MOD-012",
       "type_key": "video",
-      "name": "Video section",
+      "name": "1. Video section",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -2343,6 +2479,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Player width follows the container and reserves the media ratio. Split copy stacks on mobile; portrait footage may use a capped visual frame while controls and text remain natural height.",
@@ -2372,7 +2525,7 @@
       "id": "M13",
       "requirement_id": "MOD-013",
       "type_key": "announcement",
-      "name": "Announcement strip or ticker",
+      "name": "1. Announcement strip or ticker",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -2472,6 +2625,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Text wraps in compact bands. Ticker motion must pause and become static when reduced motion is requested. Small containers avoid fixed single-line heights.",
@@ -2510,7 +2680,7 @@
       "id": "M14",
       "requirement_id": "MOD-014",
       "type_key": "countdown",
-      "name": "Countdown campaign",
+      "name": "1. Countdown campaign",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -2669,7 +2839,7 @@
       "id": "M15",
       "requirement_id": "MOD-015",
       "type_key": "support_panel",
-      "name": "Support/contact panel",
+      "name": "1. Support/contact panel",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -2758,6 +2928,40 @@
               "limits": {
                 "max_chars": 120
               }
+            },
+            {
+              "key": "design_preset",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "standard",
+                  "paper_plane",
+                  "signal_ripple",
+                  "community_orbit",
+                  "message_lift",
+                  "aurora_glide"
+                ]
+              },
+              "description": "Use the module design when unset."
+            },
+            {
+              "key": "animation_style",
+              "type": "enum",
+              "required": false,
+              "default": null,
+              "limits": {
+                "values": [
+                  "none",
+                  "drift",
+                  "ripple",
+                  "orbit",
+                  "messages",
+                  "aurora"
+                ]
+              },
+              "description": "Use the module animation when unset; none explicitly disables it."
             }
           ]
         },
@@ -2781,6 +2985,40 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "design_preset",
+          "type": "enum",
+          "required": false,
+          "default": "standard",
+          "limits": {
+            "values": [
+              "standard",
+              "paper_plane",
+              "signal_ripple",
+              "community_orbit",
+              "message_lift",
+              "aurora_glide"
+            ]
+          },
+          "description": "Choose a numbered design independently from its animation."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "drift",
+              "ripple",
+              "orbit",
+              "messages",
+              "aurora"
+            ]
+          },
+          "description": "Choose a numbered motion independently from the design. Reduced-motion preferences are respected."
         }
       ],
       "responsive_behavior": "Large cards split illustration and channels where space allows; compact and mobile layouts stack. Channel buttons wrap and retain full labels. Hours and response notes are visible text.",
@@ -2810,7 +3048,7 @@
       "id": "M16",
       "requirement_id": "MOD-016",
       "type_key": "social_strip",
-      "name": "Telegram and social strip",
+      "name": "1. Telegram and social strip",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -3014,7 +3252,7 @@
       "id": "M17",
       "requirement_id": "MOD-017",
       "type_key": "tabs",
-      "name": "Tabbed content",
+      "name": "1. Tabbed content",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -3116,6 +3354,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Desktop vertical tabs may become a horizontal, labelled scrollable tablist on mobile. Active panels use natural content height and notify the embed loader when height changes. Inactive panels are not focusable.",
@@ -3145,7 +3400,7 @@
       "id": "M18",
       "requirement_id": "MOD-018",
       "type_key": "comparison_table",
-      "name": "Comparison or benefits table",
+      "name": "1. Comparison or benefits table",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -3274,6 +3529,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Desktop tables retain row and column relationships. Mobile uses labelled horizontal scrolling or stacked comparison cards, preserving each cell label. Do not shrink all text to fit.",
@@ -3303,7 +3575,7 @@
       "id": "M19",
       "requirement_id": "MOD-019",
       "type_key": "app_download",
-      "name": "App/download card",
+      "name": "1. App/download card",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -3402,6 +3674,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Split layouts stack on small containers; QR artwork remains sufficiently sized and sits beside a direct accessible link. Descriptive and instruction text grows independently of the art frame.",
@@ -3440,7 +3729,7 @@
       "id": "M20",
       "requirement_id": "MOD-020",
       "type_key": "legal",
-      "name": "Legal and responsible-gaming section",
+      "name": "1. Legal and responsible-gaming section",
       "release": "Core",
       "schema_version": "1.0",
       "variants": [
@@ -3545,6 +3834,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Compact variants remain readable and may expand into full content. Full copy uses a comfortable measure; link collections wrap on mobile. Essential notices must not be reduced to unreadably small text.",
@@ -3574,7 +3880,7 @@
       "id": "M21",
       "requirement_id": "MOD-021",
       "type_key": "leaderboard",
-      "name": "Leaderboard",
+      "name": "1. Leaderboard",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [
@@ -3662,6 +3968,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Desktop tables or podiums become labelled rows/cards on mobile. Preserve ranking order in the DOM; long aliases wrap. Updates must not move focus to another competitor.",
@@ -3691,7 +4014,7 @@
       "id": "M22",
       "requirement_id": "MOD-022",
       "type_key": "results_feed",
-      "name": "Results or winners list",
+      "name": "1. Results or winners list",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [
@@ -3775,6 +4098,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Cards and rows adapt to available width without truncating essential result context. Amount and timestamp labels wrap. Avoid automatic movement that changes the visitor’s reading position.",
@@ -3804,7 +4144,7 @@
       "id": "M23",
       "requirement_id": "MOD-023",
       "type_key": "statistics",
-      "name": "Statistics panel",
+      "name": "1. Statistics panel",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [
@@ -3913,6 +4253,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Tiles reduce columns on mobile; long values wrap or use an approved compact-format rule with the full value available. Units remain beside their corresponding values. No fixed text-box height clips numbers.",
@@ -3942,7 +4299,7 @@
       "id": "M24",
       "requirement_id": "MOD-024",
       "type_key": "agent_directory",
-      "name": "Agent directory",
+      "name": "1. Agent directory",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [
@@ -4031,6 +4388,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Cards reduce columns; filter controls stack and become comfortably sized on mobile. Pagination retains filter state and shows result count. Contact labels wrap without exposing private fields.",
@@ -4060,7 +4434,7 @@
       "id": "M25",
       "requirement_id": "MOD-025",
       "type_key": "location_directory",
-      "name": "Shop/location directory",
+      "name": "1. Shop/location directory",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [
@@ -4193,6 +4567,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Map/list desktop split becomes a list with an optional map panel on mobile. Location names and full addresses remain accessible outside the map. Search controls use full-width mobile placement.",
@@ -4222,7 +4613,7 @@
       "id": "M26",
       "requirement_id": "MOD-026",
       "type_key": "form",
-      "name": "Contact or feedback form",
+      "name": "1. Contact or feedback form",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [
@@ -4359,6 +4750,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Two-column desktop forms collapse to one mobile column. Labels remain above controls; validation messages grow naturally and the submit control remains reachable above mobile keyboards.",
@@ -4388,7 +4796,7 @@
       "id": "M27",
       "requirement_id": "MOD-027",
       "type_key": "popup",
-      "name": "Popup or drawer campaign",
+      "name": "1. Popup or drawer campaign",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [
@@ -4552,6 +4960,23 @@
             ]
           },
           "description": "Bundled sample artwork used only when no uploaded image is selected. Required-media publication checks still apply."
+        },
+        {
+          "key": "animation_style",
+          "type": "enum",
+          "required": false,
+          "default": "none",
+          "limits": {
+            "values": [
+              "none",
+              "slide",
+              "float",
+              "cascade",
+              "tilt",
+              "shine"
+            ]
+          },
+          "description": "Optional Studio module motion; the existing layout is preserved. Pauses on interaction and when offscreen; reduced-motion preferences disable motion."
         }
       ],
       "responsive_behavior": "Dialog width follows its container; mobile may use a bottom sheet. Embed scope is confined to the iframe. Whole-host overlays require the approved host adapter and never escape iframe boundaries implicitly.",
@@ -4581,7 +5006,7 @@
       "id": "M28",
       "requirement_id": "MOD-028",
       "type_key": "sticky_actions",
-      "name": "Sticky action bar",
+      "name": "1. Sticky action bar",
       "release": "Advanced",
       "schema_version": "1.0",
       "variants": [

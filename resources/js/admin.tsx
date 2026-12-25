@@ -1,12 +1,25 @@
+import { StudioCreate } from "./studio-create";
+import {
+    StudioShell,
+    StudioWordmark,
+    StudioModuleLibrary,
+    StudioDesignLibrary,
+    studioTitles,
+    studioWorkflowKinds,
+} from "./studio-shell";
+import {
+    StudioWorkflows,
+    StudioInbox,
+    StudioNotifications,
+} from "./studio-workflows";
 import { Choices } from "./choices";
-import { Gallery } from "./gallery";
-import { ArchivedBrands, BrandArchive } from "./brand-lifecycle";
+import { ArchivedBrands } from "./brand-lifecycle";
 import { Overview } from "./overview";
 import { NewBrand } from "./new-brand";
 import { MediaMetadata } from "./media";
 import { PageCopy } from "./page-copy";
 import { Access } from "./access";
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
     Layers,
@@ -24,6 +37,13 @@ import {
     Database,
     ClipboardList,
     LogOut,
+    Globe,
+    Workflow,
+    Archive,
+    Settings,
+    HelpCircle,
+    BookOpen,
+    Sparkles,
     Plus,
     Search,
     ChevronRight,
@@ -33,6 +53,7 @@ import { Editor } from "./editor";
 import { Select } from "./fields";
 import "./public.css";
 import "./studio.css";
+import "./studio-shell.css";
 const icons: Data = {
     overview: Layers,
     gallery: Shapes,
@@ -49,33 +70,41 @@ const icons: Data = {
     releases: History,
     members: Users,
     "audit-events": Shield,
+    designs: Sparkles,
+    translations: Globe,
+    embeds: Globe,
+    operations: Workflow,
+    brands: Layers,
+    archive: Archive,
+    workspace: Settings,
+    help: HelpCircle,
+    coverage: BookOpen,
+    account: Users,
 };
-const names: Data = {
-    overview: "Brand setup",
-    gallery: "Module gallery",
-    settings: "Brand theme",
-    footers: "Standard footers",
-    members: "Staff & domains",
-    submissions: "Inbox",
-    releases: "Publish history",
-    modules: "Shared modules",
-};
-const title = (key: string) => names[key] || label(key);
+const title = (key: string) =>
+    studioTitles[key] ||
+    {
+        help: "Help & shortcuts",
+        coverage: "Full-site map",
+        account: "My account",
+    }[key as "help"] ||
+    label(key);
 function Logo() {
-    return (
-        <div className="logo">
-            <Layers />
-            Kemer <span>Studio</span>
-        </div>
-    );
+    return <StudioWordmark />;
 }
 function Login() {
     const token = location.pathname.split("/admin/reset/")[1];
-    const [recover, toggle] = useState(!!token),
-        [msg, say] = useState("");
+    const [recover, toggle] = useState(
+            !!token ||
+                new URLSearchParams(location.search).get("recover") === "1",
+        ),
+        [msg, say] = useState(""),
+        [busy, setBusy] = useState(false);
     async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const fields = Object.fromEntries(new FormData(e.currentTarget));
+        setBusy(true);
+        say("");
         try {
             const result = await api(recover ? "recovery" : "session", "POST", {
                 ...fields,
@@ -89,88 +118,131 @@ function Login() {
             else say(result.message);
         } catch (error) {
             say(String(error));
+        } finally {
+            setBusy(false);
         }
     }
     return (
-        <main className="login">
-            <form onSubmit={submit}>
-                <Logo />
-                <h1>
-                    {recover
-                        ? token
-                            ? "Set password"
-                            : "Recover access"
-                        : "Staff sign in"}
-                </h1>
+        <main className="login studio-auth-layout">
+            <section className="studio-auth-story" aria-label="Kemer Studio">
+                <StudioWordmark />
+                <div className="studio-auth-art">
+                    <img src="/design-presets/stadium.webp" alt="" />
+                    <div>
+                        <strong>Ideas, beautifully in place.</strong>
+                        <small>Your Studio. Every page.</small>
+                    </div>
+                </div>
+                <p className="studio-eyebrow">BUILT AROUND YOUR WORK</p>
+                <h2>
+                    Less searching.
+                    <br />
+                    More creating.
+                </h2>
                 <p>
-                    {recover
-                        ? "Use your staff email address."
-                        : "Manage your pages, media and releases."}
+                    Pages, modules, media and people.
+                    <br />
+                    Connected in one thoughtful workspace.
                 </p>
-                <label>
-                    Email address
-                    <input
-                        required
-                        type="email"
-                        name="email"
-                        autoComplete="email"
-                        defaultValue={
-                            new URLSearchParams(location.search).get("email") ||
-                            ""
-                        }
-                    />
-                </label>
-                {(!recover || token) && (
+            </section>
+            <section className="studio-auth-content">
+                <form onSubmit={submit} aria-busy={busy}>
+                    <Logo />
+                    <p className="studio-eyebrow">
+                        {recover ? "ACCOUNT RECOVERY" : "WELCOME BACK"}
+                    </p>
+                    <h1>
+                        {recover
+                            ? token
+                                ? "Set password"
+                                : "Recover access"
+                            : "Your next great page starts here."}
+                    </h1>
+                    <p>
+                        {recover
+                            ? "Use your staff email address."
+                            : "Sign in to your Kemer Studio workspace."}
+                    </p>
                     <label>
-                        Password
+                        Email address
                         <input
                             required
-                            name="password"
-                            type="password"
-                            autoComplete={
-                                token ? "new-password" : "current-password"
+                            type="email"
+                            name="email"
+                            autoComplete="email"
+                            defaultValue={
+                                new URLSearchParams(location.search).get(
+                                    "email",
+                                ) || ""
                             }
                         />
                     </label>
-                )}
-                {token && (
-                    <label>
-                        Confirm password
-                        <input
-                            required
-                            type="password"
-                            name="password_confirmation"
-                        />
-                    </label>
-                )}
-                <p role="alert">{msg}</p>
-                <button className="primary">
-                    {recover
-                        ? token
-                            ? "Save password"
-                            : "Send recovery link"
-                        : "Sign in"}
-                    <ChevronRight />
-                </button>
-                <button
-                    type="button"
-                    className="link"
-                    onClick={() => {
-                        if (token) location.href = "/";
-                        else toggle(!recover);
-                        say("");
-                    }}
-                >
-                    {recover ? "Back to sign in" : "Forgot your password?"}
-                </button>
-            </form>
+                    {(!recover || token) && (
+                        <label>
+                            Password
+                            <input
+                                required
+                                name="password"
+                                type="password"
+                                autoComplete={
+                                    token ? "new-password" : "current-password"
+                                }
+                            />
+                        </label>
+                    )}
+                    {token && (
+                        <label>
+                            Confirm password
+                            <input
+                                required
+                                type="password"
+                                autoComplete="new-password"
+                                name="password_confirmation"
+                            />
+                        </label>
+                    )}
+                    {msg && <p role="alert">{msg}</p>}
+                    <button className="primary" disabled={busy}>
+                        {busy
+                            ? "Please wait…"
+                            : recover
+                              ? token
+                                  ? "Save password"
+                                  : "Send recovery link"
+                              : "Sign in"}
+                        <ChevronRight />
+                    </button>
+                    <button
+                        type="button"
+                        className="link"
+                        onClick={() => {
+                            if (token) location.href = "/";
+                            else toggle(!recover);
+                            say("");
+                        }}
+                    >
+                        {recover ? "Back to sign in" : "Forgot your password?"}
+                    </button>
+                    <p className="studio-auth-note">
+                        Your account gives you access only to the brands and
+                        tools assigned to you.
+                    </p>
+                </form>
+            </section>
         </main>
     );
 }
-const logout = () =>
+const logout = () => {
+    if (
+        !window.dispatchEvent(
+            new CustomEvent("studio:before-navigate", { cancelable: true }),
+        )
+    )
+        return;
     api("session", "DELETE")
         .then(() => (location.href = "/"))
         .catch(alert);
+};
 function PinnedVersions({ entry }: Data) {
     return (
         <div className="pinned-versions">
@@ -233,13 +305,21 @@ function Pager({
     );
 }
 function Studio({ session: initialSession }: Data) {
+    const navigationRequest = useRef(0);
     const [session, setSession] = useState(initialSession);
+    const [workspace, setWorkspace] = useState<Data>({});
     const parts = location.pathname.split("/");
     const [brand, choose] = useState<Data>(
         session.brands.find((b: Data) => b.id === parts[3]) ||
             session.brands[0],
     );
-    const [kind, tab] = useState(icons[parts[4]] ? parts[4] : "pages"),
+    const [kind, tab] = useState(
+            location.pathname === "/admin/profile"
+                ? "account"
+                : icons[parts[4]]
+                  ? parts[4]
+                  : "overview",
+        ),
         [list, rows] = useState<Data[]>([]),
         [history, log] = useState<Data>({}),
         [context, prepare] = useState<Data>({}),
@@ -288,9 +368,18 @@ function Studio({ session: initialSession }: Data) {
                   : {}),
           })
         : "";
-    const canEdit = ["settings", "destinations"].includes(kind) ? admin : edit;
+    const canEdit = ["settings", "destinations"].includes(editor?.kind || kind)
+        ? admin
+        : edit;
     const reload = () => refresh((i) => i + 1);
     const go = (k: string, b = brand, search = "") => {
+        if (
+            !window.dispatchEvent(
+                new CustomEvent("studio:before-navigate", { cancelable: true }),
+            )
+        )
+            return false;
+        navigationRequest.current++;
         tab(k);
         choose(b);
         query(search);
@@ -302,7 +391,7 @@ function Studio({ session: initialSession }: Data) {
         turn(1);
         windowChanged(null);
         rows([]);
-        if (b.id !== brand?.id) {
+        if (b?.id !== brand?.id) {
             prepare({});
             log({});
         }
@@ -312,20 +401,85 @@ function Studio({ session: initialSession }: Data) {
         window.history.replaceState(
             null,
             "",
-            "/admin/brands/" + b.id + "/" + k,
+            b?.id ? "/admin/brands/" + b.id + "/" + k : "/admin",
         );
+        return true;
     };
+    useEffect(() => {
+        if (!brand) return;
+        let live = true;
+        setWorkspace({});
+        api(base + "workspace")
+            .then((result) => {
+                if (!live) return;
+                setWorkspace(result);
+                const initial =
+                    location.pathname === "/admin" ||
+                    location.pathname === "/admin/";
+                const preferred = result.preferences?.start_page;
+                if (initial && preferred && icons[preferred]) go(preferred);
+            })
+            .catch(() => {
+                /* Other brand tools remain available if preferences cannot load. */
+            });
+        return () => {
+            live = false;
+        };
+    }, [base]);
+    useEffect(() => {
+        function preferences(event: Event) {
+            const next = (event as CustomEvent).detail || {};
+            document.documentElement.classList.toggle(
+                "reduce-motion",
+                !!next.reduce_motion,
+            );
+            document.documentElement.classList.toggle(
+                "studio-compact",
+                !!next.compact,
+            );
+            setSession((old: Data) => ({
+                ...old,
+                user: {
+                    ...old.user,
+                    preferences: { ...old.user.preferences, ...next },
+                },
+            }));
+            api("session")
+                .then((nextSession) => setSession(nextSession))
+                .catch(() => {});
+        }
+        function changed(event: Event) {
+            setWorkspace((event as CustomEvent).detail || {});
+        }
+        window.addEventListener("studio:preferences", preferences);
+        window.addEventListener("studio:workspace", changed);
+        return () => {
+            window.removeEventListener("studio:preferences", preferences);
+            window.removeEventListener("studio:workspace", changed);
+        };
+    }, []);
     const attempt = async (fn: () => Promise<any>) => {
+        say("");
         try {
             await fn();
             show(null);
             reload();
         } catch (e) {
-            alert(String(e));
+            say(String(e));
         }
     };
     useEffect(() => {
-        if (!brand || editor || kind === "overview" || kind === "gallery")
+        if (
+            !brand ||
+            editor ||
+            [
+                "overview",
+                "gallery",
+                "designs",
+                "submissions",
+                ...studioWorkflowKinds,
+            ].includes(kind)
+        )
             return;
         let live = true,
             loading = false;
@@ -436,12 +590,57 @@ function Studio({ session: initialSession }: Data) {
     }, [base, kind, generation, editor, listQuery]);
     const ctx = {
         ...context,
+        workspace,
         preferences: session.user.preferences,
         actor: session.user.id,
         base,
         edit: canEdit,
         publish,
     };
+    async function openResource(record: Data) {
+        if (
+            !window.dispatchEvent(
+                new CustomEvent("studio:before-navigate", { cancelable: true }),
+            )
+        )
+            return;
+        const request = ++navigationRequest.current;
+        try {
+            const [fresh, settings, destinations] = await Promise.all([
+                api(base + record.kind + "/" + record.id + "/draft"),
+                api(base + "settings/draft"),
+                api(base + "destinations"),
+            ]);
+            if (request !== navigationRequest.current) return;
+            prepare((old: Data) => ({
+                ...old,
+                settings: settings.document,
+                actions: destinations.document.actions,
+            }));
+            open(fresh);
+        } catch (error) {
+            if (request === navigationRequest.current) say(String(error));
+        }
+    }
+    async function quickCreate(type: string) {
+        if (go(type) === false) return;
+        try {
+            const [settings, destinations] = await Promise.all([
+                api(base + "settings/draft"),
+                api(base + "destinations"),
+            ]);
+            if (location.pathname !== "/admin/brands/" + brand.id + "/" + type)
+                return;
+            prepare((old: Data) => ({
+                ...old,
+                settings: settings.document,
+                actions: destinations.document.actions,
+            }));
+            show({ new: true });
+        } catch (error) {
+            say(String(error));
+        }
+    }
     async function review(
         item: Data,
         action = "publications",
@@ -456,7 +655,7 @@ function Studio({ session: initialSession }: Data) {
             if (editor) open(item);
             show({ item, path, action, release_id, review, restore });
         } catch (e) {
-            alert(e);
+            say(String(e));
         }
     }
     const [revoked, deny] = useState(false);
@@ -518,26 +717,17 @@ function Studio({ session: initialSession }: Data) {
     }, [brand, kind, session.user.id]);
     if (revoked)
         return (
-            <main className="studio">
-                <p role="alert">
-                    Your access has changed.{" "}
-                    <a href="/admin">Check access and sign in again</a>
-                </p>
+            <main className="login">
+                <div role="alert">
+                    <h1>Access changed</h1>
+                    <p>
+                        Your access has changed.{" "}
+                        <a href="/admin">Check access and sign in again</a>
+                    </p>
+                </div>
             </main>
         );
 
-    if (editor && !dialog)
-        return (
-            <Editor
-                initial={editor}
-                ctx={ctx}
-                release={review}
-                close={() => {
-                    open(null);
-                    reload();
-                }}
-            />
-        );
     const create = (type: string, name: string, doc: Data) =>
         attempt(async () => {
             const item = await api(base + type, "POST", {
@@ -545,7 +735,7 @@ function Studio({ session: initialSession }: Data) {
                 document: doc,
             });
             go(type);
-            open(item);
+            await openResource(item);
         });
     const normal = [
         "pages",
@@ -573,216 +763,256 @@ function Studio({ session: initialSession }: Data) {
     const Icon = icons[kind];
     const origin = location.origin;
     return (
-        <div className="studio">
-            <nav>
-                <Logo />
-                {brand && (
-                    <select
-                        aria-label="Brand"
-                        value={brand.id}
-                        onChange={(e) =>
-                            go(
-                                "pages",
-                                session.brands.find(
-                                    (b: Data) => b.id === e.target.value,
-                                ),
+        <StudioShell
+            brand={brand}
+            session={session}
+            kind={kind}
+            go={go}
+            create={quickCreate}
+            newBrand={() => {
+                if (
+                    window.dispatchEvent(
+                        new CustomEvent("studio:before-navigate", {
+                            cancelable: true,
+                        }),
+                    )
+                )
+                    show({ brand: true });
+            }}
+            logout={logout}
+            compact={!!editor}
+            openResource={openResource}
+            notifications={
+                <StudioNotifications base={base} brand={brand} go={go} />
+            }
+        >
+            {!editor &&
+                session.archived?.length > 0 &&
+                (!brand || kind === "overview") && (
+                    <ArchivedBrands brands={session.archived} />
+                )}
+            {editor ? (
+                <>
+                    {msg && <p role="alert">{msg}</p>}
+                    <Editor
+                        key={editor.kind + ":" + editor.id}
+                        initial={editor}
+                        ctx={ctx}
+                        release={review}
+                        close={(force = false) => {
+                            if (
+                                !force &&
+                                !window.dispatchEvent(
+                                    new CustomEvent("studio:before-navigate", {
+                                        cancelable: true,
+                                    }),
+                                )
                             )
-                        }
-                    >
-                        {session.brands.map((b: Data) => (
-                            <option key={b.id} value={b.id}>
-                                {b.name}
-                            </option>
-                        ))}
-                    </select>
-                )}
-                {!!session.workspaces.length && (
-                    <button
-                        className="link"
-                        onClick={() => show({ brand: true })}
-                    >
-                        <Plus />
-                        New brand
-                    </button>
-                )}
-                {brand && (
-                    <div className="navitems">
-                        {Object.keys(icons)
-                            .filter(
-                                (k) =>
-                                    !(
-                                        (k === "members" && !admin) ||
-                                        (k === "audit-events" &&
-                                            brand.role === "Viewer")
-                                    ) && !(k === "submissions" && !brand.inbox),
-                            )
-                            .map((k) => {
-                                const I = icons[k];
-                                return (
-                                    <button
-                                        key={k}
-                                        className={kind === k ? "active" : ""}
-                                        onClick={() => go(k)}
-                                    >
-                                        <I />
-                                        {title(k)}
-                                    </button>
-                                );
-                            })}
-                    </div>
-                )}
-                <button onClick={logout}>
-                    <LogOut />
-                    Sign out
-                </button>
-            </nav>
-            <main>
-                <header>
-                    <small>
-                        {brand?.name || "Workspace"} / {brand?.role}
-                    </small>
-                    <a href="/admin/profile">{session.user.email}</a>
-                </header>
-                {session.archived?.length > 0 &&
-                    (!brand || kind === "overview") && (
-                        <ArchivedBrands brands={session.archived} />
+                                return;
+                            open(null);
+                            reload();
+                        }}
+                    />
+                </>
+            ) : !brand &&
+              ["account", "help", "coverage", "brands"].includes(kind) ? (
+                <StudioWorkflows
+                    kind={kind}
+                    base={base}
+                    brand={brand}
+                    session={session}
+                    ctx={ctx}
+                    go={go}
+                    open={openResource}
+                    review={review}
+                    reload={reload}
+                />
+            ) : !brand ? (
+                <div className="empty">
+                    {session.workspaces.length ? (
+                        <NewBrand session={session} />
+                    ) : (
+                        "No assigned brands. Contact your workspace owner."
                     )}
-                {!brand ? (
-                    <div className="empty">
-                        {session.workspaces.length ? (
-                            <NewBrand session={session} />
-                        ) : (
-                            "No assigned brands. Contact your workspace owner."
+                </div>
+            ) : kind === "gallery" ? (
+                <StudioModuleLibrary
+                    key={brand.id}
+                    edit={edit}
+                    filter={q}
+                    lang={session.user.preferences.language || "en"}
+                    onAdd={(n: Data) =>
+                        create(
+                            "modules",
+                            modules.find((m) => m.type_key === n.type_key)
+                                ?.name || "Shared module",
+                            n,
+                        )
+                    }
+                />
+            ) : kind === "designs" ? (
+                <StudioDesignLibrary
+                    key={brand.id}
+                    edit={edit}
+                    lang={session.user.preferences.language || "en"}
+                    onAdd={(n: Data) =>
+                        create(
+                            "modules",
+                            modules.find((m) => m.type_key === n.type_key)
+                                ?.name || "Shared module",
+                            n,
+                        )
+                    }
+                />
+            ) : kind === "submissions" ? (
+                <StudioInbox
+                    key={brand.id}
+                    base={base}
+                    brand={brand}
+                    session={session}
+                    ctx={ctx}
+                    go={go}
+                />
+            ) : studioWorkflowKinds.includes(kind) ? (
+                <StudioWorkflows
+                    key={brand.id + kind}
+                    kind={kind}
+                    base={base}
+                    brand={brand}
+                    session={session}
+                    ctx={ctx}
+                    go={go}
+                    open={openResource}
+                    review={review}
+                    reload={reload}
+                />
+            ) : kind === "overview" ? (
+                <>
+                    <Overview
+                        key={brand.id}
+                        base={base}
+                        admin={admin}
+                        go={go}
+                        brand={brand}
+                        edit={edit}
+                        create={() => quickCreate("pages")}
+                        open={openResource}
+                    />
+                </>
+            ) : (
+                <>
+                    <div className="heading">
+                        <h1>{title(kind)}</h1>
+                        {kind === "audit-events" && admin && (
+                            <a
+                                download
+                                href={
+                                    "/api/v1/studio/" +
+                                    base +
+                                    "audit-events/export"
+                                }
+                            >
+                                Export latest 100 events
+                            </a>
+                        )}
+                        {normal && canEdit && (
+                            <button
+                                className="primary"
+                                onClick={() => quickCreate(kind)}
+                            >
+                                <Plus />
+                                Create{" "}
+                                {kind === "form-definitions"
+                                    ? "form"
+                                    : kind.slice(0, -1)}
+                            </button>
                         )}
                     </div>
-                ) : kind === "gallery" ? (
-                    <Gallery key={brand.id} />
-                ) : kind === "overview" ? (
-                    <>
-                        <Overview
-                            key={brand.id}
-                            base={base}
-                            admin={admin}
-                            go={go}
-                        />
-                        {brand.role === "Owner" && (
-                            <BrandArchive key={brand.id} base={base} />
-                        )}
-                    </>
-                ) : (
-                    <>
-                        <div className="heading">
-                            <h1>{title(kind)}</h1>
-                            {kind === "audit-events" && admin && (
-                                <a
-                                    download
-                                    href={
-                                        "/api/v1/studio/" +
-                                        base +
-                                        "audit-events/export"
+                    {msg && <p role="alert">{msg}</p>}
+                    {kind === "media" && edit && (
+                        <label>
+                            Upload image, icon, MP4 or WebVTT
+                            <input
+                                type="file"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                        const data = new FormData();
+                                        data.append("file", file);
+                                        attempt(() =>
+                                            api(
+                                                base + "media/uploads",
+                                                "POST",
+                                                data,
+                                            ),
+                                        );
                                     }
-                                >
-                                    Export latest 100 events
-                                </a>
+                                }}
+                            />
+                        </label>
+                    )}
+                    {kind === "members" && (
+                        <>
+                            {context.ownership?.recipient && (
+                                <section>
+                                    <p>
+                                        Pending workspace transfer ·{" "}
+                                        {context.ownership.workspace} · expires{" "}
+                                        {new Date(
+                                            context.ownership.expires,
+                                        ).toLocaleString()}
+                                    </p>
+                                    {brand.role === "Owner" ? (
+                                        <button
+                                            onClick={() =>
+                                                attempt(() =>
+                                                    api(
+                                                        base + "ownership",
+                                                        "DELETE",
+                                                    ),
+                                                )
+                                            }
+                                        >
+                                            Cancel transfer
+                                        </button>
+                                    ) : (
+                                        <form
+                                            onSubmit={(e) => {
+                                                e.preventDefault();
+                                                const password = new FormData(
+                                                    e.currentTarget,
+                                                ).get("password");
+                                                e.currentTarget.reset();
+                                                attempt(async () => {
+                                                    await api(
+                                                        base + "ownership",
+                                                        "POST",
+                                                        { password },
+                                                    );
+                                                    location.reload();
+                                                });
+                                            }}
+                                        >
+                                            <label>
+                                                Confirm your password to take
+                                                ownership of all workspace
+                                                brands
+                                                <input
+                                                    type="password"
+                                                    autoComplete="current-password"
+                                                    name="password"
+                                                    required
+                                                />
+                                            </label>
+                                            <button>Accept ownership</button>
+                                        </form>
+                                    )}
+                                </section>
                             )}
-                            {normal && canEdit && (
-                                <button
-                                    className="primary"
-                                    onClick={() => show({ new: true })}
-                                >
-                                    <Plus />
-                                    Create{" "}
-                                    {kind === "form-definitions"
-                                        ? "form"
-                                        : kind.slice(0, -1)}
-                                </button>
-                            )}
-                        </div>
-                        {msg && <p role="alert">{msg}</p>}
-                        {kind === "media" && edit && (
-                            <label>
-                                Upload image, icon, MP4 or WebVTT
-                                <input
-                                    type="file"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (file) {
-                                            const data = new FormData();
-                                            data.append("file", file);
-                                            attempt(() =>
-                                                api(
-                                                    base + "media/uploads",
-                                                    "POST",
-                                                    data,
-                                                ),
-                                            );
-                                        }
-                                    }}
-                                />
-                            </label>
-                        )}
-                        {kind === "members" && (
-                            <>
-                                {context.ownership?.recipient && (
-                                    <section>
-                                        <p>
-                                            Pending workspace transfer ·{" "}
-                                            {context.ownership.workspace} ·
-                                            expires{" "}
-                                            {new Date(
-                                                context.ownership.expires,
-                                            ).toLocaleString()}
-                                        </p>
-                                        {brand.role === "Owner" ? (
-                                            <button
-                                                onClick={() =>
-                                                    attempt(() =>
-                                                        api(
-                                                            base + "ownership",
-                                                            "DELETE",
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                Cancel transfer
-                                            </button>
-                                        ) : (
-                                            <form
-                                                onSubmit={(e) => {
-                                                    e.preventDefault();
-                                                    const password =
-                                                        new FormData(
-                                                            e.currentTarget,
-                                                        ).get("password");
-                                                    e.currentTarget.reset();
-                                                    attempt(async () => {
-                                                        await api(
-                                                            base + "ownership",
-                                                            "POST",
-                                                            { password },
-                                                        );
-                                                        location.reload();
-                                                    });
-                                                }}
-                                            >
-                                                <label>
-                                                    Confirm your password to
-                                                    take ownership of all
-                                                    workspace brands
-                                                    <input
-                                                        type="password"
-                                                        autoComplete="current-password"
-                                                        name="password"
-                                                        required
-                                                    />
-                                                </label>
-                                                <button>
-                                                    Accept ownership
-                                                </button>
-                                            </form>
-                                        )}
-                                    </section>
-                                )}
+                            <details className="studio-fold">
+                                <summary>
+                                    Invite people & manage invitations
+                                </summary>
                                 <form
                                     className="bar"
                                     onSubmit={(e) => {
@@ -898,8 +1128,11 @@ function Studio({ session: initialSession }: Data) {
                                         ))
                                     }
                                 </Choices>
-                                {(brand.role === "Owner" ||
-                                    brand.integration_access) && (
+                            </details>
+                            {(brand.role === "Owner" ||
+                                brand.integration_access) && (
+                                <details className="studio-fold">
+                                    <summary>Approved embed origins</summary>
                                     <form
                                         key={brand.id}
                                         onSubmit={(e) => {
@@ -939,13 +1172,17 @@ function Studio({ session: initialSession }: Data) {
                                             />
                                         </label>
                                         <button>Save origins</button>
-                                    </form>
-                                )}
-                            </>
-                        )}
-                        {kind === "releases" && (
-                            <>
-                                <h2>Operations</h2>
+                                    </form>{" "}
+                                </details>
+                            )}
+                        </>
+                    )}
+                    {kind === "releases" && (
+                        <>
+                            <details className="studio-fold">
+                                <summary>
+                                    Delivery operations & scheduled publications
+                                </summary>
                                 {history.pulses && (
                                     <p role="status">
                                         At last refresh ·{" "}
@@ -1056,263 +1293,258 @@ function Studio({ session: initialSession }: Data) {
                                                 )}
                                         </article>
                                     ))}
-                                <h2>Brand releases</h2>
-                            </>
-                        )}
-                        <div className="bar">
-                            <Search />
-                            <input
-                                aria-label="Search"
-                                placeholder={
-                                    kind === "releases"
-                                        ? "Release, target or actor"
-                                        : kind === "members"
-                                          ? "Name, email, role or ID"
-                                          : records
-                                            ? kind === "submissions"
-                                                ? "Submission or form ID"
-                                                : "Event, target, actor or ID"
-                                            : "Search by name or ID"
+                            </details>
+                            <h2>Brand releases</h2>
+                        </>
+                    )}
+                    <div className="bar">
+                        <Search />
+                        <input
+                            aria-label="Search"
+                            placeholder={
+                                kind === "releases"
+                                    ? "Release, target or actor"
+                                    : kind === "members"
+                                      ? "Name, email, role or ID"
+                                      : records
+                                        ? kind === "submissions"
+                                            ? "Submission or form ID"
+                                            : "Event, target, actor or ID"
+                                        : "Search by name or ID"
+                            }
+                            value={q}
+                            maxLength={200}
+                            onChange={(e) => {
+                                query(e.target.value);
+                                if (paged) {
+                                    turn(1);
+                                    rows([]);
+                                    windowChanged(null);
                                 }
-                                value={q}
-                                maxLength={200}
-                                onChange={(e) => {
-                                    query(e.target.value);
-                                    if (paged) {
-                                        turn(1);
-                                        rows([]);
-                                        windowChanged(null);
-                                    }
-                                }}
-                            />
-                            {paged && (
-                                <>
+                            }}
+                        />
+                        {paged && (
+                            <>
+                                <label>
+                                    Sort by
+                                    <select
+                                        value={sort}
+                                        onChange={(e) => {
+                                            order(e.target.value);
+                                            turn(1);
+                                            rows([]);
+                                            windowChanged(null);
+                                        }}
+                                    >
+                                        <option value="recent">
+                                            {kind === "members"
+                                                ? "Newest accounts"
+                                                : records
+                                                  ? "Newest first"
+                                                  : "Recently updated"}
+                                        </option>
+                                        {records ? (
+                                            <option value="oldest">
+                                                Oldest first
+                                            </option>
+                                        ) : (
+                                            <option value="name">Name</option>
+                                        )}
+                                    </select>
+                                </label>
+                                {!records && kind !== "members" && (
                                     <label>
-                                        Sort by
+                                        Filter by language
                                         <select
-                                            value={sort}
+                                            value={language}
                                             onChange={(e) => {
-                                                order(e.target.value);
+                                                filterLanguage(e.target.value);
                                                 turn(1);
                                                 rows([]);
                                                 windowChanged(null);
                                             }}
                                         >
-                                            <option value="recent">
-                                                {kind === "members"
-                                                    ? "Newest accounts"
-                                                    : records
-                                                      ? "Newest first"
-                                                      : "Recently updated"}
+                                            <option value="">
+                                                All languages
                                             </option>
-                                            {records ? (
-                                                <option value="oldest">
-                                                    Oldest first
-                                                </option>
-                                            ) : (
-                                                <option value="name">
-                                                    Name
-                                                </option>
-                                            )}
+                                            <option value="en">English</option>
+                                            <option value="am">አማርኛ</option>
                                         </select>
                                     </label>
-                                    {!records && kind !== "members" && (
-                                        <label>
-                                            Filter by language
-                                            <select
-                                                value={language}
-                                                onChange={(e) => {
-                                                    filterLanguage(
-                                                        e.target.value,
-                                                    );
-                                                    turn(1);
-                                                    rows([]);
-                                                    windowChanged(null);
-                                                }}
-                                            >
-                                                <option value="">
-                                                    All languages
-                                                </option>
-                                                <option value="en">
-                                                    English
-                                                </option>
-                                                <option value="am">አማርኛ</option>
-                                            </select>
-                                        </label>
-                                    )}
-                                </>
-                            )}
-                            <small role="status">
-                                {paged
-                                    ? windowInfo
-                                        ? windowInfo.total === 1
-                                            ? "1 result"
-                                            : windowInfo.total + " results"
-                                        : "Loading…"
-                                    : filtered.length + " results"}
-                            </small>
-                            {paged && windowInfo && (
-                                <Pager info={windowInfo} onPage={turn} />
-                            )}
-                        </div>
-                        {(!paged || windowInfo) && !filtered.length && !msg && (
-                            <div className="empty">
-                                <Icon />
-                                <h2>
-                                    {q
-                                        ? "No matches"
-                                        : "No " +
-                                          title(kind).toLowerCase() +
-                                          " yet"}
-                                </h2>
-                                {normal && edit
-                                    ? "Create your first draft to get started."
-                                    : ""}
-                            </div>
+                                )}
+                            </>
                         )}
-                        {filtered.map((x, i) => {
-                            const live = history.entries?.[x.id],
-                                path = base + kind + "/" + x.id;
-                            if (kind === "media")
-                                return (
-                                    <article key={x.id}>
-                                        {x.state === "ready" &&
-                                            x.mime.startsWith("image/") && (
-                                                <img
-                                                    width={86}
-                                                    src={
-                                                        "/media/" +
-                                                        x.id +
-                                                        "/" +
-                                                        x.variants[0].file
-                                                    }
-                                                />
-                                            )}
-                                        <strong>{x.name}</strong>
-                                        {x.state}{" "}
-                                        {x.state === "failed" && x.failed_step}{" "}
-                                        · {Math.ceil(x.bytes / 1024)} KiB ·{" "}
-                                        {x.usage_count} drafts ·{" "}
-                                        {x.metadata.folder}{" "}
-                                        {x.metadata.tags?.join(", ")}
-                                        {edit && x.state === "ready" && (
-                                            <button
-                                                onClick={() =>
-                                                    show({ metadata: x, path })
+                        <small role="status">
+                            {paged
+                                ? windowInfo
+                                    ? windowInfo.total === 1
+                                        ? "1 result"
+                                        : windowInfo.total + " results"
+                                    : "Loading…"
+                                : filtered.length + " results"}
+                        </small>
+                        {paged && windowInfo && (
+                            <Pager info={windowInfo} onPage={turn} />
+                        )}
+                    </div>
+                    {(!paged || windowInfo) && !filtered.length && !msg && (
+                        <div className="empty">
+                            <Icon />
+                            <h2>
+                                {q
+                                    ? "No matches"
+                                    : "No " +
+                                      title(kind).toLowerCase() +
+                                      " yet"}
+                            </h2>
+                            {normal && edit
+                                ? "Create your first draft to get started."
+                                : ""}
+                        </div>
+                    )}
+                    {filtered.map((x, i) => {
+                        const live = history.entries?.[x.id],
+                            path = base + kind + "/" + x.id;
+                        if (kind === "media")
+                            return (
+                                <article key={x.id}>
+                                    {x.state === "ready" &&
+                                        x.mime.startsWith("image/") && (
+                                            <img
+                                                width={86}
+                                                src={
+                                                    "/media/" +
+                                                    x.id +
+                                                    "/" +
+                                                    x.variants[0].file
                                                 }
-                                            >
-                                                Edit details
-                                            </button>
+                                            />
                                         )}
-                                        {x.variants
-                                            .map((v: Data) => v.width)
-                                            .join(" / ")}{" "}
+                                    <strong>{x.name}</strong>
+                                    {x.state}{" "}
+                                    {x.state === "failed" && x.failed_step} ·{" "}
+                                    {Math.ceil(x.bytes / 1024)} KiB ·{" "}
+                                    {x.usage_count} drafts · {x.metadata.folder}{" "}
+                                    {x.metadata.tags?.join(", ")}
+                                    {edit && x.state === "ready" && (
                                         <button
                                             onClick={() =>
-                                                api(path + "/usage")
-                                                    .then((usage) =>
-                                                        show({
-                                                            usage,
-                                                            asset: x,
-                                                            path,
-                                                        }),
-                                                    )
-                                                    .catch(alert)
+                                                show({ metadata: x, path })
                                             }
                                         >
-                                            Used on
+                                            Edit details
                                         </button>
-                                        {edit && (
-                                            <button
-                                                onClick={() =>
-                                                    attempt(() =>
-                                                        api(
-                                                            path +
-                                                                (x.state ===
-                                                                "failed"
-                                                                    ? "/retry"
-                                                                    : "/archive"),
-                                                            "POST",
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                {x.state === "failed"
-                                                    ? "Retry"
-                                                    : "Archive"}
-                                            </button>
-                                        )}
-                                    </article>
-                                );
-                            if (kind === "members")
-                                return (
-                                    <article key={x.staff}>
-                                        {x.email} · {x.role}
-                                        {x.also_editor ? " + Editor" : ""}
-                                        {brand.role === "Owner" &&
-                                            x.role === "Administrator" &&
-                                            !x.suspended && (
-                                                <details>
+                                    )}
+                                    {x.variants
+                                        .map((v: Data) => v.width)
+                                        .join(" / ")}{" "}
+                                    <button
+                                        onClick={() =>
+                                            api(path + "/usage")
+                                                .then((usage) =>
+                                                    show({
+                                                        usage,
+                                                        asset: x,
+                                                        path,
+                                                    }),
+                                                )
+                                                .catch((error) =>
+                                                    say(String(error)),
+                                                )
+                                        }
+                                    >
+                                        Used on
+                                    </button>
+                                    {edit && (
+                                        <button
+                                            onClick={() =>
+                                                attempt(() =>
+                                                    api(
+                                                        path +
+                                                            (x.state ===
+                                                            "failed"
+                                                                ? "/retry"
+                                                                : "/archive"),
+                                                        "POST",
+                                                    ),
+                                                )
+                                            }
+                                        >
+                                            {x.state === "failed"
+                                                ? "Retry"
+                                                : "Archive"}
+                                        </button>
+                                    )}
+                                </article>
+                            );
+                        if (kind === "members")
+                            return (
+                                <article key={x.staff}>
+                                    {x.email} · {x.role}
+                                    {x.also_editor ? " + Editor" : ""}
+                                    {brand.role === "Owner" &&
+                                        x.role === "Administrator" &&
+                                        !x.suspended && (
+                                            <details>
+                                                <summary>
+                                                    Transfer workspace ownership
+                                                </summary>
+                                                <p>
+                                                    All brands in this workspace
+                                                    will transfer if this
+                                                    administrator accepts within
+                                                    24 hours. Your access will
+                                                    end. This replaces any prior
+                                                    offer.
+                                                </p>
+                                                <form
+                                                    onSubmit={(e) => {
+                                                        e.preventDefault();
+                                                        const password =
+                                                            new FormData(
+                                                                e.currentTarget,
+                                                            ).get("password");
+                                                        e.currentTarget.reset();
+                                                        attempt(() =>
+                                                            api(
+                                                                base +
+                                                                    "ownership",
+                                                                "PUT",
+                                                                {
+                                                                    recipient:
+                                                                        x.staff,
+                                                                    password,
+                                                                },
+                                                            ),
+                                                        );
+                                                    }}
+                                                >
+                                                    <label>
+                                                        Confirm owner password
+                                                        <input
+                                                            type="password"
+                                                            autoComplete="current-password"
+                                                            name="password"
+                                                            required
+                                                        />
+                                                    </label>
+                                                    <button>
+                                                        Offer ownership
+                                                    </button>
+                                                </form>
+                                            </details>
+                                        )}{" "}
+                                    {x.suspended ? " · Suspended" : ""}
+                                    {x.staff !== session.user.id &&
+                                        (brand.role === "Owner" ||
+                                            (!x.inbox &&
+                                                x.role !==
+                                                    "Administrator")) && (
+                                            <>
+                                                <details className="studio-staff-access">
                                                     <summary>
-                                                        Transfer workspace
-                                                        ownership
+                                                        Edit access
                                                     </summary>
-                                                    <p>
-                                                        All brands in this
-                                                        workspace will transfer
-                                                        if this administrator
-                                                        accepts within 24 hours.
-                                                        Your access will end.
-                                                        This replaces any prior
-                                                        offer.
-                                                    </p>
-                                                    <form
-                                                        onSubmit={(e) => {
-                                                            e.preventDefault();
-                                                            const password =
-                                                                new FormData(
-                                                                    e.currentTarget,
-                                                                ).get(
-                                                                    "password",
-                                                                );
-                                                            e.currentTarget.reset();
-                                                            attempt(() =>
-                                                                api(
-                                                                    base +
-                                                                        "ownership",
-                                                                    "PUT",
-                                                                    {
-                                                                        recipient:
-                                                                            x.staff,
-                                                                        password,
-                                                                    },
-                                                                ),
-                                                            );
-                                                        }}
-                                                    >
-                                                        <label>
-                                                            Confirm owner
-                                                            password
-                                                            <input
-                                                                type="password"
-                                                                autoComplete="current-password"
-                                                                name="password"
-                                                                required
-                                                            />
-                                                        </label>
-                                                        <button>
-                                                            Offer ownership
-                                                        </button>
-                                                    </form>
-                                                </details>
-                                            )}{" "}
-                                        {x.suspended ? " · Suspended" : ""}
-                                        {x.staff !== session.user.id &&
-                                            (brand.role === "Owner" ||
-                                                (!x.inbox &&
-                                                    x.role !==
-                                                        "Administrator")) && (
-                                                <>
                                                     <form
                                                         className="bar"
                                                         onSubmit={(e) => {
@@ -1453,196 +1685,237 @@ function Studio({ session: initialSession }: Data) {
                                                     >
                                                         Revoke
                                                     </button>
-                                                </>
-                                            )}
-                                    </article>
-                                );
-                            if (kind === "releases")
-                                return (
-                                    <article key={x.id}>
-                                        <strong>{x.created_at}</strong>
-                                        {x.id === history.live ? "Live" : x.id}
-                                        {publish && (
-                                            <button
-                                                onClick={() =>
-                                                    confirm(
-                                                        "Restore this entire brand release?",
-                                                    ) &&
-                                                    attempt(() =>
-                                                        api(
-                                                            base +
-                                                                "releases/rollbacks",
-                                                            "POST",
-                                                            {
-                                                                release_id:
-                                                                    x.id,
-                                                                base_release_id:
-                                                                    history.live,
-                                                            },
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                Restore brand
-                                            </button>
+                                                </details>
+                                            </>
                                         )}
-                                    </article>
-                                );
-                            if (["audit-events", "submissions"].includes(kind))
-                                return (
-                                    <article key={i}>
-                                        <pre>{JSON.stringify(x, null, 2)}</pre>
-                                    </article>
-                                );
+                                </article>
+                            );
+                        if (kind === "releases")
                             return (
                                 <article key={x.id}>
-                                    <Icon />
-                                    <strong>
-                                        {x.name}
-                                        <small>
-                                            {x.slug ||
-                                                x.document.locales?.join(
-                                                    " · ",
-                                                )}{" "}
-                                            · Draft v{x.version}
-                                        </small>
-                                    </strong>
-                                    <span
-                                        className={
-                                            "tag " + (live ? "live" : "")
-                                        }
-                                    >
-                                        {kind === "pages" && x.disabled
-                                            ? "Delivery disabled"
-                                            : live
-                                              ? (live.pinned
-                                                    ? "Pinned"
-                                                    : live.version === x.version
-                                                      ? "Published"
-                                                      : "Draft changes") +
-                                                " · v" +
-                                                live.version
-                                              : "Draft"}
-                                    </span>
-                                    {live?.pinned && (
-                                        <details>
-                                            <summary>Pinned revisions</summary>
-                                            <PinnedVersions entry={live} />
-                                        </details>
-                                    )}
-                                    {live &&
-                                        !x.disabled &&
-                                        ["modules", "pages"].includes(kind) && (
-                                            <button
-                                                onClick={() =>
-                                                    show({ embed: x })
-                                                }
-                                            >
-                                                Embed
-                                            </button>
-                                        )}
-                                    {(live ||
-                                        (canEdit && kind !== "pages")) && (
+                                    <strong>{x.created_at}</strong>
+                                    {x.id === history.live ? "Live" : x.id}
+                                    {publish && (
                                         <button
                                             onClick={() =>
-                                                show({
-                                                    versions: true,
-                                                    current: x,
-                                                    path,
-                                                })
-                                            }
-                                        >
-                                            Versions
-                                        </button>
-                                    )}
-                                    {normal && edit && (
-                                        <button
-                                            onClick={() => show({ copy: x })}
-                                        >
-                                            Duplicate
-                                        </button>
-                                    )}
-                                    {kind === "pages" && edit && (
-                                        <button
-                                            onClick={() =>
-                                                create(
-                                                    "templates",
-                                                    x.name + " template",
-                                                    copy(x.document),
+                                                confirm(
+                                                    "Restore this entire brand release?",
+                                                ) &&
+                                                attempt(() =>
+                                                    api(
+                                                        base +
+                                                            "releases/rollbacks",
+                                                        "POST",
+                                                        {
+                                                            release_id: x.id,
+                                                            base_release_id:
+                                                                history.live,
+                                                        },
+                                                    ),
                                                 )
                                             }
                                         >
-                                            Save template
+                                            Restore brand
                                         </button>
                                     )}
-                                    {kind === "templates" && edit && live && (
+                                </article>
+                            );
+                        if (["audit-events", "submissions"].includes(kind))
+                            return (
+                                <article key={x.id || i}>
+                                    <div className="studio-record-line">
+                                        <span className="studio-record-icon">
+                                            <Shield />
+                                        </span>
+                                        <div>
+                                            <strong>
+                                                {label(
+                                                    x.event ||
+                                                        "Activity record",
+                                                )}
+                                            </strong>
+                                            <small>
+                                                {x.target || x.id} ·{" "}
+                                                {x.created_at
+                                                    ? new Date(
+                                                          x.created_at,
+                                                      ).toLocaleString()
+                                                    : ""}
+                                            </small>
+                                        </div>
                                         <button
-                                            onClick={() =>
-                                                attempt(async () => {
-                                                    const item = await api(
-                                                        base + "pages",
-                                                        "POST",
-                                                        {
-                                                            title:
-                                                                x.name +
-                                                                " copy",
-                                                            template_id: x.id,
-                                                            template_version_id:
-                                                                live.revision,
-                                                        },
-                                                    );
-                                                    go("pages");
-                                                    open(item);
-                                                })
-                                            }
+                                            onClick={() => show({ record: x })}
                                         >
-                                            Apply version {live.version}
+                                            Inspect
                                         </button>
-                                    )}
-                                    {publish &&
-                                        live &&
-                                        normal &&
-                                        kind !== "pages" && (
-                                            <button
-                                                onClick={() =>
-                                                    review(x, "archive")
-                                                }
-                                            >
-                                                Withdraw
-                                            </button>
+                                    </div>
+                                </article>
+                            );
+                        return (
+                            <article className="studio-list-row" key={x.id}>
+                                <Icon />
+                                <strong>
+                                    {x.name}
+                                    <small>
+                                        {x.slug ||
+                                            x.document.locales?.join(
+                                                " · ",
+                                            )}{" "}
+                                        · Draft v{x.version}
+                                    </small>
+                                </strong>
+                                <span className={"tag " + (live ? "live" : "")}>
+                                    {kind === "pages" && x.disabled
+                                        ? "Delivery disabled"
+                                        : live
+                                          ? (live.pinned
+                                                ? "Pinned"
+                                                : live.version === x.version
+                                                  ? "Published"
+                                                  : "Draft changes") +
+                                            " · v" +
+                                            live.version
+                                          : "Draft"}
+                                </span>
+                                <details className="studio-row-menu">
+                                    <summary>More actions</summary>
+                                    <div>
+                                        {live?.pinned && (
+                                            <details>
+                                                <summary>
+                                                    Pinned revisions
+                                                </summary>
+                                                <PinnedVersions entry={live} />
+                                            </details>
                                         )}
-                                    {publish && live && kind === "pages" && (
-                                        <>
+                                        {live &&
+                                            !x.disabled &&
+                                            ["modules", "pages"].includes(
+                                                kind,
+                                            ) && (
+                                                <button
+                                                    onClick={() =>
+                                                        show({ embed: x })
+                                                    }
+                                                >
+                                                    Embed
+                                                </button>
+                                            )}
+                                        {(live ||
+                                            (canEdit && kind !== "pages")) && (
                                             <button
                                                 onClick={() =>
                                                     show({
-                                                        rollback: x,
+                                                        versions: true,
+                                                        current: x,
                                                         path,
-                                                        liveRevision:
-                                                            live.revision,
                                                     })
                                                 }
                                             >
-                                                Rollback
+                                                Versions
                                             </button>
+                                        )}
+                                        {normal && edit && (
                                             <button
                                                 onClick={() =>
-                                                    review(x, "archive")
+                                                    show({ copy: x })
                                                 }
                                             >
-                                                Withdraw
+                                                Duplicate
                                             </button>
-                                        </>
-                                    )}
-                                    <button onClick={() => open(x)}>
-                                        Open <ChevronRight />
-                                    </button>
-                                </article>
-                            );
-                        })}
-                    </>
-                )}
-            </main>
+                                        )}
+                                        {kind === "pages" && edit && (
+                                            <button
+                                                onClick={() =>
+                                                    create(
+                                                        "templates",
+                                                        x.name + " template",
+                                                        copy(x.document),
+                                                    )
+                                                }
+                                            >
+                                                Save template
+                                            </button>
+                                        )}
+                                        {kind === "templates" &&
+                                            edit &&
+                                            live && (
+                                                <button
+                                                    onClick={() =>
+                                                        attempt(async () => {
+                                                            const item =
+                                                                await api(
+                                                                    base +
+                                                                        "pages",
+                                                                    "POST",
+                                                                    {
+                                                                        title:
+                                                                            x.name +
+                                                                            " copy",
+                                                                        template_id:
+                                                                            x.id,
+                                                                        template_version_id:
+                                                                            live.revision,
+                                                                    },
+                                                                );
+                                                            go("pages");
+                                                            open(item);
+                                                        })
+                                                    }
+                                                >
+                                                    Apply version {live.version}
+                                                </button>
+                                            )}
+                                        {publish &&
+                                            live &&
+                                            normal &&
+                                            kind !== "pages" && (
+                                                <button
+                                                    onClick={() =>
+                                                        review(x, "archive")
+                                                    }
+                                                >
+                                                    Withdraw
+                                                </button>
+                                            )}
+                                        {publish &&
+                                            live &&
+                                            kind === "pages" && (
+                                                <>
+                                                    <button
+                                                        onClick={() =>
+                                                            show({
+                                                                rollback: x,
+                                                                path,
+                                                                liveRevision:
+                                                                    live.revision,
+                                                            })
+                                                        }
+                                                    >
+                                                        Rollback
+                                                    </button>
+                                                    <button
+                                                        onClick={() =>
+                                                            review(x, "archive")
+                                                        }
+                                                    >
+                                                        Withdraw
+                                                    </button>
+                                                </>
+                                            )}
+                                    </div>
+                                </details>
+                                <button
+                                    className="primary"
+                                    onClick={() => openResource(x)}
+                                >
+                                    Open <ChevronRight />
+                                </button>
+                            </article>
+                        );
+                    })}
+                </>
+            )}
             {dialog && (
                 <dialog
                     ref={(el) => {
@@ -1659,9 +1932,37 @@ function Studio({ session: initialSession }: Data) {
                     }}
                     onCancel={() => show(null)}
                 >
+                    {msg && <p role="alert">{msg}</p>}
                     <button className="close" onClick={() => show(null)}>
                         Close
                     </button>
+                    {dialog.record && (
+                        <div className="studio-record-detail">
+                            <h2>Activity record</h2>
+                            <dl>
+                                {Object.entries(dialog.record)
+                                    .filter(
+                                        ([key, value]) =>
+                                            value !== null &&
+                                            typeof value !== "object",
+                                    )
+                                    .map(([key, value]) => (
+                                        <>
+                                            <dt key={key + "-title"}>
+                                                {label(key)}
+                                            </dt>
+                                            <dd key={key}>{String(value)}</dd>
+                                        </>
+                                    ))}
+                            </dl>
+                            <details>
+                                <summary>Complete event details</summary>
+                                <pre>
+                                    {JSON.stringify(dialog.record, null, 2)}
+                                </pre>
+                            </details>
+                        </div>
+                    )}
                     {dialog.review && (
                         <form
                             onSubmit={(e) => {
@@ -1792,7 +2093,9 @@ function Studio({ session: initialSession }: Data) {
                                                                     : current,
                                                         ),
                                                     )
-                                                    .catch(alert)
+                                                    .catch((error) =>
+                                                        say(String(error)),
+                                                    )
                                             }
                                         >
                                             Prepare private review
@@ -2043,7 +2346,16 @@ function Studio({ session: initialSession }: Data) {
                             }
                         />
                     )}
-                    {(dialog.new || (dialog.copy && kind !== "pages")) && (
+                    {dialog.new && (
+                        <StudioCreate
+                            key={kind}
+                            kind={kind}
+                            base={base}
+                            settings={context.settings}
+                            create={create}
+                        />
+                    )}
+                    {dialog.copy && kind !== "pages" && (
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -2171,14 +2483,32 @@ function Studio({ session: initialSession }: Data) {
                     )}
                 </dialog>
             )}
-        </div>
+        </StudioShell>
     );
 }
 function Embed({ item, origin, settings }: Data) {
+    const page = item.kind === "pages";
+    const available = (
+        page ? item.document.locales : settings?.locales || []
+    ).filter(
+        (locale: string) =>
+            ["en", "am"].includes(locale) &&
+            (!settings?.locales || settings.locales.includes(locale)),
+    );
+    const preferred = item.document.default_locale ?? settings?.default_locale;
     const [lang, set] = useState(
-            item.document.default_locale ?? settings.default_locale,
-        ),
-        page = item.kind === "pages";
+        available.includes(preferred) ? preferred : available[0] || "",
+    );
+    if (!available.length)
+        return (
+            <>
+                <h2>Embed {item.name}</h2>
+                <p role="status">
+                    Enable a shared page and brand language before creating an
+                    embed.
+                </p>
+            </>
+        );
     const url =
         origin + "/embed/" + item.kind + "/" + item.id + "?locale=" + lang;
     const direct = page ? origin + "/p/" + item.id + "?locale=" + lang : url;
@@ -2202,7 +2532,7 @@ function Embed({ item, origin, settings }: Data) {
             <Select
                 title="Language"
                 value={lang}
-                items={["en", "am"]}
+                items={available}
                 onChange={set}
             />
             <a href={direct} target="_blank" rel="noopener">
@@ -2229,7 +2559,7 @@ function Embed({ item, origin, settings }: Data) {
                 />
             </label>
             <p>
-                Allow the host origin under Staff & domains. Install the script
+                Allow the host origin under Embeds & domains. Install the script
                 once.
             </p>
         </>
@@ -2237,7 +2567,11 @@ function Embed({ item, origin, settings }: Data) {
 }
 const root = createRoot(document.getElementById("root")!);
 async function start() {
-    if (location.pathname.startsWith("/admin/reset/"))
+    if (
+        location.pathname.startsWith("/admin/reset/") ||
+        (location.pathname === "/admin/login" &&
+            new URLSearchParams(location.search).get("recover") === "1")
+    )
         return root.render(<Login />);
     if (location.pathname === "/admin/invite")
         return root.render(<Access mode="invite" />);
@@ -2258,8 +2592,6 @@ async function start() {
         status.enrolled
     )
         return root.render(<Access mode="replace" />);
-    if (location.pathname === "/admin/profile")
-        return root.render(<Access mode="profile" />);
     const session = await api("session");
     const requested = location.pathname.match(
         /^\/admin\/brands\/([^/]+)(?:\/([^/]+))?/,
@@ -2289,8 +2621,14 @@ async function start() {
                 </main>,
             );
     }
-    if (session.user.preferences.reduce_motion)
-        document.documentElement.classList.add("reduce-motion");
+    document.documentElement.classList.toggle(
+        "reduce-motion",
+        !!session.user.preferences.reduce_motion,
+    );
+    document.documentElement.classList.toggle(
+        "studio-compact",
+        !!session.user.preferences.compact,
+    );
     root.render(<Studio session={session} />);
 }
 start().catch(() => root.render(<Login />));

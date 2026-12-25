@@ -14,9 +14,12 @@ class Inbox
         Scope::check($brand, 'inbox');
         Scope::audit($brand, 'inbox.read', $brand);
 
-        $q = DB::table('submissions')->whereBrand($brand)->where('expires', '>', now())->select(['id', 'form', 'created_at', 'body']);
+        $q = DB::table('submissions')->whereBrand($brand)->where('expires', '>', now())->select(['id', 'form', 'created_at', 'expires', 'body', 'status', 'version']);
+        request()->validate(['status' => 'sometimes|in:new,reviewed,closed']);
+        if (request()->filled('status')) $q->whereStatus(request()->status);
         $decode = function ($s) {
             $s->body = json_decode(decrypt($s->body, false));
+            $s->etag = '"v'.$s->version.'"';
 
             return $s;
         };

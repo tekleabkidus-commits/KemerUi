@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { api, type Data } from "./model";
 import QRCode from "qrcode";
+import { StudioWordmark } from "./studio-shell";
 
 export function Access({
     mode,
@@ -72,8 +73,20 @@ export function Access({
         }
     }
     return (
-        <main className="login">
+        <main className="login studio-auth-layout">
+            <section className="studio-auth-story" aria-label="Kemer Studio">
+                <StudioWordmark />
+                <div className="studio-auth-art">
+                    <img src="/design-presets/stadium.webp" alt="" />
+                    <div><strong>Your workspace, protected.</strong><small>Every brand. Every page.</small></div>
+                </div>
+                <p className="studio-eyebrow">YOUR CREATIVE WORKSPACE</p>
+                <h2>Everything in place.<br />A clear way forward.</h2>
+                <p>Manage your account and return to creating.</p>
+            </section>
+            <section className="studio-auth-content">
             <form onSubmit={submit}>
+                <StudioWordmark />
                 <h1>
                     {invite
                         ? "Join Kemer Studio"
@@ -343,6 +356,7 @@ export function Access({
                         </button>
                     ))}
             </form>
+            </section>
         </main>
     );
 }

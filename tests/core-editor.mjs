@@ -1,3 +1,4 @@
+import { inspectorTab } from "./studio-interactions.mjs";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -72,7 +73,9 @@ try {
     }
     await field.fill("Travel light. ");
     await button(body, "Italic").click();
+    await inspectorTab(p, "Design");
     await variant.selectOption("split");
+    await inspectorTab(p, "More");
     await inspect.getByText("Accessibility", { exact: true }).click();
     const level = inspect.getByLabel("Heading level");
     const outline = () =>
@@ -92,7 +95,9 @@ try {
     await saved(p);
     const payment = p.locator(".canvas .payment_actions");
     await payment.getByRole("heading").click();
+    await inspectorTab(p, "Design");
     await variant.selectOption("stacked");
+    await inspectorTab(p, "Content");
     await inspect
         .getByRole("combobox", { name: /^Action \*/ })
         .first()
@@ -116,7 +121,10 @@ try {
     await p.reload();
     await button(p, "Open").click();
     await rich.locator("em strong").waitFor();
-    assert.equal(await rich.locator("em strong").textContent(), "Travel light. ");
+    assert.equal(
+        await rich.locator("em strong").textContent(),
+        "Travel light. ",
+    );
     assert.equal(await rich.locator("a").innerText(), "Learn");
     assert.deepEqual(await outline(), ["H3", "H4"]);
     assert.deepEqual(

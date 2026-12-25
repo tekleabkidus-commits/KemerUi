@@ -8,9 +8,12 @@ import {
   hasPresentation,
   presentation,
 } from "../resources/js/design-renderer.tsx";
-import { node } from "../resources/js/model.ts";
+import { node, modules, label, moduleName } from "../resources/js/model.ts";
 import {
   designGroups,
+  designFamilies,
+  designGroup,
+  moduleAnimations,
   promotionPresets,
 } from "../resources/js/starter-content.ts";
 
@@ -24,7 +27,7 @@ const render = (draft, props = {}) =>
     }),
   );
 
-for (const group of designGroups) {
+for (const group of designFamilies) {
   test(
     group.module_id +
       " independently renders every approved design/motion combination",
@@ -87,7 +90,7 @@ test("per-card design and animation overrides inherit independently and accept e
 });
 
 test("absent presentation fields preserve ordinary registered rendering", () => {
-  for (const group of designGroups) {
+  for (const group of designFamilies) {
     const file = `contracts/examples/modules/${group.module_id}_${group.type_key}.json`;
     const draft = JSON.parse(fs.readFileSync(file, "utf8"));
     draft.variant = group.variant;
@@ -203,4 +206,74 @@ test("countdown motion has real current and prior digit layers and a stable dead
   assert.ok(markup.includes("kd-digit-old"));
   assert.ok(markup.includes(`dateTime="${draft.content.ends_at}"`));
   assert.ok(markup.includes('aria-live="off"'));
+});
+
+
+test("original family display names have one prefix and keep stable catalogue identifiers", () => {
+  assert.equal(modules.length, 28);
+  assert.equal(modules.reduce((sum, m) => sum + m.variants.length, 0), 86);
+  for (const family of modules) {
+    assert.match(family.name, /^1\. /);
+    assert.ok(!family.name.startsWith("1. 1. "));
+    assert.equal(moduleName(family), family.name);
+    assert.equal(moduleName(family.id), family.name);
+    assert.equal(moduleName(family.type_key), family.name);
+    assert.equal(label(family.type_key), family.name);
+  }
+  assert.equal(label("publication-history"), "Publication history");
+  assert.equal(moduleName("section"), "Section");
+});
+
+test("contact banners reuse approved social designs without losing service hours or response notes", () => {
+  const contact = designFamilies.find((g) => g.type_key === "support_panel");
+  const social = designGroups.find((g) => g.type_key === "social_strip");
+  assert.equal(contact.source_type_key, "social_strip");
+  assert.equal(contact.collection, "channels");
+  assert.equal(contact.variant, "large_card");
+  assert.deepEqual(contact.designs, social.designs);
+  assert.deepEqual(contact.animations, social.animations);
+  for (const lang of ["en", "am"]) {
+    const draft = node("support_panel", "large_card", "message_lift", "messages");
+    draft.content.channels[0].hours = {en:"Monday–Friday 09:00–17:00",am:"ከሰኞ እስከ አርብ"};
+    draft.content.response_note = {en:"Response times vary by channel.",am:"የመልስ ጊዜዎች ይለያያሉ።"};
+    draft.content.channels[1].design_preset = "signal_ripple";
+    draft.content.channels[1].animation_style = "none";
+    const html = render(draft, {lang});
+    assert.ok(html.includes('data-design-family="support_panel"'));
+    assert.ok(html.includes('class="kd-frame kd-action kd-social_strip"'));
+    assert.ok(html.includes('data-design="message_lift" data-motion="messages"'));
+    assert.ok(html.includes('data-design="signal_ripple" data-motion="none"'));
+    assert.ok(html.includes(draft.content.channels[0].hours[lang]));
+    assert.ok(html.includes(draft.content.response_note[lang]));
+  }
+});
+
+
+test("all original families expose five opt-in motions while standard output stays unchanged", () => {
+  const generic = modules.filter((family) => designGroup(family.type_key)?.motion_only);
+  assert.equal(generic.length, 21);
+  assert.deepEqual(moduleAnimations.map((motion) => motion.key), ["slide", "float", "cascade", "tilt", "shine"]);
+  for (const family of generic) {
+    const group = designGroup(family.type_key);
+    assert.equal(group.designs.length, 0);
+    const base = node(family.type_key);
+    for (const lang of ["en", "am"]) {
+      const unconfigured = render(base, {lang});
+      assert.ok(!unconfigured.includes("data-module-motion"), family.id);
+      const none = structuredClone(base);
+      none.content.animation_style = "none";
+      assert.equal(render(none, {lang}), unconfigured, family.id + " explicit none");
+      for (const animation of moduleAnimations) {
+        const draft = structuredClone(base);
+        draft.content.animation_style = animation.key;
+        assert.equal(hasPresentation(family.type_key, draft.content), false);
+        const html = render(draft, {lang});
+        assert.ok(html.includes('data-module-motion="' + animation.key + '"'), family.id + " " + animation.key);
+        assert.ok(!html.includes('data-custom-design="true"'), family.id);
+        assert.equal((html.match(/<section/g)||[]).length, (unconfigured.match(/<section/g)||[]).length);
+        const restored=html.replace(/ data-module-motion="[^"]+"/g,'').replace(/ data-module-motion-paused="[^"]+"/g,'');
+        assert.equal(restored, unconfigured, family.id+" motion preserves DOM "+animation.key);
+      }
+    }
+  }
 });

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { modules, node, type Data } from "./model";
 import { Page } from "./render";
-import { designGroup, designGroups, sampleSnapshot } from "./starter-content";
+import { designGroup, designGroups, moduleAnimations, sampleSnapshot } from "./starter-content";
 
 function Thumbnail({ family, lang, onPreview }: Data) {
     const root = useRef<HTMLDivElement>(null);
@@ -26,12 +26,12 @@ function Thumbnail({ family, lang, onPreview }: Data) {
         </div>
         <button type="button" onClick={onPreview} aria-label={"Preview " + family.name}>
             <strong>{family.id} · {family.name}</strong>
-            <small>{family.variants.length} layouts{designGroup(family.type_key) ? " · New designs" : ""}</small>
+            <small>{family.variants.length} layouts{designGroup(family.type_key)?.designs.length ? " · New designs" : " · 5 motions"}</small>
         </button>
     </div>;
 }
 
-export function ModulePicker({ filter, lang, onAdd }: Data) {
+export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
     const [family, choose] = useState<Data | null>(null);
     const [variant, changeVariant] = useState("");
     const [design, changeDesign] = useState("standard");
@@ -74,10 +74,10 @@ export function ModulePicker({ filter, lang, onAdd }: Data) {
                         {family.variants.map((v: Data, i: number) => <option key={v.key} value={v.key}>{i + 1}. {v.label}</option>)}
                     </select></label>
                     {group && <>
-                        <label>Design<select value={design} onChange={(e) => { changeDesign(e.target.value); if (e.target.value !== "standard") changeVariant(group.variant); }}>
+                        {group.designs.length > 0 && <label>Design<select value={design} onChange={(e) => { changeDesign(e.target.value); if (e.target.value !== "standard") changeVariant(group.variant); }}>
                             <option value="standard">Existing standard design</option>
                             {group.designs.map((d: Data) => <option key={d.key} value={d.key}>{d.label}{d.preview ? " · " + d.preview : ""}</option>)}
-                        </select></label>
+                        </select></label>}
                         <label>Animation<select value={animation} onChange={(e) => changeAnimation(e.target.value)}>
                             <option value="none">No animation</option>
                             {group.animations.map((a: Data) => <option key={a.key} value={a.key}>{a.label}</option>)}
@@ -95,9 +95,9 @@ export function ModulePicker({ filter, lang, onAdd }: Data) {
                 </div>
                 <footer className="module-picker-footer">
                     <p>Sample artwork and copy are editable. Configure your destinations, media and data before publishing.</p>
-                    <button type="button" className="primary" onClick={() => {
+                    {!readOnly && <button type="button" className="primary" onClick={() => {
                         onAdd(node(family.type_key, variant, group ? design : undefined, group ? animation : undefined)); close();
-                    }}>Add this module</button>
+                    }}>Add this module</button>}
                 </footer>
             </>}
         </dialog>
@@ -106,8 +106,12 @@ export function ModulePicker({ filter, lang, onAdd }: Data) {
 
 export function CustomizationList() {
     return <details className="customization-list"><summary>New designs and animation options</summary>
+        <div><strong>Motion for every original module</strong>
+            <p>The other 21 original module families keep their layout and offer {moduleAnimations.map((motion: Data) => motion.label).join(" · ")}. No animation remains the default.</p>
+        </div>
         {designGroups.map((group) => <div key={group.type_key}>
             <strong>{group.label}</strong>
+            {group.compatible_modules?.map((compatible: Data) => <p key={compatible.type_key}>Also available on {compatible.module_id} · {compatible.label}</p>)}
             <p>{group.designs.map((design: Data) => design.label + (design.preview ? " (" + design.preview + ")" : "")).join(" · ")}</p>
             <small>Animations: {group.animations.map((animation: Data) => animation.label).join(" · ")}</small>
         </div>)}

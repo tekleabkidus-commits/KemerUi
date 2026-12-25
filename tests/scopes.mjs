@@ -53,13 +53,19 @@ try {
         404,
     );
     await staff.getByRole("link", { name: "Return to studio" }).click();
-    await staff.getByText("Staff QA / Viewer").waitFor();
+    await staff
+        .getByRole("heading", { name: "Welcome back to Studio." })
+        .waitFor();
+    await staff
+        .getByRole("button", { name: "Open navigation", exact: true })
+        .click();
+    await staff.getByText("Viewer workspace", { exact: true }).waitFor();
     for (const name of [
         "New brand",
-        "Create page",
-        "Staff & domains",
+        "Create",
+        "Team & access",
         "Inbox",
-        "Audit events",
+        "Activity log",
     ])
         assert.equal(
             await staff.getByRole("button", { name, exact: true }).count(),
@@ -103,9 +109,11 @@ try {
         403,
     );
     await staff.goto(adminUrl(first) + "/overview");
-    await staff.getByRole("heading", { name: "Brand setup" }).waitFor();
+    await staff
+        .getByRole("heading", { name: "Welcome back to Studio." })
+        .waitFor();
     assert.equal(
-        await staff.getByRole("button", { name: "Manage domains" }).count(),
+        await staff.getByRole("button", { name: "Create a page" }).count(),
         0,
     );
     console.log(
@@ -145,6 +153,10 @@ try {
     await manager.getByLabel("Authenticator code").fill(otp);
     await manager.getByRole("button", { name: "Verify", exact: true }).click();
     await manager.getByRole("link", { name: "Continue to studio" }).click();
+    await manager
+        .locator("summary")
+        .filter({ hasText: "Invite people & manage invitations" })
+        .click();
     await manager
         .getByRole("button", { name: "Invite", exact: true })
         .waitFor();

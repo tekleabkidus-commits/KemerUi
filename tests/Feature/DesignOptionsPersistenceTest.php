@@ -49,6 +49,54 @@ class DesignOptionsPersistenceTest extends BrandCase
         $this->assertDatabaseCount('media', 0);
     }
 
+    public function test_support_contact_designs_keep_channel_overrides_and_service_copy(): void
+    {
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $support = json_decode(file_get_contents(base_path('contracts/examples/modules/M15_support_panel.json')));
+        $support->content->design_preset = 'paper_plane';
+        $support->content->animation_style = 'drift';
+        $support->content->response_note = (object) ['en' => 'Response times vary by channel.', 'am' => 'የመልስ ጊዜዎች ይለያያሉ።'];
+        $support->content->channels[0]->design_preset = 'message_lift';
+        $support->content->channels[0]->animation_style = 'none';
+        $support->content->channels[0]->hours = (object) ['en' => 'Monday to Friday', 'am' => 'ከሰኞ እስከ አርብ'];
+        $page->nodes = [$support];
+        $path = $this->make('pages', $page).'/draft';
+        $saved = $this->getJson($path)->assertOk()->json();
+        $this->assertSame('paper_plane', $saved['document']['nodes'][0]['content']['design_preset']);
+        $this->assertSame('message_lift', $saved['document']['nodes'][0]['content']['channels'][0]['design_preset']);
+        $this->assertSame('none', $saved['document']['nodes'][0]['content']['channels'][0]['animation_style']);
+        $this->assertSame('ከሰኞ እስከ አርብ', $saved['document']['nodes'][0]['content']['channels'][0]['hours']['am']);
+        $support->content->channels[0]->animation_style = 'orbit';
+        $this->putJson($path, ['document' => $page], ['If-Match' => $saved['etag']])->assertOk();
+        $updated = $this->getJson($path)->assertOk()->json();
+        $this->assertSame('orbit', $updated['document']['nodes'][0]['content']['channels'][0]['animation_style']);
+        $this->assertSame('Response times vary by channel.', $updated['document']['nodes'][0]['content']['response_note']['en']);
+        $support->content->design_preset = 'unapproved_design';
+        $this->putJson($path, ['document' => $page], ['If-Match' => $updated['etag']])->assertStatus(422);
+        $this->getJson($path)->assertOk()->assertJsonPath('document.nodes.0.content.design_preset', 'paper_plane');
+    }
+
+    public function test_generic_module_motion_survives_edits_and_can_return_to_none(): void
+    {
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $hero = json_decode(file_get_contents(base_path('contracts/examples/modules/M01_hero.json')));
+        $hero->content->animation_style = 'shine';
+        $page->nodes = [$hero];
+        $path = $this->make('pages', $page).'/draft';
+        $saved = $this->getJson($path)->assertOk()->json();
+        $this->assertSame('shine', $saved['document']['nodes'][0]['content']['animation_style']);
+        $this->assertSame($hero->variant, $saved['document']['nodes'][0]['variant']);
+        $this->assertArrayNotHasKey('design_preset', $saved['document']['nodes'][0]['content']);
+        $hero->content->animation_style = 'none';
+        $this->putJson($path, ['document' => $page], ['If-Match' => $saved['etag']])->assertOk();
+        $updated = $this->getJson($path)->assertOk()->json();
+        $this->assertSame('none', $updated['document']['nodes'][0]['content']['animation_style']);
+        $this->assertSame($saved['document']['nodes'][0]['content']['headline'], $updated['document']['nodes'][0]['content']['headline']);
+        $hero->content->animation_style = 'unapproved-animation';
+        $this->putJson($path, ['document' => $page], ['If-Match' => $updated['etag']])->assertStatus(422);
+        $this->getJson($path)->assertOk()->assertJsonPath('document.nodes.0.content.animation_style', 'none');
+    }
+
     public function test_unknown_animation_is_rejected_without_replacing_the_saved_draft(): void
     {
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));

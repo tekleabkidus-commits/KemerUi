@@ -6,6 +6,8 @@ import addFormats from "ajv-formats";
 import { modules, node } from "../resources/js/model.ts";
 import {
     designGroups,
+    designGroup,
+    moduleAnimations,
     promotionItem,
     promotionPresets,
     sampleSnapshot,
@@ -246,5 +248,20 @@ test("picker-only provider illustrations never mutate saved starter content", ()
         assert.equal(snapshot.document.content.dataset_id, "picker_sample");
         assert.ok(snapshot.datasets.picker_sample.records.length > 0);
         assertDraft(draft, type);
+    }
+});
+
+
+test("generic motion choices validate for every remaining family without introducing design changes", () => {
+    for (const family of modules.filter((m) => designGroup(m.type_key)?.motion_only)) {
+        for (const motion of moduleAnimations) {
+            const draft = node(family.type_key, family.default_variant, "standard", motion.key);
+            assertDraft(draft, family.id + "/" + motion.key);
+            assert.equal(draft.content.design_preset, undefined);
+            assert.equal(draft.content.animation_style, motion.key);
+        }
+        const invalid = node(family.type_key);
+        invalid.content.animation_style = "injected-animation";
+        assert.equal(validatesDraft(invalid), false, family.id);
     }
 });

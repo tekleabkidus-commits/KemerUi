@@ -1,0 +1,172 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { node, modules, defaults } from "../resources/js/model.ts";
+import {
+    editableFields,
+    writeInline,
+    tabFields,
+    inspectorTabs,
+} from "../resources/js/studio-editor.tsx";
+
+test("Studio inline edits change only the selected locale and preserve the module identity", () => {
+    const original = node("hero");
+    const before = structuredClone(original);
+    const field = editableFields(original, "en").find(
+        (f) => f.path.join(".") === "content.headline.en",
+    );
+    assert.ok(field);
+    const changed = writeInline(
+        original,
+        field,
+        "A headline edited on the canvas",
+    );
+    assert.equal(
+        changed.content.headline.en,
+        "A headline edited on the canvas",
+    );
+    assert.equal(changed.content.headline.am, original.content.headline.am);
+    assert.equal(changed.id, original.id);
+    assert.equal(changed.variant, original.variant);
+    assert.deepEqual(original, before);
+});
+
+test("Studio individual-card inline edits do not change sibling cards or card design and motion", () => {
+    const original = node("promotion_collection");
+    original.content.items[0].design_preset = "ticket";
+    original.content.items[0].animation_style = "shine";
+    const field = editableFields(original, "am").find(
+        (f) =>
+            f.cardId === original.content.items[0].id &&
+            f.path.at(-2) === "title",
+    );
+    assert.ok(field);
+    const changed = writeInline(original, field, "የሙከራ ርዕስ");
+    assert.equal(changed.content.items[0].title.am, "የሙከራ ርዕስ");
+    assert.equal(
+        changed.content.items[0].title.en,
+        original.content.items[0].title.en,
+    );
+    assert.equal(changed.content.items[0].design_preset, "ticket");
+    assert.equal(changed.content.items[0].animation_style, "shine");
+    assert.deepEqual(
+        changed.content.items.slice(1),
+        original.content.items.slice(1),
+    );
+});
+
+test("Studio rich inline edits retain rich formatting, links and surrounding paragraphs", () => {
+    const original = node("rich_text");
+    original.content.body.en = {
+        type: "doc",
+        children: [
+            {
+                type: "paragraph",
+                children: [
+                    { type: "text", text: "Bold phrase", marks: ["strong"] },
+                    {
+                        type: "link",
+                        action_id: "support",
+                        children: [{ type: "text", text: "Contact us" }],
+                    },
+                ],
+            },
+            {
+                type: "paragraph",
+                children: [{ type: "text", text: "Retained second paragraph" }],
+            },
+        ],
+    };
+    const field = editableFields(original, "en").find(
+        (f) => f.value === "Bold phrase",
+    );
+    const changed = writeInline(original, field, "Updated bold phrase");
+    assert.deepEqual(changed.content.body.en.children[0].children[0], {
+        type: "text",
+        text: "Updated bold phrase",
+        marks: ["strong"],
+    });
+    assert.deepEqual(
+        changed.content.body.en.children[0].children[1],
+        original.content.body.en.children[0].children[1],
+    );
+    assert.deepEqual(
+        changed.content.body.en.children[1],
+        original.content.body.en.children[1],
+    );
+    assert.deepEqual(changed.content.body.am, original.content.body.am);
+});
+
+test("Studio respects field length limits and does not convert text into HTML", () => {
+    const original = node("hero");
+    const field = { ...editableFields(original, "en")[0], maxLength: 6 };
+    const changed = writeInline(original, field, "<img>🦁more");
+    assert.equal(changed.content.headline.en, "<img>🦁");
+});
+
+test("Every catalogue field remains reachable through the Studio inspector tabs", () => {
+    function flatten(fields, prefix = "") {
+        return fields.flatMap((field) =>
+            field.type === "array" && field.item_fields
+                ? flatten(field.item_fields, prefix + field.key + "[].")
+                : [prefix + field.key],
+        );
+    }
+    for (const family of modules) {
+        const all = flatten(family.fields).sort();
+        const tabs = inspectorTabs
+            .flatMap(([key]) => flatten(tabFields(family.fields, key)))
+            .sort();
+        assert.deepEqual(tabs, all, family.type_key);
+    }
+});
+
+test("Studio never synthesizes missing translations from another locale", () => {
+    const original = node("hero");
+    delete original.content.headline.am;
+    assert.ok(
+        editableFields(original, "en").some(
+            (f) => f.path.join(".") === "content.headline.en",
+        ),
+    );
+    assert.ok(
+        !editableFields(original, "am").some(
+            (f) => f.path.join(".") === "content.headline.am",
+        ),
+    );
+});
+
+test("Adding an item from a filtered inspector tab retains identity and defaults from its complete schema", () => {
+    for (const family of modules) {
+        for (const [tab] of inspectorTabs) {
+            for (const field of tabFields(family.fields, tab)) {
+                if (!field.studio_item_fields) continue;
+                const original = family.fields.find(
+                    (value) => value.key === field.key,
+                );
+                assert.deepEqual(
+                    field.studio_item_fields,
+                    original.item_fields,
+                );
+                const seeded = defaults(field.studio_item_fields);
+                if (original.item_fields.some((value) => value.key === "id"))
+                    assert.match(seeded.id, /^[a-f0-9-]{36}$/);
+                for (const child of original.item_fields)
+                    if (
+                        child.default != null &&
+                        !["id", "key"].includes(child.key)
+                    )
+                        assert.deepEqual(
+                            seeded[child.key],
+                            child.default,
+                            family.type_key +
+                                "/" +
+                                tab +
+                                "/" +
+                                field.key +
+                                "/" +
+                                child.key,
+                        );
+            }
+        }
+    }
+});

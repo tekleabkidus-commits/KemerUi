@@ -1,3 +1,4 @@
+import { inspectorTab } from "./studio-interactions.mjs";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -99,13 +100,16 @@ try {
                 )
                 .first()
                 .click();
+        await inspectorTab(p, "Design");
         for (const variant of layouts) {
             await select.selectOption(variant);
             await p.locator(".canvas ." + type + "." + variant).waitFor();
         }
+        await inspectorTab(p, "More");
         if (type === "image_gallery") {
             await inspector.getByLabel(/Lightbox/).check();
             await inspector.getByLabel(/Desktop columns/).fill("4");
+            await inspectorTab(p, "Image");
             await inspector
                 .getByLabel(/Alt text/)
                 .first()
@@ -120,6 +124,7 @@ try {
                 .fill("North ridge");
         }
         if (type === "video") {
+            await inspectorTab(p, "Image");
             const track = inspector.getByLabel(/Captions/);
             const id = await track.inputValue();
             assert.ok(id);
@@ -130,26 +135,33 @@ try {
                 ["am"],
             );
             await track.selectOption(id);
+            await inspectorTab(p, "More");
             await inspector.getByLabel(/Loop/).check();
         }
         if (type === "sticky_actions")
             await inspector.getByLabel(/Offset px/).fill("12");
-        if (type === "location_directory")
+        if (type === "location_directory") {
+            await inspectorTab(p, "Content");
             await inspector
                 .getByLabel(/Address/)
                 .first()
                 .fill("New trail road");
-        if (type === "form")
+        }
+        if (type === "form") {
+            await inspectorTab(p, "Content");
             await inspector
                 .getByLabel(/Submit label/)
                 .first()
                 .fill("Send feedback");
+        }
         if (type === "leaderboard")
             await inspector.getByLabel(/Max rows/).fill("4");
         if (type === "results_feed")
             await inspector.getByLabel(/Show amount/).check();
-        if (type === "statistics")
+        if (type === "statistics") {
+            await inspectorTab(p, "Motion");
             await inspector.getByLabel(/Animate/).check();
+        }
         if (type === "agent_directory")
             await inspector.getByLabel(/Page size/).fill("3");
         if (type === "popup")
@@ -159,24 +171,30 @@ try {
                 .getByLabel(/^Initial tab id/)
                 .selectOption({ index: 2 });
         if (type === "comparison_table") {
+            await inspectorTab(p, "Content");
             await inspector
                 .getByRole("button", { name: "Move up", exact: true })
                 .nth(1)
                 .click();
             await inspector.getByLabel("Alternative · en").fill("Five miles");
         }
-        if (type === "app_download")
+        if (type === "app_download") {
+            await inspectorTab(p, "Content");
             await inspector.getByLabel(/^Platform label/).fill("Offline guide");
-        if (type === "legal")
+        }
+        if (type === "legal") {
+            await inspectorTab(p, "Content");
             await inspector
                 .locator(".rich-body textarea")
                 .first()
                 .fill("Always use marked paths.");
+        }
         if (type === "announcement")
             await inspector.getByLabel(/Persistence hours/).fill("3");
         if (type === "countdown")
             await inspector.getByLabel(/Show days/).uncheck();
         if (type === "support_panel" || type === "social_strip") {
+            await inspectorTab(p, "Content");
             await inspector
                 .getByLabel(/^Heading/)
                 .first()

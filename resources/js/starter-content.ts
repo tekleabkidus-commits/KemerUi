@@ -27,15 +27,12 @@ import m26 from "../../contracts/examples/modules/M26_form.json";
 import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
-import options from "../../contracts/design_options.json";
+export { designGroups, designFamilies, designGroup, moduleAnimations } from "./design-options";
 import type { Data } from "./model";
 
 const examples: Data[] = [m01,m02,m03,m04,m05,m06,m07,m08,m09,m10,m11,m12,m13,m14,m15,m16,m17,m18,m19,m20,m21,m22,m23,m24,m25,m26,m27,m28];
 
-export const designGroups: Data[] = options.groups;
 export const promotionPresets: Data[] = presetData.presets;
-export const designGroup = (type: string) =>
-    designGroups.find((group) => group.type_key === type);
 const localized = (en: string, am: string) => ({ en, am });
 const paragraph = (text: string) => ({
     type: "doc",

@@ -20,6 +20,7 @@ use App\Publishing;
 use App\Scope;
 use App\SecondFactor;
 use App\Studio;
+use App\StudioWorkspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,13 @@ Route::prefix('api/v1')->group(function () {
             Route::post('brands', [Studio::class, 'create']);
             Route::post('brands/clone-review', [BrandCopies::class, 'review']);
             Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
+                Route::match(['get', 'put'], 'workspace', [StudioWorkspace::class, 'workspace'])->middleware('throttle:60,1,workspace-');
+                Route::get('archive', [StudioWorkspace::class, 'archive']);
+                Route::post('archive/{kind}/{id}/restore', [StudioWorkspace::class, 'restore'])->whereIn('kind', array_merge(Documents::KINDS, ['media']))->whereUuid('id')->middleware('throttle:30,1,private-restore-');
+                Route::get('previews', [StudioWorkspace::class, 'previews']);
+                Route::get('integrations/{kind}', [StudioWorkspace::class, 'integrations'])->whereIn('kind', ['placements', 'connectors']);
+                Route::get('operations', [StudioWorkspace::class, 'operations']);
+                Route::patch('submissions/{id}', [StudioWorkspace::class, 'submission'])->whereUuid('id');
                 Route::match(['get', 'put', 'delete', 'post'], 'ownership', [Ownership::class, 'change'])->middleware('throttle:10,1,ownership-');
                 Route::get('archive-review', [BrandLifecycle::class, 'review']);
                 Route::post('archive', [BrandLifecycle::class, 'archive'])->middleware('throttle:5,1,brand-archive-');
