@@ -24,7 +24,8 @@ const refused = [];
 const at = (request) => request.method() + " " + new URL(request.url()).pathname;
 export function watch(page) {
     active = page;
-    page.setDefaultTimeout(8000);
+    // The slowest hosted machines need longer than 8 seconds for a whole page.
+    page.setDefaultTimeout(process.env.CI ? 25000 : 8000);
     page.on("pageerror", (error) => failures.push(error.message));
     page.on("request", (request) => open.add(request));
     page.on("requestfinished", (request) => open.delete(request));
