@@ -74,7 +74,9 @@ export function useDraft(initial: Data) {
         (next: Data) => {
             if (!editable) return;
             // Letters typed in one go are undone in one go.
-            const field = document.activeElement?.matches("input:not([type=checkbox]),textarea")
+            const field = document.activeElement?.matches(
+                "input:not([type=checkbox]),textarea,[contenteditable=true]",
+            )
                 ? document.activeElement
                 : null;
             const now = Date.now();

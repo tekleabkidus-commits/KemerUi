@@ -581,7 +581,9 @@ export function useLocate(ready: unknown) {
             }
             const input = field?.matches("input,textarea,select")
                 ? field
-                : field?.querySelector<HTMLElement>("input,textarea,select,button") ||
+                : field?.querySelector<HTMLElement>(
+                      "[contenteditable],input,textarea,select,button",
+                  ) ||
                   panel.querySelector<HTMLElement>("input,textarea,select");
             for (let p = input?.parentElement; p; p = p.parentElement)
                 if (p instanceof HTMLDetailsElement) p.open = true;

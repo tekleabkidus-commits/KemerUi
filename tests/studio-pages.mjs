@@ -18,7 +18,7 @@ import {
 } from "./studio-browser.mjs";
 
 const api = "/api/v1/studio/brands/" + fixture.brand + "/";
-await run("pages", async (passed) => {
+await run("pages", async (passed, picture) => {
     const page = watch(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
     await signIn(page, fixture.credentials.owner);
     const draft = (id) => read(page, api + "pages/" + id + "/draft");
@@ -105,4 +105,61 @@ await run("pages", async (passed) => {
     await saved(page);
     assert.equal(hero((await draft(id)).document).actions[0].payload.url, "https://example.com/join");
     passed("a button gets its link without leaving the page");
+
+    // Longer text with headings, lists, bold and a link
+    await button(page, "Add section").first().click();
+    await dialog(page).getByLabel("Search by name, code or motion").fill("rich");
+    await dialog(page).locator('[data-module-family="rich_text"] button').first().click();
+    await button(dialog(page), "Add this section").click();
+    const text = inspector.locator(".k-rich-field").first();
+    const kind = inspector.getByLabel("Kind of text");
+    const words = (count) => page.evaluate((n) => {
+        for (let i = 0; i < n; i++) getSelection().modify("extend", "backward", "word");
+    }, count);
+    await text.click();
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type("Rules");
+    await kind.selectOption("heading-2");
+    await page.keyboard.press("Enter");
+    await kind.selectOption("paragraph");
+    await page.keyboard.type("Play before Friday");
+    await words(1);
+    await button(inspector, "Bold").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await button(inspector, "Bold").click();
+    await page.keyboard.type("First");
+    await kind.selectOption("bullet_list");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Second step");
+    await words(1);
+    await inspector.getByLabel("Link of the selected words").selectOption("+");
+    await dialog(page).getByLabel("Name", { exact: true }).fill("Terms");
+    await dialog(page).getByLabel("Address", { exact: true }).fill("https://example.com/terms");
+    await button(dialog(page), "Add link").click();
+    await text.locator("a", { hasText: "step" }).waitFor();
+    await saved(page);
+    const written = (await draft(id)).document.nodes.find((node) => node.type_key === "rich_text");
+    assert.equal(written.actions[0].payload.url, "https://example.com/terms");
+    const plain = (value) => ({ type: "text", text: value });
+    const entry = (...children) => ({ type: "list_item", children: [{ type: "paragraph", children }] });
+    assert.deepEqual(written.content.body.en.children, [
+        { type: "heading", level: 2, children: [plain("Rules")] },
+        {
+            type: "paragraph",
+            children: [plain("Play before "), { ...plain("Friday"), marks: ["strong"] }],
+        },
+        {
+            type: "bullet_list",
+            children: [
+                entry(plain("First")),
+                entry(plain("Second "), { type: "link", action_id: written.actions[0].id, children: [plain("step")] }),
+            ],
+        },
+    ]);
+    await view.locator(".prose li a.inline-link", { hasText: "step" }).waitFor();
+    await picture(page, "text");
+    await button(page, "Undo").click();
+    await text.locator("a").waitFor({ state: "detached" });
+    passed("longer text is written with headings, lists, bold and links");
 });

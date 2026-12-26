@@ -93,7 +93,7 @@ export const hero = (doc) => doc.nodes.find((node) => node.type_key === "hero");
 export async function newPage(page, name, starter) {
     await button(page, "New page").first().click();
     await dialog(page).getByLabel("Name", { exact: true }).fill(name);
-    await dialog(page).getByText(starter, { exact: true }).click();
+    await dialog(page).getByText(starter, { exact: true }).first().click();
     await button(dialog(page), "Create page").click();
     await outline(page).first().waitFor();
     return page.url().match(/[0-9a-f-]{36}/g).at(-1);

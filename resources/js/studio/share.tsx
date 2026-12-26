@@ -18,9 +18,14 @@ const frame = (item: Data) =>
 /** "example.com/page" and "HTTPS://Example.com" both mean https://example.com. */
 export function website(value: string): string {
     const text = value.trim();
-    const url = new URL(/^[a-z]+:\/\//i.test(text) ? text : "https://" + text);
+    // Your own computer, to try a script before it goes on the real website.
+    const local = /^(http:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(text);
+    const url = new URL(
+        /^[a-z]+:\/\//i.test(text) ? text : (local ? "http://" : "https://") + text,
+    );
+    if (local) return url.origin;
     if (url.protocol !== "https:") throw Error("Use a website that starts with https://");
-    if (!url.hostname.includes(".")) throw Error("Type a full website address, like example.com");
+    if (!url.hostname.includes(".")) throw Error("Type a website address, like example.com");
     return url.origin;
 }
 

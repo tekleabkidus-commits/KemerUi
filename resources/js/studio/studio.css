@@ -840,12 +840,99 @@ body {
     .k-media-field span > small {
         display: block;
     }
+    .k-rich {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+        font-weight: 560;
+    }
+    .k-rich-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    .k-rich-tools select {
+        flex: 1 1 110px;
+        width: auto;
+        min-width: 0;
+    }
+    .k-rich-tools .k-icon[aria-pressed="true"] {
+        background: var(--green-soft);
+        color: var(--green);
+    }
+    .k-form label.k-rich-link {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        flex: 1 1 130px;
+        gap: 6px;
+        min-width: 0;
+    }
     .k-rich-field {
         border: 1px solid var(--edge-strong);
         border-radius: var(--radius);
         background: var(--card);
-        padding: 8px 11px;
-        min-height: 70px;
+        padding: 4px 12px;
+        min-height: 130px;
+        max-height: 420px;
+        overflow: auto;
+        font-weight: 400;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .k-rich-field > * {
+        margin: 8px 0;
+    }
+    .k-rich-field :is(h2, h3, h4) {
+        font-weight: 500;
+        line-height: 1.25;
+    }
+    .k-rich-field h2 {
+        font-size: 21px;
+    }
+    .k-rich-field h3 {
+        font-size: 18px;
+    }
+    .k-rich-field h4 {
+        font-size: 15.5px;
+    }
+    .k-rich-field b {
+        font-weight: 700;
+    }
+    .k-rich-field :is(ul, ol) {
+        padding-left: 22px;
+    }
+    .k-rich-field ul {
+        list-style: disc;
+    }
+    .k-rich-field ol {
+        list-style: decimal;
+    }
+    .k-rich-field li > p {
+        margin: 0;
+    }
+    .k-rich-field a {
+        color: var(--green);
+        text-decoration: underline;
+    }
+    .k-rich-field blockquote {
+        padding: 6px 11px;
+        border-left: 3px solid var(--edge-strong);
+        border-radius: 6px;
+        background: var(--paper);
+    }
+    .k-rich-field blockquote > p {
+        margin: 3px 0;
+    }
+    .k-rich-field blockquote[data-tone="information"] {
+        border-color: #2f6fd0;
+    }
+    .k-rich-field blockquote[data-tone="success"] {
+        border-color: var(--green);
+    }
+    .k-rich-field blockquote[data-tone="warning"] {
+        border-color: #d08a12;
     }
     .k-choose {
         display: grid;

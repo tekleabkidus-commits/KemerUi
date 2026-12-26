@@ -37,9 +37,7 @@ $fixture = DB::transaction(function () {
         $workspace = (string) Str::uuid();
         $brand = (string) Str::uuid();
         DB::table('workspaces')->insert(['id' => $workspace, 'name' => $name.' workspace', 'owner' => $owner]);
-        DB::table('brands')->insert(['id' => $brand, 'workspace' => $workspace, 'name' => $name, 'slug' => $brand,
-            // The website that tests/studio-publish.mjs serves.
-            'origins' => json_encode(['http://localhost:8599'])]);
+        DB::table('brands')->insert(['id' => $brand, 'workspace' => $workspace, 'name' => $name, 'slug' => $brand,]);
         foreach (['settings' => Studio::defaults(), 'destinations' => ['actions' => []]] as $kind => $document) {
             DB::table('documents')->insert(['id' => (string) Str::uuid(), 'brand' => $brand, 'kind' => $kind,
                 'name' => ucfirst($kind), 'document' => json_encode($document, JSON_THROW_ON_ERROR)]);

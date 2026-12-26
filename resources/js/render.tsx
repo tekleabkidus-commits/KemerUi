@@ -729,7 +729,7 @@ function Block({ n, ctx }: Data) {
             case "emphasis":
                 return <em>{body}</em>;
             case "link":
-                return link(o.action_id || o.action || o.action_ref, body, "primary", "link");
+                return link(o.action_id || o.action || o.action_ref, body, "inline-link", "link");
             default:
                 return body;
         }

@@ -136,6 +136,10 @@ export function explain(message: string, document?: Data): string {
           : /required|Minimum string|type: string|null/.test(text)
             ? "is empty"
             : "is not right yet";
-    const place = [section, item === undefined ? "" : "item " + (item + 1)].filter(Boolean).join(", ");
+    const one = { records: "row", fields: "question" }[parts[0]] || "item";
+    const place = [section, item === undefined ? "" : one + " " + (item + 1)]
+        .filter(Boolean)
+        .join(", ")
+        .replace(/^./, (letter) => letter.toUpperCase());
     return (place ? place + ": " : "") + (place ? field.toLowerCase() : field) + " " + problem + ".";
 }

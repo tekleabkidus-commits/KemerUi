@@ -10,6 +10,13 @@ const names: Record<string, string> = {
     dataset_id: "Table",
     form_definition_id: "Form",
     video_asset: "Video",
+    public_alias: "Name",
+    rank: "Place",
+    score: "Points",
+    observed_at: "Correct on",
+    textarea: "Long text",
+    select: "Choose one from a list",
+    checkbox: "Tick box",
 };
 const plainLabel = (s: string) =>
     names[s] || s.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
@@ -74,7 +81,7 @@ export function blank(kind: string, name = "", type = ""): Data {
             fields: [],
             retention_days: 30,
             success_message: { en: "Thank you" },
-            privacy_action_id: "privacy",
+            privacy_action_id: UNLINKED,
             consent: {
                 mode: "required_checkbox",
                 label: { en: "I agree to the privacy policy" },

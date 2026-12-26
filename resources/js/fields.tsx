@@ -5,7 +5,7 @@ import { MediaField } from "./media";
 import { BannerMode, designChoice } from "./studio-editor";
 import { fromLocal, toLocal } from "./zone";
 import { bannerOptions } from "./banner-options";
-import { label, defaults, type Data } from "./model";
+import { UNLINKED, label, defaults, uid, type Data } from "./model";
 import { useState } from "react";
 import {
     designGroup,
@@ -36,7 +36,7 @@ export function Select({
                 )}
                 {items.map((i: any) => (
                     <option key={i.id ?? i} value={i.id ?? i}>
-                        {i.name ?? i}
+                        {i.name ?? label(String(i))}
                     </option>
                 ))}
             </select>
@@ -216,6 +216,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         );
         let control;
         if (k === "id") return null;
+        if (f.when && !f.when(v)) return null;
         if (
             (navigation || ctx.node?.content?.banner_mode) &&
             prefix &&
@@ -233,6 +234,8 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
 
         if (t === "array" || t === "localized_string_array") {
             const a = x || [];
+            const one =
+                f.one || (k === "actions_list" ? "button" : label(k).toLowerCase().replace(/s$/, ""));
             control = (
                 <details open>
                     <summary>
@@ -279,11 +282,13 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                         item.label?.[lang] ||
                                         item.headline?.[lang] ||
                                         item.question?.[lang] ||
-                                        label(k)}
+                                        item.display_name?.[lang] ||
+                                        item.public_alias ||
+                                        one.replace(/^./, (x: string) => x.toUpperCase())}
                                 </summary>
                                 <fieldset>
                                     <legend>
-                                        {label(k)} {i + 1}
+                                        {one} {i + 1}
                                     </legend>
                                     {f.item_fields ? (
                                         <Fields
@@ -316,7 +321,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                         />
                                     )}
                                     {k !== "cells" && (
-                                        <>
+                                        <div className="k-inline">
                                             <button
                                                 disabled={!i}
                                                 onClick={() => {
@@ -342,7 +347,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                             >
                                                 Remove
                                             </button>
-                                        </>
+                                        </div>
                                     )}
                                 </fieldset>
                             </details>
@@ -360,6 +365,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                                 f.item_fields ||
                                                 [],
                                         ),
+                                        ...f.start?.(a.length + 1, a),
                                         ...(k === "rows" &&
                                         ctx.node?.type_key ===
                                             "comparison_table"
@@ -373,60 +379,35 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 ])
                             }
                         >
-                            {k === "buttons" ? "+ Add button" : "+ Add item"}
+                            {"+ Add " + one}
                         </button>
                     )}
                 </details>
             );
-        } else if (
-            t === "rich_text_doc" &&
-            ["rich_text", "legal", "app_download"].includes(ctx.node?.type_key)
-        ) {
+        } else if (t === "rich_text_doc") {
             control = (
                 <RichBody
+                    title={title}
                     field={path}
-                    key={lang + ctx.node.id}
                     value={x}
                     change={change}
                     lang={lang}
                     actions={actions}
+                    ctx={ctx}
+                    limit={f.limits?.max_text_chars}
                 />
             );
-        } else if (t === "localized_string" || t === "rich_text_doc") {
-            const rich = t === "rich_text_doc";
-            const text = rich
-                ? x?.[lang]?.children
-                      ?.map((b: Data) =>
-                          b.children?.map((i: Data) => i.text).join(""),
-                      )
-                      .join("\n")
-                : x?.[lang];
+        } else if (t === "localized_string") {
             control = (
                 <label>
                     {title}
                     <textarea
-                        maxLength={
-                            f.limits?.max_chars || f.limits?.max_text_chars
-                        }
-                        value={text ?? ""}
+                        maxLength={f.limits?.max_chars}
+                        value={x?.[lang] ?? ""}
                         onChange={(e) => {
-                            const s = e.target.value,
-                                next = { ...x };
-                            if (!s) delete next[lang];
-                            else
-                                next[lang] = rich
-                                    ? {
-                                          type: "doc",
-                                          children: s
-                                              .split("\n")
-                                              .map((text) => ({
-                                                  type: "paragraph",
-                                                  children: [
-                                                      { type: "text", text },
-                                                  ],
-                                              })),
-                                      }
-                                    : s;
+                            const next = { ...x };
+                            if (e.target.value) next[lang] = e.target.value;
+                            else delete next[lang];
                             change(Object.keys(next).length ? next : undefined);
                         }}
                     />
@@ -1068,75 +1049,133 @@ export function Style({ v, set, ctx }: Data) {
         </details>
     );
 }
+/** The rows of a table, or the questions of a form. New ones start complete. */
 export function Records({ v, set, ctx }: Data) {
-    const f = (key: string, type = "string", extra: Data = {}) => ({
+    const f = (key: string, label: string, type = "string", extra: Data = {}) => ({
         key,
+        label,
         type,
         required: true,
         ...extra,
     });
-    const text = (key: string) => f(key, "localized_string");
-    const records: Data = {
-        leaderboard: [
-            f("rank", "integer"),
-            f("public_alias"),
-            f("score", "decimal_string"),
-        ],
-        results: [
-            f("public_alias"),
-            text("event_label"),
-            f("event_at", "timestamp"),
-            { key: "amount", type: "decimal_string" },
-            { key: "currency", type: "currency_code" },
-        ],
-        agents: [
-            text("display_name"),
-            text("region"),
-            f("payment_method_keys", "string_array"),
-            f("contact_action_id", "action_ref"),
-            enumField("availability", ["available", "unavailable", "unknown"]),
-        ],
+    const text = (key: string, label: string) => f(key, label, "localized_string");
+    const choice = (key: string, label: string, values: string[]) => ({
+        ...enumField(key, values),
+        label,
+        required: true,
+    });
+    const now = () => new Date().toISOString();
+    const rows: Data = {
+        leaderboard: {
+            item_fields: [
+                f("rank", "Place", "integer"),
+                f("public_alias", "Name visitors see"),
+                f("score", "Points", "decimal_string"),
+            ],
+            start: (n: number, all: Data[]) => ({
+                rank: Math.max(0, ...all.map((row) => row.rank || 0)) + 1,
+                public_alias: "Player " + n,
+                score: "0",
+            }),
+        },
+        results: {
+            item_fields: [
+                f("public_alias", "Name visitors see"),
+                text("event_label", "Game or draw"),
+                f("event_at", "When it happened", "timestamp"),
+                { key: "amount", label: "Amount", type: "decimal_string" },
+                { key: "currency", label: "Currency, like ETB", type: "currency_code" },
+            ],
+            start: (n: number) => ({
+                public_alias: "Winner " + n,
+                event_label: { en: "Game " + n },
+                event_at: now(),
+            }),
+        },
+        agents: {
+            item_fields: [
+                text("display_name", "Name"),
+                text("region", "Area"),
+                f("payment_method_keys", "Ways to pay", "string_array"),
+                f("contact_action_id", "Contact link", "action_ref"),
+                choice("availability", "Open now", ["available", "unavailable", "unknown"]),
+            ],
+            start: (n: number) => ({
+                display_name: { en: "Agent " + n },
+                region: { en: "Area" },
+                payment_method_keys: [],
+                contact_action_id: UNLINKED,
+                availability: "available",
+            }),
+        },
     };
-    const fields = v.records
+    const kind = rows[v.kind];
+    const fields = kind
         ? [
-              f("records", "array", {
-                  item_fields: [
-                      f("id"),
-                      ...records[v.kind],
-                      f("observed_at", "timestamp"),
-                  ],
+              f("records", "Rows", "array", {
+                  one: "row",
+                  item_fields: [...kind.item_fields, f("observed_at", "Correct on", "timestamp")],
+                  start: (n: number, all: Data[]) => ({
+                      id: uid(),
+                      ...kind.start(n, all),
+                      observed_at: now(),
+                  }),
               }),
           ]
         : [
-              f("fields", "array", {
+              f("fields", "Questions", "array", {
+                  one: "question",
                   item_fields: [
-                      f("key"),
-                      enumField("input_type", [
+                      text("label", "Question"),
+                      choice("input_type", "Answer", [
                           "text",
                           "email",
                           "textarea",
                           "select",
                           "checkbox",
                       ]),
-                      text("label"),
-                      f("required", "boolean", { default: false }),
-                      { key: "max_length", type: "integer" },
-                      f("options", "array", {
-                          default: [],
-                          item_fields: [f("key"), text("label")],
+                      f("required", "Must be answered", "boolean", {
+                          required: false,
+                          default: false,
                       }),
+                      {
+                          key: "max_length",
+                          label: "Longest answer, in letters",
+                          type: "integer",
+                          when: (field: Data) =>
+                              ["text", "textarea", "email"].includes(field.input_type),
+                      },
+                      f("options", "Choices", "array", {
+                          one: "choice",
+                          when: (field: Data) => field.input_type === "select",
+                          default: [],
+                          item_fields: [text("label", "Choice"), f("key", "Short key")],
+                          start: (n: number) => ({
+                              key: "choice_" + n,
+                              label: { en: "Choice " + n },
+                          }),
+                      }),
+                      f("key", "Short key"),
                   ],
+                  start: (n: number, all: Data[]) => {
+                      while (all.some((field) => field.key === "question_" + n)) n++;
+                      return {
+                          key: "question_" + n,
+                          label: { en: "Question " + n },
+                          input_type: "text",
+                      };
+                  },
               }),
-              text("success_message"),
-              f("privacy_action_id", "action_ref"),
-              f("retention_days", "integer"),
+              text("success_message", "Message after sending"),
+              f("privacy_action_id", "Privacy policy link", "action_ref"),
+              f("retention_days", "Delete messages after, in days", "integer"),
           ];
     return (
         <>
             <Fields {...{ v, set, ctx, fields }} />
             {v.consent && (
                 <Fields
-                    fields={[text("label")]}
+                    fields={[text("label", "Consent text")]}
                     v={v.consent}
                     ctx={ctx}
                     set={(consent: Data) => set({ ...v, consent })}

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Fields, Select } from "../resources/js/fields.tsx";
+import { Fields, Records, Select } from "../resources/js/fields.tsx";
 import { linkKey, linkTarget } from "../resources/js/links.tsx";
-import { UNLINKED, modules, node } from "../resources/js/model.ts";
+import { UNLINKED, blank, modules, node } from "../resources/js/model.ts";
 import { ModulePicker } from "../resources/js/module-picker.tsx";
 import { csvCell } from "../resources/js/studio/data.tsx";
 import { starterDocument, starters } from "../resources/js/studio/items.tsx";
@@ -105,6 +105,10 @@ test("a problem names the section and the field in plain words", () => {
         "Leaderboard: table is empty.",
     );
     assert.equal(explain("/nodes · Array should have at least 1 items, 0 found"), "Add a section to the page first.");
+    assert.equal(
+        explain("/records/1/public_alias · Minimum string length is 1, found 0", { records: [] }),
+        "Row 2: name is empty.",
+    );
     assert.equal(explain("End must follow start."), "End must follow start.");
 });
 
@@ -141,6 +145,36 @@ test("dates are shown and typed in the workspace time zone", () => {
     // Both sides of a clock change.
     for (const time of ["2026-03-29T00:30", "2026-03-29T03:30", "2026-10-25T04:00"])
         assert.equal(toLocal(fromLocal(time, "Europe/Berlin"), "Europe/Berlin"), time);
+});
+
+test("a new row or question is complete from the start", () => {
+    const add = (value) => {
+        let next;
+        const walk = (element) => {
+            if (Array.isArray(element)) return element.map(walk);
+            if (!element || typeof element !== "object") return;
+            if (element.type === Fields) return walk(Fields(element.props));
+            if (element.type === "button" && /^\+ Add/.test(String(element.props.children)))
+                element.props.onClick();
+            walk(element.props?.children);
+        };
+        walk(Records({ v: value, ctx: { actions: [] }, set: (changed) => (next ??= changed) }));
+        return next;
+    };
+    const ranking = add(add({ kind: "leaderboard", records: [] }));
+    assert.deepEqual(
+        ranking.records.map(({ rank, public_alias, score }) => [rank, public_alias, score]),
+        [[1, "Player 1", "0"], [2, "Player 2", "0"]],
+    );
+    assert.ok(ranking.records.every((row) => row.id && Date.parse(row.observed_at)));
+    assert.equal(add({ kind: "agents", records: [] }).records[0].contact_action_id, UNLINKED);
+    assert.deepEqual(add(blank("form-definitions")).fields[0], {
+        key: "question_1",
+        label: { en: "Question 1" },
+        input_type: "text",
+        required: false,
+        options: [],
+    });
 });
 
 test("the ready designs show all presets in their groups", () => {

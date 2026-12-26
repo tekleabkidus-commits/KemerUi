@@ -89,6 +89,18 @@
     color: var(--on);
     background: var(--primary);
 }
+.cms .inline-link {
+    display: inline;
+    min-height: 0;
+    min-inline-size: 0;
+    padding: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    text-align: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
 .cms summary {
     width: 100%;
     justify-content: space-between;
@@ -818,9 +830,6 @@
     max-inline-size: 70ch;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-}
-.cms .rich_text .prose a {
-    text-decoration: underline;
 }
 .cms .rich_text .prose :is(ul, ol) {
     padding-inline-start: 1.5em;

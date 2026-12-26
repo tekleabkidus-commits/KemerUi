@@ -56,6 +56,19 @@ await run("publish", async (passed, picture) => {
     await button(dialog(page), "Use this link and publish").click();
     await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
     await picture(page, "live");
+    const website = dialog(page).getByLabel("Website address");
+    const allow = button(dialog(page), "Allow website");
+    await website.fill("not a site");
+    await allow.click();
+    await dialog(page).getByText("Type a website address, like example.com").waitFor();
+    for (const [typed, origin] of [["shop.example.com/offers", "https://shop.example.com"], ["localhost:8599", "http://localhost:8599"]]) {
+        await website.fill(typed);
+        await allow.click();
+        await button(dialog(page), "Remove " + origin).waitFor();
+    }
+    await button(dialog(page), "Remove https://shop.example.com").click();
+    await button(dialog(page), "Remove https://shop.example.com").waitFor({ state: "detached" });
+    passed("a website is allowed right where the script is copied");
     await button(dialog(page), "Copy script").click();
     const script = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(script, new RegExp('^<script async src="[^"]+/embed/v1/loader\\.js\\?page=' + id + '"></script>$'));

@@ -207,7 +207,8 @@ class Studio
     public function origins(Request $r, $brand)
     {
         Scope::check($brand, 'integration');
-        $r->validate(['origins' => 'present|array|max:20', 'origins.*' => ['string', 'regex:~^https://[a-z0-9.-]+(:[0-9]+)?$~D']]);
+        $r->validate(['origins' => 'present|array|max:20', 'origins.*' => ['string', 'regex:~^(https://[a-z0-9.-]+|http://(localhost|127\.0\.0\.1))(:[0-9]+)?$~D']],
+            ['origins.*' => 'Type a website address, like https://example.com']);
         DB::transaction(function () use ($r, $brand) {
             DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
             Scope::check($brand, 'integration');
