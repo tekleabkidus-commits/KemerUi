@@ -572,6 +572,22 @@ pre {
 .gallery-controls label {
     max-width: 100%;
 }
+.gallery-banner-search {
+    max-width: 460px;
+}
+.studio-banner-mode {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 35px;
+    align-self: end;
+}
+.studio-banner-mode input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: #ad95ff;
+}
 .studio .rich-body,
 .studio .rich-field {
     min-inline-size: 0;

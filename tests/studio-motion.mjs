@@ -173,6 +173,63 @@ try {
     assert.equal(await page.locator(".kd-navigation a").first().evaluate((el) => getComputedStyle(el).color), "rgb(0, 0, 0)");
     assert.deepEqual(errors, []);
     console.log("Public navigation: transparent embed, solid color, auto slide, keyboard and drag PASS");
+
+    // Exercise the actual public controls and animation stylesheet, including
+    // the clock's change-driven effects. Defaults in old revisions remain inert.
+    await page.setViewportSize({width: 374, height: 1550});
+    await page.mouse.move(1, 1);
+    await page.emulateMedia({reducedMotion: "no-preference"});
+    const groups = read("contracts/design_options.json").groups.filter(g =>
+        ["M07","M14","M16","M28"].includes(g.module_id));
+    for (let i = 0; i < 5; i++) {
+        const nodes = groups.map(g => {
+            const n = read("contracts/examples/modules/" + g.module_id + "_" + g.type_key + ".json");
+            n.variant = g.variant;
+            Object.assign(n.content, {
+                banner_mode: true, banner_kicker: {en: "Intro"},
+                design_preset: g.designs[i].key, animation_style: g.animations[i].key,
+            });
+            if (g.module_id === "M14") {
+                n.content.ends_at = new Date(Date.now() + 546000).toISOString();
+                n.content.show_days = false;
+            }
+            if (g.module_id === "M28") n.content.banner_helper = {en: "Helper"};
+            n.style.typography = {badge: {font_style: "italic", text_color: "#457ef2"}};
+            if (i === 4) n.style.background_color = "transparent";
+            return n;
+        });
+        html = fixture("none", {nodes, locales: ["en"], default_locale:"en"});
+        await page.goto("http://127.0.0.1:8000/studio-motion-test?locale=en");
+        const frames = page.locator(".cms .kb-banner");
+        await page.waitForFunction(() =>
+            document.querySelectorAll('.kb-banner[data-motion-paused="false"]').length === 4);
+        assert.equal(await frames.count(), 4);
+        assert.equal(await frames.locator("a.faux-cta").count(), 3);
+        assert.equal(await frames.locator(".kd-controls,.st-host-art,.rail-controls").count(), 0);
+        assert.ok(await frames.evaluateAll(banners => banners.every(b => {
+            const tag = getComputedStyle(b.querySelector('[data-text-role="badge"]'));
+            return b.offsetHeight > 0 && b.scrollWidth <= b.clientWidth + 1 &&
+                tag.color === "rgb(69, 126, 242)" && tag.fontStyle === "italic";
+        })));
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.kb-banner'))
+            .every(b => b.getAnimations({subtree: true}).some(a =>
+                a.animationName?.startsWith("kb-") && a.playState === "running")));
+        if (i === 4) {
+            for (const selector of [".so-strip", ".co-strip", ".pa-strip", ".st-scene"]) {
+                assert.ok(await page.locator(selector).evaluate(b => {
+                    const style = getComputedStyle(b);
+                    return style.backgroundColor === "rgba(0, 0, 0, 0)" && style.backgroundImage === "none";
+                }), selector);
+            }
+            await page.emulateMedia({reducedMotion: "reduce"});
+            await page.waitForFunction(() =>
+                document.querySelectorAll('.kb-banner[data-motion-paused="true"]').length === 4);
+            assert.ok(await frames.evaluateAll(banners =>
+                banners.every(b => b.getAnimations({subtree: true}).every(a => a.playState !== "running"))));
+        }
+    }
+    assert.deepEqual(errors, []);
+    console.log("20 combined banners: active motion, buttons, typography, transparent backgrounds and reduced motion PASS");
 } finally {
     await browser.close();
 }

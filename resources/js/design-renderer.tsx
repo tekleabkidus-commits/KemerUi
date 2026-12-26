@@ -674,7 +674,9 @@ export function ActionDesign({
   );
 }
 
-function AnimatedDigit({ value, unit, fonts }: { value: number; unit: string; fonts: TextStyles }) {
+export function AnimatedDigit({ value, unit, fonts, bannerUnit }: {
+  value: number; unit: string; fonts: TextStyles; bannerUnit?: string;
+}) {
   const prior = useRef(value);
   const [old, previous] = useState(value);
   const [changing, change] = useState(false);
@@ -686,6 +688,16 @@ function AnimatedDigit({ value, unit, fonts }: { value: number; unit: string; fo
     const timer = setTimeout(() => change(false), 580);
     return () => clearTimeout(timer);
   }, [value]);
+  if (bannerUnit) return (
+    <span className="co-unit" aria-hidden="true">
+      <span {...fonts.value} data-unit={bannerUnit}
+        className={"co-number " + (changing ? "is-changing" : "")}>
+        <span className="co-current">{String(value).padStart(2, "0")}</span>
+        <span className="co-old">{String(old).padStart(2, "0")}</span>
+      </span>
+      <span className="co-label" {...fonts.unit}>{unit}</span>
+    </span>
+  );
   return (
     <span className="kd-clock-unit" aria-hidden="true">
       <span {...fonts.value} className={"kd-number " + (changing ? "is-changing" : "")}>

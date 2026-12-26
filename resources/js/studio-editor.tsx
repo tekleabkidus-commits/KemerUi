@@ -2,6 +2,7 @@ import { accountUrl } from "./account-context";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "./render";
 import { label, modules, type Data } from "./model";
+import { applyBanner, bannerOption, bannerOptions } from "./banner-options";
 
 export type InspectorTab = "content" | "design" | "motion" | "image" | "more";
 export const inspectorTabs: [InspectorTab, string][] = [
@@ -16,7 +17,7 @@ const motionKeys =
 const imageKeys =
     /^(sample_artwork|artwork_preset|image_ratio|overlay_opacity)$/;
 export function fieldTab(field: Data): InspectorTab {
-    if (field.key === "design_preset" || field.key === "image_treatment")
+    if (["design_preset", "image_treatment", "banner_mode"].includes(field.key))
         return "design";
     if (motionKeys.test(field.key)) return "motion";
     if (
@@ -36,22 +37,28 @@ export function fieldTab(field: Data): InspectorTab {
     return "more";
 }
 
-// A card selection stays active for content and images. Navigation's Design
-// and Motion tabs always edit the module, including on legacy drafts.
+// Remember the selected item for Content and Image while editing a whole
+// navigation row or combined banner in Design and Motion.
 export function inspectorScope(
     family: Data,
     tab: InspectorTab,
     collection: string,
     card?: Data,
+    banner = false,
 ) {
     const moduleOnly =
-        family.type_key === "icon_navigation" &&
+        (family.type_key === "icon_navigation" || banner) &&
         (tab === "design" || tab === "motion");
-    const fields = family.fields.filter((field: Data) =>
-        moduleOnly
+    const fields = family.fields.filter((field: Data) => {
+        if (field.key === "banner_mode") return true;
+        if (!banner && field.key.startsWith("banner_")) return false;
+        return moduleOnly
             ? field.key !== collection
-            : !card || field.key === collection,
-    );
+            : !card || field.key === collection;
+    });
+    // Put the combined option and module controls ahead of legacy item overrides.
+    if (bannerOptions(family.type_key).length && ["design", "motion"].includes(tab))
+        fields.sort((a: Data, b: Data) => Number(a.key === collection) - Number(b.key === collection));
     return {
         moduleOnly,
         chosenCard: moduleOnly ? undefined : card,
@@ -72,6 +79,52 @@ export function navigationLayout(
             ? { ...content, autoplay: false }
             : content,
     };
+}
+
+export function BannerMode({
+    enabled,
+    set,
+}: {
+    enabled: boolean;
+    set: (enabled: boolean) => void;
+}) {
+    return (
+        <label className="studio-banner-mode" data-field="banner_mode">
+            <input
+                type="checkbox"
+                checked={enabled}
+                onChange={(event) => set(event.target.checked)}
+            />
+            Combined banner
+        </label>
+    );
+}
+
+/** Only an explicit design choice or mode change may convert a saved module. */
+export function withBannerSelection(n: Data, content: Data) {
+    const next = { ...n, content };
+    const options = bannerOptions(n.type_key);
+    if (!options.length) return next;
+    const chosen = bannerOption(n.type_key, content.design_preset);
+    if (content.banner_mode && !n.content.banner_mode)
+        return applyBanner(next, chosen?.design ?? options[0].design);
+    if (content.design_preset !== n.content.design_preset) {
+        if (chosen) return applyBanner(next, chosen.design);
+        if (content.banner_mode)
+            return { ...n, content: { ...content, banner_mode: false } };
+    }
+    return next;
+}
+
+export function designChoice(type: string, option: Data, motion = false) {
+    const banner = motion
+        ? bannerOptions(type).find((b) => b.motion === option.key)
+        : bannerOption(type, option.key);
+    if (banner)
+        return motion
+            ? banner.code + " · " + banner.description
+            : banner.code + " · " + banner.name;
+    return option.label + (option.preview ? " · " + option.preview : "");
 }
 
 /** A background belongs to the module even when the inspector is on one card. */

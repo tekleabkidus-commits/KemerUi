@@ -1,3 +1,4 @@
+import { activeBanner, applyBanner, bannerOptions } from "../resources/js/banner-options.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -850,4 +851,99 @@ test("Role changes apply to every card of a single module and cannot inject arbi
     }
     draft.style.typography = {label: {font_family: "a;display:none", font_size: 999, font_style: "bad", text_color: "url(bad)"}};
     assert.deepEqual(textStyles(draft), {});
+});
+
+test("The 20 reference banners match their original motions and all 100 independent pairings", () => {
+    for (const [type, prefix, selector] of [
+        ["payment_actions", "P", "pa-strip"],
+        ["countdown", "C", "co-strip"],
+        ["social_strip", "S", "so-strip"],
+        ["sticky_actions", "F", "st-scene"],
+    ]) {
+        const group = designGroup(type);
+        const options = bannerOptions(type);
+        assert.deepEqual(options.map(x => x.code), [1,2,3,4,5].map(x => prefix + x));
+        assert.deepEqual(options.map(x => x.design), group.designs.map(x => x.key));
+        assert.deepEqual(options.map(x => x.motion), group.animations.map(x => x.key));
+        for (const option of options) {
+            const legacy = node(type, group.variant, option.design, option.motion);
+            const before = structuredClone(legacy);
+            assert.doesNotMatch(render(legacy), /kb-banner/);
+            const first = applyBanner(legacy, option.design, undefined, true);
+            assert.equal(first.content.animation_style, option.motion);
+            assert.deepEqual(before, legacy);
+            assert.equal(first.variant, group.variant);
+            assert.equal(activeBanner(first)?.code, option.code);
+            for (const motion of [...options.map(x => x.motion), "none"]) {
+                const current = applyBanner(first, option.design, motion);
+                const roles = textRoles(current).map(x => x.key);
+                current.style = { background_color: "transparent", typography: Object.fromEntries(
+                    roles.map(key => [key, {font_weight: 700, text_color: "#214365", font_style: "italic"}]),
+                ) };
+                for (const lang of ["en", "am"]) {
+                    const html = render(current, {lang});
+                    assert.equal((html.match(/kd-frame kb-banner/g) || []).length, 1);
+                    assert.match(html, new RegExp('class="' + selector + " "));
+                    assert.ok(html.includes('data-design="' + option.design + '"'));
+                    assert.ok(html.includes('data-motion="' + motion + '"'));
+                    assert.ok(html.includes(first.content.banner_kicker[lang]));
+                    assert.match(html, /data-module-background="transparent"/);
+                    for (const key of roles.filter(k => !["button", "message"].includes(k)))
+                        assert.ok(html.includes('data-text-role="' + key + '"'), option.code + " " + key);
+                    assert.doesNotMatch(html, /st-host-|st-site-|kd-action-|kd-controls|Select item/);
+                }
+            }
+        }
+    }
+    assert.deepEqual(bannerOptions("support_panel"), []);
+    assert.deepEqual(bannerOptions("icon_navigation"), []);
+});
+
+test("Combined layouts respect real actions, legacy overrides, media, guides and sticky visibility", () => {
+    for (const [type, field] of [
+        ["social_strip", "channels"], ["payment_actions", "actions_list"], ["sticky_actions", "items"],
+    ]) {
+        const existing = node(type);
+        existing.actions = [0,1,2].map(i => ({id: "link" + i, type: "open_url", target: "new_tab",
+            label: {en: "Go " + i}, payload: {url: "https://example.org/destination-" + i}}));
+        existing.content[field] = existing.actions.map(({id}, i) => ({
+            ...existing.content[field][0], id: "item-" + i, action: id,
+            label: {en: "Title " + i}, animation_style: "none",
+            ...(type === "payment_actions" && i === 0 ? {guide_module_id: "step1"} : {}),
+            ...(type === "social_strip" ? {benefit: {en: "Benefit " + i}} : {}),
+        }));
+        const original = structuredClone(existing);
+        const draft = applyBanner(existing, bannerOptions(type)[2].design);
+        assert.deepEqual(existing, original);
+        assert.deepEqual(draft.content[field], original.content[field]);
+        const html = render(draft, {select: undefined});
+        for (const i of [0, 1, 2]) {
+            assert.ok(html.includes("https://example.org/destination-" + i));
+            assert.ok(html.includes("Title " + i));
+            if (type === "social_strip") assert.ok(html.includes("Benefit " + i));
+        }
+        assert.equal((html.match(/kb-custom-icon/g) || []).length, 3);
+        assert.doesNotMatch(html, /data-motion="none"|Choose a destination/);
+        if (type === "payment_actions") assert.match(html, /Guide for Title 0/);
+        if (type === "sticky_actions") {
+            draft.content.scope = "host";
+            assert.doesNotMatch(render(draft, {select: undefined}), /st-dock/);
+        }
+        draft.content.banner_mode = false;
+        assert.doesNotMatch(render(draft), /kb-banner/);
+    }
+});
+
+test("Countdown banners use real campaign timing, day counts, message and hide rules", () => {
+    const draft = applyBanner(node("countdown"), "split_flap");
+    draft.content.ends_at = new Date(Date.now() + 240 * 3600 * 1000).toISOString();
+    assert.match(render(draft), /data-unit="days"[^>]*><span class="co-current">10/);
+    draft.content.show_days = false;
+    assert.match(render(draft), /data-unit="hours"[^>]*><span class="co-current">240/);
+    draft.content.ends_at = new Date(Date.now() - 10000).toISOString();
+    const end = render(draft);
+    assert.ok(end.includes(draft.content.ended_text.en));
+    assert.doesNotMatch(end, /co-clock/);
+    draft.content.expiry_action = "hide";
+    assert.doesNotMatch(render(draft), /kb-banner|co-clock/);
 });

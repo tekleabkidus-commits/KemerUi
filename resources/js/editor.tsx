@@ -8,6 +8,7 @@ import { Records, Fields, Json, Select, Style } from "./fields";
 import { Page } from "./render";
 import { ModulePicker, CustomizationList } from "./module-picker";
 import { designGroup } from "./starter-content";
+import { bannerOptions } from "./banner-options";
 import { ModuleTypography } from "./typography-controls";
 import {
     EditableCanvas,
@@ -15,6 +16,7 @@ import {
     inspectorScope,
     navigationLayout,
     ModuleBackground,
+    withBannerSelection,
     withModuleBackground,
     inspectorTabs,
     writeInline,
@@ -672,12 +674,14 @@ export function Editor({ initial, ctx, close, release }: Data) {
         ? n.content[cardCollection]
         : [];
     const navigation = n?.type_key === "icon_navigation";
+    const banner = n?.content?.banner_mode === true;
     const { moduleOnly, chosenCard, activeFields } = m
         ? inspectorScope(
               m,
               inspectorTab,
               cardCollection,
               cards.find((card: Data) => card.id === selectedCard),
+              banner,
           )
         : { moduleOnly: false, chosenCard: undefined, activeFields: [] };
     const cardTitle = (card: Data, index: number) =>
@@ -720,6 +724,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
             return;
         }
         const content = { ...n.content };
+        if (banner && variant !== design?.variant) content.banner_mode = false;
         if (variant === "single_open")
             content.initially_open_ids = (
                 content.initially_open_ids || []
@@ -740,6 +745,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 ...n,
                 ...navigationLayout(n.variant, content, "motion"),
             });
+            return;
+        }
+        if (bannerOptions(n.type_key).length) {
+            replace(withBannerSelection(n, content));
             return;
         }
         const changeLayout =
@@ -1558,7 +1567,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                 <MousePointer2 />
                                 <strong>Click text to edit</strong>
                                 <p>
-                                    {navigation
+                                    {banner || navigation
                                         ? "Choose a card to edit its content and image. Design and motion apply to all cards."
                                         : "Select a card to change its design or animation."}{" "}
                                     {ctx.workspace?.preferences?.autosave ===
@@ -2061,10 +2070,12 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                             <p className="studio-setting-hint">
                                                 {navigation
                                                     ? "Design, image shape and motion apply to all cards. Edit each card’s text, image and destination separately."
-                                                    : chosenCard
-                                                      ? "This card inherits the module’s settings until you choose an override."
-                                                      : design.label +
-                                                        " · Choose design and motion independently."}
+                                                    : banner
+                                                      ? "Design and motion apply to the whole banner. Each design starts with its matching animation. Change it in Motion."
+                                                      : chosenCard
+                                                        ? "This card inherits the module’s settings until you choose an override."
+                                                        : design.label +
+                                                          " · Choose design and motion independently."}
                                             </p>
                                         )}
                                         <Fields

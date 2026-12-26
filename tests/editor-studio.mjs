@@ -4,6 +4,14 @@ import { node, modules, defaults } from "../resources/js/model.ts";
 import { Fields, Select, Style } from "../resources/js/fields.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { bannerOptions } from "../resources/js/banner-options.ts";
+import { designGroup } from "../resources/js/design-options.ts";
+import {
+    DesignControls,
+    matchingBanners,
+    previewModule,
+    previewSettings,
+} from "../resources/js/module-picker.tsx";
 import { textRoles } from "../resources/js/typography.ts";
 import {
     ModuleTypography,
@@ -15,6 +23,7 @@ import {
     tabFields,
     inspectorTabs,
     inspectorScope,
+    withBannerSelection,
     navigationLayout,
     ModuleBackground,
     withModuleBackground,
@@ -400,6 +409,81 @@ test("Auto slide switches to Rail and turning it off retains the interval and ca
         assert.equal(navigationLayout("rail", next.content).content.autoplay, false);
     }
     assert.equal(initial.autoplay, true);
+});
+
+test("All 20 banner references are searchable and start with the same pairing in previews and the editor", () => {
+    const codes = [];
+    for (const { type_key, default_variant } of modules) {
+        for (const option of bannerOptions(type_key)) {
+            const { code, design, name, motion, description, variant } = option;
+            codes.push(code);
+            for (const term of [code.toLowerCase(), name, description])
+                assert.ok(matchingBanners(type_key, term).includes(option), term);
+            const settings = previewSettings(type_key, default_variant, design);
+            const controls = renderToStaticMarkup(createElement(DesignControls, {
+                group: designGroup(type_key), value: settings,
+            }));
+            assert.ok(controls.includes(code + " · " + name));
+            assert.ok(controls.includes(code + " · " + description.replaceAll("&", "&amp;")));
+            assert.match(controls, /Combined banner/);
+            const starter = previewModule(type_key, settings);
+            assert.ok(starter.content.banner_kicker.en && starter.content.banner_kicker.am);
+            const draft = node(type_key);
+            delete draft.content.banner_mode;
+            const existing = withBannerSelection(draft, { ...draft.content, design_preset: design });
+            for (const n of [starter, existing]) {
+                assert.equal(n.variant, variant);
+                assert.equal(n.content.banner_mode, true);
+                assert.equal(n.content.design_preset, design);
+                assert.equal(n.content.animation_style, motion);
+            }
+            assert.equal(existing.content.banner_kicker, undefined);
+            const still = previewModule(type_key, { ...settings, animation: "none" });
+            assert.equal(still.content.animation_style, "none");
+        }
+    }
+    assert.deepEqual(codes, ["P", "C", "S", "F"].flatMap(
+        (prefix) => [1, 2, 3, 4, 5].map((number) => prefix + number),
+    ));
+    assert.equal(previewSettings("support_panel", "large_card", "paper_plane").banner, false);
+});
+
+test("Combined banners preserve legacy item overrides and only share design and motion", () => {
+    for (const family of modules.filter((m) => bannerOptions(m.type_key).length)) {
+        const { collection } = designGroup(family.type_key);
+        const [first, second] = bannerOptions(family.type_key);
+        const draft = node(family.type_key, first.variant, first.design, "none");
+        delete draft.content.banner_mode;
+        draft.style = { background_color: "transparent", typography: { heading: { font_size: 20 } } };
+        const card = draft.content[collection]?.[0];
+        if (card) Object.assign(card, { design_preset: second.design, animation_style: "none" });
+        const before = structuredClone(draft);
+        const fields = (tab, combined, selected) =>
+            inspectorScope(family, tab, collection, selected, combined);
+        assert.doesNotMatch(JSON.stringify(fields("content", false).activeFields), /banner_/);
+        assert.deepEqual(withBannerSelection(draft, { ...draft.content }), before);
+        const combined = withBannerSelection(draft, { ...draft.content, banner_mode: true });
+        assert.equal(combined.content.animation_style, first.motion);
+        assert.equal(combined.style, draft.style);
+        for (const tab of ["design", "motion"]) {
+            const scope = fields(tab, true, card);
+            assert.equal(scope.moduleOnly, true);
+            assert.equal(scope.chosenCard, undefined);
+            assert.equal(scope.activeFields.some((f) => f.key === collection), false);
+        }
+        assert.ok(fields("content", true).activeFields.some((f) => f.key === "banner_kicker"));
+        if (card) {
+            for (const tab of ["image", "content"])
+                assert.equal(fields(tab, true, card).chosenCard, card);
+            assert.equal(fields("design", false, card).chosenCard, card);
+        }
+        const custom = withBannerSelection(combined, { ...combined.content, animation_style: second.motion });
+        assert.equal(custom.content.animation_style, second.motion);
+        const legacy = withBannerSelection(custom, { ...custom.content, banner_mode: false });
+        assert.equal(legacy.content.banner_mode, false);
+        assert.deepEqual(legacy.content[collection], before.content[collection]);
+        assert.deepEqual(draft, before);
+    }
 });
 
 test("The module background picker separates the theme, transparent and solid states", () => {

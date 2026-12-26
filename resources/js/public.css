@@ -1,5 +1,6 @@
 @import "@fontsource/noto-sans-ethiopic/400.css";
 @import "./design-presets.css";
+@import "./banner-collection.css";
 .cms {
     container-type: inline-size;
     margin: auto;

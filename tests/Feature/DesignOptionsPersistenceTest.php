@@ -9,6 +9,48 @@ use Illuminate\Support\Facades\Storage;
 
 class DesignOptionsPersistenceTest extends BrandCase
 {
+    public function test_banner_content_survives_toggling_editing_and_publication_without_replacing_actions(): void
+    {
+        Storage::fake();
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $page = $load('page_shared_bindings');
+        $page->nodes = [
+            $load('modules/M07_payment_actions'),
+            $load('modules/M14_countdown'),
+            $load('modules/M16_social_strip'),
+            $load('modules/M28_sticky_actions'),
+        ];
+        $banners = [
+            ['compact_strip', 'wallet_levitation', 'lift'],
+            ['inline', 'rolling_digits', 'roll'],
+            ['single_strip', 'community_orbit', 'orbit'],
+            ['floating', 'blooming_companion', 'bloom'],
+        ];
+        foreach ($page->nodes as $i => $node) {
+            [$node->variant, $node->content->design_preset, $node->content->animation_style] = $banners[$i];
+            $node->content->banner_mode = true;
+            $node->content->banner_kicker = (object) ['en' => 'Banner '.$i, 'am' => 'ማስታወቂያ '.$i];
+        }
+        $page->nodes[1]->content->ends_at = now()->addDays(2)->toAtomString();
+        $page->nodes[1]->content->banner_description = (object) ['en' => 'Starts soon', 'am' => 'በቅርቡ ይጀምራል'];
+        $page->nodes[3]->content->banner_helper = (object) ['en' => 'Always within reach'];
+        $path = $this->make('pages', $page);
+        $draft = $this->getJson($path.'/draft')->assertOk()->assertJsonPath('document.nodes.0.content.banner_mode', true);
+        $page->nodes[0]->content->banner_mode = false;
+        $page->nodes[3]->content->banner_kicker->en = 'Quick access';
+        $this->putJson($path.'/draft', ['document' => $page], ['If-Match' => $draft->json('etag')])->assertOk();
+        $this->getJson($path.'/draft')->assertOk()
+            ->assertJsonPath('document.nodes.0.content.banner_mode', false)
+            ->assertJsonPath('document.nodes.0.content.banner_kicker.en', 'Banner 0')
+            ->assertJsonPath('document.nodes.3.content.banner_kicker.am', 'ማስታወቂያ 3');
+        $this->assertSame('published', $this->release($path)['status']);
+        $live = Delivery::live(basename($path))[1];
+        foreach ($page->nodes as $i => $node) {
+            $this->assertEquals($node->content, $live->document->nodes[$i]->content);
+            $this->assertEquals($node->actions, $live->document->nodes[$i]->actions);
+        }
+    }
+
     public function test_typography_round_trips_through_pages_footers_and_followed_and_pinned_modules(): void
     {
         Storage::fake();

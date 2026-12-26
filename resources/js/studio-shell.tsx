@@ -41,10 +41,11 @@ import {
     Workflow,
     X,
 } from "lucide-react";
-import { api, modules, node, type Data } from "./model";
+import { api, modules, type Data } from "./model";
 import { moduleDisplayName, moduleSearchTerms } from "./module-labels";
-import { ModulePicker } from "./module-picker";
-import { ModuleBackground, withModuleBackground } from "./studio-editor";
+import { bannerOption, type BannerOption } from "./banner-options";
+import { DesignControls, matchingBanners, ModulePicker, previewModule, previewSettings } from "./module-picker";
+import { designChoice, ModuleBackground, withModuleBackground } from "./studio-editor";
 const Gallery = lazy(() =>
     import("./gallery").then((module) => ({ default: module.Gallery })),
 );
@@ -271,6 +272,7 @@ export function StudioShell({
         ...(term.trim()
             ? modules
                   .filter((m) =>
+                      matchingBanners(m.type_key, term).length > 0 ||
                       moduleSearchTerms(m)
                           .toLowerCase()
                           .includes(term.toLowerCase()),
@@ -280,7 +282,8 @@ export function StudioShell({
                       name: m.name,
                       Icon: Boxes,
                       hint: "Module family · " + m.variants.length + " layouts",
-                      action: () => go("gallery", brand, m.name),
+                      action: () => go("gallery", brand,
+                          matchingBanners(m.type_key, term).length ? term.trim() : m.name),
                   }))
             : []),
         ...matches.map((record) => ({
@@ -777,7 +780,7 @@ export function StudioModuleLibrary({
                         <span className="visually-hidden">Find a module</span>
                         <input
                             type="search"
-                            placeholder="Find a module, layout or animation…"
+                            placeholder="Find a module, code, layout or animation…"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                         />
@@ -807,10 +810,39 @@ export function StudioModuleLibrary({
     );
 }
 
+function BannerTile({ type, option, lang, open }: {
+    type: string;
+    option: BannerOption;
+    lang: string;
+    open: () => void;
+}) {
+    const sample = useMemo(() => {
+        const settings = previewSettings(type, option.variant, option.design);
+        return sampleSnapshot(previewModule(type, settings), Date.now());
+    }, [type, option]);
+    return (
+        <div className="studio-design-tile" data-banner-code={option.code}>
+            <div className="studio-design-art" aria-hidden="true" inert>
+                <div className="studio-banner-art">
+                    <Page snapshot={sample} lang={lang} select={() => {}} />
+                </div>
+                <span>{option.code}</span>
+            </div>
+            <strong>{option.name}</strong>
+            <small>{option.description}</small>
+            <button className="studio-design-open" type="button" onClick={open}
+                aria-label={"Explore " + option.code + " " + option.name + " · " + option.description}>
+                Explore <ArrowRight />
+            </button>
+        </div>
+    );
+}
+
 export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
     const [selected, choose] = useState<Data | null>(null),
         [targetType, target] = useState(""),
-        [motion, animate] = useState("none"),
+        [settings, change] = useState(() => previewSettings("", "")),
+        [query, filter] = useState(""),
         [background, setBackground] = useState<string>(),
         [width, resize] = useState(390),
         [language, translate] = useState(lang);
@@ -820,14 +852,9 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
     const draft = useMemo(
         () =>
             selected && targetGroup
-                ? node(
-                      targetGroup.type_key,
-                      targetGroup.variant,
-                      selected.design.key,
-                      motion,
-                  )
+                ? previewModule(targetGroup.type_key, settings)
                 : null,
-        [selected, motion, targetGroup],
+        [selected, settings, targetGroup],
     );
     const sample = useMemo(
         () => draft
@@ -842,6 +869,21 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
         dialog.current?.close();
         choose(null);
     }
+    function open(group: Data, design: Data) {
+        change(previewSettings(group.type_key, group.variant, design.key));
+        setBackground(undefined);
+        target(group.type_key);
+        choose({ group, design });
+    }
+    const term = query.trim().toLowerCase();
+    const visible = designGroups.map((group) => {
+        const matches = matchingBanners(group.type_key, term);
+        const designs = group.designs.filter((design: Data) =>
+            !term || matches.some((b) => b.design === design.key) ||
+            [moduleSearchTerms(group.type_key), design.label, design.preview].join(" ").toLowerCase().includes(term),
+        );
+        return { group, designs };
+    }).filter(({ designs }) => designs.length);
     return (
         <section>
             <div className="studio-page-heading">
@@ -851,8 +893,8 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                     </p>
                     <h1>One design. Your kind of movement.</h1>
                     <p>
-                        Choose design and animation independently. Icon
-                        navigation uses one design and animation for all cards.
+                        Find a banner by code, from P1–P5, C1–C5, S1–S5 or F1–F5.
+                        Each starts with its matching animation. You can change it or turn it off.
                     </p>
                 </div>
                 <span className="studio-count-pill">
@@ -863,7 +905,14 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                     designs
                 </span>
             </div>
-            {designGroups.map((group) => (
+            <label className="studio-filter-input">
+                <Search />
+                <span className="visually-hidden">Find a design</span>
+                <input type="search" placeholder="Search by code, design or motion"
+                    value={query} onChange={(e) => filter(e.target.value)} />
+            </label>
+            {!visible.length && <p role="status">No matching designs</p>}
+            {visible.map(({ group, designs }) => (
                 <section className="studio-design-group" key={group.type_key}>
                     <div className="studio-section-heading">
                         <h2>{moduleDisplayName(group.type_key)}</h2>
@@ -873,16 +922,16 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                         </small>
                     </div>
                     <div className="studio-design-grid">
-                        {group.designs.map((design: Data, index: number) => (
+                        {designs.map((design: Data) => {
+                            const banner = bannerOption(group.type_key, design.key);
+                            if (banner) return <BannerTile key={design.key} option={banner}
+                                type={group.type_key} lang={lang} open={() => open(group, design)} />;
+                            const index = group.designs.indexOf(design);
+                            return (
                             <button
                                 className="studio-design-tile"
                                 key={design.key}
-                                onClick={() => {
-                                    animate("none");
-                                    setBackground(undefined);
-                                    target(group.type_key);
-                                    choose({ group, design });
-                                }}
+                                onClick={() => open(group, design)}
                             >
                                 <div
                                     className="studio-design-art"
@@ -919,7 +968,8 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                                     Explore <ArrowRight />
                                 </span>
                             </button>
-                        ))}
+                            );
+                        })}
                     </div>
                 </section>
             ))}
@@ -932,13 +982,13 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                     close();
                 }}
             >
-                {selected && draft && sample && (
+                {selected && targetGroup && draft && sample && (
                     <>
                         <header>
                             <div>
-                                <small>{moduleDisplayName(selected.group.type_key)}</small>
+                                <small>{moduleDisplayName(targetGroup.type_key)}</small>
                                 <h2 id="studio-design-preview-title">
-                                    {selected.design.label}
+                                    {designChoice(targetGroup.type_key, selected.design)}
                                 </h2>
                             </div>
                             <button onClick={close}>Close</button>
@@ -949,9 +999,12 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                                     Module type
                                     <select
                                         value={targetType}
-                                        onChange={(event) =>
-                                            target(event.target.value)
-                                        }
+                                        onChange={(event) => {
+                                            const group = designGroup(event.target.value)!;
+                                            target(group.type_key);
+                                            change(previewSettings(group.type_key, group.variant,
+                                                selected.design.key, settings.animation));
+                                        }}
                                     >
                                         {[
                                             selected.group,
@@ -972,24 +1025,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                                     </select>
                                 </label>
                             )}
-                            <label>
-                                Animation
-                                <select
-                                    value={motion}
-                                    onChange={(event) =>
-                                        animate(event.target.value)
-                                    }
-                                >
-                                    <option value="none">No animation</option>
-                                    {selected.group.animations.map(
-                                        (a: Data) => (
-                                            <option key={a.key} value={a.key}>
-                                                {a.label}
-                                            </option>
-                                        ),
-                                    )}
-                                </select>
-                            </label>
+                            <DesignControls group={targetGroup} value={settings} set={change} fixedDesign />
                             <label>
                                 Preview width
                                 <select
@@ -1029,7 +1065,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                         >
                             <div style={{ width }}>
                                 <Page
-                                    key={selected.design.key + motion}
+                                    key={targetType + settings.design + settings.animation + settings.banner}
                                     snapshot={sample}
                                     lang={language}
                                     select={() => {}}
