@@ -416,18 +416,18 @@ export function DesignRail({
         <div className="kd-controls">
           <button
             type="button"
-            aria-label={t("Previous cards", "ቀዳሚ ካርዶች")}
+            aria-label={t("Previous cards")}
             disabled={edges.start}
             onClick={() => move(-1)}
           >
             ‹
           </button>
           <span>
-            {items.length} {t("cards", "ካርዶች")}
+            {items.length} {t("cards")}
           </span>
           <button
             type="button"
-            aria-label={t("Next cards", "ቀጣይ ካርዶች")}
+            aria-label={t("Next cards")}
             disabled={edges.end}
             onClick={() => move(1)}
           >
@@ -440,7 +440,7 @@ export function DesignRail({
               aria-pressed={stopped}
               onClick={() => stop(!stopped)}
             >
-              {stopped ? t("Play", "አጫውት") : t("Pause", "አቁም")}
+              {stopped ? t("Play") : t("Pause")}
             </button>
           )}
         </div>

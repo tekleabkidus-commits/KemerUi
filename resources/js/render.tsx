@@ -51,9 +51,7 @@ function style(v: Data = {}): CSSProperties {
             { none: 0, small: 4, medium: 10, large: 20, pill: 50 } as Data
         )[v.radius],
         fontFamily:
-            v.font_family === "ethiopic"
-                ? '"Noto Sans Ethiopic",system-ui'
-                : v.font_family,
+            v.font_family,
         boxShadow: (
             {
                 none: "none",
@@ -187,8 +185,8 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
             }
             aria-label={
                 c.ticker
-                    ? t("Notices", "ማስታወቂያዎች")
-                    : t("Slideshow", "ተንሸራታች ምስሎች")
+                    ? t("Notices")
+                    : t("Slideshow")
             }
             aria-roledescription={c.ticker ? undefined : "carousel"}
             onTouchStart={(e) => {
@@ -241,7 +239,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
                 key={items[i].id}
                 role="group"
                 aria-label={
-                    t("Slide", "ተንሸራታች ምስል") +
+                    t("Slide") +
                     " " +
                     (i + 1) +
                     " / " +
@@ -255,7 +253,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
             {showControls && (
                 <div className="row">
                     <button
-                        aria-label={t("Previous", "ቀዳሚ")}
+                        aria-label={t("Previous")}
                         onClick={() => go(-1)}
                     >
                         ‹
@@ -264,7 +262,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
                         items.map((x: Data, j: number) => (
                             <button
                                 aria-label={
-                                    t("Slide", "ተንሸራታች ምስል") +
+                                    t("Slide") +
                                     " " +
                                     (j + 1) +
                                     " / " +
@@ -282,12 +280,12 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
                             {i + 1} / {items.length}
                         </span>
                     )}
-                    <button aria-label={t("Next", "ቀጣይ")} onClick={() => go(1)}>
+                    <button aria-label={t("Next")} onClick={() => go(1)}>
                         ›
                     </button>
                     {c.autoplay && !reduced && items.length > 1 && (
                         <button data-playback onClick={() => stop(!pause)}>
-                            {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
+                            {pause ? t("Play") : t("Pause")}
                         </button>
                     )}
                 </div>
@@ -554,7 +552,7 @@ function Block({ n, ctx }: Data) {
     const combined = activeBanner(n);
     const motion = moduleMotion(key, c);
     const ModuleSection = motion ? ModuleMotionSection : "section";
-    const t = (en: string, am: string) => (lang === "am" ? am : en);
+    const t = (en: string) => (en);
     const l = (o: any) =>
         typeof o === "string" ? o : (o?.[lang] ?? o?.[fallback] ?? "");
     const find = (id: string) => {
@@ -576,7 +574,7 @@ function Block({ n, ctx }: Data) {
         if (a?.target === "host" || a?.type === "host_action")
             return (
                 <span role="status">
-                    {t("Host action unavailable", "የአስተናጋጅ ተግባር አይገኝም")}
+                    {t("Host action unavailable")}
                 </span>
             );
         let href = a?.payload?.url?.startsWith("https://")
@@ -602,7 +600,7 @@ function Block({ n, ctx }: Data) {
                     action={a}
                     treatment={treatment}
                     typography={typography}
-                    unavailable={t("Unavailable", "አይገኝም")}
+                    unavailable={t("Unavailable")}
                 >
                     {title || l(a.label)}
                 </LocalTarget>
@@ -617,15 +615,15 @@ function Block({ n, ctx }: Data) {
         if (!href) {
             if (select && id && combined && treatment.startsWith("faux-cta "))
                 return (
-                    <span className={treatment} aria-disabled="true" title={t("Choose a destination", "መዳረሻ ይምረጡ")}>
+                    <span className={treatment} aria-disabled="true" title={t("Choose a destination")}>
                         {title}
                     </span>
                 );
             if (select && id)
                 return (
                     <span className="kd-unconfigured" {...typography}>
-                        {title || t("Configure destination", "መዳረሻ ያዘጋጁ")}
-                        <small>{t("Choose a destination", "መዳረሻ ይምረጡ")}</small>
+                        {title || t("Configure destination")}
+                        <small>{t("Choose a destination")}</small>
                     </span>
                 );
             if (
@@ -640,7 +638,7 @@ function Block({ n, ctx }: Data) {
             )
                 return (
                     <span role="status">
-                        {title} · {t("Unavailable", "አይገኝም")}
+                        {title} · {t("Unavailable")}
                     </span>
                 );
             return null;
@@ -745,10 +743,10 @@ function Block({ n, ctx }: Data) {
     function toneLabel(tone: string) {
         const name = (
             {
-                warning: t("Warning", "ማስጠንቀቂያ"),
-                success: t("Success", "ተሳክቷል"),
-                urgent: t("Urgent", "አስቸኳይ"),
-                information: t("Information", "መረጃ"),
+                warning: t("Warning"),
+                success: t("Success"),
+                urgent: t("Urgent"),
+                information: t("Information"),
             } as Data
         )[tone];
         return name ? <strong className="tone-label" {...fonts.badge}>{name}</strong> : null;
@@ -768,7 +766,7 @@ function Block({ n, ctx }: Data) {
                     src="/design-presets/stadium.webp"
                     width={960}
                     height={540}
-                    alt={t("Sample stadium artwork", "የስታዲየም ናሙና ምስል")}
+                    alt={t("Sample stadium artwork")}
                     style={{ aspectRatio: "16/9", objectFit: "cover" }}
                 />
             ) : null;
@@ -946,7 +944,7 @@ function Block({ n, ctx }: Data) {
         (item.image || c.sample_artwork === "stadium") && (
             <GalleryFrame
                 key={item.image?.asset_id || item.id}
-                message={t("Image unavailable", "ምስሉ አይገኝም")}
+                message={t("Image unavailable")}
             >
                 {image(item.image)}
             </GalleryFrame>
@@ -1042,7 +1040,7 @@ function Block({ n, ctx }: Data) {
     if (vis.ends_at && Date.parse(vis.ends_at) <= now)
         return vis.expiry_behavior === "message" ? (
             <section id={n.id}>
-                {t("This content has ended.", "ይህ ይዘት አብቅቷል።")}
+                {t("This content has ended.")}
             </section>
         ) : null;
     function content(): ReactNode {
@@ -1082,7 +1080,6 @@ function Block({ n, ctx }: Data) {
                         <p role="status">
                             {t(
                                 "No active slides. Add a slide or review campaign dates.",
-                                "ንቁ ስላይድ የለም። ስላይድ ያክሉ ወይም ቀናትን ያረጋግጡ።",
                             )}
                         </p>
                     );
@@ -1095,7 +1092,7 @@ function Block({ n, ctx }: Data) {
                         <nav
                             aria-label={
                                 l(n.accessibility?.label) ||
-                                t("Product navigation", "የምርት አሰሳ")
+                                t("Product navigation")
                             }
                         >
                             <DesignRail
@@ -1105,7 +1102,7 @@ function Block({ n, ctx }: Data) {
                                 content={c}
                                 label={
                                     l(n.accessibility?.label) ||
-                                    t("Product navigation", "የምርት አሰሳ")
+                                    t("Product navigation")
                                 }
                                 t={t}
                                 enabled={v === "rail"}
@@ -1120,7 +1117,6 @@ function Block({ n, ctx }: Data) {
                                         highlighted={x.highlight}
                                         featuredLabel={t(
                                             "Featured",
-                                            "ተለይቶ የቀረበ",
                                         )}
                                         action={(body: ReactNode) =>
                                             link(
@@ -1140,7 +1136,7 @@ function Block({ n, ctx }: Data) {
                     <nav
                         aria-label={
                             l(n.accessibility?.label) ||
-                            t("Product navigation", "የምርት አሰሳ")
+                            t("Product navigation")
                         }
                     >
                         {collection(items, (x) =>
@@ -1154,7 +1150,6 @@ function Block({ n, ctx }: Data) {
                                         <strong
                                             aria-label={t(
                                                 "Featured",
-                                                "ተለይቶ የቀረበ",
                                             )}
                                         >
                                             ★
@@ -1183,7 +1178,7 @@ function Block({ n, ctx }: Data) {
                                 items={items}
                                 content={c}
                                 label={
-                                    l(c.heading) || t("Promotions", "ማስተዋወቂያዎች")
+                                    l(c.heading) || t("Promotions")
                                 }
                                 t={t}
                                 enabled={v === "cards_carousel"}
@@ -1208,14 +1203,12 @@ function Block({ n, ctx }: Data) {
                                         expiry={
                                             x.ends_at && (
                                                 <p className="kd-promotion-expiry" {...fonts.date}>
-                                                    {t("Ends", "ያበቃል")}{" "}
+                                                    {t("Ends")}{" "}
                                                     <time dateTime={x.ends_at}>
                                                         {new Date(
                                                             x.ends_at,
                                                         ).toLocaleString(
-                                                            lang === "am"
-                                                                ? "am-ET"
-                                                                : "en-GB",
+                                                            "en-GB",
                                                             {
                                                                 dateStyle:
                                                                     "medium",
@@ -1249,14 +1242,12 @@ function Block({ n, ctx }: Data) {
                                     {l(x.summary) && <p {...fonts.body}>{l(x.summary)}</p>}
                                     {x.ends_at && (
                                         <p {...fonts.date}>
-                                            {t("Ends", "ያበቃል")}{" "}
+                                            {t("Ends")}{" "}
                                             <time dateTime={x.ends_at}>
                                                 {new Date(
                                                     x.ends_at,
                                                 ).toLocaleString(
-                                                    lang === "am"
-                                                        ? "am-ET"
-                                                        : "en-GB",
+                                                    "en-GB",
                                                     {
                                                         dateStyle: "medium",
                                                         timeStyle: "short",
@@ -1286,13 +1277,13 @@ function Block({ n, ctx }: Data) {
                                         type="button"
                                         onClick={() => scrollRail(rail.current, -1)}
                                     >
-                                        {t("Previous", "ቀዳሚ")}
+                                        {t("Previous")}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => scrollRail(rail.current, 1)}
                                     >
-                                        {t("Next", "ቀጣይ")}
+                                        {t("Next")}
                                     </button>
                                 </div>
                             )}
@@ -1307,7 +1298,7 @@ function Block({ n, ctx }: Data) {
                                 {link(x.action, l(x.title), "soft", "title") || (
                                     <span {...fonts.title}>
                                         {l(x.title)} ·{" "}
-                                        {t("Unavailable", "አይገኝም")}
+                                        {t("Unavailable")}
                                     </span>
                                 )}
                             </>
@@ -1335,7 +1326,7 @@ function Block({ n, ctx }: Data) {
                         ))}
                         {l(c.terms) && (
                             <p className="prize-terms" {...fonts.note}>
-                                <b>{t("Terms", "ውሎች")}</b> {l(c.terms)}
+                                <b>{t("Terms")}</b> {l(c.terms)}
                             </p>
                         )}
                         {link(c.action)}
@@ -1348,7 +1339,7 @@ function Block({ n, ctx }: Data) {
                         {...fonts.button}
                         aria-haspopup="dialog"
                         aria-label={
-                            t("Guide for ", "መመሪያ · ") + l(x.label)
+                            t("Guide for ") + l(x.label)
                         }
                         onClick={() => {
                             const el =
@@ -1366,7 +1357,7 @@ function Block({ n, ctx }: Data) {
                             dialog.current?.showModal();
                         }}
                     >
-                        {t("Guide", "መመሪያ")}
+                        {t("Guide")}
                     </button>
                 );
                 return (
@@ -1421,7 +1412,7 @@ function Block({ n, ctx }: Data) {
                         )}
                         {active === "unavailable" && (
                             <p role="status">
-                                {t("Guide unavailable", "መመሪያ አይገኝም")}
+                                {t("Guide unavailable")}
                             </p>
                         )}
                         <dialog
@@ -1435,11 +1426,11 @@ function Block({ n, ctx }: Data) {
                                         ?.focus();
                                 }
                             }}
-                            aria-label={t("Guide", "መመሪያ")}
+                            aria-label={t("Guide")}
                             onClose={() => set("")}
                         >
                             <button {...fonts.button} onClick={() => dialog.current?.close()}>
-                                {t("Close", "ዝጋ")}
+                                {t("Close")}
                             </button>
                             {active &&
                                 (() => {
@@ -1550,7 +1541,7 @@ function Block({ n, ctx }: Data) {
                                             (!x.image?.decorative &&
                                                 l(x.image?.alt)) ||
                                             l(x.caption) ||
-                                            t("Enlarge image ", "ምስል አጉላ ") +
+                                            t("Enlarge image ") +
                                                 (i + 1)
                                         }
                                         onClick={() => {
@@ -1581,7 +1572,7 @@ function Block({ n, ctx }: Data) {
                                 (!enlarged?.image?.decorative &&
                                     l(enlarged?.image?.alt)) ||
                                 l(enlarged?.caption) ||
-                                t("Enlarged image", "የጎላ ምስል")
+                                t("Enlarged image")
                             }
                             onClose={() => set("")}
                         >
@@ -1590,7 +1581,7 @@ function Block({ n, ctx }: Data) {
                                 {...fonts.button}
                                 onClick={() => dialog.current?.close()}
                             >
-                                × {t("Close", "ዝጋ")}
+                                × {t("Close")}
                             </button>
                             {galleryImage(enlarged)}
                             {l(enlarged?.caption) && (
@@ -1634,7 +1625,7 @@ function Block({ n, ctx }: Data) {
                             <div>
                                 {image(c.poster)}
                                 <p role="status" {...fonts.status}>
-                                    {t("Video unavailable", "ቪዲዮ አይገኝም")}
+                                    {t("Video unavailable")}
                                 </p>
                             </div>
                         )}
@@ -1684,7 +1675,7 @@ function Block({ n, ctx }: Data) {
                                     }
                                 }}
                             >
-                                {t("Dismiss", "ዝጋ")}
+                                {t("Dismiss")}
                             </button>
                         )}
                     </>
@@ -1705,10 +1696,10 @@ function Block({ n, ctx }: Data) {
                     parts.unshift(Math.floor(left / 86400));
                 }
                 const units = [
-                    t("Days", "ቀናት"),
-                    t("Hours", "ሰዓት"),
-                    t("Minutes", "ደቂቃ"),
-                    t("Seconds", "ሰከንድ"),
+                    t("Days"),
+                    t("Hours"),
+                    t("Minutes"),
+                    t("Seconds"),
                 ].slice(-parts.length);
                 let deadline = c.ends_at;
                 try {
@@ -1730,8 +1721,8 @@ function Block({ n, ctx }: Data) {
                         <CountdownBanner option={combined} content={c} fonts={fonts}
                             l={l} heading={heading(c.title)}
                             parts={parts} deadline={deadline} ended={left <= 0}
-                            units={lang === "am" ? units : ["DAYS", "HOURS", "MIN", "SEC"].slice(-parts.length)}
-                            summary={left < 60 ? t("Under one minute", "ከአንድ ደቂቃ በታች") : summary}
+                            units={["DAYS", "HOURS", "MIN", "SEC"].slice(-parts.length)}
+                            summary={left < 60 ? t("Under one minute") : summary}
                             button={link(c.action, undefined, "primary co-action")}
                         />
                     );
@@ -1747,7 +1738,7 @@ function Block({ n, ctx }: Data) {
                             deadline={deadline}
                             summary={
                                 left < 60
-                                    ? t("Under one minute", "ከአንድ ደቂቃ በታች")
+                                    ? t("Under one minute")
                                     : summary
                             }
                         />
@@ -1761,7 +1752,7 @@ function Block({ n, ctx }: Data) {
                             title={deadline}
                             aria-label={
                                 left < 60
-                                    ? t("Under one minute", "ከአንድ ደቂቃ በታች")
+                                    ? t("Under one minute")
                                     : summary
                             }
                         >
@@ -1806,7 +1797,7 @@ function Block({ n, ctx }: Data) {
                                 >
                                     {find(x.action)?.type === "telegram" && (
                                         <small {...fonts.meta}>
-                                            {t("Opens Telegram", "ቴሌግራም ይከፍታል")}
+                                            {t("Opens Telegram")}
                                         </small>
                                     )}
                                 </ActionDesign>
@@ -1833,7 +1824,7 @@ function Block({ n, ctx }: Data) {
                                 )}
                                 {find(x.action)?.type === "telegram" && (
                                     <small {...fonts.meta}>
-                                        {t("Opens Telegram", "ቴሌግራም ይከፍታል")}
+                                        {t("Opens Telegram")}
                                     </small>
                                 )}
                                 {(l(x.hours) || l(x.benefit)) && (
@@ -1856,7 +1847,7 @@ function Block({ n, ctx }: Data) {
                         {heading(c.heading)}
                         <div
                             role="tablist"
-                            aria-label={l(c.heading) || t("Sections", "ክፍሎች")}
+                            aria-label={l(c.heading) || t("Sections")}
                             aria-orientation={
                                 vertical ? "vertical" : "horizontal"
                             }
@@ -1928,7 +1919,6 @@ function Block({ n, ctx }: Data) {
                                 <p className="empty-panel" {...fonts.message}>
                                     {t(
                                         "Nothing available in this section.",
-                                        "በዚህ ክፍል ይዘት አይገኝም።",
                                     )}
                                 </p>
                             </div>
@@ -1965,7 +1955,7 @@ function Block({ n, ctx }: Data) {
                                 tabIndex={0}
                                 role="region"
                                 aria-label={
-                                    l(c.title) || t("Comparison", "ንጽጽር")
+                                    l(c.title) || t("Comparison")
                                 }
                             >
                                 <table
@@ -1977,7 +1967,7 @@ function Block({ n, ctx }: Data) {
                                     }}
                                 >
                                     <caption {...fonts.heading}>
-                                        {l(c.title) || t("Comparison", "ንጽጽር")}
+                                        {l(c.title) || t("Comparison")}
                                     </caption>
                                     <thead>
                                         <tr>
@@ -2095,8 +2085,8 @@ function Block({ n, ctx }: Data) {
                 };
                 const available = (row: Data) =>
                     staleAt(row)
-                        ? t("unknown", "ያልታወቀ")
-                        : row.availability || t("unknown", "ያልታወቀ");
+                        ? t("unknown")
+                        : row.availability || t("unknown");
                 const criteria: Data = {
                     name: (x: Data) => l(x.display_name),
                     region: (x: Data) => l(x.region),
@@ -2133,7 +2123,6 @@ function Block({ n, ctx }: Data) {
                             <p role="status" {...fonts.message}>
                                 {t(
                                     "Map unavailable. Addresses and directions are listed below.",
-                                    "ካርታ አይገኝም። አድራሻዎቹ ከታች ተዘርዝረዋል።",
                                 )}
                             </p>
                         )}
@@ -2145,7 +2134,7 @@ function Block({ n, ctx }: Data) {
                             )}
                         {search && (
                             <label>
-                                {text("label", t("Search", "ፈልግ"))}
+                                {text("label", t("Search"))}
                                 <input
                                     {...fonts.input}
                                     value={active}
@@ -2161,21 +2150,21 @@ function Block({ n, ctx }: Data) {
                                         more(c.page_size || 1000);
                                     }}
                                 >
-                                    {t("Reset", "አጽዳ")}
+                                    {t("Reset")}
                                 </button>
                             </label>
                         )}
                         {key === "agent_directory" && (
                             <p className="result-count" {...fonts.meta}>
-                                {t("Showing", "በማሳየት ላይ")} {rows.length} /{" "}
+                                {t("Showing")} {rows.length} /{" "}
                                 {filtered.length}
                             </p>
                         )}
                         {!rows.length ? (
                             <p {...fonts.message}>
                                 {key === "leaderboard"
-                                    ? t("No published rankings", "የታተመ ደረጃ የለም")
-                                    : t("No records available", "መረጃ አልተገኘም")}
+                                    ? t("No published rankings")
+                                    : t("No records available")}
                             </p>
                         ) : (
                             collection(rows, (x) => {
@@ -2230,7 +2219,7 @@ function Block({ n, ctx }: Data) {
                                                 >
                                                     {text(
                                                         "value",
-                                                        x.manual_value ?? t("Unknown", "ያልታወቀ"),
+                                                        x.manual_value ?? t("Unknown"),
                                                     )}{" "}
                                                     {text("unit", l(x.unit))}
                                                 </h3>
@@ -2250,7 +2239,7 @@ function Block({ n, ctx }: Data) {
                                                 )}
                                                 {link(
                                                     x.contact_action_id,
-                                                    t("Contact ", "ያነጋግሩ ") +
+                                                    t("Contact ") +
                                                         l(x.display_name),
                                                 )}
                                             </>
@@ -2267,7 +2256,6 @@ function Block({ n, ctx }: Data) {
                                                         x.directions_action,
                                                         t(
                                                             "Directions to ",
-                                                            "አቅጣጫ ",
                                                         ) + l(x.name),
                                                     )}
                                             </>
@@ -2277,7 +2265,7 @@ function Block({ n, ctx }: Data) {
                                                 stale) && (
                                                 <small {...(key === "results_feed" ? fonts.meta : fonts.date)}>
                                                     {stale
-                                                        ? t("Stale", "የቆየ")
+                                                        ? t("Stale")
                                                         : ""}{" "}
                                                     {x.observed_at}
                                                 </small>
@@ -2288,7 +2276,7 @@ function Block({ n, ctx }: Data) {
                         )}
                         {c.page_size && filtered.length > limit && (
                             <button {...fonts.button} onClick={() => more(limit + c.page_size)}>
-                                {t("More", "ተጨማሪ")}
+                                {t("More")}
                             </button>
                         )}
                     </>
@@ -2320,7 +2308,7 @@ function Block({ n, ctx }: Data) {
                         storageKey={storageKey}
                         endsAt={vis.ends_at}
                         trigger={l(c.title)}
-                        close={t("Close", "ዝጋ")}
+                        close={t("Close")}
                     >
                         {heading(c.title)}
                         {image(c.image)}

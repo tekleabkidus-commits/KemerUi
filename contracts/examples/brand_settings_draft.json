@@ -5,8 +5,7 @@
   "settings": {
     "default_locale": "en",
     "locales": [
-      "en",
-      "am"
+      "en"
     ],
     "default_footer_id": "footer_example",
     "theme": {

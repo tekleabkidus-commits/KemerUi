@@ -86,7 +86,7 @@ $fixture = DB::transaction(function () {
     }
     DB::table('media')->insert(['id' => $logo, 'brand' => $own['brand'], 'name' => 'Studio brand logo.webp',
         'state' => 'processing', 'mime' => 'image/webp', 'bytes' => strlen($logoBytes),
-        'metadata' => json_encode(['alt' => ['en' => 'Studio test logo', 'am' => 'የስቱዲዮ ሙከራ አርማ']])]);
+        'metadata' => json_encode(['alt' => ['en' => 'Studio test logo']])]);
     (new ProcessMedia($logo))->handle();
     if (! DB::table('media')->whereId($logo)->whereState('ready')->exists()) {
         throw new RuntimeException('Studio logo fixture did not complete normal media processing.');

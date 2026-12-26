@@ -158,22 +158,22 @@ foreach ([8 => ['vertical', 'cards', 'compact'], 9 => ['single_open', 'multiple_
         $node->variant = $variant;
         $first = $node->content->{$list}[0];
         $first->id = 'first';
-        $first->$label = (object) ['en' => 'First item', 'am' => 'የመጀመሪያ ክፍል'];
+        $first->$label = (object) ['en' => 'First item'];
         $first->$body->am = $copy($first->$body->en);
         $first->$body->am->children[0]->children[0]->text = 'የመመሪያ ጽሑፍ';
         $node->actions = $load('modules/M03_icon_navigation')->actions;
         $action = $node->actions[0];
         $action->label->am = 'መረጃ';
-        $node->content->$heading = (object) ['en' => 'Initial', 'am' => 'መነሻ'];
+        $node->content->$heading = (object) ['en' => 'Initial'];
         if ($faq) {
-            $first->group = (object) ['en' => 'Questions', 'am' => 'ጥያቄዎች'];
+            $first->group = (object) ['en' => 'Questions'];
             foreach ($first->answer as $locale => $answer) {
                 $answer->children[0]->children[] = (object) ['type' => 'link', 'action_id' => $action->id, 'children' => [(object) ['type' => 'text', 'text' => $locale === 'en' ? 'Full terms' : 'ደንብ']]];
             }
         } else {
-            $node->content->intro = (object) ['en' => 'Introduction', 'am' => 'መግቢያ'];
+            $node->content->intro = (object) ['en' => 'Introduction'];
             $first->action = $action->id;
-            $first->image = (object) ['kind' => 'image', 'decorative' => false, 'asset_id' => $asset, 'alt' => (object) ['en' => 'Step illustration', 'am' => 'ምስል']];
+            $first->image = (object) ['kind' => 'image', 'decorative' => false, 'asset_id' => $asset, 'alt' => (object) ['en' => 'Step illustration']];
             $node->content->buttons = [(object) ['id' => 'more', 'action' => $action->id, 'label' => $action->label, 'treatment' => 'primary']];
         }
         $module = $save('modules', $node);
@@ -185,13 +185,13 @@ foreach ([8 => ['vertical', 'cards', 'compact'], 9 => ['single_open', 'multiple_
         $release($linked);
         $second = $copy($first);
         $second->id = 'second';
-        $second->$label = (object) ['en' => 'Second item', 'am' => 'ሁለተኛ ክፍል'];
+        $second->$label = (object) ['en' => 'Second item'];
         if ($faq) {
-            $second->group = (object) ['en' => 'Answers', 'am' => 'መልሶች'];
+            $second->group = (object) ['en' => 'Answers'];
             $node->content->initially_open_ids = ['second'];
         }
         $node->content->{$list} = [$second, $first];
-        $node->content->$heading = (object) ['en' => 'Updated', 'am' => 'አዲስ'];
+        $node->content->$heading = (object) ['en' => 'Updated'];
         $node->style->text_color = '#123456';
         $node->responsive = (object) ['mobile' => (object) ['padding' => 8], 'tablet' => (object) ['padding' => 16], 'desktop' => (object) ['padding' => 24]];
         $module = $save('modules', $node, $module);

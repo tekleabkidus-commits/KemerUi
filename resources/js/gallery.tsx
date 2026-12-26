@@ -32,74 +32,51 @@ function sample(m: Data, variant: string) {
         ];
     const n = structuredClone(source);
     n.variant = variant;
-    function translate(value: any) {
-        if (!value || typeof value !== "object") return;
-        if (typeof value.en === "string") value.am ??= "የናሙና ጽሑፍ";
-        if (value.en?.type === "doc")
-            value.am ??= {
-                type: "doc",
-                children: [
-                    {
-                        type: "paragraph",
-                        children: [
-                            { type: "text", text: "ይህ ለማሳያ የተዘጋጀ ጽሑፍ ነው።" },
-                        ],
-                    },
-                ],
-            };
-        Object.values(value).forEach(translate);
-    }
-    translate(n);
     if (m.id === "M01")
         n.content.headline = {
             en: "Explore the highlands",
-            am: "ደጋማ ቦታዎችን ያስሱ",
         };
     if (m.id === "M02")
         n.content.slides = ["Morning trails", "Sunset walks"].map((en, i) => ({
             ...n.content.slides[0],
             id: "slide_" + i,
-            headline: { en, am: i ? "የምሽት ጉዞ" : "የጠዋት ጉዞ" },
+            headline: { en },
         }));
     if (m.id === "M04")
         n.content.items = ["Weekend walks", "Family day", "Trail guides"].map(
             (en, i) => ({
                 ...n.content.items[0],
                 id: "card_" + i,
-                title: { en, am: ["የሳምንቱ መጨረሻ", "የቤተሰብ ቀን", "መመሪያዎች"][i] },
+                title: { en },
             }),
         );
     if (m.id === "M05") {
         n.content.title = {
             en: "Highland trail challenge",
-            am: "የደጋ መንገድ ውድድር",
         };
         n.content.terms = {
             en: "One entry per participant.",
-            am: "ለእያንዳንዱ ተወዳዳሪ አንድ ጊዜ ብቻ።",
         };
         n.content.image = { kind: "image", decorative: true };
         n.content.prizes = ["500.00", "300.00", "200.00"].map((amount, i) => ({
             id: "tier_" + i,
             label: {
                 en: ["First place", "Second place", "Third place"][i],
-                am: ["አንደኛ ደረጃ", "ሁለተኛ ደረጃ", "ሦስተኛ ደረጃ"][i],
             },
             amount,
             currency: "ETB",
         }));
-        n.actions[0].label = { en: "View event details", am: "ዝርዝሩን ይመልከቱ" };
+        n.actions[0].label = { en: "View event details" };
     }
     if (m.id === "M06") {
-        n.content.heading = { en: "Explore the collection", am: "ስብስቡን ያስሱ" };
+        n.content.heading = { en: "Explore the collection" };
         n.content.items = Array.from({ length: 8 }, (_, i) => ({
             ...n.content.items[0],
             id: "trail_" + i,
             title: {
                 en: "Highland trail " + (i + 1),
-                am: "የደጋ መንገድ " + (i + 1),
             },
-            provider: { en: "Trail studio", am: "የመንገድ ስቱዲዮ" },
+            provider: { en: "Trail studio" },
         }));
     }
     if (m.id === "M03") {
@@ -236,7 +213,7 @@ export function Gallery() {
                         onChange={(e) => language(e.target.value)}
                     >
                         <option value="en">English</option>
-                        <option value="am">አማርኛ</option>
+                        
                     </select>
                 </label>
             </div>

@@ -45,7 +45,7 @@ Optional content fields may be omitted or null unless a conditional publication 
 
 ### Banner fields
 
-M07, M14, M16 and M28 accept an optional `content.banner_mode` boolean and a localized `content.banner_kicker` of up to 80 characters per language. M14 also accepts `banner_description` up to 240 characters. M28 accepts `banner_helper` up to 80 characters. The text fields use the same English and Amharic rules as other localized plain text. Existing modules keep their prior settings when these fields are absent.
+M07, M14, M16 and M28 accept an optional `content.banner_mode` boolean and a localized `content.banner_kicker` of up to 80 characters. M14 also accepts `banner_description` up to 240 characters. M28 accepts `banner_helper` up to 80 characters. The text fields follow the same rules as other plain text. Existing modules keep their prior settings when these fields are absent.
 
 Run `python3 scripts/sync-banner-fields.py` from the repository root to sync these fields across the standalone contracts. The CI register check verifies that each schema matches its draft or publication rules.
 
@@ -57,7 +57,7 @@ The role and font choices come from `common_settings.style.typography` in `modul
 
 ## Exact shared value encodings
 
-Localized plain text is an object keyed by en and/or am. The active page locales and its approved fallback policy determine which translations are required. Schema validation cannot compare arbitrary deeply nested locale maps against a page's locale list, so that comparison is a publication rule.
+Text is an object with a single `en` key. Content saved while Amharic was offered is reduced to English as it is read (`App\English`); stored drafts and releases are not rewritten.
 
 Media references contain asset_id, kind, optional immutable variant_id, localized alt or explicit decorative status, and optional fit, ratio and focal_point. Focal coordinates range from zero to one. Images and icons require alternative text unless explicitly decorative. Publication resolves authoring references to ready immutable variants. A media_ref is never an arbitrary external URL. Icon references use either source=bundled with a registered key, or source=asset with a sanitized icon media reference.
 

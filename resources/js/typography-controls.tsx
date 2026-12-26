@@ -117,7 +117,6 @@ export function ModuleTypography({
                     >
                         <option value="">Inherit</option>
                         <option value="system-ui">System UI</option>
-                        <option value="ethiopic">Ethiopic</option>
                         <option value="serif">Serif</option>
                         <option value="sans-serif">Sans serif</option>
                         <option value="monospace">Monospace</option>

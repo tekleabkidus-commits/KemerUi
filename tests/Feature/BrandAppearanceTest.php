@@ -26,7 +26,7 @@ class BrandAppearanceTest extends BrandCase
         DB::table('media')->insert(['id' => $id, 'brand' => $brand ?? $this->brand, 'name' => 'Brand appearance fixture',
             'mime' => $mime, 'state' => $state, 'bytes' => strlen($bytes), 'width' => 1, 'height' => 1,
             'variants' => json_encode([['file' => 1, 'type' => $mime, 'width' => 1, 'height' => 1, 'size_bytes' => strlen($bytes)]]),
-            'metadata' => json_encode(['alt' => ['en' => 'Brand logo', 'am' => 'የብራንድ አርማ']])]);
+            'metadata' => json_encode(['alt' => ['en' => 'Brand logo']])]);
         Storage::put('originals/'.$id, $bytes);
         Storage::put('variants/'.$id.'/1', $bytes);
 
@@ -36,7 +36,7 @@ class BrandAppearanceTest extends BrandCase
     private function logo(string $asset): object
     {
         return (object) ['asset_id' => $asset, 'kind' => 'image', 'decorative' => false,
-            'alt' => (object) ['en' => 'Brand logo', 'am' => 'የብራንድ አርማ'], 'fit' => 'contain',
+            'alt' => (object) ['en' => 'Brand logo'], 'fit' => 'contain',
             'focal_point' => (object) ['x' => 0.5, 'y' => 0.5]];
     }
 
@@ -57,7 +57,6 @@ class BrandAppearanceTest extends BrandCase
     {
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
         $node = json_decode(file_get_contents(base_path('contracts/examples/modules/M10_rich_text.json')));
-        $node->content->body->am = json_decode(json_encode($node->content->body->en));
         $page->nodes = [$node];
 
         return $page;
@@ -102,7 +101,7 @@ class BrandAppearanceTest extends BrandCase
         $this->assertDatabaseHas('media', ['id' => $logo, 'state' => 'ready']);
     }
 
-    public function test_logo_rejects_foreign_unready_non_image_and_unlocalized_publication_references(): void
+    public function test_logo_rejects_foreign_unready_non_image_and_undescribed_publication_references(): void
     {
         $foreign = $this->brandFor($this->owner);
         $document = Documents::find($this->brand, 'settings')->document;
@@ -120,13 +119,13 @@ class BrandAppearanceTest extends BrandCase
         $this->getJson($path)->assertJsonPath('version', 1)->assertJsonMissingPath('document.theme.logo');
 
         $document->theme->logo->kind = 'image';
-        unset($document->theme->logo->alt->am);
+        $document->theme->logo->alt = (object) ['en' => ' '];
         $this->saveSettings($document);
         $job = $this->release($this->settingsPath());
         $this->assertSame('failed', $job['status']);
-        $this->assertStringContainsString('brand logo description in am', $job['reason']);
+        $this->assertStringContainsString('Describe the brand logo', $job['reason']);
         $this->assertNull(DB::table('brands')->whereId($this->brand)->value('live'));
-        $document->theme->logo->alt->am = 'የብራንድ አርማ';
+        $document->theme->logo->alt = (object) ['en' => 'Brand logo'];
         $this->saveSettings($document);
         $this->assertSame('published', $this->release($this->settingsPath())['status']);
     }

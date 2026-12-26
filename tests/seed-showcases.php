@@ -5,15 +5,15 @@ use App\Contract;
 
 $list = $tournament ? 'prizes' : 'items';
 if ($tournament) {
-    $c->title = (object) ['en' => 'Highland trail challenge', 'am' => 'የደጋ መንገድ ውድድር'];
-    $c->description = (object) ['en' => 'Awards for the community trail event', 'am' => 'የማህበረሰብ ውድድር ሽልማቶች'];
-    $c->terms = (object) ['en' => 'One entry per participant.', 'am' => 'ለእያንዳንዱ ተወዳዳሪ አንድ ጊዜ ብቻ።'];
+    $c->title = (object) ['en' => 'Highland trail challenge'];
+    $c->description = (object) ['en' => 'Awards for the community trail event'];
+    $c->terms = (object) ['en' => 'One entry per participant.'];
     $c->image = $artwork;
     $c->action = 'learn';
     $c->starts_at = now()->subDay()->toAtomString();
     $c->ends_at = $expires;
 } else {
-    $c->heading = (object) ['en' => 'Explore the collection', 'am' => 'ስብስቡን ያስሱ'];
+    $c->heading = (object) ['en' => 'Explore the collection'];
     $c->desktop_columns = 4;
     $c->mobile_columns = 2;
 }
@@ -22,13 +22,13 @@ for ($i = 1; $i <= ($tournament ? 10 : 60); $i++) {
     $item = $copy($minimal->content->{$list}[0]);
     $item->id = "item_$i";
     if ($tournament) {
-        $item->label = (object) ['en' => "Prize tier $i", 'am' => "የሽልማት ደረጃ $i"];
+        $item->label = (object) ['en' => "Prize tier $i"];
         $item->amount = $i === 1 ? '123456789012345678901.20' : (11 - $i).'00.00';
         $item->currency = 'ETB';
     } else {
-        $item->title = (object) ['en' => "Highland trail $i", 'am' => "የደጋ መንገድ $i"];
-        $item->provider = (object) ['en' => 'Trail studio', 'am' => 'የመንገድ ስቱዲዮ'];
-        $item->badge = (object) ['en' => 'New', 'am' => 'አዲስ'];
+        $item->title = (object) ['en' => "Highland trail $i"];
+        $item->provider = (object) ['en' => 'Trail studio'];
+        $item->badge = (object) ['en' => 'New'];
         $item->image = $copy($artwork);
         if ($i % 2) {
             $item->action = 'learn';

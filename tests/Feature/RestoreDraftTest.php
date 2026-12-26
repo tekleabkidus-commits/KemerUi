@@ -27,7 +27,6 @@ class RestoreDraftTest extends BrandCase
         Storage::fake();
         $page = $this->load('page_shared_bindings');
         $node = $this->load('modules/M10_rich_text');
-        $node->content->body->am = $node->content->body->en;
         $page->nodes = [$node];
         $other = $this->make('pages', $page);
         foreach (['modules' => $node, 'footers' => $page, 'templates' => $page,
@@ -56,7 +55,6 @@ class RestoreDraftTest extends BrandCase
         Storage::fake();
         $this->withoutVite();
         $node = $this->load('modules/M10_rich_text');
-        $node->content->body->am = $node->content->body->en;
         $path = $this->make('modules', $node);
         $id = basename($path);
         $url = '/embed/modules/'.$id;

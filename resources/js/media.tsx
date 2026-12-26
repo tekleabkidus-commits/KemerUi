@@ -130,7 +130,7 @@ export function MediaMetadata({ asset, path, save }: Data) {
                 };
                 if (asset.mime.startsWith("image/")) {
                     const alt = Object.fromEntries(
-                        ["en", "am"]
+                        ["en"]
                             .map((k) => [k, form.get(k)])
                             .filter(([, v]) => v),
                     );
@@ -176,9 +176,9 @@ export function MediaMetadata({ asset, path, save }: Data) {
             </label>
             {asset.mime.startsWith("image/") && (
                 <>
-                    {["en", "am"].map((lang) => (
+                    {["en"].map((lang) => (
                         <label key={lang}>
-                            Alt text · {lang}
+                            Alt text
                             <input
                                 name={lang}
                                 maxLength={250}

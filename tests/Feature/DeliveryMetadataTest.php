@@ -19,10 +19,9 @@ class DeliveryMetadataTest extends BrandCase
     {
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
         $node = json_decode(file_get_contents(base_path('contracts/examples/modules/M10_rich_text.json')));
-        $node->content->body->am = json_decode(json_encode($node->content->body->en));
         $page->nodes = [$node];
-        $page->locales = ['en', 'am'];
-        $page->settings->title = (object) ['en' => 'English page title', 'am' => 'የገጹ ርዕስ'];
+        $page->locales = ['en'];
+        $page->settings->title = (object) ['en' => 'English page title'];
         $page->settings->metadata = (object) [];
 
         return $page;
@@ -60,14 +59,14 @@ class DeliveryMetadataTest extends BrandCase
         return new \DOMXPath($document);
     }
 
-    public function test_published_metadata_uses_requested_locale_and_escapes_head_markup_without_altering_delivery_headers(): void
+    public function test_published_metadata_escapes_head_markup_without_altering_delivery_headers(): void
     {
         $page = $this->page();
         $title = 'A <title> & "quote" </title><script>unexpected()</script>';
         $description = 'Details "quoted" & <img src=x onerror="unexpected()">';
         $page->settings->metadata = (object) [
-            'title' => (object) ['en' => $title, 'am' => 'የፍለጋ ርዕስ'],
-            'description' => (object) ['en' => $description, 'am' => 'የአማርኛ መግለጫ'],
+            'title' => (object) ['en' => $title],
+            'description' => (object) ['en' => $description],
         ];
         $page->settings->delivery->robots_index = true;
         $path = $this->publish($page);
@@ -86,47 +85,7 @@ class DeliveryMetadataTest extends BrandCase
             ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->assertTrue($response->headers->hasCacheControlDirective('private'));
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
-        $amharic = $this->parsedHead($this->get('/p/'.$id.'?locale=am'));
-        $this->assertSame('am', $amharic->evaluate('string(/html/@lang)'));
-        $this->assertSame('የፍለጋ ርዕስ', $amharic->evaluate('string(/html/head/title)'));
-        $this->assertSame('የአማርኛ መግለጫ', $amharic->evaluate('string(/html/head/meta[@name="description"]/@content)'));
-    }
-
-    public function test_metadata_fallback_matches_the_enabled_default_language_policy(): void
-    {
-        $page = $this->page();
-        $page->settings->metadata = (object) ['title' => (object) ['en' => 'English search title'],
-            'description' => (object) ['en' => 'English search description']];
-        $path = $this->make('pages', $page);
-        $id = basename($path);
-        $rejected = $this->release($path);
-        $this->assertSame('failed', $rejected['status']);
-        $this->assertStringContainsString('document.settings.metadata.title', $rejected['reason']);
-        $this->get('/p/'.$id)->assertNotFound();
-        $preview = $this->postJson($path.'/previews')->assertOk()->json('url');
-        $strict = $this->parsedHead($this->get($preview.'?locale=am'));
-        $this->assertSame('የገጹ ርዕስ', $strict->evaluate('string(/html/head/title)'));
-        $this->assertSame(0, $strict->query('/html/head/meta[@name="description"]')->length);
-
-        $page->settings->locale_fallback->enabled = true;
-        $this->republish($path, $page);
-        $fallback = $this->parsedHead($this->get('/p/'.$id.'?locale=am'));
-        $this->assertSame('am', $fallback->evaluate('string(/html/@lang)'));
-        $this->assertSame('English search title', $fallback->evaluate('string(/html/head/title)'));
-        $this->assertSame('English search description', $fallback->evaluate('string(/html/head/meta[@name="description"]/@content)'));
-        $unsupported = $this->parsedHead($this->get('/p/'.$id.'?locale=unsupported'));
-        $this->assertSame('en', $unsupported->evaluate('string(/html/@lang)'));
-        $this->assertSame('English search title', $unsupported->evaluate('string(/html/head/title)'));
-
-        $page->default_locale = 'am';
-        $page->settings->locale_fallback->fallback_locale = 'am';
-        $page->settings->metadata = (object) ['title' => (object) ['am' => 'የፍለጋ ርዕስ'],
-            'description' => (object) ['am' => 'የፍለጋ መግለጫ']];
-        $this->republish($path, $page);
-        $english = $this->parsedHead($this->get('/p/'.$id.'?locale=en'));
-        $this->assertSame('en', $english->evaluate('string(/html/@lang)'));
-        $this->assertSame('የፍለጋ ርዕስ', $english->evaluate('string(/html/head/title)'));
-        $this->assertSame('የፍለጋ መግለጫ', $english->evaluate('string(/html/head/meta[@name="description"]/@content)'));
+        $this->assertSame('en', $this->parsedHead($this->get('/p/'.$id.'?locale=unsupported'))->evaluate('string(/html/@lang)'));
     }
 
     public function test_only_explicit_public_standalone_indexing_is_enabled_and_preview_and_embed_keep_noindex(): void
@@ -168,24 +127,21 @@ class DeliveryMetadataTest extends BrandCase
     {
         $page = $this->page();
         unset($page->settings->metadata, $page->settings->delivery);
-        $page->settings->title = (object) ['en' => 'Legacy page title', 'am' => 'የቀድሞው ገጽ ርዕስ'];
+        $page->settings->title = (object) ['en' => 'Legacy page title'];
         $path = $this->publish($page);
         $id = basename($path);
         $english = $this->parsedHead($this->get('/p/'.$id));
         $this->assertSame('Legacy page title', $english->evaluate('string(/html/head/title)'));
         $this->assertSame('noindex', $english->evaluate('string(/html/head/meta[@name="robots"]/@content)'));
         $this->assertSame(0, $english->query('/html/head/meta[@name="description"]')->length);
-        $amharic = $this->parsedHead($this->get('/p/'.$id.'?locale=am'));
-        $this->assertSame('የቀድሞው ገጽ ርዕስ', $amharic->evaluate('string(/html/head/title)'));
-        $this->assertSame('noindex', $amharic->evaluate('string(/html/head/meta[@name="robots"]/@content)'));
 
         // Incomplete draft previews still need a safe title; the strict
         // publication guard must not be bypassed to manufacture this case.
-        unset($page->settings->title->am);
+        $page->settings->title = (object) ['en' => ' '];
         $etag = $this->getJson($path.'/draft')->assertOk()->json('etag');
         $this->putJson($path.'/draft', ['document' => $page], ['If-Match' => $etag])->assertOk();
         $preview = $this->postJson($path.'/previews')->assertOk()->json('url');
-        $missing = $this->parsedHead($this->get($preview.'?locale=am'));
+        $missing = $this->parsedHead($this->get($preview));
         $this->assertSame('Kemer', $missing->evaluate('string(/html/head/title)'));
         $this->assertSame('noindex', $missing->evaluate('string(/html/head/meta[@name="robots"]/@content)'));
     }

@@ -2,6 +2,7 @@
 
 namespace App\Api;
 
+use App\English;
 use App\Activate;
 use App\Publishing;
 use App\Resolver;
@@ -81,7 +82,7 @@ class Releases
 
     private function revision($d, $release)
     {
-        $e = json_decode($release->manifest)->{$d->id};
+        $e = English::only(json_decode($release->manifest)->{$d->id});
         $info = ['id' => $e->revision, 'source_draft_version' => $e->version];
         $date = date(DATE_ATOM, strtotime($release->created_at));
         $approved = ['approved_by' => (string) $release->actor, 'approved_at' => $date];

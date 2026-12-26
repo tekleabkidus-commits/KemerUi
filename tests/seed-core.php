@@ -39,7 +39,7 @@ if ($payment) {
     $c->icon = $icon;
     $full->accessibility = (object) ['heading_level' => 3];
     $paragraph = fn ($text) => (object) ['type' => 'paragraph', 'children' => [(object) ['type' => 'text', 'text' => $text]]];
-    foreach (['en', 'am'] as $locale) {
+    foreach (['en'] as $locale) {
         $am = $locale === 'am';
         $link = (object) ['type' => 'link', 'action_id' => 'learn', 'children' => [(object) ['type' => 'text', 'text' => $am ? 'ይማሩ' : 'Learn']]];
         $intro = $paragraph($am ? 'የጉዞ መረጃ ' : 'Travel information ');

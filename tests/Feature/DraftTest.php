@@ -39,32 +39,25 @@ class DraftTest extends BrandCase
             $a = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
             $a->nodes = [];
             $b = json_decode(json_encode($a));
-            $b->locales = ['am'];
-            $b->default_locale = 'am';
-            $b->settings->locale_fallback->fallback_locale = 'am';
             $fixture = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
             if ($kind === 'modules') {
                 $a = $fixture('modules/M01_hero');
                 unset($a->content->image);
                 $a->variant = 'text_only';
-                $b = json_decode(json_encode($a));
-                $b->content->headline->am = 'ርዕስ';
+                $b = $a;
             } elseif ($kind === 'datasets') {
                 $a = $fixture('datasets/agents_draft')->content;
                 $b = json_decode(json_encode($a));
                 $a->records = [];
-                $b->records[0]->display_name = (object) ['am' => 'ስም'];
             } elseif ($kind === 'form-definitions') {
                 $a = $fixture('forms/definition_draft')->document;
-                $b = json_decode(json_encode($a));
-                $b->success_message->am = 'ሰላም';
+                $b = $a;
             }
             $this->postJson($url, ['name' => 'zulu', 'document' => $a])->assertOk();
             $this->postJson($url, ['name' => 'Alpha%_', 'document' => $b])->assertOk();
             $this->getJson($url)->assertOk()->assertJsonCount(2);
             $this->getJson($url.'?page=1&sort=name')->assertJsonPath('items.0.name', 'Alpha%_');
             $this->getJson($url.'?page=7&search=%25_')->assertJsonPath('page', 1)->assertJsonPath('total', 1);
-            $this->getJson($url.'?page=1&language=am')->assertJsonPath('items.0.name', 'Alpha%_')->assertJsonPath('total', 1);
             $this->getJson($url.'?page=0')->assertUnprocessable();
             $this->getJson($url.'?page=1&sort=unknown')->assertUnprocessable();
         }

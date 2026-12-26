@@ -34,29 +34,26 @@ import type { Data } from "./model";
 const examples: Data[] = [m01,m02,m03,m04,m05,m06,m07,m08,m09,m10,m11,m12,m13,m14,m15,m16,m17,m18,m19,m20,m21,m22,m23,m24,m25,m26,m27,m28];
 
 export const promotionPresets: Data[] = presetData.presets;
-const localized = (en: string, am: string) => ({ en, am });
+const localized = (en: string) => ({ en });
 const paragraph = (text: string) => ({
     type: "doc",
     children: [{ type: "paragraph", children: [{ type: "text", text }] }],
 });
-const rich = (en: string, am: string) => ({ en: paragraph(en), am: paragraph(am) });
+const rich = (en: string) => ({ en: paragraph(en) });
 
 /** Editorial starter copy only. Destinations are deliberately unconfigured. */
 export function promotionItem(preset: Data) {
     return {
         id: crypto.randomUUID(),
-        title: localized(preset.title, preset.title),
-        ...(preset.support || preset.am
-            ? { summary: {
-                ...(preset.support ? { en: preset.support } : {}),
-                am: preset.am || preset.support,
-            } }
+        title: localized(preset.title),
+        ...(preset.support
+            ? { summary: { en: preset.support } }
             : {}),
-        badge: localized(preset.value, preset.value),
+        badge: localized(preset.value),
         artwork_preset: preset.id,
-        highlight_value: localized(preset.value, preset.value),
-        highlight_unit: localized(preset.unit, preset.unit),
-        ...(preset.prefix ? { highlight_prefix: localized(preset.prefix, preset.prefix) } : {}),
+        highlight_value: localized(preset.value),
+        highlight_unit: localized(preset.unit),
+        ...(preset.prefix ? { highlight_prefix: localized(preset.prefix) } : {}),
         action: "choose_destination",
     };
 }
@@ -91,112 +88,111 @@ export function seedNode(base: Data, now = Date.now()): Data {
     const c = n.content;
     const item = (label: any, icon = "information") => ({ id: crypto.randomUUID(), label,
         icon: { source: "bundled", key: icon }, action: "choose_destination" });
-    const sampleBody = rich("Make this space your own. Replace this sample with your campaign details.",
-        "ይህን ናሙና በእርስዎ የዘመቻ መረጃ ይቀይሩ።");
+    const sampleBody = rich("Make this space your own. Replace this sample with your campaign details.");
     switch (n.type_key) {
         case "hero":
-            c.headline = localized("Your next game. Your way.", "ቀጣዩ ጨዋታዎ። በእርስዎ ምርጫ።");
-            c.body = localized("Find your favourites. Discover what’s on. Make matchday yours.", "የሚወዷቸውን ጨዋታዎች ያግኙ። የዛሬን ጨዋታዎች ይመልከቱ።");
-            c.badge = localized("MATCHDAY EDITION", "የጨዋታ ቀን");
+            c.headline = localized("Your next game. Your way.");
+            c.body = localized("Find your favourites. Discover what’s on. Make matchday yours.");
+            c.badge = localized("MATCHDAY EDITION");
             break;
         case "banner_slider":
             c.slides = [
-                ["Make room for something exciting.", "አስደሳች ጊዜ ይጠብቅዎታል።"],
-                ["Meet your next favourite.", "ቀጣዩን ምርጫዎን ያግኙ።"],
-                ["Make it a matchday ritual.", "የጨዋታ ቀንዎን ልዩ ያድርጉ።"],
-            ].map(([en, am]) => ({ id: crypto.randomUUID(), headline: localized(en, am),
-                body: localized("Explore the latest highlights.", "አዳዲስ መረጃዎችን ያግኙ።"), buttons: [] }));
+                "Make room for something exciting.",
+                "Meet your next favourite.",
+                "Make it a matchday ritual.",
+            ].map((en) => ({ id: crypto.randomUUID(), headline: localized(en),
+                body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
             c.mobile_columns = 2;
             c.desktop_columns = 5;
             c.items = fastGames.map(({ name, key }, i) => ({
-                ...item(localized(name, name), key),
+                ...item(localized(name), key),
                 highlight: i === 0,
             }));
             break;
         case "promotion_collection":
-            c.heading = localized("Promotions", "ማስታወቂያዎች");
+            c.heading = localized("Promotions");
             c.items = promotionPresets.map(promotionItem);
             break;
         case "tournament_showcase":
-            c.title = localized("The stage is yours.", "መድረኩ የእርስዎ ነው።");
-            c.description = localized("A tournament spotlight with room for your event details.", "የውድድሩን መረጃ በአንድ ቦታ ይመልከቱ።");
+            c.title = localized("The stage is yours.");
+            c.description = localized("A tournament spotlight with room for your event details.");
             c.prizes = ["First place", "Second place", "Third place"].map((en, i) => ({ id: crypto.randomUUID(),
-                label: localized(en, ["አንደኛ ደረጃ", "ሁለተኛ ደረጃ", "ሦስተኛ ደረጃ"][i]), amount: "0.00", currency: "ETB" }));
-            c.terms = localized("Sample prize layout. Add the approved prize amounts and terms.", "የሽልማት ናሙና። የተፈቀደውን መጠን እና ደንብ ያስገቡ።");
+                label: localized(en), amount: "0.00", currency: "ETB" }));
+            c.terms = localized("Sample prize layout. Add the approved prize amounts and terms.");
             break;
         case "game_showcase":
-            c.heading = localized("Explore the games", "ጨዋታዎችን ይመልከቱ");
-            c.items = ["Featured game", "New arrival", "Matchday favourite", "Spotlight"].map((en) => ({ id: crypto.randomUUID(), title: localized(en, en), action: "choose_destination" }));
+            c.heading = localized("Explore the games");
+            c.items = ["Featured game", "New arrival", "Matchday favourite", "Spotlight"].map((en) => ({ id: crypto.randomUUID(), title: localized(en), action: "choose_destination" }));
             break;
         case "payment_actions":
-            c.heading = localized("Your balance. Your control.", "ሂሳብዎን በቀላሉ ያስተዳድሩ።");
-            c.supporting_text = localized("Choose an account action to continue.", "ለመቀጠል አንድ አገልግሎት ይምረጡ።");
+            c.heading = localized("Your balance. Your control.");
+            c.supporting_text = localized("Choose an account action to continue.");
             c.actions_list = [
-                { ...item(localized("Deposit", "ገንዘብ ያስገቡ"), "arrow"), emphasis: "primary" },
-                { ...item(localized("Withdraw", "ገንዘብ ያውጡ"), "shield"), emphasis: "secondary" },
+                { ...item(localized("Deposit"), "arrow"), emphasis: "primary" },
+                { ...item(localized("Withdraw"), "shield"), emphasis: "secondary" },
             ];
             break;
         case "step_guide":
-            c.title = localized("How it works", "እንዴት ይሰራል");
-            c.steps = ["Choose an option", "Follow the instructions", "Review the result"].map((en) => ({ id: crypto.randomUUID(), title: localized(en, en), body: sampleBody }));
+            c.title = localized("How it works");
+            c.steps = ["Choose an option", "Follow the instructions", "Review the result"].map((en) => ({ id: crypto.randomUUID(), title: localized(en), body: sampleBody }));
             break;
         case "faq":
-            c.heading = localized("Frequently asked questions", "ተደጋጋሚ ጥያቄዎች");
-            c.items = ["How do I get started?", "Where can I get support?"].map((en) => ({ id: crypto.randomUUID(), question: localized(en, en), answer: sampleBody }));
+            c.heading = localized("Frequently asked questions");
+            c.items = ["How do I get started?", "Where can I get support?"].map((en) => ({ id: crypto.randomUUID(), question: localized(en), answer: sampleBody }));
             break;
         case "rich_text":
-            c.heading = localized("A message for your players", "ለተጫዋቾችዎ መልዕክት"); c.body = sampleBody; break;
+            c.heading = localized("A message for your players"); c.body = sampleBody; break;
         case "image_gallery":
-            c.heading = localized("Campaign gallery", "የዘመቻ ምስሎች");
-            c.items = ["Matchday", "Highlights", "Community"].map((en) => ({ id: crypto.randomUUID(), caption: localized(en, en) })); break;
+            c.heading = localized("Campaign gallery");
+            c.items = ["Matchday", "Highlights", "Community"].map((en) => ({ id: crypto.randomUUID(), caption: localized(en) })); break;
         case "video":
-            c.title = localized("Watch the guide", "መመሪያውን ይመልከቱ");
-            c.description = localized("Attach your video to this illustrated player layout.", "ቪዲዮዎን በዚህ ያክሉ።"); break;
+            c.title = localized("Watch the guide");
+            c.description = localized("Attach your video to this illustrated player layout."); break;
         case "announcement":
-            c.messages = ["A fresh look. The same team.", "Your latest announcement belongs here."].map((en) => ({ id: crypto.randomUUID(), text: localized(en, en) }));
+            c.messages = ["A fresh look. The same team.", "Your latest announcement belongs here."].map((en) => ({ id: crypto.randomUUID(), text: localized(en) }));
             c.dismissible = n.variant === "dismissible"; break;
         case "countdown":
-            c.title = localized("Something good is coming.", "አዲስ ነገር እየመጣ ነው።");
+            c.title = localized("Something good is coming.");
             c.ends_at = new Date(now + 3 * 86400000).toISOString();
-            c.ended_text = localized("This campaign has ended.", "ይህ ዘመቻ ተጠናቋል።"); break;
+            c.ended_text = localized("This campaign has ended."); break;
         case "support_panel":
-            c.heading = localized("A real person. A little help.", "እርዳታ ይፈልጋሉ? ከእኛ ጋር ይነጋገሩ።");
-            c.description = localized("Choose a channel to contact the team.", "ቡድኑን ለማነጋገር አንድ መንገድ ይምረጡ።");
-            c.channels = [item(localized("Telegram support", "የቴሌግራም ድጋፍ"), "mail"), item(localized("Phone support", "የስልክ ድጋፍ"), "phone")]; break;
+            c.heading = localized("A real person. A little help.");
+            c.description = localized("Choose a channel to contact the team.");
+            c.channels = [item(localized("Telegram support"), "mail"), item(localized("Phone support"), "phone")]; break;
         case "social_strip":
-            c.heading = localized("Closer to the community.", "ወደ ቤተሰባችን ይቀላቀሉ።");
-            c.channels = [{ ...item(localized("Telegram", "ቴሌግራም"), "mail"), service: "telegram",
-                benefit: localized("News, updates and conversations.", "ዜና፣ አዳዲስ መረጃዎች እና ውይይቶች።") }]; break;
+            c.heading = localized("Closer to the community.");
+            c.channels = [{ ...item(localized("Telegram"), "mail"), service: "telegram",
+                benefit: localized("News, updates and conversations.") }]; break;
         case "tabs":
-            c.tabs.forEach((tab: Data, i: number) => { tab.label = localized(i ? "Details" : "Overview", i ? "ዝርዝሮች" : "አጠቃላይ"); });
+            c.tabs.forEach((tab: Data, i: number) => { tab.label = localized(i ? "Details" : "Overview"); });
             n.children.forEach((child: Data) => { child.content.body = sampleBody; child.content.sample_artwork = "stadium"; }); break;
         case "comparison_table":
-            c.title = localized("Compare the options", "አማራጮቹን ያወዳድሩ");
-            c.columns[0].label = localized("Details", "ዝርዝሮች");
-            c.rows = ["Option one", "Option two"].map((en) => ({ id: crypto.randomUUID(), label: localized(en, en), cells: [localized("Your details here", "ዝርዝሩን እዚህ ያስገቡ")] })); break;
+            c.title = localized("Compare the options");
+            c.columns[0].label = localized("Details");
+            c.rows = ["Option one", "Option two"].map((en) => ({ id: crypto.randomUUID(), label: localized(en), cells: [localized("Your details here")] })); break;
         case "app_download":
-            c.title = localized("Your favourites. In your pocket.", "የሚወዷቸው ጨዋታዎች። በስልክዎ።");
-            c.description = localized("Give your players a simple path to your Android app.", "የአንድሮይድ መተግበሪያዎን በቀላሉ ያስተዋውቁ።"); c.platform_label = localized("Android app", "የአንድሮይድ መተግበሪያ"); c.show_qr = n.variant === "qr"; break;
+            c.title = localized("Your favourites. In your pocket.");
+            c.description = localized("Give your players a simple path to your Android app."); c.platform_label = localized("Android app"); c.show_qr = n.variant === "qr"; break;
         case "legal":
-            c.title = localized("Useful information", "ጠቃሚ መረጃ"); c.body = rich("Add your approved notices and policies here.", "የተፈቀደውን ማስታወቂያ እና ደንብ እዚህ ያስገቡ።"); break;
+            c.title = localized("Useful information"); c.body = rich("Add your approved notices and policies here."); break;
         case "leaderboard":
-            c.title = localized("Leaderboard", "ደረጃዎች"); c.score_label = localized("Points", "ነጥቦች"); break;
-        case "results_feed": c.title = localized("Latest results", "የቅርብ ጊዜ ውጤቶች"); break;
+            c.title = localized("Leaderboard"); c.score_label = localized("Points"); break;
+        case "results_feed": c.title = localized("Latest results"); break;
         case "statistics":
-            c.metrics = [{ key: "sample_metric", label: localized("Sample metric", "የናሙና መለኪያ"), manual_value: "0", source_label: localized("Replace this sample", "ይህን ናሙና ይቀይሩ"), observed_at: new Date(now).toISOString() }]; break;
-        case "agent_directory": c.title = localized("Find an agent", "ወኪል ያግኙ"); break;
+            c.metrics = [{ key: "sample_metric", label: localized("Sample metric"), manual_value: "0", source_label: localized("Replace this sample"), observed_at: new Date(now).toISOString() }]; break;
+        case "agent_directory": c.title = localized("Find an agent"); break;
         case "location_directory":
-            c.title = localized("Our locations", "የአገልግሎት ቦታዎች");
-            c.locations = [{ id: crypto.randomUUID(), name: localized("Location name", "የቦታው ስም"), address: localized("Add your address", "አድራሻዎን ያስገቡ") }]; break;
+            c.title = localized("Our locations");
+            c.locations = [{ id: crypto.randomUUID(), name: localized("Location name"), address: localized("Add your address") }]; break;
         case "form":
-            c.title = localized("Get in touch", "ያነጋግሩን"); c.fields[0].label = localized("Your message", "መልዕክትዎ");
-            c.submit_label = localized("Send message", "መልዕክት ይላኩ"); c.success_message = localized("Thank you", "እናመሰግናለን"); break;
+            c.title = localized("Get in touch"); c.fields[0].label = localized("Your message");
+            c.submit_label = localized("Send message"); c.success_message = localized("Thank you"); break;
         case "popup":
-            c.title = localized("A new way to welcome you.", "እንኳን በደህና መጡ።"); c.body = sampleBody; break;
+            c.title = localized("A new way to welcome you."); c.body = sampleBody; break;
         case "sticky_actions":
-            c.items = [item(localized("Get started", "ይጀምሩ"), "arrow"), item(localized("Support", "እርዳታ"), "phone")];
+            c.items = [item(localized("Get started"), "arrow"), item(localized("Support"), "phone")];
             c.mobile_only = false; break;
     }
     const map = new Map<string, string>();
@@ -218,8 +214,8 @@ export function sampleSnapshot(n: Data, now: number) {
         datasets.picker_sample = { records: doc.type_key === "leaderboard"
             ? ["Sample one", "Sample two", "Sample three"].map((public_alias, i) => ({ id: "sample_" + i, rank: i + 1, score: String(30 - i * 5), public_alias, observed_at }))
             : doc.type_key === "results_feed"
-              ? [{ id: "sample_result", event_label: localized("Illustrative result", "የውጤት ናሙና"), event_at: observed_at, observed_at, public_alias: "Sample", amount: "0.00", currency: "ETB" }]
-              : [{ id: "sample_agent", display_name: localized("Sample agent", "የወኪል ናሙና"), region: localized("Your region", "ክልልዎ"), payment_method_keys: [], availability: "unknown", observed_at }] };
+              ? [{ id: "sample_result", event_label: localized("Illustrative result"), event_at: observed_at, observed_at, public_alias: "Sample", amount: "0.00", currency: "ETB" }]
+              : [{ id: "sample_agent", display_name: localized("Sample agent"), region: localized("Your region"), payment_method_keys: [], availability: "unknown", observed_at }] };
     }
     return { document: doc, datasets, revision: "picker-sample" };
 }

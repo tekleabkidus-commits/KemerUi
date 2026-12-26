@@ -126,7 +126,7 @@ foreach ($variants as $variant) {
     $module = $save('modules', $minimal);
     $release($module);
     $page = $load('page_shared_bindings');
-    $page->locales = ['en', 'am'];
+    $page->locales = ['en'];
     foreach ([$page->settings->title, $page->settings->metadata->title, $page->settings->metadata->description] as $title) {
         $title->am = 'የሙከራ ገጽ';
     }

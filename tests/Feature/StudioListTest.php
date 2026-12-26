@@ -28,12 +28,12 @@ class StudioListTest extends BrandCase
         foreach (range(1, 103) as $i) {
             $id = (string) Str::uuid();
             $row = ['brand' => $this->brand, 'created_at' => now()->subMinutes($i)];
-            DB::table('media')->insert($row + ['id' => $id, 'state' => 'ready', 'name' => "File $i", 'metadata' => json_encode(['folder' => 'QA%_', 'alt' => ['am' => 'ምስል']])]);
+            DB::table('media')->insert($row + ['id' => $id, 'state' => 'ready', 'name' => "File $i", 'metadata' => json_encode(['folder' => 'QA%_', 'alt' => []])]);
             DB::table('audit')->insert($row + ['actor' => $editor->id, 'event' => 'window.event', 'target' => $id]);
             DB::table('submissions')->insert($row + ['id' => $id, 'request_key' => $id, 'form' => $form,
                 'body' => encrypt(json_encode(['text' => "Private $i"]), false), 'expires' => now()->addDay()]);
         }
-        $this->getJson($this->url.'/media?page=5&search=QA%25_&language=am')->assertJsonPath('items.2.name', 'File 103')->assertJsonCount(3, 'items');
+        $this->getJson($this->url.'/media?page=5&search=QA%25_')->assertJsonPath('items.2.name', 'File 103')->assertJsonCount(3, 'items');
         $this->getJson($this->url.'/media')->assertJsonCount(103);
         $this->getJson($this->url.'/submissions?page=5')->assertJsonPath('items.2.body.text', 'Private 103');
         $this->getJson($this->url.'/submissions?page=1&sort=oldest')->assertJsonPath('items.0.id', $id);
@@ -42,7 +42,6 @@ class StudioListTest extends BrandCase
         $this->actingAs($editor)->getJson($this->url.'/submissions?page=5')->assertForbidden();
         $this->getJson($this->url.'/audit-events?page=5&event=window.event')->assertJsonPath('total', 103)->assertJsonPath('items.2.target', $id);
         $this->getJson($this->url.'/audit-events?page=1&search=inbox.read')->assertJsonPath('total', 0);
-        $this->getJson($this->url.'/audit-events?page=1&language=am')->assertUnprocessable();
     }
 
     public function test_independent_release_job_and_member_windows_keep_scopes_and_receipts()
@@ -63,7 +62,6 @@ class StudioListTest extends BrandCase
         DB::table('outbox')->insert(['release' => $id, 'delivered_at' => now(), 'purge_required' => true]);
         $this->getJson($this->url.'/members?page=2&sort=name&search=Editor')->assertJsonPath('total', 27)
             ->assertJsonPath('items.1.name', 'Person 27')->assertJsonMissingPath('items.1.password');
-        $this->getJson($this->url.'/members?page=1&language=am')->assertUnprocessable();
         $this->actingAs($viewer)->getJson($this->url.'/members?page=2')->assertForbidden();
         $this->getJson($this->url.'/releases')->assertJsonCount(100, 'releases')->assertJsonCount(100, 'jobs');
         $this->getJson($this->url.'/releases?page=5&jobs[page]=1&jobs[sort]=oldest')->assertOk()

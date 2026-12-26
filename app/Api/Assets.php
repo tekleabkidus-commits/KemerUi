@@ -2,6 +2,7 @@
 
 namespace App\Api;
 
+use App\English;
 use App\DispatchRecovery;
 use App\Media;
 use App\ProcessMedia;
@@ -42,7 +43,7 @@ class Assets
 
     private function view($m)
     {
-        $meta = json_decode($m->metadata);
+        $meta = English::only(json_decode($m->metadata));
         $usage = $meta->usage ?? match ($m->mime) {
             'video/mp4' => 'video','text/plain','text/vtt' => 'caption','image/svg+xml' => 'icon',default => 'image'
         };

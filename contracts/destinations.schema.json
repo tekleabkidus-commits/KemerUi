@@ -61,11 +61,6 @@
               "type": "string",
               "maxLength": 120,
               "minLength": 1
-            },
-            "am": {
-              "type": "string",
-              "maxLength": 120,
-              "minLength": 1
             }
           },
           "additionalProperties": false,
@@ -151,8 +146,7 @@
                   },
                   "locale": {
                     "enum": [
-                      "en",
-                      "am"
+                      "en"
                     ]
                   }
                 },

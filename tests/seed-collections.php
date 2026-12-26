@@ -66,7 +66,7 @@ foreach ($variants as $variant) {
     $module = $save('modules', $minimal);
     $release($module);
     $page = $load('page_shared_bindings');
-    $page->locales = ['en', 'am'];
+    $page->locales = ['en'];
     foreach ([$page->settings->title, $page->settings->metadata->title, $page->settings->metadata->description] as $v) {
         $v->am = 'የሙከራ ገጽ';
     }
@@ -79,7 +79,7 @@ foreach ($variants as $variant) {
     $full->responsive = (object) ['mobile' => (object) ['padding' => 8], 'tablet' => (object) ['padding' => 16], 'desktop' => (object) ['padding' => 24]];
     $full->visibility->ends_at = now()->addDays(2)->toAtomString();
     $full->visibility->expiry_behavior = $variant === 'grid' ? 'message' : 'hide';
-    $full->actions[] = (object) ['id' => 'learn', 'type' => 'open_url', 'payload' => (object) ['url' => 'https://demo.example/updated'], 'target' => 'new_tab', 'label' => (object) ['en' => 'Learn', 'am' => 'ይማሩ']];
+    $full->actions[] = (object) ['id' => 'learn', 'type' => 'open_url', 'payload' => (object) ['url' => 'https://demo.example/updated'], 'target' => 'new_tab', 'label' => (object) ['en' => 'Learn']];
     $c = $full->content;
     if ($payment || $editorial) {
         require __DIR__.'/seed-core.php';
@@ -92,8 +92,8 @@ foreach ($variants as $variant) {
         for ($i = 1; $i <= ($nav ? 24 : 30); $i++) {
             $row = $copy($minimal->content->items[0]);
             $row->id = "item_$i";
-            $row->$label = (object) ['en' => "Explore the highland trails $i", 'am' => "የደጋ የእግር ጉዞ መንገዶችን ያስሱ $i"];
-            $row->badge = (object) ['en' => "New $i", 'am' => "አዲስ $i"];
+            $row->$label = (object) ['en' => "Explore the highland trails $i"];
+            $row->badge = (object) ['en' => "New $i"];
             if ($i % 2) {
                 $row->action = 'learn';
             }
@@ -103,7 +103,7 @@ foreach ($variants as $variant) {
                 $row->icon = $i === 2 ? (object) ['source' => 'asset', 'media' => $image] : (object) ['source' => 'bundled', 'key' => $keys[($i + 2) % count($keys)]];
             } else {
                 $row->image = $image;
-                $row->summary = (object) ['en' => 'Explore the weekend programme', 'am' => 'የሳምንቱን መርሃ ግብር ያስሱ'];
+                $row->summary = (object) ['en' => 'Explore the weekend programme'];
                 $row->starts_at = ($i === 4 ? now()->addHours(12) : now()->subDay())->toAtomString();
                 $row->ends_at = $i === 5 ? now()->subHour()->toAtomString() : $expires;
             }

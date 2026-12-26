@@ -148,7 +148,7 @@ export function localizedFields(
     const keys = Object.keys(record);
     if (
         keys.length &&
-        keys.every((key) => ["en", "am"].includes(key)) &&
+        keys.every((key) => ["en"].includes(key)) &&
         keys.some((key) => typeof record[key] === "string")
     ) {
         result.push({ path, value: record });

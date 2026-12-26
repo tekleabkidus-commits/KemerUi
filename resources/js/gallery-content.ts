@@ -1,22 +1,19 @@
 import type { Data } from "./model";
 
-const copy = (en: string, am: string) => ({ en, am });
+const copy = (en: string) => ({ en });
 const paragraph = (text: string) => ({
     type: "doc",
     children: [{ type: "paragraph", children: [{ type: "text", text }] }],
 });
-const body = (en: string, am: string) => ({
+const body = (en: string) => ({
     en: paragraph(en),
-    am: paragraph(am),
 });
-const meeting = copy("Trail meeting point", "የጉዞ መነሻ ቦታ");
+const meeting = copy("Trail meeting point");
 const directions = body(
     "Meet at the park entrance ten minutes before your walk.",
-    "ጉዞው ከመጀመሩ ከአስር ደቂቃ በፊት በፓርኩ መግቢያ ይገኙ።",
 );
 const supplies = body(
     "Bring water and comfortable walking shoes.",
-    "ውሃ እና ምቹ የእግር ጉዞ ጫማ ይዘው ይምጡ።",
 );
 
 // Standard-gallery examples are private clones. Fill only their unillustrated
@@ -30,7 +27,7 @@ export function fillMissingSampleImages(n: Data) {
         item.image = {
             kind: "image",
             decorative: false,
-            alt: copy("Illustrative landscape sample", "የመልክዓ ምድር ናሙና ምስል"),
+            alt: copy("Illustrative landscape sample"),
         };
     };
     switch (n.type_key) {
@@ -54,17 +51,16 @@ export function populate(n: Data, start: number) {
     const observed_at = new Date(start).toISOString();
     const datasets: Data = {};
     if (n.actions?.length)
-        n.actions[0].label = copy("View details", "ዝርዝሩን ይመልከቱ");
+        n.actions[0].label = copy("View details");
     switch (n.type_key) {
         case "payment_actions": {
-            c.heading = copy("Account options", "የመለያ አማራጮች");
+            c.heading = copy("Account options");
             c.supporting_text = copy(
                 "Choose an option to continue in the account service.",
-                "ለመቀጠል አንዱን አማራጭ ይምረጡ።",
             );
             const labels = [
-                copy("Deposit", "ገንዘብ ያስገቡ"),
-                copy("Withdraw", "ገንዘብ ያውጡ"),
+                copy("Deposit"),
+                copy("Withdraw"),
             ];
             n.actions = labels.map((label, i) => ({
                 ...n.actions[0],
@@ -84,13 +80,13 @@ export function populate(n: Data, start: number) {
             break;
         }
         case "step_guide":
-            c.title = copy("Plan your walk", "ጉዞዎን ያቅዱ");
+            c.title = copy("Plan your walk");
             c.steps = [
                 { ...c.steps[0], title: meeting, body: directions },
                 {
                     ...c.steps[0],
                     id: "gear",
-                    title: copy("What to bring", "ምን ይዘው ይምጡ"),
+                    title: copy("What to bring"),
                     body: supplies,
                 },
             ];
@@ -99,13 +95,13 @@ export function populate(n: Data, start: number) {
             c.items = [
                 {
                     ...c.items[0],
-                    question: copy("Where do we meet?", "የት እንገናኛለን?"),
+                    question: copy("Where do we meet?"),
                     answer: directions,
                 },
                 {
                     ...c.items[0],
                     id: "gear",
-                    question: copy("What should I bring?", "ምን ይዤ ልምጣ?"),
+                    question: copy("What should I bring?"),
                     answer: supplies,
                 },
             ];
@@ -114,8 +110,8 @@ export function populate(n: Data, start: number) {
             c.heading = meeting;
             c.icon = { source: "bundled", key: "information" };
             c.tone = "information";
-            for (const lang of ["en", "am"] as const) {
-                const note = lang === "am" ? "ምን ይዘው ይምጡ" : "What to bring";
+            for (const lang of ["en"] as const) {
+                const note = "What to bring";
                 c.body[lang] = {
                     type: "doc",
                     children: [
@@ -140,11 +136,11 @@ export function populate(n: Data, start: number) {
             break;
         case "image_gallery":
             c.lightbox = true;
-            c.heading = copy("Along the trail", "በመንገዱ ላይ");
+            c.heading = copy("Along the trail");
             c.items = [
-                copy("Sunrise", "የፀሐይ መውጫ"),
-                copy("The valley", "ሸለቆው"),
-                copy("The ridge", "ተራራው"),
+                copy("Sunrise"),
+                copy("The valley"),
+                copy("The ridge"),
             ].map((caption, i) => ({
                 ...c.items[0],
                 id: "view_" + i,
@@ -153,82 +149,75 @@ export function populate(n: Data, start: number) {
             }));
             break;
         case "video":
-            c.title = copy("A walk through the valley", "በሸለቆው የእግር ጉዞ");
+            c.title = copy("A walk through the valley");
             c.description = copy(
                 "Silent colour test clip",
-                "ድምፅ የሌለው የቀለም ሙከራ",
             );
             c.poster.alt = copy(
                 "Hills beneath the sun",
-                "በፀሐይ ብርሃን የተሸፈኑ ተራሮች",
             );
             break;
         case "announcement":
             c.messages[0].text = copy(
                 "The north trail is closed for repairs.",
-                "የሰሜን መንገድ ለጥገና ተዘግቷል።",
             );
             c.messages.push({
                 id: "south",
                 text: copy(
                     "The south trail remains open.",
-                    "የደቡብ መንገድ ክፍት ነው።",
                 ),
             });
             c.dismissible = n.variant === "dismissible";
             break;
         case "countdown":
-            c.title = copy("Weekend walk begins in", "የሳምንቱ መጨረሻ ጉዞ ለመጀመር");
+            c.title = copy("Weekend walk begins in");
             c.ends_at = new Date(start + 172800000).toISOString();
-            c.ended_text = copy("Walk started", "ጉዞው ተጀምሯል");
+            c.ended_text = copy("Walk started");
             break;
         case "support_panel":
-            c.heading = copy("Trip support", "የጉዞ ድጋፍ");
+            c.heading = copy("Trip support");
             c.channels[0].hours = copy(
                 "Weekdays · 09:00–16:00",
-                "ከሰኞ እስከ ዓርብ · 09:00–16:00",
             );
-            c.channels[0].label = copy("Contact a guide", "መመሪያ ሰጪውን ያነጋግሩ");
+            c.channels[0].label = copy("Contact a guide");
             break;
         case "social_strip":
             c.channels[0].label = copy(
                 "Trail updates on Telegram",
-                "የጉዞ ዜና በቴሌግራም",
             );
             break;
         case "tabs":
-            c.tabs[0].label = copy("Meeting point", "መነሻ ቦታ");
-            c.tabs[1].label = copy("Equipment", "መሳሪያዎች");
+            c.tabs[0].label = copy("Meeting point");
+            c.tabs[1].label = copy("Equipment");
             n.children[0].content.body = directions;
             n.children[1].content.body = supplies;
             break;
         case "comparison_table":
             c.columns[0].highlight = true;
-            c.columns[0].label = copy("Distance", "ርቀት");
+            c.columns[0].label = copy("Distance");
             c.rows = [
-                copy("Lake loop", "የሐይቅ ዙሪያ"),
-                copy("Ridge path", "የተራራ መንገድ"),
+                copy("Lake loop"),
+                copy("Ridge path"),
             ].map((label, i) => ({
                 id: "route_" + i,
                 label,
-                cells: [copy(i ? "8 km" : "3 km", i ? "8 ኪ.ሜ" : "3 ኪ.ሜ")],
+                cells: [copy(i ? "8 km" : "3 km")],
             }));
             break;
         case "app_download":
             c.show_qr = n.variant === "qr";
-            c.version_label = copy("Sample version 2", "የናሙና ስሪት 2");
-            c.title = copy("Take the map offline", "ካርታውን ያውርዱ");
-            c.platform_label = copy("Android map app", "የአንድሮይድ ካርታ መተግበሪያ");
+            c.version_label = copy("Sample version 2");
+            c.title = copy("Take the map offline");
+            c.platform_label = copy("Android map app");
             break;
         case "legal":
             c.body = body(
                 "Stay on marked trails and follow park rules.",
-                "ምልክት በተደረገባቸው መንገዶች ይሂዱ፣ የፓርኩንም ደንቦች ያክብሩ።",
             );
             break;
         case "leaderboard":
-            c.title = copy("Trail challenge", "የመንገድ ውድድር");
-            c.score_label = copy("Points", "ነጥቦች");
+            c.title = copy("Trail challenge");
+            c.score_label = copy("Points");
             datasets[c.dataset_id] = {
                 records: ["Acacia", "Juniper", "Olive"].map(
                     (public_alias, i) => ({
@@ -242,12 +231,12 @@ export function populate(n: Data, start: number) {
             };
             break;
         case "results_feed":
-            c.title = copy("Walk results", "የጉዞ ውጤቶች");
+            c.title = copy("Walk results");
             datasets[c.dataset_id] = {
                 records: [
                     {
                         id: "finish",
-                        event_label: copy("5 km finish", "የ5 ኪ.ሜ መድረሻ"),
+                        event_label: copy("5 km finish"),
                         event_at: observed_at,
                         observed_at,
                         public_alias: "Acacia",
@@ -260,20 +249,20 @@ export function populate(n: Data, start: number) {
             break;
         case "statistics":
             Object.assign(c.metrics[0], {
-                label: copy("Marked trails", "ምልክት ያላቸው መንገዶች"),
+                label: copy("Marked trails"),
                 manual_value: "18",
-                source_label: copy("Sample park survey", "የፓርክ ጥናት ናሙና"),
+                source_label: copy("Sample park survey"),
                 observed_at,
             });
             break;
         case "agent_directory":
-            c.title = copy("Information desks", "የመረጃ ማዕከላት");
+            c.title = copy("Information desks");
             datasets[c.dataset_id] = {
                 records: [
                     {
                         id: "desk",
-                        display_name: copy("East gate", "የምሥራቅ በር"),
-                        region: copy("North park", "ሰሜን ፓርክ"),
+                        display_name: copy("East gate"),
+                        region: copy("North park"),
                         payment_method_keys: [],
                         availability: "unknown",
                         observed_at,
@@ -282,25 +271,24 @@ export function populate(n: Data, start: number) {
             };
             break;
         case "location_directory":
-            c.title = copy("Visitor centres", "የጎብኚዎች ማዕከላት");
-            c.locations[0].name = copy("Park office", "የፓርኩ ቢሮ");
+            c.title = copy("Visitor centres");
+            c.locations[0].name = copy("Park office");
             c.locations[0].address = copy(
                 "Near the east entrance",
-                "ከምሥራቅ መግቢያው አጠገብ",
             );
             break;
         case "form":
-            c.title = copy("Ask a guide", "መመሪያ ሰጪውን ይጠይቁ");
-            c.fields[0].label = copy("Your question", "ጥያቄዎ");
-            c.submit_label = copy("Send question", "ጥያቄ ይላኩ");
-            c.success_message = copy("Question received", "ጥያቄዎ ደርሷል");
+            c.title = copy("Ask a guide");
+            c.fields[0].label = copy("Your question");
+            c.submit_label = copy("Send question");
+            c.success_message = copy("Question received");
             break;
         case "popup":
-            c.title = copy("Before you set out", "ጉዞ ከመጀመርዎ በፊት");
+            c.title = copy("Before you set out");
             c.body = supplies;
             break;
         case "sticky_actions":
-            c.items[0].label = copy("View routes", "መንገዶችን ይመልከቱ");
+            c.items[0].label = copy("View routes");
             break;
     }
     fillMissingSampleImages(n);

@@ -66,7 +66,7 @@ export function StudioCreate({ kind, base, settings, create }: Data) {
         [footerId, setFooterId] = useState(""),
         [busy, setBusy] = useState(false),
         [error, setError] = useState("");
-    const supported: string[] = settings?.locales || ["en", "am"];
+    const supported: string[] = settings?.locales || ["en"];
     const [languages, setLanguages] = useState<string[]>([
             settings?.default_locale || supported[0],
         ]),
@@ -214,7 +214,7 @@ export function StudioCreate({ kind, base, settings, create }: Data) {
                                                         setPrimary(next[0]);
                                                 }}
                                             />
-                                            {code === "am" ? "አማርኛ" : "English"}
+                                            {"English"}
                                         </label>
                                     ))}
                                 </div>
@@ -229,7 +229,7 @@ export function StudioCreate({ kind, base, settings, create }: Data) {
                                 >
                                     {languages.map((code) => (
                                         <option key={code} value={code}>
-                                            {code === "am" ? "አማርኛ" : "English"}
+                                            {"English"}
                                         </option>
                                     ))}
                                 </select>

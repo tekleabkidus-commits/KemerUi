@@ -35,7 +35,7 @@ $template->content->headline->am = 'የመጀመሪያ ርዕስ';
 $template->content->image->asset_id = $asset;
 $template->content->image->decorative = false;
 $template->visibility->expiry_behavior = 'hide';
-$template->content->image->alt = (object) ['en' => 'Landscape banner', 'am' => 'ሰፊ ምስል'];
+$template->content->image->alt = (object) ['en' => 'Landscape banner'];
 foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only'] as $variant) {
     $minimal = $copy($template);
     $minimal->variant = $variant;
@@ -51,7 +51,7 @@ foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only
     $release($module);
     $page = $load('page_shared_bindings');
     if ($loadProfile) {
-        $page->locales = ['en', 'am'];
+        $page->locales = ['en'];
         $page->settings->locale_fallback->enabled = true;
     }
     $page->nodes = [$page->nodes[0]];
@@ -64,16 +64,16 @@ foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only
     $action = $node->actions[0];
     $action->label->am = 'መረጃ';
     $c = $node->content;
-    $c->headline = (object) ['en' => 'Updated', 'am' => trim(str_repeat('የመረጃ ገጽ ሙከራ ', 7))];
-    $c->body = (object) ['en' => 'Published details', 'am' => trim(str_repeat('ለበለጠ መረጃ እዚህ ይጫኑ። ', 15))];
-    $c->badge = (object) ['en' => 'Today', 'am' => 'ዛሬ'];
+    $c->headline = (object) ['en' => 'Updated'];
+    $c->body = (object) ['en' => 'Published details'];
+    $c->badge = (object) ['en' => 'Today'];
     $c->overlay_opacity = 0.65;
     $c->image->focal_point = (object) ['x' => 0.25, 'y' => 0.8];
     $c->mobile_image = (object) ['kind' => 'image', 'asset_id' => $mobile, 'decorative' => true, 'focal_point' => (object) ['x' => 0.75, 'y' => 0.2]];
-    $first = (object) ['id' => 'one', 'label' => (object) ['en' => 'Learn more', 'am' => 'ዝርዝር መረጃ'], 'action' => $action->id, 'treatment' => 'primary'];
+    $first = (object) ['id' => 'one', 'label' => (object) ['en' => 'Learn more'], 'action' => $action->id, 'treatment' => 'primary'];
     $second = $copy($first);
     $second->id = 'two';
-    $second->label = (object) ['en' => 'Details', 'am' => 'ዝርዝር'];
+    $second->label = (object) ['en' => 'Details'];
     $second->treatment = $variant === 'image_overlay' ? 'secondary' : 'text';
     $c->buttons = [$first, $second];
     $node->accessibility = (object) ['heading_level' => 3];

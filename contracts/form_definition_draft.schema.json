@@ -85,11 +85,6 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 240
-                    },
-                    "am": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 240
                     }
                   },
                   "additionalProperties": false,
@@ -129,11 +124,6 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 240
-                      },
-                      "am": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 240
                       }
                     },
                     "additionalProperties": false,
@@ -148,11 +138,6 @@
           "type": "object",
           "properties": {
             "en": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 240
-            },
-            "am": {
               "type": "string",
               "minLength": 1,
               "maxLength": 240
@@ -197,11 +182,6 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 240
-            },
-            "am": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 240
             }
           },
           "additionalProperties": false,
@@ -230,11 +210,6 @@
                 "type": "object",
                 "properties": {
                   "en": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 240
-                  },
-                  "am": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 240

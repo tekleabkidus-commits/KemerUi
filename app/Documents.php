@@ -28,7 +28,7 @@ class Documents
 
     public static function decode($doc)
     {
-        $doc->document = json_decode($doc->document);
+        $doc->document = English::only(json_decode($doc->document));
         $doc->etag = '"v'.$doc->version.'"';
 
         return $doc;
@@ -77,7 +77,7 @@ class Documents
         if (isset($body->template_version_id)) {
             $entry = null;
             foreach (DB::table('releases')->whereBrand($brand)->latest()->cursor() as $release) {
-                $version = json_decode($release->manifest)->{$source->id} ?? null;
+                $version = English::only(json_decode($release->manifest)->{$source->id} ?? null);
                 if (($version->revision ?? null) === $body->template_version_id) {
                     $entry = $version;
                     break;

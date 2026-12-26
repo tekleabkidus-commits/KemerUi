@@ -514,7 +514,7 @@ class PublishTest extends BrandCase
         $hero->content->image->asset_id = $image;
         unset($hero->content->image->variant_id);
         $hero->actions = $this->example(3)->actions;
-        $hero->content->buttons = [(object) ['id' => 'one', 'label' => (object) ['en' => 'First', 'am' => 'አንድ'], 'action' => $hero->actions[0]->id, 'treatment' => 'primary']];
+        $hero->content->buttons = [(object) ['id' => 'one', 'label' => (object) ['en' => 'First'], 'action' => $hero->actions[0]->id, 'treatment' => 'primary']];
         $hero->style = (object) ['text_color' => '#112233', 'gap' => 0, 'shadow' => 'subtle'];
         $hero->responsive = (object) ['mobile' => (object) ['crop_position' => (object) ['x' => 0.7, 'y' => 0.2], 'padding' => 0]];
         $hero->accessibility = (object) ['heading_level' => 3, 'label' => (object) ['en' => 'Feature']];
@@ -589,47 +589,36 @@ class PublishTest extends BrandCase
         $footer = $load('standard_footer_publish_input');
         $page = $load('page_shared_bindings');
         $page->nodes = [$load('modules/M09_faq')];
-        $both = function ($doc) {
-            Contract::visit($doc, function ($part) {
-                if (isset($part->en)) {
-                    $part->am = $part->en;
-                }
-            });
-        };
-        $both($footer);
-        $both($page);
         $f = $this->make('footers', $footer);
         $this->assertSame('published', $this->release($f)['status']);
         $unrelated = $this->make('pages', $page);
         $this->release($unrelated);
         $page->footer = (object) ['mode' => 'selected', 'footer_id' => basename($f)];
-        $english = $this->make('pages', $page);
-        $this->release($english);
-        $page->locales = ['en', 'am'];
-        $bilingual = $this->make('pages', $page);
-        $this->assertSame('published', $this->release($bilingual)['status']);
+        $first = $this->make('pages', $page);
+        $this->release($first);
+        $second = $this->make('pages', $page);
+        $this->assertSame('published', $this->release($second)['status']);
         $live = fn () => DB::table('brands')->whereId($this->brand)->value('live');
         $original = $live();
         $heading = $footer->nodes[0]->content->heading;
-        $heading->en = 'Updated footer';
-        unset($heading->am);
+        $heading->en = ' ';
         $save = fn ($url, $doc, $version) => $this->putJson($url.'/draft', ['document' => $doc], ['If-Match' => '"v'.$version.'"'])->assertOk();
         $save($f, $footer, 1);
         $failed = $this->release($f);
         $this->assertSame('failed', $failed['status']);
-        $this->assertStringContainsString('Missing translation (am)', $failed['reason']);
+        $this->assertStringContainsString('Provide visible text.', $failed['reason']);
         $this->assertSame($original, $live());
-        foreach ([$english, $bilingual] as $path) {
+        foreach ([$first, $second] as $path) {
             $this->get('/p/'.basename($path))->assertOk()->assertSee('Example heading')->assertDontSee('Updated footer');
         }
-        $heading->am = 'አዲስ';
+        $heading->en = 'Updated footer';
         $save($f, $footer, 2);
         $impactPath = '/api/v1/brands/'.$this->brand.'/footers/'.basename($f).'/impact';
         $review = $this->getJson($impactPath)->assertOk()->json();
-        $this->assertEqualsCanonicalizing([basename($english), basename($bilingual)], array_column($review['following_consumers'], 'id'));
+        $this->assertEqualsCanonicalizing([basename($first), basename($second)], array_column($review['following_consumers'], 'id'));
         $this->assertEmpty($review['pinned_consumers']);
         $page->nodes[0]->content->items[0]->question->en = 'Unrelated draft';
-        $save($bilingual, $page, 1);
+        $save($second, $page, 1);
         Queue::fake();
         $pending = $this->release($f);
         $other = $this->release($unrelated);
@@ -643,25 +632,25 @@ class PublishTest extends BrandCase
         $this->assertSame('published', $activate($pending)['status']);
         $after = Resolver::manifest($this->brand, $live());
         $this->assertEquals($before[basename($unrelated)], $after[basename($unrelated)]);
-        foreach ([$english, $bilingual] as $path) {
+        foreach ([$first, $second] as $path) {
             $key = basename($path);
             $this->assertNotSame($before[$key]->revision, $after[$key]->revision);
             $this->assertSame($after[basename($f)]->revision, $after[$key]->deps->{basename($f)});
             $this->get('/p/'.$key)->assertOk()->assertSee('Updated footer')->assertDontSee('Unrelated draft');
         }
         $waiting = $this->release($f);
-        $this->assertSame('published', $activate($this->release($english))['status']);
+        $this->assertSame('published', $activate($this->release($first))['status']);
         $keep = $live();
         $this->assertSame('conflict', $activate($waiting)['status']);
         $this->assertSame($keep, $live());
-        $this->assertSame('published', $activate($this->release($english, ['release_id' => $original], 'rollbacks'))['status']);
+        $this->assertSame('published', $activate($this->release($first, ['release_id' => $original], 'rollbacks'))['status']);
         $review = $this->getJson($impactPath)->assertOk()->json();
-        $this->assertSame([basename($bilingual)], array_column($review['following_consumers'], 'id'));
-        $this->assertSame([basename($english)], array_column($review['pinned_consumers'], 'id'));
+        $this->assertSame([basename($second)], array_column($review['following_consumers'], 'id'));
+        $this->assertSame([basename($first)], array_column($review['pinned_consumers'], 'id'));
         $rolled = Resolver::manifest($this->brand, $live());
-        $this->assertTrue($rolled[basename($english)]->pinned);
-        $this->assertSame($before[basename($english)]->revision, $rolled[basename($english)]->revision);
-        $this->assertSame($after[basename($bilingual)]->revision, $rolled[basename($bilingual)]->revision);
+        $this->assertTrue($rolled[basename($first)]->pinned);
+        $this->assertSame($before[basename($first)]->revision, $rolled[basename($first)]->revision);
+        $this->assertSame($after[basename($second)]->revision, $rolled[basename($second)]->revision);
     }
 
     public function test_delivery_projects_result_identity_and_observation_time()

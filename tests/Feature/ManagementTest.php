@@ -67,9 +67,6 @@ class ManagementTest extends BrandCase
             $base = $this->base.'/'.$kind;
             $doc = $this->doc();
             $faq = $doc->nodes[0]->content->items[0];
-            $faq->question->am = 'ጥያቄ';
-            $faq->answer->am = json_decode(json_encode($faq->answer->en));
-            $faq->answer->am->children[0]->children[0]->text = 'መልስ';
             $created = $this->check($this->postJson($base, ['name' => $resource, 'document' => $doc], $this->key()), 'create'.$resource);
             $this->check($this->getJson($base), 'list'.$resource.'s');
             $path = $base.'/'.$created['id'];
@@ -185,7 +182,7 @@ class ManagementTest extends BrandCase
         \Illuminate\Support\Facades\Notification::fake();
         $this->check($this->postJson($this->base.'/invitations', ['email' => 'example@example.org', 'role' => 'editor', 'brand_ids' => [$this->brand]], $this->key()), 'createInvitation');
         $key = $this->key();
-        $brand = ['name' => 'Second', 'slug' => 'second', 'default_locale' => 'am', 'locales' => ['en', 'am']];
+        $brand = ['name' => 'Second', 'slug' => 'second', 'default_locale' => 'en', 'locales' => ['en']];
         $b = $this->check($this->postJson('/api/v1/brands', $brand, $key), 'createBrand');
         $this->postJson('/api/v1/brands', $brand, $key)->assertJsonPath('id', $b['id']);
         $this->postJson('/api/v1/brands', ['slug' => 'third'] + $brand, $key)->assertConflict();

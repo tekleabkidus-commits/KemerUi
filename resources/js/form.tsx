@@ -12,7 +12,7 @@ export function Contact({ binding, c, l, t, privacy, preview, fonts = {} }: Data
         if (progress === "failed") summary.current?.focus();
     }, [progress]);
     if (!binding)
-        return <p {...fonts.message}>{t("Publish and bind a form definition", "ቅጹ አይገኝም")}</p>;
+        return <p {...fonts.message}>{t("Publish and bind a form definition")}</p>;
     const definition = binding.document;
     if (progress === "sent") return <p role="status" {...fonts.message}>{l(c.success_message)}</p>;
     return (
@@ -81,23 +81,20 @@ export function Contact({ binding, c, l, t, privacy, preview, fonts = {} }: Data
                             notify(
                                 t(
                                     "This form or submission has changed. Reload and review the form before sending again.",
-                                    "ቅጹ ወይም ያስገቡት መረጃ ተቀይሯል። እንደገና ከመላክዎ በፊት ገጹን እንደገና ይክፈቱና ቅጹን ይከልሱ።",
                                 ),
                             );
                         } else if ([403, 404, 410].includes(result.status)) {
-                            notify(t("This form is unavailable.", "ቅጹ አይገኝም።"));
+                            notify(t("This form is unavailable."));
                         } else if (result.status === 422) {
                             notify(
                                 t(
                                     "Not sent. Review your answers and try again.",
-                                    "አልተላከም። መልሶችዎን ይከልሱና እንደገና ይሞክሩ።",
                                 ),
                             );
                         } else if (result.status === 429) {
                             notify(
                                 t(
                                     "Too many attempts. Wait before trying again.",
-                                    "ብዙ ጊዜ ሞክረዋል። ትንሽ ቆይተው እንደገና ይሞክሩ።",
                                 ),
                             );
                         } else throw Error();
@@ -117,7 +114,6 @@ export function Contact({ binding, c, l, t, privacy, preview, fonts = {} }: Data
                     notify(
                         t(
                             "Receipt unconfirmed. Retry without changing your answers.",
-                            "ደረሰኙ አልተረጋገጠም። መልሶችዎን ሳይቀይሩ እንደገና ይሞክሩ።",
                         ),
                     );
                 }
@@ -128,9 +124,9 @@ export function Contact({ binding, c, l, t, privacy, preview, fonts = {} }: Data
                     ref={summary}
                     tabIndex={-1}
                     role="group"
-                    aria-label={t("Review your answers", "መልሶችዎን ይከልሱ")}
+                    aria-label={t("Review your answers")}
                 >
-                    <strong {...fonts.message}>{t("Review your answers", "መልሶችዎን ይከልሱ")}</strong>
+                    <strong {...fonts.message}>{t("Review your answers")}</strong>
                     <ul>
                         {definition.fields.map(
                             (f: Data, i: number) =>
@@ -192,7 +188,7 @@ export function Contact({ binding, c, l, t, privacy, preview, fonts = {} }: Data
                         )}
                         {wrong && (
                             <strong {...fonts.message} id={errorId}>
-                                {t("Review this answer.", "ይህን መልስ ይመልከቱ።")}
+                                {t("Review this answer.")}
                             </strong>
                         )}
                     </label>
@@ -212,7 +208,7 @@ export function Contact({ binding, c, l, t, privacy, preview, fonts = {} }: Data
             )}
             <button {...fonts.button} disabled={preview || progress === "pending"}>
                 {progress === "pending"
-                    ? t("Sending…", "በመላክ ላይ…")
+                    ? t("Sending…")
                     : l(c.submit_label)}
             </button>
             <p role="alert" {...fonts.message}>{message}</p>

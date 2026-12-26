@@ -1469,7 +1469,7 @@ function Studio({ session: initialSession }: Data) {
                                                     All languages
                                                 </option>
                                                 <option value="en">English</option>
-                                                <option value="am">አማርኛ</option>
+                                                
                                             </select>
                                         </label>
                                     )}
@@ -2569,7 +2569,7 @@ function Embed({ item, origin, settings }: Data) {
         page ? item.document.locales : settings?.locales || []
     ).filter(
         (locale: string) =>
-            ["en", "am"].includes(locale) &&
+            ["en"].includes(locale) &&
             (!settings?.locales || settings.locales.includes(locale)),
     );
     const preferred = item.document.default_locale ?? settings?.default_locale;

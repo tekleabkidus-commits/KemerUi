@@ -51,8 +51,7 @@
         "default_locale": {
           "type": "string",
           "enum": [
-            "en",
-            "am"
+            "en"
           ]
         },
         "locales": {
@@ -60,8 +59,7 @@
           "items": {
             "type": "string",
             "enum": [
-              "en",
-              "am"
+              "en"
             ]
           },
           "minItems": 1,
@@ -257,11 +255,6 @@
           "type": "object",
           "properties": {
             "en": {
-              "type": "string",
-              "maxLength": 300,
-              "minLength": 1
-            },
-            "am": {
               "type": "string",
               "maxLength": 300,
               "minLength": 1

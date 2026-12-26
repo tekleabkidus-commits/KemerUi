@@ -26,7 +26,7 @@ class StudioWorkspaceTest extends BrandCase
         $id = (string) Str::uuid();
         DB::table('documents')->insert($changes + ['id' => $id, 'brand' => $brand ?? $this->brand, 'kind' => $kind,
             'name' => 'Archived '.$kind, 'version' => 4, 'archived' => true, 'disabled' => false,
-            'document' => json_encode(['fixture' => 'Retained private content', 'language' => 'am'])]);
+            'document' => json_encode(['fixture' => 'Retained private content'])]);
 
         return $id;
     }
@@ -56,18 +56,17 @@ class StudioWorkspaceTest extends BrandCase
         config(['mail.mailers.smtp.password' => 'private-smtp-value', 'cms.purge_url' => 'https://private-purge.example/token',
             'cms.provider_endpoints' => ['private-provider-value']]);
         $read = $this->getJson($this->url.'/workspace')->assertOk()->assertHeader('ETag', '"v1"')
-            ->assertJsonPath('can_manage', true)->assertJsonPath('preferences.default_language', 'en')
+            ->assertJsonPath('can_manage', true)
             ->assertJsonPath('preferences.timezone', 'Africa/Addis_Ababa')->assertJsonPath('preferences.autosave', true)
             ->assertJsonPath('delivery.purge_configured', true)->assertJsonPath('delivery.provider_count', 1)
             ->assertDontSee('private-smtp-value')->assertDontSee('private-purge.example')->assertDontSee('private-provider-value');
         $workspace = $read->json('id');
-        $payload = ['name' => 'Studio workspace', 'preferences' => ['default_language' => 'am',
-            'timezone' => 'Africa/Addis_Ababa', 'start_page' => 'pages', 'autosave' => false]];
+        $payload = ['name' => 'Studio workspace', 'preferences' => ['timezone' => 'Africa/Addis_Ababa', 'start_page' => 'pages', 'autosave' => false]];
         $this->putJson($this->url.'/workspace', $payload)->assertStatus(428);
         $this->putJson($this->url.'/workspace', ['preferences' => ['unexpected' => true]] + $payload, ['If-Match' => '"v1"'])->assertUnprocessable();
         $this->putJson($this->url.'/workspace', $payload, ['If-Match' => '"v1"'])->assertOk()
             ->assertHeader('ETag', '"v2"')->assertJsonPath('version', 2)->assertJsonPath('name', 'Studio workspace')
-            ->assertJsonPath('preferences.default_language', 'am')->assertJsonPath('preferences.autosave', false);
+            ->assertJsonPath('preferences.autosave', false);
         $this->putJson($this->url.'/workspace', ['name' => 'Stale overwrite'] + $payload, ['If-Match' => '"v1"'])->assertStatus(412);
         $this->assertDatabaseHas('workspaces', ['id' => $workspace, 'name' => 'Studio workspace', 'version' => 2]);
         $this->assertDatabaseHas('audit', ['brand' => $this->brand, 'actor' => $this->owner->id,
@@ -404,9 +403,9 @@ class StudioWorkspaceTest extends BrandCase
             'notifications' => ['publication' => true, 'review' => false, 'failure' => true, 'inbox' => true]];
         $this->owner->save();
         $this->actingAs($this->owner->fresh());
-        $payload = ['name' => 'Studio owner', 'language' => 'am', 'timezone' => 'Africa/Addis_Ababa', 'reduce_motion' => true];
+        $payload = ['name' => 'Studio owner', 'timezone' => 'Africa/Addis_Ababa', 'reduce_motion' => true];
         $this->patchJson('/api/v1/profile', $payload)->assertOk()->assertJsonPath('name', 'Studio owner')
-            ->assertJsonPath('preferences.language', 'am')->assertJsonPath('preferences.compact', true)
+            ->assertJsonPath('preferences.timezone', 'Africa/Addis_Ababa')->assertJsonPath('preferences.compact', true)
             ->assertJsonPath('preferences.legacy_shortcuts', ['canvas', 'media'])->assertJsonPath('preferences.notifications.inbox', true);
         $this->patchJson('/api/v1/profile', $payload + ['notifications' => ['inbox' => false], 'compact' => false])->assertOk()
             ->assertJsonPath('preferences.compact', false)->assertJsonPath('preferences.notifications.inbox', false)

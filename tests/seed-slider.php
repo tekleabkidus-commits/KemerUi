@@ -15,7 +15,7 @@ $template = $load('modules/M02_banner_slider');
 $slide = $template->content->slides[0];
 unset($slide->image->variant_id);
 $slide->image->asset_id = $asset;
-$slide->image->alt = (object) ['en' => 'Landscape artwork', 'am' => 'የመሬት ገጽታ'];
+$slide->image->alt = (object) ['en' => 'Landscape artwork'];
 $start = now()->subDays(2)->toAtomString();
 $end = now()->addDays(2)->toAtomString();
 foreach (['full_bleed', 'rounded', 'split'] as $variant) {
@@ -46,13 +46,13 @@ foreach (['full_bleed', 'rounded', 'split'] as $variant) {
         $item = $copy($slide);
         $item->id = "s$i";
         $item->image->focal_point = (object) ['x' => 0.3, 'y' => 0.6];
-        $item->mobile_image = (object) ['kind' => 'image', 'asset_id' => $mobile, 'focal_point' => (object) ['x' => 0.8, 'y' => 0.2], 'alt' => (object) ['en' => 'Portrait artwork', 'am' => 'ምስል']];
-        $item->headline = (object) ['en' => "Slide $i", 'am' => "ስላይድ $i"];
-        $item->body = (object) ['en' => str_repeat('Details ', 30).$i, 'am' => str_repeat('ዝርዝር ', 30).$i];
+        $item->mobile_image = (object) ['kind' => 'image', 'asset_id' => $mobile, 'focal_point' => (object) ['x' => 0.8, 'y' => 0.2], 'alt' => (object) ['en' => 'Portrait artwork']];
+        $item->headline = (object) ['en' => "Slide $i"];
+        $item->body = (object) ['en' => str_repeat('Details ', 30).$i];
         $item->starts_at = $i === 5 ? now()->addDay()->toAtomString() : $start;
         $item->ends_at = $i === 4 ? now()->subDay()->toAtomString() : $end;
         foreach (['primary', 'secondary'] as $key) {
-            $item->buttons[] = (object) ['id' => $key, 'action' => $node->actions[0]->id, 'label' => (object) ['en' => "Read $key $i", 'am' => ($key === 'primary' ? 'ተጨማሪ' : 'መረጃ')." $i"], 'treatment' => $key];
+            $item->buttons[] = (object) ['id' => $key, 'action' => $node->actions[0]->id, 'label' => (object) ['en' => "Read $key $i"], 'treatment' => $key];
         }
         $c->slides[] = $item;
     }

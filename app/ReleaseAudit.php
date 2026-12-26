@@ -29,7 +29,7 @@ final class ReleaseAudit
             }
         }
 
-        return $snapshot;
+        return English::only($snapshot);
     }
 
     public static function inspect(string $brand, ?string $release, bool $inventory): array

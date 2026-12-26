@@ -26,14 +26,10 @@ class BrandSetup
         foreach ($drafts->take($size) as $draft) {
             $entry = Resolver::entry(Documents::decode($draft));
             $issues = [];
-            $warnings = [];
             try {
                 // Evaluate the requested draft against immutable live dependencies.
                 // No operations are created and nothing is written to the object store.
-                $snapshot = (new Resolver($brand, $manifest))->build($entry);
-                foreach ($snapshot->translation_fallbacks ?? [] as $warning) {
-                    $warnings[] = preg_replace('/^document\./', '', $warning);
-                }
+                (new Resolver($brand, $manifest))->build($entry);
             } catch (HttpException $e) {
                 if (! in_array($e->getStatusCode(), [409, 422])) {
                     throw $e;
@@ -41,25 +37,17 @@ class BrandSetup
                 $issues[] = $e->getMessage();
             }
             $doc = $entry->document;
-            $locales = $doc->locales ?? $settings->document->locales;
-            $fallback = ($doc->settings->locale_fallback->enabled ?? false) ? $doc->default_locale : null;
-            $missing = array_diff($locales, $settings->document->locales);
-            if ($missing) {
-                $issues[] = 'Enable '.implode(', ', $missing).' on the brand or remove it from the draft.';
-            }
-            LocaleReview::inspect($doc, $locales, $fallback, '', $issues, $warnings);
             Contract::visit($doc, function ($value) use (&$issues) {
                 if (($value->data_source->mode ?? '') === 'connector' || ($value->scope ?? '') === 'host' || ($value->source_kind ?? '') === 'provider' || isset($value->map_provider_id) || ($value->type ?? '') === 'host_action') {
                     $issues[] = 'External integration is not configured.';
                 }
             });
             $live = $manifest[$draft->id] ?? null;
-            $items[] = ['id' => $draft->id, 'name' => $draft->name, 'kind' => $draft->kind, 'version' => $draft->version, 'live_version' => $live->version ?? null, 'pinned' => $live->pinned ?? false, 'issues' => array_values(array_unique($issues)), 'warnings' => array_values(array_unique($warnings))];
+            $items[] = ['id' => $draft->id, 'name' => $draft->name, 'kind' => $draft->kind, 'version' => $draft->version, 'live_version' => $live->version ?? null, 'pinned' => $live->pinned ?? false, 'issues' => array_values(array_unique($issues))];
         }
 
         return [
-            'brand' => $brand, 'release' => $b->live, 'locales' => $settings->document->locales,
-            'default_locale' => $settings->document->default_locale,
+            'brand' => $brand, 'release' => $b->live,
             'settings_current' => ($manifest[$settings->id]->version ?? null) === $settings->version,
             'hosts' => $hosts, 'pages' => $pages,
             'default_footer' => $standard ? ['id' => $standard, 'published' => isset($footer), 'name' => $footer->name ?? null] : null,

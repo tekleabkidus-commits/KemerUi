@@ -86,7 +86,7 @@ class FormLifecycleTest extends BrandCase
         $node->content->form_definition_id = $id;
         $node->actions = $this->load('modules/M26_form')->actions;
         $node->actions[0]->id = $node->content->privacy_action;
-        $page->locales = ['en', 'am'];
+        $page->locales = ['en'];
         $page->settings->locale_fallback->enabled = true;
         $page->nodes = [$node];
         $p = $this->make('pages', $page);

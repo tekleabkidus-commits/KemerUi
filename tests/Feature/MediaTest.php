@@ -45,7 +45,6 @@ class MediaTest extends BrandCase
         $image->alt->en = ' ';
         $reject('Describe');
         $image->alt->en = 'Trail at sunrise';
-        $image->alt->am = 'በፀሐይ መውጫ ላይ ያለ መንገድ';
         foreach (['grid', 'masonry', 'carousel'] as $layout) {
             $gallery->variant = $layout;
             $path = $this->make('modules', $gallery);

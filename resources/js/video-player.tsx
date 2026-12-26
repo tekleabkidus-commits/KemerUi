@@ -15,7 +15,6 @@ export function VideoPlayer({
     const [error, fail] = useState(false);
     const [enabled, show] = useState(false);
     const [trackError, missing] = useState(false);
-    const am = lang === "am";
     const current = () =>
         Array.from(player.current?.textTracks || []).find(
             (track) => track.language === lang,
@@ -41,7 +40,7 @@ export function VideoPlayer({
     if (error)
         return (
             <div>
-                <p role="status">{am ? "ቪዲዮ አይገኝም" : "Video unavailable"}</p>
+                <p role="status">Video unavailable</p>
                 <button
                     type="button"
                     onClick={() => {
@@ -49,7 +48,7 @@ export function VideoPlayer({
                         fail(false);
                     }}
                 >
-                    {am ? "እንደገና ይሞክሩ" : "Retry video"}
+                    Retry video
                 </button>
             </div>
         );
@@ -76,7 +75,7 @@ export function VideoPlayer({
                         srcLang={code}
                         default={code === lang}
                         kind="captions"
-                        label={code === "am" ? "አማርኛ" : "English"}
+                        label={"English"}
                         src={accountUrl("/media/" + id + "/0")}
                     />
                 ))}
@@ -84,7 +83,7 @@ export function VideoPlayer({
             {captions?.[lang] &&
                 (trackError ? (
                     <p role="status">
-                        {am ? "የቪዲዮ ጽሑፍ አይገኝም" : "Captions unavailable"}
+                        Captions unavailable
                     </p>
                 ) : (
                     <button
@@ -107,7 +106,7 @@ export function VideoPlayer({
                             show(next);
                         }}
                     >
-                        {am ? "የቪዲዮ ጽሑፍ" : "Captions"}
+                        Captions
                     </button>
                 ))}
         </div>

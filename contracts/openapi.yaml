@@ -5842,7 +5842,6 @@ components:
         type: string
         enum:
         - en
-        - am
     PlacementId:
       name: placement_id
       in: query
@@ -6096,14 +6095,12 @@ components:
           type: string
           enum:
           - en
-          - am
         locales:
           type: array
           items:
             type: string
             enum:
             - en
-            - am
           minItems: 1
           uniqueItems: true
         default_footer_id:
@@ -6467,14 +6464,12 @@ components:
           type: string
           enum:
           - en
-          - am
         locales:
           type: array
           items:
             type: string
             enum:
             - en
-            - am
           minItems: 1
           uniqueItems: true
         settings:
@@ -6898,7 +6893,6 @@ components:
           type: string
           enum:
           - en
-          - am
         expires_in_minutes:
           type: integer
           minimum: 5
@@ -8167,14 +8161,12 @@ components:
           type: string
           enum:
           - en
-          - am
         locales:
           type: array
           items:
             type: string
             enum:
             - en
-            - am
           minItems: 1
           uniqueItems: true
         default_footer_id:
@@ -8290,10 +8282,6 @@ components:
           type: object
           properties:
             en:
-              type: string
-              maxLength: 300
-              minLength: 1
-            am:
               type: string
               maxLength: 300
               minLength: 1
@@ -8463,7 +8451,6 @@ components:
           type: string
           enum:
           - en
-          - am
         capabilities:
           type: array
           items:
@@ -8584,10 +8571,6 @@ components:
           type: object
           properties:
             en:
-              type: string
-              minLength: 1
-              maxLength: 240
-            am:
               type: string
               minLength: 1
               maxLength: 240

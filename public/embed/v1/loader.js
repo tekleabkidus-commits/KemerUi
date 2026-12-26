@@ -20,7 +20,7 @@
             "/embed/" + (d.pageId ? "pages" : "modules") + "/" + id,
             origin,
         );
-        const locale = d.locale === "am" ? "am" : "en";
+        const locale = "en";
         url.search = new URLSearchParams({
             locale,
             instance_id,

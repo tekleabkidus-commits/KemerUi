@@ -157,7 +157,7 @@ if (in_array($argv[1] ?? '', ['published', 'core', 'content', 'keyboard'], true)
         require __DIR__.'/seed-videos.php';
         $gallery = $load('modules/M11_image_gallery');
         $gallery->content->heading = (object) ['en' => 'Trail views'];
-        $gallery->content->items[0]->image = (object) ['kind' => 'image', 'asset_id' => $asset, 'alt' => (object) ['en' => 'View', 'am' => 'እይታ']];
+        $gallery->content->items[0]->image = (object) ['kind' => 'image', 'asset_id' => $asset, 'alt' => (object) ['en' => 'View']];
         $timer = $load('modules/M14_countdown');
         $timer->content->ends_at = now()->addDays(2)->toISOString();
         $social = $load('modules/M16_social_strip');
@@ -168,7 +168,7 @@ if (in_array($argv[1] ?? '', ['published', 'core', 'content', 'keyboard'], true)
         $table = $load('modules/M18_comparison_table');
         $table->content->title = (object) ['en' => 'Distances'];
         $table->content->columns[] = (object) ['id' => 'alt', 'label' => (object) ['en' => 'Alternative'], 'highlight' => true];
-        $table->content->rows[0]->cells[] = (object) ['en' => 'Four miles', 'am' => 'አራት ማይል'];
+        $table->content->rows[0]->cells[] = (object) ['en' => 'Four miles'];
         $legal = $load('modules/M20_legal');
         $legal->content->title = (object) ['en' => 'Safety rules'];
         $page->nodes = [$gallery, $node, $load('modules/M13_announcement'), $timer, $load('modules/M15_support_panel'), $social, $panels, $table, $load('modules/M19_app_download'), $legal];

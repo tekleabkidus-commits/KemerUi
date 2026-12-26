@@ -241,7 +241,6 @@ export function textRoles(n: Data): { key: string; label: string }[] {
 
 const families: Record<string, string> = {
     "system-ui": "system-ui",
-    ethiopic: '"Noto Sans Ethiopic",system-ui',
     serif: "serif",
     "sans-serif": "sans-serif",
     monospace: "monospace",

@@ -233,7 +233,7 @@ class Publishing
                 ->orderByRaw("entry->>'revision', created_at desc, id desc");
 
             return StudioList::window(DB::query()->fromSub($latest, 'versions'), 'revisions', function ($row) use ($current, $base) {
-                $entry = json_decode($row->entry);
+                $entry = English::only(json_decode($row->entry));
 
                 return ['release' => $row->id, 'at' => $row->created_at, 'entry' => $entry,
                     'review_token' => $this->restorationToken($current, $base, $row->id, $entry)];
@@ -241,7 +241,7 @@ class Publishing
         }
         $versions = [];
         foreach (DB::table('releases')->whereBrand($brand)->latest()->cursor() as $release) {
-            $e = json_decode($release->manifest)->$id ?? null;
+            $e = English::only(json_decode($release->manifest)->$id ?? null);
             if ($e && ! isset($versions[$e->revision])) {
                 $versions[$e->revision] = ['release' => $release->id, 'at' => $release->created_at, 'entry' => $e,
                     'review_token' => $this->restorationToken($current, $base, $release->id, $e)];

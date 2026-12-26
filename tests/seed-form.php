@@ -32,7 +32,7 @@ $node->variant = $argv[2] ?? 'stacked';
 ensureFixture(in_array($node->variant, ['stacked', 'two_column', 'compact'], true), 'Invalid form layout');
 $page = $load('page_shared_bindings');
 $page->nodes = [$node];
-$page->locales = ['en', 'am'];
+$page->locales = ['en'];
 $page->settings->locale_fallback->enabled = true;
 $item = $save('pages', $page);
 $release($item);

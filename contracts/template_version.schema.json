@@ -65,16 +65,14 @@
         },
         "default_locale": {
           "enum": [
-            "en",
-            "am"
+            "en"
           ]
         },
         "locales": {
           "type": "array",
           "items": {
             "enum": [
-              "en",
-              "am"
+              "en"
             ]
           },
           "minItems": 1,
@@ -1444,17 +1442,6 @@
                   "type": "null"
                 }
               ]
-            },
-            "am": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ]
             }
           },
           "additionalProperties": false,
@@ -1540,8 +1527,7 @@
                   },
                   "locale": {
                     "enum": [
-                      "en",
-                      "am"
+                      "en"
                     ]
                   }
                 },
@@ -2096,17 +2082,6 @@
               "type": "null"
             }
           ]
-        },
-        "am": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 20000
-            },
-            {
-              "type": "null"
-            }
-          ]
         }
       },
       "additionalProperties": false,
@@ -2167,17 +2142,6 @@
           "type": "object",
           "properties": {
             "en": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "am": {
               "anyOf": [
                 {
                   "type": "string",
@@ -2503,27 +2467,6 @@
       "type": "object",
       "properties": {
         "en": {
-          "type": "object",
-          "properties": {
-            "type": {
-              "const": "doc"
-            },
-            "children": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/RichBlock"
-              },
-              "minItems": 0,
-              "maxItems": 200
-            }
-          },
-          "additionalProperties": false,
-          "required": [
-            "type",
-            "children"
-          ]
-        },
-        "am": {
           "type": "object",
           "properties": {
             "type": {
@@ -2890,7 +2833,6 @@
                 "type": "string",
                 "enum": [
                   "system-ui",
-                  "ethiopic",
                   "serif",
                   "sans-serif",
                   "monospace"
@@ -3366,8 +3308,7 @@
           "type": "array",
           "items": {
             "enum": [
-              "en",
-              "am"
+              "en"
             ]
           },
           "minItems": 1,
@@ -3435,17 +3376,6 @@
                   "type": "null"
                 }
               ]
-            },
-            "am": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 160
-                },
-                {
-                  "type": "null"
-                }
-              ]
             }
           },
           "additionalProperties": false,
@@ -3460,17 +3390,6 @@
           "type": "object",
           "properties": {
             "en": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 500
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "am": {
               "anyOf": [
                 {
                   "type": "string",
@@ -3545,17 +3464,6 @@
                   "type": "null"
                 }
               ]
-            },
-            "am": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ]
             }
           },
           "additionalProperties": false,
@@ -3577,17 +3485,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 120
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -3597,17 +3494,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 320
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -3647,8 +3533,7 @@
             },
             "fallback_locale": {
               "enum": [
-                "en",
-                "am"
+                "en"
               ]
             }
           },
@@ -3697,17 +3582,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -3724,17 +3598,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 500
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -3812,17 +3675,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 24
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -3852,17 +3704,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -4044,17 +3885,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -4071,17 +3901,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 300
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -4120,17 +3939,6 @@
                                   "type": "object",
                                   "properties": {
                                     "en": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "maxLength": 40
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "am": {
                                       "anyOf": [
                                         {
                                           "type": "string",
@@ -4363,17 +4171,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -4413,17 +4210,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 16
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -4648,17 +4434,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -4697,17 +4472,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -4724,17 +4488,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 300
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -4781,17 +4534,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 24
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -4922,17 +4664,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -4958,17 +4689,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 50
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -4985,17 +4705,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 24
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -5159,17 +4868,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -5186,17 +4884,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 500
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -5256,17 +4943,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 60
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -5373,17 +5049,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 1000
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -5447,17 +5112,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -5487,17 +5141,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 80
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -5553,17 +5196,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 60
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -5580,17 +5212,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 20
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -5714,17 +5335,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -5754,17 +5364,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -5899,17 +5498,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 240
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -6004,17 +5592,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -6031,17 +5608,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 400
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -6080,17 +5646,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -6188,17 +5743,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -6313,17 +5857,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -6362,17 +5895,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 180
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -6400,17 +5922,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 60
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -6506,17 +6017,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 120
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -6626,17 +6126,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -6687,17 +6176,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 240
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -6806,17 +6284,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -6903,9 +6370,6 @@
               "properties": {
                 "en": {
                   "$ref": "#/$defs/Identifier"
-                },
-                "am": {
-                  "$ref": "#/$defs/Identifier"
                 }
               },
               "additionalProperties": false,
@@ -6922,17 +6386,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 500
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -7019,17 +6472,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 240
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -7167,17 +6609,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -7228,17 +6659,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 160
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -7372,17 +6792,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 240
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -7415,17 +6824,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -7442,17 +6840,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 300
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -7491,17 +6878,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 60
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -7550,17 +6926,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 120
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -7636,17 +7001,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 180
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -7737,17 +7091,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -7801,17 +7144,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 60
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -7851,17 +7183,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 120
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -8015,17 +7336,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -8055,17 +7365,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 50
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -8196,17 +7495,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -8236,17 +7524,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 60
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -8318,17 +7595,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -8347,17 +7613,6 @@
                           "type": "object",
                           "properties": {
                             "en": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "maxLength": 240
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "am": {
                               "anyOf": [
                                 {
                                   "type": "string",
@@ -8400,17 +7655,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 600
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -8483,17 +7727,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -8510,17 +7743,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 500
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -8589,17 +7811,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 40
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -8616,17 +7827,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 40
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -8720,17 +7920,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -8771,17 +7960,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 80
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -8843,17 +8021,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -8870,17 +8037,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 80
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -8953,17 +8109,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -9016,17 +8161,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 60
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -9112,17 +8246,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -9267,17 +8390,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 80
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -9316,17 +8428,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -9343,17 +8444,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -9463,17 +8553,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -9613,17 +8692,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -9662,17 +8730,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -9698,17 +8755,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 240
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -9725,17 +8771,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 200
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -9881,17 +8916,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -9947,17 +8971,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "am": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 100
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           }
                         },
                         "additionalProperties": false,
@@ -9986,17 +8999,6 @@
                           "type": "object",
                           "properties": {
                             "en": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "maxLength": 100
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "am": {
                               "anyOf": [
                                 {
                                   "type": "string",
@@ -10059,17 +9061,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 40
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -10086,17 +9077,6 @@
               "type": "object",
               "properties": {
                 "en": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 300
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "am": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -10182,17 +9162,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "am": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -10254,17 +9223,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -10448,17 +9406,6 @@
                         "type": "object",
                         "properties": {
                           "en": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "maxLength": 40
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "am": {
                             "anyOf": [
                               {
                                 "type": "string",
@@ -10672,17 +9619,6 @@
           "type": "object",
           "properties": {
             "en": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 80
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "am": {
               "anyOf": [
                 {
                   "type": "string",

@@ -173,7 +173,7 @@ export function Access({
                                         }
                                     >
                                         <option value="en">English</option>
-                                        <option value="am">አማርኛ</option>
+                                        
                                     </select>
                                 </label>
                                 <label>

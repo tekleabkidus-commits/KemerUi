@@ -47,11 +47,11 @@ import {
     ChevronLeft,
 } from "lucide-react";
 function Languages({ document: d, brand, save }: Data) {
-    const supported: string[] = brand?.locales || ["en", "am"];
+    const supported: string[] = brand?.locales || ["en"];
     return (
         <fieldset>
             <legend>Enabled languages</legend>
-            {["en", "am"].map((code) => {
+            {["en"].map((code) => {
                 const enabled = d.locales.includes(code);
                 const unavailable = !supported.includes(code);
                 return (
@@ -238,18 +238,16 @@ function BrandThemePreview({ settings, snapshot, lang, footer }: Data) {
         const hero = node("hero", "image_right");
         hero.content.headline = {
             en: "Your brand. Every detail.",
-            am: "የእርስዎ ምርት። በሁሉም ዝርዝር።",
         };
-        hero.content.badge = { en: "LIVE THEME PREVIEW", am: "የገጽታ ቅድመ እይታ" };
+        hero.content.badge = { en: "LIVE THEME PREVIEW" };
         hero.content.body = {
             en: "Colors and typography come together across your pages.",
-            am: "ቀለሞችና የፊደል አቀራረብ በገጾችዎ ሁሉ ይታያሉ።",
         };
         hero.content.buttons = [
             {
                 id: "theme-preview-button",
                 action: "theme-preview",
-                label: { en: "Explore the sample", am: "ናሙናውን ይመልከቱ" },
+                label: { en: "Explore the sample" },
                 treatment: "primary",
             },
         ];
@@ -263,7 +261,6 @@ function BrandThemePreview({ settings, snapshot, lang, footer }: Data) {
         const copy = node("rich_text", "plain");
         copy.content.heading = {
             en: "One identity. Every page.",
-            am: "አንድ ማንነት። በሁሉም ገጽ።",
         };
         copy.content.body = {
             en: {
@@ -275,20 +272,6 @@ function BrandThemePreview({ settings, snapshot, lang, footer }: Data) {
                             {
                                 type: "text",
                                 text: "A sample paragraph helps you compare text, background, width and your font fallback stack.",
-                            },
-                        ],
-                    },
-                ],
-            },
-            am: {
-                type: "doc",
-                children: [
-                    {
-                        type: "paragraph",
-                        children: [
-                            {
-                                type: "text",
-                                text: "ይህ ናሙና ጽሑፍ ቀለም፣ ስፋትና የፊደል አቀራረብን ለማየት ይረዳል።",
                             },
                         ],
                     },
@@ -1178,7 +1161,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     {enabled.includes("en") && (
                         <option value="en">English</option>
                     )}
-                    {enabled.includes("am") && <option value="am">አማርኛ</option>}
+                    
                 </select>
                 {isPage && (
                     <>
@@ -1279,7 +1262,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                     </div>
                     <span className="studio-canvas-path">
                         {item.name}{" "}
-                        <span>/ {lang === "am" ? "አማርኛ" : "English"}</span>
+                        <span>/ {"English"}</span>
                     </span>
                     <div
                         className="studio-device-switch"
@@ -2209,7 +2192,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                             <details>
                                                 <summary>Visibility</summary>
                                                 {Object.entries({
-                                                    locales: ["en", "am"],
+                                                    locales: ["en"],
                                                     devices: [
                                                         "mobile",
                                                         "tablet",

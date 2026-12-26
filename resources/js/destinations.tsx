@@ -245,7 +245,7 @@ export function Destinations({ actions, set, ctx, inline }: Data) {
                                 <Select
                                     path={"actions." + i + ".payload.locale"}
                                     title="Page language (blank follows reader)"
-                                    items={["en", "am"]}
+                                    items={["en"]}
                                     value={payload.locale}
                                     onChange={(lang: string) =>
                                         update("locale", lang)

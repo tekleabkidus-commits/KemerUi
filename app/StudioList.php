@@ -21,7 +21,6 @@ final class StudioList
             'page' => 'required|integer|min:1|max:1000000',
             'search' => 'nullable|string|max:200',
             'sort' => $records ? 'sometimes|in:recent,oldest' : 'sometimes|in:recent,name',
-            'language' => $records || $kind === 'members' ? 'prohibited' : 'nullable|in:en,am',
         ])->validate();
         if (isset($input['ids'])) {
             $q->whereIn('id', $input['ids']);
@@ -43,14 +42,6 @@ final class StudioList
         } elseif ($records) {
             $direction = $sort === 'oldest' ? 'asc' : 'desc';
             $q->reorder()->orderBy('created_at', $direction)->orderBy('id', $direction);
-        }
-        if ($input['language'] ?? null) {
-            if (in_array($kind, ['pages', 'templates', 'footers'], true)) {
-                $q->whereJsonContains('document->locales', $input['language']);
-            } else {
-                $field = $kind === 'media' ? 'metadata' : 'document';
-                $q->whereRaw("jsonb_path_exists($field, ?::jsonpath)", ['$.**.'.$input['language']]);
-            }
         }
         if (($search = trim($input['search'] ?? '')) !== '') {
             $columns = match ($kind) {

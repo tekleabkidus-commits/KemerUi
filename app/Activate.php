@@ -29,7 +29,7 @@ class Activate implements ShouldQueue
                 $brand = $op->brand;
                 $b = DB::table('brands')->whereId($brand)->firstOrFail();
                 Scope::check($brand, 'publish', $op->actor);
-                $c = json_decode($op->candidate);
+                $c = English::only(json_decode($op->candidate));
                 $release = (string) Str::uuid();
                 $entry = $c->entry;
                 $entries = Resolver::manifest($brand, $b->live);

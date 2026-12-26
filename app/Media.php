@@ -23,7 +23,7 @@ class Media
         }
         $decode = function ($m) {
             $m->variants = json_decode($m->variants);
-            $m->metadata = json_decode($m->metadata);
+            $m->metadata = English::only(json_decode($m->metadata));
 
             return $m;
         };
@@ -96,7 +96,7 @@ class Media
             'tags' => 'sometimes|array|max:20', 'tags.*' => 'string|max:40|distinct',
             'rights' => 'sometimes|nullable|string|max:1000', 'folder' => 'sometimes|nullable|string|max:120',
             'focal_point' => 'sometimes|array:x,y', 'focal_point.x' => 'required_with:focal_point|numeric|between:0,1', 'focal_point.y' => 'required_with:focal_point|numeric|between:0,1',
-            'alt' => 'sometimes|array:en,am', 'alt.*' => 'string|max:250',
+            'alt' => 'sometimes|array:en', 'alt.*' => 'string|max:250',
             'replacement_scope' => 'sometimes|in:this_asset_metadata,linked_uses',
         ]);
         $linked = ($data['replacement_scope'] ?? null) === 'linked_uses';
@@ -111,11 +111,11 @@ class Media
             if ($fields) {
                 abort_unless(str_starts_with($m->mime, 'image/'), 422, 'Only images have alt text and focal points.');
             }
-            $q->update(['metadata' => json_encode($data + (array) json_decode($m->metadata)), 'version' => $m->version + 1]);
+            $q->update(['metadata' => json_encode($data + (array) English::only(json_decode($m->metadata))), 'version' => $m->version + 1]);
             if ($linked && $fields) {
                 $drafts = DB::table('documents')->whereBrand($brand)->whereArchived(false)->whereRaw('document::text like ?', ["%$id%"])->orderBy('id')->lockForUpdate()->get();
                 foreach ($drafts as $row) {
-                    $doc = json_decode($row->document);
+                    $doc = English::only(json_decode($row->document));
                     Contract::visit($doc, function ($usage) use ($id, $fields) {
                         if (($usage->asset_id ?? null) !== $id || ! in_array($usage->kind ?? null, ['icon', 'image'])) {
                             return;
@@ -127,7 +127,7 @@ class Media
                             $usage->alt = (object) ($fields['alt'] + (array) ($usage->alt ?? []));
                         }
                     });
-                    if ($doc == json_decode($row->document)) {
+                    if ($doc == English::only(json_decode($row->document))) {
                         continue;
                     }
                     if (in_array($row->kind, ['settings', 'destinations'])) {
@@ -167,7 +167,7 @@ class Media
         $edges = $pins = $indirect = [];
         $found = array_fill_keys($direct, true);
         foreach ($docs as $doc) {
-            $body = json_decode($doc->document);
+            $body = English::only(json_decode($doc->document));
             $mode = $body->footer->mode ?? 'none';
             $footer = $mode === 'brand_default' ? $default : ($body->footer->footer_id ?? null);
             if ($footer) {
@@ -236,7 +236,7 @@ class Media
             $new = $r->validate(['replacement' => 'required|uuid'])['replacement'];
             abort_unless(DB::table('media')->whereBrand($brand)->whereId($new)->whereState('ready')->whereMime($asset->mime)->exists(), 422, 'Choose a ready asset with matching format.');
             foreach ($docs as $doc) {
-                $value = json_decode($doc->document);
+                $value = English::only(json_decode($doc->document));
                 Contract::visit($value, function ($o) use ($id, $new) {
                     if (($o->asset_id ?? null) === $id) {
                         self::replaceReference($o, $new);
@@ -249,7 +249,7 @@ class Media
                         }
                     }
                 });
-                if ($value == json_decode($doc->document)) {
+                if ($value == English::only(json_decode($doc->document))) {
                     continue;
                 }
                 if (in_array($doc->kind, ['settings', 'destinations'])) {

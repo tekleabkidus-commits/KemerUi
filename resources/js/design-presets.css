@@ -1368,9 +1368,6 @@
 .cms .kd-promotion[data-design="pocket"] .kd-promo-copy p {
   overflow-wrap: anywhere;
 }
-.cms[lang="am"] .kd-promotion[data-design="pocket"] .kd-promo-copy p {
-  text-align: start;
-}
 .cms .kd-promotion[data-design="pocket"] .kd-promo-index {
   display: block;
   width: fit-content;

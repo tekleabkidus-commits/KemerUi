@@ -147,7 +147,7 @@ function TranslationFields({ item: initial, base, brand, close, open }: Data) {
                         >
                             <legend>{field.path.join(" / ")}</legend>
                             <div className="sw-grid two">
-                                {["en", "am"].map((locale) => (
+                                {["en"].map((locale) => (
                                     <label key={locale}>
                                         {locale === "en" ? "English" : "አማርኛ"}
                                         <textarea
@@ -243,9 +243,7 @@ function Translations(props: Data) {
                         </strong>
                         <p>
                             Default:{" "}
-                            {review.data.default_locale === "am"
-                                ? "አማርኛ"
-                                : "English"}
+                            {"English"}
                         </p>
                     </Panel>
                     <Panel title="Review this window">
@@ -317,7 +315,6 @@ function Translations(props: Data) {
                                             .locales ||
                                             review.data?.locales || [
                                                 "en",
-                                                "am",
                                             ],
                                         missing = fields.filter((field) =>
                                             languages.some(
@@ -636,7 +633,7 @@ function Account({ session }: Data) {
                                     }
                                 >
                                     <option value="en">English</option>
-                                    <option value="am">አማርኛ</option>
+                                    
                                 </select>
                             </label>
                             <label>
@@ -964,7 +961,7 @@ function Workspace(props: Data) {
                                             }
                                         >
                                             <option value="en">English</option>
-                                            <option value="am">አማርኛ</option>
+                                            
                                         </select>
                                     </label>
                                     <label>
@@ -2035,7 +2032,7 @@ function Embeds({ base, brand, ctx = {}, go, open }: Data) {
     const brandSettings = ctx.settings || settings.data?.document;
     const brandLanguages: string[] = Array.isArray(brandSettings?.locales)
         ? brandSettings.locales.filter((value: string) =>
-              ["en", "am"].includes(value),
+              ["en"].includes(value),
           )
         : [];
     const pageLanguages: string[] | null =

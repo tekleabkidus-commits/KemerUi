@@ -1,12 +1,10 @@
-@import "@fontsource/noto-sans-ethiopic/400.css";
 @import "./design-presets.css";
 @import "./banner-collection.css";
 .cms {
     container-type: inline-size;
     margin: auto;
     font:
-        1rem/1.55 system-ui,
-        "Noto Sans Ethiopic";
+        1rem/1.55 system-ui, sans-serif;
     overflow-wrap: anywhere;
     --space: 18px;
     --gap: 14px;

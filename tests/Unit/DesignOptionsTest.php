@@ -57,7 +57,7 @@ class DesignOptionsTest extends TestCase
         $this->assertCount(28, array_unique($roles));
         $text = (object) array_fill_keys($roles, (object) ['font_size' => 10]);
         $text->heading = (object) [
-            'font_family' => 'ethiopic', 'font_size' => 96, 'font_weight' => 800,
+            'font_family' => 'system-ui', 'font_size' => 96, 'font_weight' => 800,
             'font_style' => 'italic', 'text_color' => '#0F2d41C0',
         ];
         $text->value = (object) ['font_family' => 'monospace', 'text_color' => 'transparent'];
@@ -96,7 +96,7 @@ class DesignOptionsTest extends TestCase
         }
     }
 
-    public function test_all_twenty_banner_presets_accept_localized_copy_in_draft_and_publication(): void
+    public function test_all_twenty_banner_presets_accept_copy_in_draft_and_publication(): void
     {
         $count = 0;
         foreach ($this->designOptionGroups() as $group) {
@@ -107,12 +107,12 @@ class DesignOptionsTest extends TestCase
             $node = $this->example($family);
             $node->variant = $group['variant'];
             $node->content->banner_mode = true;
-            $node->content->banner_kicker = (object) ['en' => 'Quick access', 'am' => 'ፈጣን መዳረሻ'];
+            $node->content->banner_kicker = (object) ['en' => 'Quick access'];
             if ($family === 'M14') {
                 $node->content->banner_description = (object) ['en' => str_repeat('A', 240)];
             }
             if ($family === 'M28') {
-                $node->content->banner_helper = (object) ['am' => str_repeat('ሀ', 80)];
+                $node->content->banner_helper = (object) ['en' => 'Always within reach'];
             }
             foreach ($group['designs'] as $i => $design) {
                 $node->content->design_preset = $design['key'];
@@ -139,7 +139,7 @@ class DesignOptionsTest extends TestCase
             ['M07', 'banner_kicker', 'Plain string'],
             ['M16', 'banner_kicker', (object) ['fr' => 'Label']],
             ['M14', 'banner_kicker', (object) ['en' => str_repeat('A', 81)]],
-            ['M14', 'banner_description', (object) ['am' => str_repeat('ሀ', 241)]],
+            ['M14', 'banner_description', (object) ['am' => 'Removed language']],
             ['M28', 'banner_helper', (object) ['en' => str_repeat('A', 81)]],
             ['M16', 'banner_description', (object) ['en' => 'Wrong module']],
             ['M14', 'banner_helper', (object) ['en' => 'Wrong module']],

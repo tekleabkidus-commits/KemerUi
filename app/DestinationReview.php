@@ -81,7 +81,7 @@ class DestinationReview
         $aliases = [];
         $defaultFooter = null;
         foreach ($drafts as $row) {
-            $row->document = json_decode($row->document);
+            $row->document = English::only(json_decode($row->document));
             $byKind[$row->kind][$row->id] = $row->document;
             if ($row->kind === 'settings') {
                 $defaultFooter = $row->document->default_footer_id ?? null;
@@ -161,7 +161,7 @@ class DestinationReview
             $manifest = DB::table('releases')->whereBrand($brand)
                 ->whereRaw("manifest -> ? ->> 'revision' = ?", [$row->id, $row->revision])
                 ->oldest()->orderBy('id')->value('manifest');
-            $entries = (array) json_decode($manifest ?? '{}');
+            $entries = (array) English::only(json_decode($manifest ?? '{}'));
             foreach ($row->deps as $id => $revision) {
                 $source = $entries[$id] ?? null;
                 if (($source->revision ?? null) === $revision && in_array($source->kind, ['footers', 'modules'])) {
@@ -252,7 +252,7 @@ class DestinationReview
                 }
                 $checked++;
                 $hidden = [];
-                foreach ($doc->locales ?? ['en', 'am'] as $locale) {
+                foreach ($doc->locales ?? ['en'] as $locale) {
                     foreach (['mobile', 'tablet', 'desktop'] as $band) {
                         if (! Resolver::nodeAvailable($action, $doc, $footer, $at, $locale, $band)) {
                             $hidden[] = "$locale/$band";

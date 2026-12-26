@@ -102,7 +102,6 @@
         ],
         "font_families": [
           "system-ui",
-          "ethiopic",
           "serif",
           "sans-serif",
           "monospace"
@@ -424,7 +423,7 @@
         },
         {
           "id": "AT-M01-02",
-          "scenario": "At 320 px long Amharic copy grows naturally and focal crops remain usable.",
+          "scenario": "At 320 px long copy grows naturally and focal crops remain usable.",
           "status": "NOT RUN"
         },
         {
@@ -1420,7 +1419,7 @@
       "acceptance": [
         {
           "id": "AT-M05-01",
-          "scenario": "A long prize amount and Amharic label fit at 320 px.",
+          "scenario": "A long prize amount and a long label fit at 320 px.",
           "status": "NOT RUN"
         },
         {
@@ -2024,7 +2023,7 @@
         },
         {
           "id": "AT-M08-02",
-          "scenario": "Amharic instructions remain readable at 200 percent zoom.",
+          "scenario": "Instructions remain readable at 200 percent zoom.",
           "status": "NOT RUN"
         },
         {

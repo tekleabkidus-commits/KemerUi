@@ -405,15 +405,12 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                 : x?.[lang];
             control = (
                 <label>
-                    {title} · {lang}
+                    {title}
                     <textarea
                         maxLength={
                             f.limits?.max_chars || f.limits?.max_text_chars
                         }
                         value={text ?? ""}
-                        placeholder={
-                            lang === "am" && !text ? "Translation missing" : ""
-                        }
                         onChange={(e) => {
                             const s = e.target.value,
                                 next = { ...x };
@@ -551,7 +548,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     {ref && ref.kind !== "video" && (
                         <>
                             <label>
-                                Alt text · {lang}
+                                Alt text
                                 <input
                                     data-field={path + ".alt"}
                                     value={ref.alt?.[lang] ?? ""}
@@ -1007,7 +1004,6 @@ export function Style({ v, set, ctx }: Data) {
               enumField("shadow", ["none", "subtle", "raised"]),
               enumField("font_family", [
                   "system-ui",
-                  "ethiopic",
                   "serif",
                   "sans-serif",
               ]),

@@ -282,8 +282,7 @@
         "locale": {
           "type": "string",
           "enum": [
-            "en",
-            "am"
+            "en"
           ]
         },
         "capabilities": {

@@ -165,7 +165,7 @@ class SecondFactor
     {
         $u = $r->user();
         if ($r->isMethod('patch')) {
-            $data = $r->validate(['name' => 'required|string|max:120', 'language' => 'required|in:en,am', 'timezone' => 'required|timezone', 'reduce_motion' => 'required|boolean', 'compact' => 'sometimes|boolean',
+            $data = $r->validate(['name' => 'required|string|max:120', 'timezone' => 'required|timezone', 'reduce_motion' => 'required|boolean', 'compact' => 'sometimes|boolean',
                 'notifications' => 'sometimes|array:publication,review,failure,inbox', 'notifications.*' => 'boolean']);
             $u->name = $data['name'];
             unset($data['name']);

@@ -9,7 +9,7 @@ const p = new URL(location.href).searchParams,
     instance_id = p.get("instance_id");
 const requested = p.get("locale");
 const supported = snapshot.document.locales ??
-    snapshot.settings.locales ?? ["en", "am"];
+    snapshot.settings.locales ?? ["en"];
 const lang =
     requested && supported.includes(requested)
         ? requested
@@ -113,7 +113,7 @@ if (snapshot.public_id) {
                 dispose();
                 root.setAttribute("role", "status");
                 root.textContent =
-                    lang === "am" ? "ይዘቱ አይገኝም" : "Content unavailable";
+                    "Content unavailable";
             }
         } catch {
             /* Retry transient delivery failures on the next poll. */

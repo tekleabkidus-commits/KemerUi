@@ -150,33 +150,33 @@ class DestinationReviewTest extends BrandCase
         $this->assertSame('shared_occurrence_1', $this->getJson($this->url.'/footers/'.$fid.'/draft')->json('document.nodes.0.id'));
     }
 
-    public function test_dry_run_checks_active_time_and_each_target_language_and_breakpoint()
+    public function test_dry_run_checks_active_time_and_each_target_breakpoint()
     {
         $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
         $node = $load('modules/M03_icon_navigation');
         $node->actions = [];
         $node->content->items[0]->action = 'guide';
         $page = $load('page_shared_bindings');
-        $page->locales = ['en', 'am'];
+        $page->locales = ['en'];
         $popup = $load('modules/M27_popup');
         $popup->visibility->starts_at = now()->addHour()->toAtomString();
         $popup->visibility->ends_at = now()->addHours(2)->toAtomString();
         $popup->visibility->devices = ['mobile', 'tablet'];
-        $popup->visibility->locales = ['am'];
+        $popup->visibility->locales = ['en'];
         $popup->responsive->tablet = (object) ['visible' => false];
         $page->nodes = [$node, $popup];
         $this->make('pages', $page);
         $action = ['type' => 'open_dialog', 'id' => 'guide', 'target' => 'embed', 'label' => ['en' => 'Guide'], 'payload' => ['node_id' => 'node_m27']];
         $check = fn () => $this->postJson($this->url.'/destinations/check', $action)->assertOk()->assertJsonPath('state', 'review required')->json('detail');
-        $this->assertStringContainsString('am/mobile', $check());
+        $this->assertStringContainsString('en/mobile', $check());
         $this->travel(90)->minutes();
         $detail = $check();
-        $this->assertStringNotContainsString('am/mobile', $detail);
-        foreach (['en/mobile', 'am/tablet', 'am/desktop'] as $hidden) {
+        $this->assertStringNotContainsString('en/mobile', $detail);
+        foreach (['en/tablet', 'en/desktop'] as $hidden) {
             $this->assertStringContainsString($hidden, $detail);
         }
         $this->travel(31)->minutes();
-        $this->assertStringContainsString('am/mobile', $check());
+        $this->assertStringContainsString('en/mobile', $check());
     }
 
     public function test_retained_destinations_are_separate_from_current_action_checks()
@@ -189,7 +189,6 @@ class DestinationReviewTest extends BrandCase
         $this->assertSame('published', $this->release("$url/$registry")['status']);
         $node = $load('modules/M03_icon_navigation');
         $node->actions = [];
-        $node->content->items[0]->label->am = 'ድጋፍ';
         $node->content->items[0]->action = 'support';
         $module = $this->make('modules', $node);
         $this->assertSame('published', $this->release($module)['status']);
@@ -227,7 +226,6 @@ class DestinationReviewTest extends BrandCase
         $ids = [];
         foreach ([0, 1] as $i) {
             $node = $load('modules/M03_icon_navigation');
-            $node->content->items[0]->label->am = 'ድጋፍ';
             $node->content->items[0]->action = 'support';
             $node->actions = [];
             $path = $this->make('modules', $node);
@@ -240,7 +238,6 @@ class DestinationReviewTest extends BrandCase
             $pin->shared_module_id = $ids[$i];
             $pin->revision_id = $release;
             $tabs->children[$i] = $pin;
-            $tabs->content->tabs[$i]->label->am = 'ድጋፍ';
         }
         $container = $this->make('modules', $tabs);
         $this->assertSame('published', $this->release($container)['status']);

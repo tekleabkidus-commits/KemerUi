@@ -24,7 +24,6 @@
     },
     "font_family": [
       "Inter",
-      "Noto Sans Ethiopic",
       "system-ui",
       "sans-serif"
     ],
@@ -51,7 +50,6 @@
       "focus": "#FFFFFF"
     },
     "font_family": [
-      "Noto Sans Ethiopic",
       "system-ui",
       "Arial",
       "sans-serif"
@@ -191,7 +189,7 @@
       "contrast",
       "200-percent-text-zoom",
       "reduced-motion",
-      "english-and-amharic"
+      "english"
     ]
   },
   "notes": [

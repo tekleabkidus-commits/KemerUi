@@ -11,15 +11,15 @@ class StudioWorkspace
 {
     public static function defaults(): array
     {
-        return ['default_language' => 'en', 'timezone' => 'Africa/Addis_Ababa', 'start_page' => 'overview', 'autosave' => true];
+        return ['timezone' => 'Africa/Addis_Ababa', 'start_page' => 'overview', 'autosave' => true];
     }
 
     public function workspace(Request $r, $brand)
     {
         $scope = Scope::check($brand, $r->isMethod('put') ? 'owner' : 'read');
         if ($r->isMethod('put')) {
-            $data = $r->validate(['name' => 'required|string|max:120', 'preferences' => 'required|array:default_language,timezone,start_page,autosave',
-                'preferences.default_language' => 'required|in:en,am', 'preferences.timezone' => 'required|timezone',
+            $data = $r->validate(['name' => 'required|string|max:120', 'preferences' => 'required|array:timezone,start_page,autosave',
+                'preferences.timezone' => 'required|timezone',
                 'preferences.start_page' => 'required|in:overview,pages,gallery', 'preferences.autosave' => 'required|boolean']);
             abort_unless($r->hasHeader('If-Match'), 428, 'Reload workspace settings before saving.');
             DB::transaction(function () use ($r, $scope, $brand, $data) {

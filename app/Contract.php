@@ -105,9 +105,7 @@ class Contract
             abort_unless(in_array($doc->default_locale, $doc->locales), 422, 'Enable default locale.');
         }
         if ($kind === 'settings' && self::brandLogo($doc->theme, $brand) !== null && $strict && ! ($doc->theme->logo->decorative ?? false)) {
-            foreach ($doc->locales as $locale) {
-                abort_unless(trim($doc->theme->logo->alt->$locale ?? '') !== '', 422, 'Provide the brand logo description in '.$locale.'.');
-            }
+            abort_unless(trim($doc->theme->logo->alt->en ?? '') !== '', 422, 'Describe the brand logo.');
         }
         if ($kind === 'footers') {
             abort_if($doc->footer->mode !== 'none', 422, 'A footer cannot attach another footer.');
@@ -269,7 +267,7 @@ class Contract
                     };
                     foreach ($labels as $label) {
                         foreach ($label as $text) {
-                            abort_if(trim($text) === '', 422, 'Provide visible, localized text.');
+                            abort_if(trim($text) === '', 422, 'Provide visible text.');
                         }
                     }
                     if (in_array($type, ['support_panel', 'social_strip'], true)) {
@@ -304,7 +302,7 @@ class Contract
                                     $text .= $token->text;
                                 }
                             });
-                            abort_if(trim($text) === '' || mb_strlen($text) > 20000, 422, 'Provide up to 20,000 characters of meaningful text per language.');
+                            abort_if(trim($text) === '' || mb_strlen($text) > 20000, 422, 'Provide up to 20,000 characters of meaningful text.');
                         }
                     }
                     if ($type === 'payment_actions') {

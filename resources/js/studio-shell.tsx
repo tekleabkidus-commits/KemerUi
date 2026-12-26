@@ -1089,7 +1089,7 @@ export function StudioDesignLibrary({ go, edit, onAdd, lang = "en" }: Data) {
                                     }
                                 >
                                     <option value="en">English</option>
-                                    <option value="am">አማርኛ</option>
+                                    
                                 </select>
                             </label>
                             <ModuleBackground color={background} set={setBackground} />

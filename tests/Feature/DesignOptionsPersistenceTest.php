@@ -29,10 +29,10 @@ class DesignOptionsPersistenceTest extends BrandCase
         foreach ($page->nodes as $i => $node) {
             [$node->variant, $node->content->design_preset, $node->content->animation_style] = $banners[$i];
             $node->content->banner_mode = true;
-            $node->content->banner_kicker = (object) ['en' => 'Banner '.$i, 'am' => 'ማስታወቂያ '.$i];
+            $node->content->banner_kicker = (object) ['en' => 'Banner '.$i];
         }
         $page->nodes[1]->content->ends_at = now()->addDays(2)->toAtomString();
-        $page->nodes[1]->content->banner_description = (object) ['en' => 'Starts soon', 'am' => 'በቅርቡ ይጀምራል'];
+        $page->nodes[1]->content->banner_description = (object) ['en' => 'Starts soon'];
         $page->nodes[3]->content->banner_helper = (object) ['en' => 'Always within reach'];
         $path = $this->make('pages', $page);
         $draft = $this->getJson($path.'/draft')->assertOk()->assertJsonPath('document.nodes.0.content.banner_mode', true);
@@ -42,7 +42,7 @@ class DesignOptionsPersistenceTest extends BrandCase
         $this->getJson($path.'/draft')->assertOk()
             ->assertJsonPath('document.nodes.0.content.banner_mode', false)
             ->assertJsonPath('document.nodes.0.content.banner_kicker.en', 'Banner 0')
-            ->assertJsonPath('document.nodes.3.content.banner_kicker.am', 'ማስታወቂያ 3');
+            ->assertJsonPath('document.nodes.3.content.banner_helper.en', 'Always within reach');
         $this->assertSame('published', $this->release($path)['status']);
         $live = Delivery::live(basename($path))[1];
         foreach ($page->nodes as $i => $node) {
@@ -56,10 +56,9 @@ class DesignOptionsPersistenceTest extends BrandCase
         Storage::fake();
         $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
         $module = $load('modules/M10_rich_text');
-        $module->content->body->am = clone $module->content->body->en;
         $module->style->typography = (object) [
             'body' => (object) [
-                'font_family' => 'ethiopic', 'font_size' => 19, 'font_weight' => 600,
+                'font_family' => 'system-ui', 'font_size' => 19, 'font_weight' => 600,
                 'font_style' => 'italic', 'text_color' => '#112233',
             ],
         ];
@@ -114,18 +113,15 @@ class DesignOptionsPersistenceTest extends BrandCase
         $promotion->content->items = array_map(function ($preset) use ($template) {
             $item = clone $template;
             $item->id = 'bonus_'.$preset->id;
-            $item->title = (object) ['en' => $preset->title, 'am' => $preset->title];
+            $item->title = (object) ['en' => $preset->title];
             $item->artwork_preset = $preset->id;
-            $item->highlight_value = (object) ['en' => $preset->value, 'am' => $preset->value];
-            $item->highlight_unit = (object) ['en' => $preset->unit, 'am' => $preset->unit];
-            if ($preset->support || $preset->am) {
-                $item->summary = (object) array_filter([
-                    'en' => $preset->support,
-                    'am' => $preset->am ?: $preset->support,
-                ], fn ($text) => $text !== '');
+            $item->highlight_value = (object) ['en' => $preset->value];
+            $item->highlight_unit = (object) ['en' => $preset->unit];
+            if ($preset->support) {
+                $item->summary = (object) ['en' => $preset->support];
             }
             if (isset($preset->prefix)) {
-                $item->highlight_prefix = (object) ['en' => $preset->prefix, 'am' => $preset->prefix];
+                $item->highlight_prefix = (object) ['en' => $preset->prefix];
             }
 
             return $item;
@@ -146,7 +142,7 @@ class DesignOptionsPersistenceTest extends BrandCase
         $this->assertCount(13, array_unique(array_column($cards, 'id')));
         $this->assertCount(2, array_filter($cards, fn ($card) => $card['title']['en'] === 'Big Odds'));
         foreach ([4, 5, 11] as $index) {
-            $this->assertSame($presets[$index]->am, $cards[$index]['summary']['am']);
+            $this->assertSame($presets[$index]->support, $cards[$index]['summary']['en']);
         }
 
         $promotion->content->animation_style = 'cascade';
@@ -215,17 +211,17 @@ class DesignOptionsPersistenceTest extends BrandCase
         $support = json_decode(file_get_contents(base_path('contracts/examples/modules/M15_support_panel.json')));
         $support->content->design_preset = 'paper_plane';
         $support->content->animation_style = 'drift';
-        $support->content->response_note = (object) ['en' => 'Response times vary by channel.', 'am' => 'የመልስ ጊዜዎች ይለያያሉ።'];
+        $support->content->response_note = (object) ['en' => 'Response times vary by channel.'];
         $support->content->channels[0]->design_preset = 'message_lift';
         $support->content->channels[0]->animation_style = 'none';
-        $support->content->channels[0]->hours = (object) ['en' => 'Monday to Friday', 'am' => 'ከሰኞ እስከ አርብ'];
+        $support->content->channels[0]->hours = (object) ['en' => 'Monday to Friday'];
         $page->nodes = [$support];
         $path = $this->make('pages', $page).'/draft';
         $saved = $this->getJson($path)->assertOk()->json();
         $this->assertSame('paper_plane', $saved['document']['nodes'][0]['content']['design_preset']);
         $this->assertSame('message_lift', $saved['document']['nodes'][0]['content']['channels'][0]['design_preset']);
         $this->assertSame('none', $saved['document']['nodes'][0]['content']['channels'][0]['animation_style']);
-        $this->assertSame('ከሰኞ እስከ አርብ', $saved['document']['nodes'][0]['content']['channels'][0]['hours']['am']);
+        $this->assertSame('Monday to Friday', $saved['document']['nodes'][0]['content']['channels'][0]['hours']['en']);
         $support->content->channels[0]->animation_style = 'orbit';
         $this->putJson($path, ['document' => $page], ['If-Match' => $saved['etag']])->assertOk();
         $updated = $this->getJson($path)->assertOk()->json();

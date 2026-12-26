@@ -97,7 +97,7 @@ $node->actions = $load('modules/M26_form')->actions;
 $node->actions[0]->id = $node->content->privacy_action;
 $page = $load('page_shared_bindings');
 $page->nodes = [$node];
-$page->locales = ['en', 'am'];
+$page->locales = ['en'];
 $page->settings->locale_fallback->enabled = true;
 $expiry = now()->addHour()->toAtomString();
 $page->settings->visibility = (object) ['enabled' => true, 'ends_at' => $expiry];

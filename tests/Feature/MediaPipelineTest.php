@@ -198,8 +198,6 @@ class MediaPipelineTest extends BrandCase
         $asset = $this->upload(UploadedFile::fake()->image('first.png', 800, 400));
         $other = $this->upload(UploadedFile::fake()->image('new.png', 800, 400));
         $hero = $this->hero($asset)->nodes[0];
-        $hero->content->headline->am = 'ርዕስ';
-        $hero->content->image->alt->am = 'ምስል';
         $module = $this->make('modules', $hero);
         $release = $this->release($module)['release'];
         $ref = (object) ['kind' => 'shared_module', 'id' => 'linked', 'shared_module_id' => basename($module), 'mode' => 'follow'];

@@ -55,7 +55,7 @@ class Resolver
         $json = DB::table('releases')->whereBrand($brand)->whereId($release)->value('manifest');
         abort_unless($json, 422, 'Unknown release.');
 
-        return (array) json_decode($json);
+        return (array) English::only(json_decode($json));
     }
 
     public static function pinnedRelease(string $brand, string $module, $revision): string
@@ -108,11 +108,6 @@ class Resolver
         }
         if ($this->preview) {
             return;
-        }
-        if (isset($o->en) || isset($o->am)) {
-            foreach ($locales as $locale) {
-                abort_unless(isset($o->$locale) && $o->$locale !== '', 422, "Missing translation ($locale).");
-            }
         }
         foreach ($o as $k => $id) {
             if (! is_string($id) || ! self::actionField($k)) {
@@ -371,9 +366,6 @@ class Resolver
         if (in_array($kind, ['pages', 'modules', 'footers'])) {
             $locales = $d->locales ?? $settings->locales;
             abort_if(array_diff($locales, $settings->locales), 422, 'Enable these languages on the brand.');
-            if ($d->settings->locale_fallback->enabled ?? false) {
-                $locales = [$d->default_locale];
-            }
             if ($kind === 'modules') {
                 $d = $this->expand([$d], $locales, 1, [$entry->id])[0];
             } else {
@@ -412,6 +404,6 @@ class Resolver
 
         $snapshot = (object) ['document' => $d, 'settings' => $settings, 'footer' => $footer, 'actions' => array_values($this->preview ? $this->actions : $this->used), 'media' => $this->media, 'datasets' => $this->datasets, 'forms' => $this->forms, 'revision' => $entry->revision, 'deps' => $this->deps, 'renderer_version' => 'kemer-1'];
 
-        return $kind === 'pages' ? LocaleReview::page($snapshot, $this->preview) : $snapshot;
+        return $snapshot;
     }
 }

@@ -67,7 +67,7 @@ class PublicApi
         $release = DB::table('releases')->whereBrand($id)->whereId($b->live)->firstOrFail();
         $result = ['brand_public_id' => $id, 'release_id' => $b->live, 'generated_at' => date(DATE_ATOM, strtotime($release->created_at)), 'schema_version' => '1.0', 'pages' => [], 'modules' => []];
         $disabled = DB::table('documents')->whereBrand($id)->whereDisabled(true)->pluck('id')->all();
-        foreach (json_decode($release->manifest) as $e) {
+        foreach (English::only(json_decode($release->manifest)) as $e) {
             if (! in_array($e->kind, ['pages', 'modules']) || in_array($e->id, $disabled)) {
                 continue;
             }

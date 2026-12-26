@@ -111,8 +111,6 @@ class SharedGraphTest extends BrandCase
     {
         Storage::fake();
         $popup = $this->example('modules/M27_popup');
-        $popup->content->title->am = 'ርዕስ';
-        $popup->content->body->am = $popup->content->body->en;
         $module = $this->make('modules', $popup);
         $release = $this->release($module);
         $this->assertSame('published', $release['status']);
@@ -157,8 +155,6 @@ class SharedGraphTest extends BrandCase
         $data = $this->make('datasets', $dataset);
         $this->release($data);
         $node = $this->example('modules/M21_leaderboard');
-        $node->content->title->am = 'ደረጃ';
-        $node->content->score_label->am = 'ነጥቦች';
         $node->content->dataset_id = basename($data);
         $module = $this->make('modules', $node);
         $old = $this->release($module)['release'];

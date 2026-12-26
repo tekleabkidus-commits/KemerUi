@@ -21,10 +21,10 @@ $node->renderer_version = 'kemer-1';
 $c = $node->content;
 $c->video_asset = (object) ['asset_id' => $clip, 'kind' => 'video'];
 $c->poster = (object) ['asset_id' => $asset, 'kind' => 'image', 'decorative' => true];
-$c->title = (object) ['en' => 'Trail briefing', 'am' => 'የጉዞ መረጃ'];
-$c->description = (object) ['en' => 'A tone marks the start.', 'am' => 'ድምፅ መጀመሪያውን ያመለክታል።'];
+$c->title = (object) ['en' => 'Trail briefing'];
+$c->description = (object) ['en' => 'A tone marks the start.'];
 $reject($node);
-foreach (['en' => '[Tone]', 'am' => '[ድምፅ]'] as $lang => $cue) {
+foreach (['en' => '[Tone]'] as $lang => $cue) {
     $tracks[$lang] = $upload($lang.'.vtt', "WEBVTT\n\n00:00:00.000 --> 00:00:02.900\n$cue\n");
 }
 $c->captions = (object) $tracks;
