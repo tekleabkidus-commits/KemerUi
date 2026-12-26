@@ -54,7 +54,7 @@ try {
     );
     await staff.getByRole("link", { name: "Return to studio" }).click();
     await staff
-        .getByRole("heading", { name: "Welcome back to Studio." })
+        .getByRole("heading", { name: "Overview", exact: true })
         .waitFor();
     await staff
         .getByRole("button", { name: "Open navigation", exact: true })
@@ -110,7 +110,7 @@ try {
     );
     await staff.goto(adminUrl(first) + "/overview");
     await staff
-        .getByRole("heading", { name: "Welcome back to Studio." })
+        .getByRole("heading", { name: "Overview", exact: true })
         .waitFor();
     assert.equal(
         await staff.getByRole("button", { name: "Create a page" }).count(),

@@ -98,6 +98,47 @@ class StudioWorkspaceTest extends BrandCase
         $this->assertDatabaseHas('workspaces', ['id' => $workspace, 'name' => 'Test', 'version' => 1]);
     }
 
+    public function test_unpublished_drafts_can_be_archived_and_leave_ordinary_lists(): void
+    {
+        $id = $this->document('pages', null, ['name' => 'Spare draft', 'archived' => false]);
+        $url = $this->url.'/archive/pages/'.$id;
+        $this->getJson($this->url.'/pages?page=1&search=Spare')->assertOk()->assertJsonPath('total', 1);
+        $this->postJson($url)->assertStatus(428);
+        $this->postJson($url, [], ['If-Match' => '"v3"'])->assertStatus(412);
+        $this->actingAs($this->member('Viewer'))->postJson($url, [], ['If-Match' => '"v4"'])->assertForbidden();
+        $this->actingAs($this->owner);
+
+        // A pending publication must be cancelled first, or it would publish an archived draft.
+        $job = (string) Str::uuid();
+        DB::table('operations')->insert(['id' => $job, 'brand' => $this->brand, 'actor' => $this->owner->id, 'request_key' => $job,
+            'digest' => 'fixture', 'status' => 'scheduled', 'candidate' => json_encode(['entry' => ['id' => $id]])]);
+        $this->postJson($url, [], ['If-Match' => '"v4"'])->assertStatus(409);
+        DB::table('operations')->whereId($job)->update(['status' => 'cancelled']);
+
+        // Live content must be withdrawn first.
+        $release = $this->releaseRow($this->brand);
+        DB::table('releases')->whereId($release)->update(['manifest' => json_encode([$id => ['id' => $id, 'kind' => 'pages', 'revision' => (string) Str::uuid()]])]);
+        DB::table('brands')->whereId($this->brand)->update(['live' => $release]);
+        $this->postJson($url, [], ['If-Match' => '"v4"'])->assertStatus(409);
+        DB::table('brands')->whereId($this->brand)->update(['live' => null]);
+
+        $this->postJson($url, [], ['If-Match' => '"v4"'])->assertOk()->assertJsonPath('archived', true)->assertJsonPath('version', 5);
+        $this->postJson($url, [], ['If-Match' => '"v5"'])->assertStatus(409);
+        $this->getJson($this->url.'/pages?page=1&search=Spare')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson($this->url.'/pages?ids[]='.$id.'&page=1')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson($this->url.'/archive?search=Spare')->assertOk()->assertJsonPath('total', 1);
+        $this->assertDatabaseHas('audit', ['brand' => $this->brand, 'event' => 'archive.private pages', 'target' => $id, 'version' => 5]);
+        $this->postJson($this->url.'/archive/settings/'.$id, [], ['If-Match' => '"v5"'])->assertNotFound();
+        $this->postJson($url.'/restore', ['reviewed' => true], ['If-Match' => '"v5"'])->assertOk()->assertJsonPath('archived', false);
+    }
+
+    public function test_studio_shell_cannot_be_framed_or_leak_reset_links(): void
+    {
+        foreach (['/', '/admin', '/admin/reset/token'] as $path) {
+            $this->get($path)->assertOk()->assertHeader('X-Frame-Options', 'DENY')->assertHeader('Referrer-Policy', 'same-origin');
+        }
+    }
+
     public function test_archive_search_is_bounded_and_restricts_brand_kind_and_archived_state(): void
     {
         $foreign = $this->brandFor($this->owner);

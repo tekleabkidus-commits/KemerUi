@@ -45,17 +45,6 @@ import {
 } from "./studio-workflow-ui";
 import "./studio-workflows.css";
 
-export const workflowKinds = [
-    "translations",
-    "embeds",
-    "operations",
-    "brands",
-    "archive",
-    "workspace",
-    "help",
-    "coverage",
-    "account",
-];
 const canEdit = (brand?: Data) =>
     !!brand &&
     (["Owner", "Administrator", "Editor"].includes(brand.role) ||
@@ -241,8 +230,7 @@ function Translations(props: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="CONTENT / LANGUAGES"
-                title="Every word, in the right language."
+                title="Translations"
                 text="Review translation gaps and edit English and Amharic together."
             />
             <Notice error={message} />
@@ -413,8 +401,7 @@ function Archive(props: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="WORKSPACE / PRIVATE CONTENT"
-                title="A place for things you may need again."
+                title="Archive"
                 text="Review archived resources and restore their editable state without changing the live release."
             />
             <div className="sw-toolbar">
@@ -574,8 +561,7 @@ function Account({ session }: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="YOUR WORKSPACE"
-                title="Make Studio feel like yours."
+                title="My account"
                 text="Manage your profile, editing preferences and account security."
             />
             <WorkflowTabs
@@ -903,8 +889,7 @@ function Workspace(props: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="WORKSPACE"
-                title="Settings, without the clutter."
+                title="Workspace settings"
                 text="One focused section at a time. Brand appearance and publishing stay separate."
             />
             <WorkflowTabs
@@ -1191,8 +1176,7 @@ function Brands({ base, brand, session, go }: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="WORKSPACE / BRANDS"
-                title="One workspace. Every brand."
+                title="Brands"
                 text="Keep content, people and publishing scoped to the right brand."
             >
                 {session.workspaces.length > 0 && (
@@ -1352,8 +1336,7 @@ function Operations({ base, brand, go, open }: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="DELIVERY / OPERATIONS"
-                title="Know what needs attention."
+                title="Operations"
                 text="Observe current processing and delivery state, with reviewed recovery actions."
             >
                 <button onClick={() => refresh((v) => v + 1)}>
@@ -2192,8 +2175,7 @@ function Embeds({ base, brand, ctx = {}, go, open }: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="DELIVERY / LINKS & EMBEDS"
-                title="One page. Wherever you need it."
+                title="Embeds & domains"
                 text="Prepare standalone links, iframe placements and private review access."
             />
             <WorkflowTabs
@@ -2995,8 +2977,7 @@ export function StudioInbox({ base, brand, go }: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow="CONTENT / SUBMISSIONS"
-                title="Messages, with their context."
+                title="Inbox"
                 text="Read submissions with their form, language, consent and retention details."
             >
                 {brand.inbox && (
@@ -3291,237 +3272,89 @@ export function StudioNotifications({ base, brand, go }: Data) {
     );
 }
 
-const siteMap: [string, string, string][] = [
-    [
-        "overview",
-        "Overview",
-        "Continue editing, create a page and review brand readiness.",
-    ],
-    [
-        "pages",
-        "Pages",
-        "Create, duplicate, edit, review, schedule and publish pages.",
-    ],
-    [
-        "gallery",
-        "Module library",
-        "Explore all 28 numbered families and 86 visual layouts.",
-    ],
-    [
-        "templates",
-        "Templates",
-        "Publish reusable starter versions and create independent pages.",
-    ],
-    [
-        "designs",
-        "Design & motion",
-        "Compare numbered designs and available animation choices.",
-    ],
-    [
-        "media",
-        "Media library",
-        "Upload, organize, replace and review image usage.",
-    ],
-    [
-        "modules",
-        "Shared modules",
-        "Edit reusable content and inspect linked consumers.",
-    ],
-    [
-        "footers",
-        "Standard footers",
-        "Edit footer content and review page dependencies.",
-    ],
-    [
-        "translations",
-        "Translations",
-        "Edit English and Amharic text side by side.",
-    ],
-    [
-        "form-definitions",
-        "Forms",
-        "Configure fields, labels, privacy and success messages.",
-    ],
-    ["submissions", "Inbox", "Read, triage and export retained submissions."],
-    [
-        "datasets",
-        "Datasets",
-        "Manage manual records and their published snapshots.",
-    ],
-    [
-        "releases",
-        "Publishing",
-        "Review release history, operations and exact revisions.",
-    ],
-    [
-        "embeds",
-        "Embeds & domains",
-        "Prepare embed code, placements and private previews.",
-    ],
-    [
-        "destinations",
-        "Destinations",
-        "Manage approved actions and their direct and pinned consumers.",
-    ],
-    [
-        "operations",
-        "Operations",
-        "Inspect jobs, processing failures and recovery paths.",
-    ],
-    ["brands", "Brands", "Create, clone, manage, archive and restore brands."],
-    [
-        "settings",
-        "Brand appearance",
-        "Edit theme, languages and standard-footer settings.",
-    ],
-    [
-        "members",
-        "Team & access",
-        "Manage invitations, roles, grants, origins and ownership.",
-    ],
-    [
-        "audit-events",
-        "Activity log",
-        "Inspect the recorded changes available to your role.",
-    ],
-    [
-        "archive",
-        "Archive",
-        "Restore archived resources to private editing state.",
-    ],
-    [
-        "workspace",
-        "Workspace settings",
-        "Set workspace preferences and inspect deployment connections.",
-    ],
-    [
-        "account",
-        "My account",
-        "Manage profile, preferences, sessions and security.",
-    ],
-    [
-        "help",
-        "Help & shortcuts",
-        "Learn the direct editing and publication workflow.",
-    ],
-];
-
-function Help({ go, brand, map = false }: Data) {
-    const allowed = (kind: string) =>
-        !(kind === "members" && !canManage(brand)) &&
-        !(kind === "submissions" && !brand?.inbox) &&
-        !(kind === "audit-events" && brand?.role === "Viewer");
+function Help({ go }: Data) {
     return (
         <div className="studio-workflows">
             <WorkflowHeading
-                eyebrow={map ? "WORKSPACE / FULL-SITE MAP" : "STUDIO / HELP"}
-                title={
-                    map
-                        ? "Everything, in its place."
-                        : "A faster way to make a page."
-                }
-                text={
-                    map
-                        ? "Open every available workflow from one place. Access follows your role in the selected brand."
-                        : "Start from a visual sample, edit on the page and publish after review."
-                }
+                title="Help & shortcuts"
+                text="Start from a visual sample, edit on the page and publish after review."
             />
-            {!map && (
-                <>
-                    <div className="sw-grid two">
-                        <Panel title="From idea to published page">
-                            <ol className="sw-steps">
-                                <li>
-                                    Create a page from a starter or a published
-                                    template.
-                                </li>
-                                <li>
-                                    Click text on the canvas to edit it in
-                                    place.
-                                </li>
-                                <li>
-                                    Select a module or individual card, then
-                                    choose its design and motion.
-                                </li>
-                                <li>
-                                    Review images, languages, destinations and
-                                    the footer.
-                                </li>
-                                <li>
-                                    Preview the saved draft and request a
-                                    reviewed publication.
-                                </li>
-                            </ol>
-                            <Jump go={go} kind="pages">
-                                Open pages
-                            </Jump>
-                        </Panel>
-                        <Panel title="Keyboard shortcuts">
-                            <dl className="sw-details">
-                                <dt>
-                                    <kbd>Ctrl / ⌘ K</kbd>
-                                </dt>
-                                <dd>Search screens and actions</dd>
-                                <dt>
-                                    <kbd>N</kbd>
-                                </dt>
-                                <dd>Create a page</dd>
-                                <dt>
-                                    <kbd>?</kbd>
-                                </dt>
-                                <dd>Open help</dd>
-                                <dt>
-                                    <kbd>Ctrl / ⌘ S</kbd>
-                                </dt>
-                                <dd>Save the editor draft</dd>
-                                <dt>
-                                    <kbd>Ctrl / ⌘ Z</kbd>
-                                </dt>
-                                <dd>Undo in the editor</dd>
-                                <dt>
-                                    <kbd>Esc</kbd>
-                                </dt>
-                                <dd>Close an open dialog</dd>
-                            </dl>
-                        </Panel>
-                    </div>
-                    <Panel title="Keep each change scoped">
-                        <p>
-                            Use the selected-card controls to change one card.
-                            Module controls apply to its whole section.
-                            Published templates create independent pages;
-                            following shared modules remain linked.
-                        </p>
-                        <div className="sw-actions">
-                            <Jump go={go} kind="modules">
-                                Shared modules
-                            </Jump>
-                            <Jump go={go} kind="templates">
-                                Templates
-                            </Jump>
-                            <Jump go={go} kind="footers">
-                                Standard footers
-                            </Jump>
-                        </div>
-                    </Panel>
-                </>
-            )}
-            <div className="sw-grid three">
-                {siteMap
-                    .filter(([kind]) => allowed(kind))
-                    .map(([kind, title, text], index) => (
-                        <Panel key={kind}>
-                            <span className="sw-map-number">
-                                {String(index + 1).padStart(2, "0")}
-                            </span>
-                            <h2>{title}</h2>
-                            <p>{text}</p>
-                            <Jump go={go} kind={kind}>
-                                Open {title.toLowerCase()}
-                            </Jump>
-                        </Panel>
-                    ))}
+            <div className="sw-grid two">
+                <Panel title="From idea to published page">
+                    <ol className="sw-steps">
+                        <li>
+                            Create a page from a starter or a published
+                            template.
+                        </li>
+                        <li>
+                            Click text on the canvas to edit it in
+                            place.
+                        </li>
+                        <li>
+                            Select a module or individual card, then
+                            choose its design and motion.
+                        </li>
+                        <li>
+                            Review images, languages, destinations and
+                            the footer.
+                        </li>
+                        <li>
+                            Preview the saved draft and request a
+                            reviewed publication.
+                        </li>
+                    </ol>
+                    <Jump go={go} kind="pages">
+                        Open pages
+                    </Jump>
+                </Panel>
+                <Panel title="Keyboard shortcuts">
+                    <dl className="sw-details">
+                        <dt>
+                            <kbd>Ctrl / ⌘ K</kbd>
+                        </dt>
+                        <dd>Search screens and actions</dd>
+                        <dt>
+                            <kbd>N</kbd>
+                        </dt>
+                        <dd>Create a page</dd>
+                        <dt>
+                            <kbd>?</kbd>
+                        </dt>
+                        <dd>Open help</dd>
+                        <dt>
+                            <kbd>Ctrl / ⌘ S</kbd>
+                        </dt>
+                        <dd>Save the editor draft</dd>
+                        <dt>
+                            <kbd>Ctrl / ⌘ Z</kbd>
+                        </dt>
+                        <dd>Undo in the editor</dd>
+                        <dt>
+                            <kbd>Esc</kbd>
+                        </dt>
+                        <dd>Close an open dialog</dd>
+                    </dl>
+                </Panel>
             </div>
+            <Panel title="Keep each change scoped">
+                <p>
+                    Use the selected-card controls to change one card.
+                    Module controls apply to its whole section.
+                    Published templates create independent pages;
+                    following shared modules remain linked.
+                </p>
+                <div className="sw-actions">
+                    <Jump go={go} kind="modules">
+                        Shared modules
+                    </Jump>
+                    <Jump go={go} kind="templates">
+                        Templates
+                    </Jump>
+                    <Jump go={go} kind="footers">
+                        Standard footers
+                    </Jump>
+                </div>
+            </Panel>
             <Panel title="Inside the editor">
                 <div className="sw-grid three">
                     <div>
@@ -3567,8 +3400,7 @@ export function StudioWorkflows(props: Data) {
             return <Workspace {...props} />;
         case "account":
             return <Account {...props} />;
-        case "coverage":
-            return <Help {...props} map />;
+        case "coverage": // earlier bookmarks to the site map
         case "help":
             return <Help {...props} />;
         default:

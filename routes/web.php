@@ -1,5 +1,6 @@
 <?php
 
+use App\AdminHeaders;
 use App\Api\Assets;
 use App\Api\Gateway;
 use App\AuditDenials;
@@ -24,9 +25,11 @@ use App\StudioWorkspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'admin');
-Route::view('/admin/reset/{token}', 'admin')->name('password.reset');
-Route::view('/admin/{path?}', 'admin')->where('path', '.*')->name('login');
+Route::middleware(AdminHeaders::class)->group(function () {
+    Route::view('/', 'admin');
+    Route::view('/admin/reset/{token}', 'admin')->name('password.reset');
+    Route::view('/admin/{path?}', 'admin')->where('path', '.*')->name('login');
+});
 Route::prefix('api/v1')->group(function () {
     Route::post('session', [Studio::class, 'login'])->middleware('throttle:6,1,session-');
     Route::post('recovery', [Studio::class, 'reset'])->middleware('throttle:4,1,recovery-');
@@ -49,6 +52,7 @@ Route::prefix('api/v1')->group(function () {
             Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
                 Route::match(['get', 'put'], 'workspace', [StudioWorkspace::class, 'workspace'])->middleware('throttle:60,1,workspace-');
                 Route::get('archive', [StudioWorkspace::class, 'archive']);
+                Route::post('archive/{kind}/{id}', [StudioWorkspace::class, 'archiveDraft'])->whereIn('kind', array_diff(Documents::KINDS, ['settings', 'destinations']))->whereUuid('id')->middleware('throttle:30,1,private-archive-');
                 Route::post('archive/{kind}/{id}/restore', [StudioWorkspace::class, 'restore'])->whereIn('kind', array_merge(Documents::KINDS, ['media']))->whereUuid('id')->middleware('throttle:30,1,private-restore-');
                 Route::get('previews', [StudioWorkspace::class, 'previews']);
                 Route::get('integrations/{kind}', [StudioWorkspace::class, 'integrations'])->whereIn('kind', ['placements', 'connectors']);

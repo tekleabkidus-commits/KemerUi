@@ -20,12 +20,12 @@ const session = {
     brands: [brand],
     workspaces: [{ id: "workspace" }],
 };
-const shell = (b = brand) =>
+const shell = (b = brand, kind = "pages") =>
     renderToStaticMarkup(
         createElement(StudioShell, {
             brand: b,
             session: { ...session, brands: [b] },
-            kind: "pages",
+            kind,
             go() {},
             create() {},
             newBrand() {},
@@ -40,7 +40,6 @@ test("Studio navigation exposes the approved workspace areas and keeps account a
         "Pages",
         "Module library",
         "Templates",
-        "Design &amp; motion",
         "Media library",
         "Shared modules",
         "Standard footers",
@@ -58,12 +57,21 @@ test("Studio navigation exposes the approved workspace areas and keeps account a
         "Activity log",
         "Archive",
         "Workspace settings",
-        "Full-site map",
         "Help &amp; shortcuts",
     ])
         assert.ok(html.includes(title), title);
+    assert.ok(!html.includes("Full-site map"));
+    // Only the occasional administration group starts closed.
+    assert.equal(html.split('hidden=""').length - 1, 1);
+    assert.match(html, /aria-expanded="false" aria-controls="studio-nav-settings"/);
+    assert.ok(html.indexOf("Publishing") < html.indexOf('id="studio-nav-settings"'));
     assert.ok(html.includes('aria-label="Sign out"'));
     assert.ok(html.includes('aria-label="Search pages, modules and settings"'));
+});
+test("The open administration screen is never hidden in a closed group", () => {
+    const html = shell(brand, "operations");
+    assert.match(html, /aria-expanded="true" aria-controls="studio-nav-settings"/);
+    assert.equal(html.split('hidden=""').length - 1, 0);
 });
 test("Viewer does not get staff, inbox or mutation quick actions", () => {
     const html = shell({ ...brand, role: "Viewer", inbox: false });

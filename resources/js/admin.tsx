@@ -28,7 +28,13 @@ import {
     rememberAccount,
     savedAccounts,
 } from "./account-context";
-import { useState, useEffect, useRef, type FormEvent } from "react";
+import {
+    Fragment,
+    useState,
+    useEffect,
+    useRef,
+    type FormEvent,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
     Layers,
@@ -51,13 +57,12 @@ import {
     Archive,
     Settings,
     HelpCircle,
-    BookOpen,
     Sparkles,
     Plus,
     Search,
     ChevronRight,
 } from "lucide-react";
-import { api, label, blank, copy, modules, type Data } from "./model";
+import { api, label, copy, modules, type Data } from "./model";
 import { Editor } from "./editor";
 import { Select } from "./fields";
 import "./public.css";
@@ -87,17 +92,10 @@ const icons: Data = {
     archive: Archive,
     workspace: Settings,
     help: HelpCircle,
-    coverage: BookOpen,
+    coverage: HelpCircle,
     account: Users,
 };
-const title = (key: string) =>
-    studioTitles[key] ||
-    {
-        help: "Help & shortcuts",
-        coverage: "Full-site map",
-        account: "My account",
-    }[key as "help"] ||
-    label(key);
+const title = (key: string) => studioTitles[key] || label(key);
 function Logo() {
     return <StudioWordmark />;
 }
@@ -363,7 +361,7 @@ function Studio({ session: initialSession }: Data) {
         admin = ["Administrator", "Owner"].includes(brand?.role),
         publish = admin || brand?.role === "Publisher",
         edit = admin || brand?.role === "Editor" || brand?.also_editor;
-    const records = ["audit-events", "submissions", "releases"].includes(kind);
+    const records = ["audit-events", "releases"].includes(kind);
     const paged =
         records ||
         kind === "members" ||
@@ -396,7 +394,12 @@ function Studio({ session: initialSession }: Data) {
         ? admin
         : edit;
     const reload = () => refresh((i) => i + 1);
-    const go = (k: string, b = brand, search = "") => {
+    const go = (
+        k: string,
+        b = brand,
+        search = "",
+        entry: "push" | "replace" | "none" = "push",
+    ) => {
         if (
             !window.dispatchEvent(
                 new CustomEvent("studio:before-navigate", { cancelable: true }),
@@ -422,13 +425,79 @@ function Studio({ session: initialSession }: Data) {
         open(null);
         show(null);
         say("");
-        window.history.replaceState(
-            null,
-            "",
-            accountUrl(b?.id ? "/admin/brands/" + b.id + "/" + k : "/admin"),
+        const url = accountUrl(
+            b?.id ? "/admin/brands/" + b.id + "/" + k : "/admin",
         );
+        if (entry !== "none") {
+            const same = url === location.pathname + location.search;
+            window.history[
+                entry === "push" && !same ? "pushState" : "replaceState"
+            ](null, "", url);
+            address.current = { url, state: null };
+        }
         return true;
     };
+    // Browser Back and Forward move between Studio screens, and Back closes an
+    // open editor. The editor's own unsaved-changes prompt still applies.
+    const address = useRef<Data>({
+        url: location.pathname + location.search,
+        state: null,
+    });
+    const travel = useRef<(event: PopStateEvent) => void>(() => {});
+    travel.current = (event) => {
+        const parts = location.pathname.split("/");
+        const target =
+            session.brands.find((b: Data) => b.id === parts[3]) || brand;
+        const section = icons[parts[4]] ? parts[4] : "overview";
+        const closing =
+            !!editor &&
+            !event.state?.studioResource &&
+            target?.id === brand?.id &&
+            section === kind;
+        const allowed = closing
+            ? window.dispatchEvent(
+                  new CustomEvent("studio:before-navigate", {
+                      cancelable: true,
+                  }),
+              )
+            : go(section, target, "", "none") !== false;
+        if (!allowed) {
+            window.history.pushState(
+                address.current.state,
+                "",
+                address.current.url,
+            );
+            return;
+        }
+        address.current = {
+            url: location.pathname + location.search,
+            state: event.state,
+        };
+        if (closing) {
+            // Keep the list's page, search and filters.
+            open(null);
+            show(null);
+            reload();
+        }
+        if (event.state?.studioResource)
+            void openResource(
+                event.state.studioResource,
+                "brands/" + target?.id + "/",
+            );
+    };
+    useEffect(() => {
+        // A reload shows the list, so its first entry must not claim an editor.
+        window.history.replaceState(null, "", location.href);
+        const listener = (event: PopStateEvent) => travel.current(event);
+        window.addEventListener("popstate", listener);
+        return () => window.removeEventListener("popstate", listener);
+    }, []);
+    useEffect(() => {
+        document.title =
+            [editor?.name, title(kind), brand?.name]
+                .filter(Boolean)
+                .join(" · ") + " · Kemer Studio";
+    }, [editor?.name, kind, brand?.name]);
     useEffect(() => {
         if (!brand) return;
         let live = true;
@@ -441,7 +510,8 @@ function Studio({ session: initialSession }: Data) {
                     location.pathname === "/admin" ||
                     location.pathname === "/admin/";
                 const preferred = result.preferences?.start_page;
-                if (initial && preferred && icons[preferred]) go(preferred);
+                if (initial && preferred && icons[preferred])
+                    go(preferred, brand, "", "replace");
             })
             .catch(() => {
                 /* Other brand tools remain available if preferences cannot load. */
@@ -506,7 +576,9 @@ function Studio({ session: initialSession }: Data) {
         )
             return;
         let live = true,
-            loading = false;
+            loading = false,
+            loaded = false,
+            active = false;
         async function load() {
             if (kind === "members") {
                 // Avoid fetching drafts, media and release history on every staff refresh.
@@ -527,6 +599,12 @@ function Studio({ session: initialSession }: Data) {
                     base + "releases" + listQuery + "&entries=",
                 );
                 if (!live) return;
+                active = result.jobs?.some(
+                    (job: Data) =>
+                        job.status === "queued" ||
+                        (job.status === "scheduled" &&
+                            new Date(job.due).getTime() < Date.now() + 60000),
+                );
                 log(result);
                 windowChanged(result.release_window);
                 rows(result.releases);
@@ -578,6 +656,9 @@ function Studio({ session: initialSession }: Data) {
                     pages: window.pages,
                     total: window.total,
                 });
+            active =
+                kind === "media" &&
+                result.some((row: Data) => row.state === "processing");
             log(h);
             rows(result);
             prepare({
@@ -588,28 +669,38 @@ function Studio({ session: initialSession }: Data) {
             });
             say("");
         }
+        // Poll quickly only while work is running, and rarely otherwise.
+        let timer = 0;
         async function refreshList() {
-            if (loading) return;
+            if (!live || loading) return;
             loading = true;
+            clearTimeout(timer);
             try {
-                await load();
+                if (!loaded || !document.hidden) await load();
+                loaded = true;
             } catch (e) {
                 if (live) say(String(e));
             } finally {
                 loading = false;
+                if (live)
+                    timer = window.setTimeout(
+                        refreshList,
+                        active ? 6000 : 30000,
+                    );
             }
         }
-        const start = setTimeout(
+        function visible() {
+            if (!document.hidden) void refreshList();
+        }
+        timer = window.setTimeout(
             refreshList,
             paged && (q || jobSearch) ? 200 : 0,
         );
-        const timer = setInterval(() => {
-            if (!document.hidden) void refreshList();
-        }, 6000);
+        document.addEventListener("visibilitychange", visible);
         return () => {
             live = false;
-            clearTimeout(start);
-            clearInterval(timer);
+            clearTimeout(timer);
+            document.removeEventListener("visibilitychange", visible);
         };
     }, [base, kind, generation, editor, listQuery]);
     const ctx = {
@@ -621,8 +712,10 @@ function Studio({ session: initialSession }: Data) {
         edit: canEdit,
         publish,
     };
-    async function openResource(record: Data) {
+    async function openResource(record: Data, from?: string) {
+        const root = from || base;
         if (
+            !from &&
             !window.dispatchEvent(
                 new CustomEvent("studio:before-navigate", { cancelable: true }),
             )
@@ -631,11 +724,25 @@ function Studio({ session: initialSession }: Data) {
         const request = ++navigationRequest.current;
         try {
             const [fresh, settings, destinations] = await Promise.all([
-                api(base + record.kind + "/" + record.id + "/draft"),
-                api(base + "settings/draft"),
-                api(base + "destinations"),
+                api(root + record.kind + "/" + record.id + "/draft"),
+                api(root + "settings/draft"),
+                api(root + "destinations"),
             ]);
             if (request !== navigationRequest.current) return;
+            if (!from) {
+                const state = {
+                    studioResource: { kind: record.kind, id: record.id },
+                };
+                window.history[
+                    window.history.state?.studioResource
+                        ? "replaceState"
+                        : "pushState"
+                ](state, "", location.href);
+                address.current = {
+                    url: location.pathname + location.search,
+                    state,
+                };
+            }
             prepare((old: Data) => ({
                 ...old,
                 settings: settings.document,
@@ -837,6 +944,12 @@ function Studio({ session: initialSession }: Data) {
                                 return;
                             open(null);
                             reload();
+                            window.history.replaceState(
+                                null,
+                                "",
+                                location.href,
+                            );
+                            address.current.state = null;
                         }}
                     />
                 </>
@@ -864,6 +977,7 @@ function Studio({ session: initialSession }: Data) {
             ) : kind === "gallery" ? (
                 <StudioModuleLibrary
                     key={brand.id}
+                    go={go}
                     edit={edit}
                     filter={q}
                     lang={session.user.preferences.language || "en"}
@@ -879,6 +993,7 @@ function Studio({ session: initialSession }: Data) {
             ) : kind === "designs" ? (
                 <StudioDesignLibrary
                     key={brand.id}
+                    go={go}
                     edit={edit}
                     lang={session.user.preferences.language || "en"}
                     onAdd={(n: Data) =>
@@ -1155,52 +1270,13 @@ function Studio({ session: initialSession }: Data) {
                                     }
                                 </Choices>
                             </details>
-                            {(brand.role === "Owner" ||
-                                brand.integration_access) && (
-                                <details className="studio-fold">
-                                    <summary>Approved embed origins</summary>
-                                    <form
-                                        key={brand.id}
-                                        onSubmit={(e) => {
-                                            e.preventDefault();
-                                            const origins = String(
-                                                new FormData(
-                                                    e.currentTarget,
-                                                ).get("hosts"),
-                                            )
-                                                .trim()
-                                                .split(/\s+/)
-                                                .filter(Boolean);
-                                            attempt(async () => {
-                                                await api(
-                                                    base + "origins",
-                                                    "PUT",
-                                                    {
-                                                        origins,
-                                                    },
-                                                );
-                                                brand.origins =
-                                                    JSON.stringify(origins);
-                                                alert(
-                                                    "Allowed frame origins saved",
-                                                );
-                                            });
-                                        }}
-                                    >
-                                        <label>
-                                            Approved HTTPS frame origins, one
-                                            per line
-                                            <textarea
-                                                name="hosts"
-                                                defaultValue={JSON.parse(
-                                                    brand.origins,
-                                                ).join("\n")}
-                                            />
-                                        </label>
-                                        <button>Save origins</button>
-                                    </form>{" "}
-                                </details>
-                            )}
+                            <p className="studio-help-copy">
+                                Websites allowed to embed your pages are managed
+                                in{" "}
+                                <button onClick={() => go("embeds")}>
+                                    Embeds & domains
+                                </button>
+                            </p>
                         </>
                     )}
                     {kind === "releases" && (
@@ -1323,96 +1399,96 @@ function Studio({ session: initialSession }: Data) {
                             <h2>Brand releases</h2>
                         </>
                     )}
-                    <div className="bar">
-                        <Search />
-                        <input
-                            aria-label="Search"
-                            placeholder={
-                                kind === "releases"
-                                    ? "Release, target or actor"
-                                    : kind === "members"
-                                      ? "Name, email, role or ID"
-                                      : records
-                                        ? kind === "submissions"
-                                            ? "Submission or form ID"
-                                            : "Event, target, actor or ID"
-                                        : "Search by name or ID"
-                            }
-                            value={q}
-                            maxLength={200}
-                            onChange={(e) => {
-                                query(e.target.value);
-                                if (paged) {
-                                    turn(1);
-                                    rows([]);
-                                    windowChanged(null);
+                    {paged && (
+                        <div className="bar">
+                            <Search />
+                            <input
+                                aria-label="Search"
+                                placeholder={
+                                    kind === "releases"
+                                        ? "Release, target or actor"
+                                        : kind === "members"
+                                          ? "Name, email, role or ID"
+                                          : records
+                                            ? "Event, target, actor or ID"
+                                            : "Search by name or ID"
                                 }
-                            }}
-                        />
-                        {paged && (
-                            <>
-                                <label>
-                                    Sort by
-                                    <select
-                                        value={sort}
-                                        onChange={(e) => {
-                                            order(e.target.value);
-                                            turn(1);
-                                            rows([]);
-                                            windowChanged(null);
-                                        }}
-                                    >
-                                        <option value="recent">
-                                            {kind === "members"
-                                                ? "Newest accounts"
-                                                : records
-                                                  ? "Newest first"
-                                                  : "Recently updated"}
-                                        </option>
-                                        {records ? (
-                                            <option value="oldest">
-                                                Oldest first
-                                            </option>
-                                        ) : (
-                                            <option value="name">Name</option>
-                                        )}
-                                    </select>
-                                </label>
-                                {!records && kind !== "members" && (
+                                value={q}
+                                maxLength={200}
+                                onChange={(e) => {
+                                    query(e.target.value);
+                                    if (paged) {
+                                        turn(1);
+                                        rows([]);
+                                        windowChanged(null);
+                                    }
+                                }}
+                            />
+                            {paged && (
+                                <>
                                     <label>
-                                        Filter by language
+                                        Sort by
                                         <select
-                                            value={language}
+                                            value={sort}
                                             onChange={(e) => {
-                                                filterLanguage(e.target.value);
+                                                order(e.target.value);
                                                 turn(1);
                                                 rows([]);
                                                 windowChanged(null);
                                             }}
                                         >
-                                            <option value="">
-                                                All languages
+                                            <option value="recent">
+                                                {kind === "members"
+                                                    ? "Newest accounts"
+                                                    : records
+                                                      ? "Newest first"
+                                                      : "Recently updated"}
                                             </option>
-                                            <option value="en">English</option>
-                                            <option value="am">አማርኛ</option>
+                                            {records ? (
+                                                <option value="oldest">
+                                                    Oldest first
+                                                </option>
+                                            ) : (
+                                                <option value="name">Name</option>
+                                            )}
                                         </select>
                                     </label>
-                                )}
-                            </>
-                        )}
-                        <small role="status">
-                            {paged
-                                ? windowInfo
-                                    ? windowInfo.total === 1
-                                        ? "1 result"
-                                        : windowInfo.total + " results"
-                                    : "Loading…"
-                                : filtered.length + " results"}
-                        </small>
-                        {paged && windowInfo && (
-                            <Pager info={windowInfo} onPage={turn} />
-                        )}
-                    </div>
+                                    {!records && kind !== "members" && (
+                                        <label>
+                                            Filter by language
+                                            <select
+                                                value={language}
+                                                onChange={(e) => {
+                                                    filterLanguage(e.target.value);
+                                                    turn(1);
+                                                    rows([]);
+                                                    windowChanged(null);
+                                                }}
+                                            >
+                                                <option value="">
+                                                    All languages
+                                                </option>
+                                                <option value="en">English</option>
+                                                <option value="am">አማርኛ</option>
+                                            </select>
+                                        </label>
+                                    )}
+                                </>
+                            )}
+                            <small role="status">
+                                {paged
+                                    ? windowInfo
+                                        ? windowInfo.total === 1
+                                            ? "1 result"
+                                            : windowInfo.total + " results"
+                                        : "Loading…"
+                                    : filtered.length + " results"}
+                            </small>
+                            {paged && windowInfo && (
+                                <Pager info={windowInfo} onPage={turn} />
+                            )}
+                        </div>
+                    )}
                     {(!paged || windowInfo) && !filtered.length && !msg && (
                         <div className="empty">
                             <Icon />
@@ -1746,7 +1822,7 @@ function Studio({ session: initialSession }: Data) {
                                     )}
                                 </article>
                             );
-                        if (["audit-events", "submissions"].includes(kind))
+                        if (kind === "audit-events")
                             return (
                                 <article key={x.id || i}>
                                     <div className="studio-record-line">
@@ -1848,6 +1924,31 @@ function Studio({ session: initialSession }: Data) {
                                                 }
                                             >
                                                 Duplicate
+                                            </button>
+                                        )}
+                                        {normal && edit && !live && (
+                                            <button
+                                                onClick={() =>
+                                                    confirm(
+                                                        "Archive “" +
+                                                            x.name +
+                                                            "”? You can restore it from Settings → Archive.",
+                                                    ) &&
+                                                    attempt(() =>
+                                                        api(
+                                                            base +
+                                                                "archive/" +
+                                                                kind +
+                                                                "/" +
+                                                                x.id,
+                                                            "POST",
+                                                            undefined,
+                                                            x.etag,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                Archive
                                             </button>
                                         )}
                                         {kind === "pages" && edit && (
@@ -1973,12 +2074,10 @@ function Studio({ session: initialSession }: Data) {
                                             typeof value !== "object",
                                     )
                                     .map(([key, value]) => (
-                                        <>
-                                            <dt key={key + "-title"}>
-                                                {label(key)}
-                                            </dt>
-                                            <dd key={key}>{String(value)}</dd>
-                                        </>
+                                        <Fragment key={key}>
+                                            <dt>{label(key)}</dt>
+                                            <dd>{String(value)}</dd>
+                                        </Fragment>
                                     ))}
                             </dl>
                             <details>
@@ -2387,76 +2486,26 @@ function Studio({ session: initialSession }: Data) {
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                const f = new FormData(e.currentTarget),
-                                    name = String(f.get("name"));
                                 create(
                                     kind,
-                                    name,
-                                    dialog.copy
-                                        ? copy(dialog.copy.document)
-                                        : blank(
-                                              kind,
-                                              name,
-                                              String(f.get("type")),
-                                              context.settings?.default_locale,
-                                          ),
+                                    String(
+                                        new FormData(e.currentTarget).get(
+                                            "name",
+                                        ),
+                                    ),
+                                    copy(dialog.copy.document),
                                 );
                             }}
                         >
-                            <h2>
-                                {dialog.copy
-                                    ? "Independent copy"
-                                    : "Create draft"}
-                            </h2>
+                            <h2>Independent copy</h2>
                             <label>
                                 Name
                                 <input
                                     name="name"
                                     required
-                                    defaultValue={
-                                        dialog.copy
-                                            ? dialog.copy.name + " copy"
-                                            : ""
-                                    }
+                                    defaultValue={dialog.copy.name + " copy"}
                                 />
                             </label>
-                            {kind === "pages" && !dialog.copy && (
-                                <label>
-                                    Starting layout
-                                    <select name="type">
-                                        <option value="">Blank</option>
-                                        <option value="home">
-                                            Reference homepage · unpublished
-                                            layout
-                                        </option>
-                                    </select>
-                                </label>
-                            )}
-                            {kind === "modules" && !dialog.copy && (
-                                <label>
-                                    Family
-                                    <select name="type">
-                                        {modules.map((m) => (
-                                            <option
-                                                key={m.id}
-                                                value={m.type_key}
-                                            >
-                                                {m.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                            )}
-                            {kind === "datasets" && !dialog.copy && (
-                                <label>
-                                    Record type
-                                    <select name="type">
-                                        <option>leaderboard</option>
-                                        <option>results</option>
-                                        <option>agents</option>
-                                    </select>
-                                </label>
-                            )}
                             <button className="primary">Create draft</button>
                         </form>
                     )}

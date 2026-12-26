@@ -256,7 +256,7 @@ try {
         }
         await page.goto(route + "brands");
         await page
-            .getByRole("heading", { name: "One workspace. Every brand." })
+            .getByRole("heading", { name: "Brands", exact: true })
             .waitFor();
         if (admin) await button(page, "Details").click();
         assert.equal(

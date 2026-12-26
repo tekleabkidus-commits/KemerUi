@@ -10,21 +10,20 @@ import {
 import {
     ArrowRight,
     Archive,
-    Bell,
-    BookOpen,
     Boxes,
-    Check,
+    ChevronDown,
     ChevronRight,
     ClipboardList,
-    Command,
+    Component,
     Database,
-    FileText,
     Files,
     Globe,
     HelpCircle,
     History,
     Image,
     Inbox,
+    Languages,
+    Layers,
     LayoutDashboard,
     LayoutTemplate,
     Link,
@@ -40,6 +39,7 @@ import {
     Users,
     Workflow,
     X,
+    type LucideIcon,
 } from "lucide-react";
 import { api, modules, node, type Data } from "./model";
 import { moduleDisplayName, moduleSearchTerms } from "./module-labels";
@@ -53,54 +53,62 @@ import { fastGames } from "./bundled-icons";
 import { Page } from "./render";
 import { AccountSwitcher } from "./account-switcher";
 
+/** Everyday work stays visible. Occasional administration sits in one closed group. */
 export const studioSections = [
     {
-        title: "Workspace",
+        title: "Work",
         items: [
             ["overview", "Overview", LayoutDashboard],
             ["pages", "Pages", Files],
-            ["gallery", "Module library", Boxes],
-            ["templates", "Templates", LayoutTemplate],
-            ["designs", "Design & motion", Sparkles],
-        ],
-    },
-    {
-        title: "Content",
-        items: [
             ["media", "Media library", Image],
-            ["modules", "Shared modules", Boxes],
-            ["footers", "Standard footers", PanelBottom],
-            ["translations", "Translations", Globe],
-            ["form-definitions", "Forms", ClipboardList],
             ["submissions", "Inbox", Inbox],
-            ["datasets", "Datasets", Database],
-        ],
-    },
-    {
-        title: "Delivery",
-        items: [
             ["releases", "Publishing", History],
-            ["embeds", "Embeds & domains", Globe],
-            ["destinations", "Destinations", Link],
-            ["operations", "Operations", Workflow],
         ],
     },
     {
-        title: "Manage",
+        title: "Build",
         items: [
-            ["brands", "Brands", Boxes],
+            ["gallery", "Module library", Boxes],
+            ["modules", "Shared modules", Component],
+            ["templates", "Templates", LayoutTemplate],
+            ["footers", "Standard footers", PanelBottom],
+            ["form-definitions", "Forms", ClipboardList],
+            ["datasets", "Datasets", Database],
+            ["translations", "Translations", Languages],
+        ],
+    },
+    {
+        title: "Settings",
+        folded: true,
+        items: [
             ["settings", "Brand appearance", Palette],
+            ["destinations", "Destinations", Link],
+            ["embeds", "Embeds & domains", Globe],
             ["members", "Team & access", Users],
+            ["brands", "Brands", Layers],
+            ["workspace", "Workspace settings", Settings],
+            ["operations", "Operations", Workflow],
             ["audit-events", "Activity log", Shield],
             ["archive", "Archive", Archive],
-            ["workspace", "Workspace settings", Settings],
         ],
     },
-] as const;
+] as {
+    title: string;
+    folded?: boolean;
+    items: [string, string, LucideIcon][];
+}[];
 
-export const studioTitles: Record<string, string> = Object.fromEntries(
-    studioSections.flatMap((g) => g.items.map(([key, name]) => [key, name])),
-);
+export const studioTitles: Record<string, string> = {
+    ...Object.fromEntries(
+        studioSections.flatMap((g) =>
+            g.items.map(([key, name]) => [key, name]),
+        ),
+    ),
+    designs: "Design & motion",
+    help: "Help & shortcuts",
+    coverage: "Help & shortcuts",
+    account: "My account",
+};
 export const studioWorkflowKinds = [
     "translations",
     "embeds",
@@ -159,7 +167,10 @@ export function StudioShell({
         [quick, setQuick] = useState(false),
         [matches, setMatches] = useState<Data[]>([]),
         [finding, setFinding] = useState(false),
-        [searchError, setSearchError] = useState("");
+        [searchError, setSearchError] = useState(""),
+        [unfolded, unfold] = useState(false);
+    // Design & motion is a tab of the module library.
+    const place = kind === "designs" ? "gallery" : kind;
     const palette = useRef<HTMLDialogElement>(null);
     const commandButton = useRef<HTMLButtonElement>(null);
     const menuButton = useRef<HTMLButtonElement>(null);
@@ -230,11 +241,11 @@ export function StudioShell({
                     })),
             ),
             {
-                key: "coverage",
-                name: "Full-site map",
-                Icon: BookOpen,
-                hint: "Navigate every workflow",
-                action: () => go("coverage"),
+                key: "designs",
+                name: "Design & motion",
+                Icon: Sparkles,
+                hint: "Build",
+                action: () => go("designs"),
             },
             {
                 key: "help",
@@ -395,6 +406,16 @@ export function StudioShell({
         window.addEventListener("keydown", keys);
         return () => window.removeEventListener("keydown", keys);
     }, [go, create, editable]);
+    // The Settings group sits last, so opening it must bring its items into view.
+    useEffect(() => {
+        const group = navigation.current?.querySelector(
+            "#studio-nav-settings:not([hidden])",
+        );
+        const target =
+            group?.querySelector("[aria-current=page]") ||
+            (unfolded ? group?.lastElementChild : null);
+        target?.scrollIntoView({ block: "nearest" });
+    }, [unfolded, place]);
     useEffect(() => {
         if (menu) menuButton.current?.focus();
         setMenu(false);
@@ -467,36 +488,61 @@ export function StudioShell({
                 )}
                 <div className="studio-nav-scroll">
                     {brand &&
-                        studioSections.map((group) => (
-                            <div className="studio-nav-group" key={group.title}>
-                                <span className="studio-nav-heading">
-                                    {group.title}
-                                </span>
-                                {group.items
-                                    .filter(([key]) => available(key))
-                                    .map(([key, name, Icon]) => (
+                        studioSections.map((group) => {
+                            const items = group.items.filter(([key]) =>
+                                available(key),
+                            );
+                            const id =
+                                "studio-nav-" + group.title.toLowerCase();
+                            const open =
+                                !group.folded ||
+                                unfolded ||
+                                items.some(([key]) => key === place);
+                            return (
+                                <div
+                                    className="studio-nav-group"
+                                    key={group.title}
+                                >
+                                    {group.folded ? (
                                         <button
-                                            key={key}
-                                            className={
-                                                "studio-nav-link " +
-                                                (kind === key ? "active" : "")
-                                            }
-                                            aria-current={
-                                                kind === key
-                                                    ? "page"
-                                                    : undefined
-                                            }
-                                            onClick={() => go(key)}
+                                            className="studio-nav-heading"
+                                            aria-expanded={open}
+                                            aria-controls={id}
+                                            onClick={() => unfold(!unfolded)}
                                         >
-                                            <Icon />
-                                            <span>{name}</span>
-                                            {key === "gallery" && (
-                                                <small>{modules.length}</small>
-                                            )}
+                                            {group.title}
+                                            <ChevronDown />
                                         </button>
-                                    ))}
-                            </div>
-                        ))}
+                                    ) : (
+                                        <span className="studio-nav-heading">
+                                            {group.title}
+                                        </span>
+                                    )}
+                                    <div id={id} hidden={!open}>
+                                        {items.map(([key, name, Icon]) => (
+                                            <button
+                                                key={key}
+                                                className={
+                                                    "studio-nav-link " +
+                                                    (place === key
+                                                        ? "active"
+                                                        : "")
+                                                }
+                                                aria-current={
+                                                    place === key
+                                                        ? "page"
+                                                        : undefined
+                                                }
+                                                onClick={() => go(key)}
+                                            >
+                                                <Icon />
+                                                <span>{name}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     {!brand && !!session.workspaces.length && (
                         <button onClick={newBrand}>
                             <Plus /> Create your first brand
@@ -504,13 +550,6 @@ export function StudioShell({
                     )}
                 </div>
                 <div className="studio-sidebar-bottom">
-                    <button
-                        className="studio-nav-link"
-                        onClick={() => go("coverage")}
-                    >
-                        <BookOpen />
-                        Full-site map
-                    </button>
                     <button
                         className="studio-nav-link"
                         onClick={() => go("help")}
@@ -566,13 +605,7 @@ export function StudioShell({
                         <span>{brand?.name || "Workspace"}</span>
                         <ChevronRight />
                         <strong>
-                            {studioTitles[kind] ||
-                                {
-                                    help: "Help & shortcuts",
-                                    coverage: "Full-site map",
-                                    account: "My account",
-                                }[kind as "help"] ||
-                                kind}
+                            {studioTitles[kind] || kind}
                         </strong>
                     </div>
                     <button
@@ -642,13 +675,6 @@ export function StudioShell({
                                 )}
                             </div>
                         )}
-                        <button
-                            className="studio-icon-button"
-                            aria-label="My account"
-                            onClick={() => go("account")}
-                        >
-                            <Users />
-                        </button>
                     </div>
                 </header>
                 <div className={"studio-main-content studio-route-" + kind}>
@@ -728,7 +754,36 @@ export function StudioShell({
     );
 }
 
+/** The module library and the design collections are tabs of one screen. */
+function LibraryTabs({ active, set, go }: Data) {
+    return (
+        <div className="studio-section-tabs">
+            {[
+                ["visual", "Visual library"],
+                ["detail", "Detailed preview"],
+                ["designs", "Design & motion"],
+            ].map(([key, name]) => (
+                <button
+                    key={key}
+                    className={active === key ? "active" : ""}
+                    aria-pressed={active === key}
+                    onClick={() =>
+                        key === "designs"
+                            ? go?.("designs")
+                            : set
+                              ? set(key)
+                              : go?.("gallery")
+                    }
+                >
+                    {name}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 export function StudioModuleLibrary({
+    go,
     edit,
     onAdd,
     lang = "en",
@@ -744,8 +799,7 @@ export function StudioModuleLibrary({
         <section className="studio-library-page">
             <div className="studio-page-heading">
                 <div>
-                    <p className="studio-eyebrow">BUILD / MODULE LIBRARY</p>
-                    <h1>Start with something you can see.</h1>
+                    <h1>Module library</h1>
                     <p>
                         Explore {modules.length} module families with populated
                         examples. Choose a layout, then make it yours.
@@ -756,20 +810,7 @@ export function StudioModuleLibrary({
                     layouts
                 </span>
             </div>
-            <div className="studio-section-tabs">
-                <button
-                    className={tab === "visual" ? "active" : ""}
-                    onClick={() => setTab("visual")}
-                >
-                    Visual library
-                </button>
-                <button
-                    className={tab === "detail" ? "active" : ""}
-                    onClick={() => setTab("detail")}
-                >
-                    Detailed preview
-                </button>
-            </div>
+            <LibraryTabs active={tab} set={setTab} go={go} />
             {tab === "visual" ? (
                 <>
                     <label className="studio-filter-input">
@@ -807,7 +848,7 @@ export function StudioModuleLibrary({
     );
 }
 
-export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
+export function StudioDesignLibrary({ go, edit, onAdd, lang = "en" }: Data) {
     const [selected, choose] = useState<Data | null>(null),
         [targetType, target] = useState(""),
         [motion, animate] = useState("none"),
@@ -846,10 +887,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
         <section>
             <div className="studio-page-heading">
                 <div>
-                    <p className="studio-eyebrow">
-                        CREATIVE TOOLS / DESIGN & MOTION
-                    </p>
-                    <h1>One design. Your kind of movement.</h1>
+                    <h1>Design & motion</h1>
                     <p>
                         Choose design and animation independently. Icon
                         navigation uses one design and animation for all cards.
@@ -863,6 +901,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                     designs
                 </span>
             </div>
+            <LibraryTabs active="designs" go={go} />
             {designGroups.map((group) => (
                 <section className="studio-design-group" key={group.type_key}>
                     <div className="studio-section-heading">

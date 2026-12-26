@@ -10,12 +10,10 @@ import {
 import type { Data } from "./model";
 
 export function WorkflowHeading({
-    eyebrow,
     title,
     text,
     children,
 }: {
-    eyebrow: string;
     title: string;
     text: string;
     children?: ReactNode;
@@ -23,7 +21,6 @@ export function WorkflowHeading({
     return (
         <header className="studio-page-heading">
             <div>
-                <span className="studio-eyebrow">{eyebrow}</span>
                 <h1>{title}</h1>
                 <p>{text}</p>
             </div>

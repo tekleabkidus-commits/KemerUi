@@ -651,11 +651,12 @@ pre {
     color: #182640;
     pointer-events: none;
     contain: paint;
+    container-type: inline-size;
 }
 .module-thumbnail > img { width: 100%; height: 100%; object-fit: cover; }
 .module-thumbnail-page {
-    width: 760px;
-    transform: scale(0.26);
+    width: 200cqw;
+    transform: scale(0.5);
     transform-origin: left top;
 }
 .module-thumbnail-page .cms {

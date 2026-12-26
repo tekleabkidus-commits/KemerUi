@@ -775,7 +775,7 @@
     }
     .studio-shell .studio-workflows button,
     .studio-shell .sw-dialog button {
-        min-height: 42px;
+        min-height: 44px;
     }
     .sw-panel-body > p {
         font-size: 13px;

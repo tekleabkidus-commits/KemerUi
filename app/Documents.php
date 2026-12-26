@@ -41,6 +41,10 @@ class Documents
 
         // Keep legacy array responses for clients without window parameters.
         if (request()->hasAny(['page', 'ids'])) {
+            // Archived drafts have their own screen. Saved references by ID still resolve.
+            if (! request()->has('ids')) {
+                $q->whereArchived(false);
+            }
             if ($kind === 'modules') {
                 // Project just the revision for each visible row, even on large releases.
                 $q->select('documents.*')->selectSub(

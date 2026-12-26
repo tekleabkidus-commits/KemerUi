@@ -88,7 +88,14 @@ try {
             .filter({ hasText: name })
             .getByRole("button", { name: "Open", exact: true })
             .click();
-    await button("Team & access").click();
+    // Administration screens sit in the closed Settings group of the sidebar.
+    const settings = async (name) => {
+        const group = button("Settings");
+        if ((await group.getAttribute("aria-expanded")) !== "true")
+            await group.click();
+        await button(name).click();
+    };
+    await settings("Team & access");
     await p
         .locator("summary")
         .filter({ hasText: "Invite people & manage invitations" })
@@ -280,8 +287,9 @@ try {
             );
         }
     }
-    await button("Brand appearance").click();
+    await settings("Brand appearance");
     await button("Open").click();
+    await p.getByRole("tab", { name: "Languages", exact: true }).click();
     await field("Enable English").check();
     await saved();
     await p.locator(".editor header button").first().click();
@@ -307,7 +315,7 @@ try {
         "Amharic-only brand, three lists 25+2, nested missing translation focus, off-window pin and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.",
     );
     await p.locator(".editor header button").first().click();
-    await button("Brand appearance").click();
+    await settings("Brand appearance");
     await p.locator("summary").filter({ hasText: "More actions" }).click();
     await button("Versions").click();
     const versions = p.getByRole("dialog", { name: "Publication history" });

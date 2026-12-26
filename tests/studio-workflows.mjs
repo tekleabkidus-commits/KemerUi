@@ -52,7 +52,9 @@ async function section(page, name) {
     const mobileMenu = button(page, "Open navigation");
     if (await mobileMenu.isVisible() && await mobileMenu.getAttribute("aria-expanded") !== "true")
         await mobileMenu.click();
-    await button(navigation, name).click();
+    const target = button(navigation, name);
+    if (!await target.isVisible()) await button(navigation, "Settings").click();
+    await target.click();
 }
 async function snapshot(page, name) {
     await page.screenshot({ path: path.join(output, name + ".png"), fullPage: true });
@@ -327,6 +329,49 @@ try {
     await page.locator(".studio-rendered-page").getByText("Archived Studio example", { exact: true }).waitFor();
     assert.equal((await read(page, base + "operations")).live_release, null);
     await section(page, "Pages");
+
+    // Browser history: Back moves between screens and closes an open editor.
+    const heading1 = (name) => page.getByRole("heading", { level: 1, name, exact: true });
+    await heading1("Pages").waitFor();
+    await section(page, "Media library");
+    await heading1("Media library").waitFor();
+    await page.goBack();
+    await heading1("Pages").waitFor();
+    await button(row, "Open").click();
+    await page.locator(".studio-visual-editor").waitFor();
+    await page.goBack();
+    await heading1("Pages").waitFor();
+    assert.equal(await page.locator(".studio-visual-editor").count(), 0);
+    await page.goForward();
+    await page.locator(".studio-visual-editor").waitFor();
+    await page.goBack();
+    await heading1("Pages").waitFor();
+    await page.goBack();
+    await page.waitForURL((url) => !url.pathname.endsWith("/pages"));
+    await section(page, "Pages");
+    passed("browser Back and Forward move between screens and in and out of the editor");
+
+    // An unpublished draft can be archived from its list and found in Archive.
+    const spare = await page.evaluate(async ({ url, document }) => {
+        const response = await fetch(url, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID(), "X-CSRF-TOKEN": window.document.querySelector("meta[name=csrf-token]").content },
+            body: JSON.stringify({ name: "Spare draft", document }) });
+        return response.json();
+    }, { url: base + "pages", document: { ...(await read(page, draftPath)).document, nodes: [] } });
+    assert.ok(spare.id, JSON.stringify(spare));
+    await page.reload();
+    const spareRow = page.locator(".studio-list-row").filter({ hasText: "Spare draft" });
+    await spareRow.locator(".studio-row-menu > summary").click();
+    page.removeAllListeners("dialog");
+    page.once("dialog", (dialog) => dialog.accept());
+    await mutate(page, base + "archive/pages/" + spare.id, "POST", () => button(spareRow, "Archive").click());
+    await spareRow.waitFor({ state: "detached" });
+    page.on("dialog", (dialog) => { failures.push(`Unexpected dialog: ${dialog.message()}`); dialog.dismiss(); });
+    await section(page, "Archive");
+    await page.getByText("Spare draft", { exact: true }).waitFor();
+    await section(page, "Pages");
+    passed("unpublished draft archived from its list and listed in Archive");
+
     await page.setViewportSize({ width: 390, height: 844 });
     await section(page, "Workspace settings");
     await page.getByLabel("Workspace name", { exact: true }).waitFor();

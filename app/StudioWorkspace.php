@@ -69,6 +69,32 @@ class StudioWorkspace
         return compact('items', 'total', 'pages', 'page');
     }
 
+    /** Put away a draft that visitors cannot see. Published content must be withdrawn first. */
+    public function archiveDraft(Request $r, $brand, $kind, $id)
+    {
+        $scope = Scope::check($brand, 'edit');
+        abort_unless($r->hasHeader('If-Match'), 428, 'Reload the draft before archiving it.');
+
+        return DB::transaction(function () use ($r, $brand, $kind, $id, $scope) {
+            DB::table('workspaces')->whereId($scope->workspace)->sharedLock()->firstOrFail();
+            // Serialize with the live switch and with new publication requests.
+            $live = DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail()->live;
+            Scope::check($brand, 'edit');
+            $q = DB::table('documents')->whereBrand($brand)->whereKind($kind)->whereId($id);
+            $row = (clone $q)->lockForUpdate()->firstOrFail();
+            abort_unless($r->header('If-Match') === '"v'.$row->version.'"', 412, 'Draft changed. Reload and review.');
+            abort_if($row->archived, 409, 'This draft is already archived.');
+            abort_if(isset(Resolver::manifest($brand, $live)[$id]), 409, 'Withdraw the published version first.');
+            abort_if(DB::table('operations')->whereBrand($brand)->whereIn('status', ['queued', 'scheduled'])
+                ->whereRaw("candidate::jsonb->'entry'->>'id' = ?", [$id])->exists(), 409, 'Cancel the pending publication first.');
+            $version = $row->version + 1;
+            $q->update(['archived' => true, 'version' => $version, 'updated_at' => now()]);
+            Scope::audit($brand, 'archive.private '.$kind, $id, $version);
+
+            return ['id' => $id, 'kind' => $kind, 'archived' => true, 'version' => $version, 'etag' => '"v'.$version.'"'];
+        });
+    }
+
     public function restore(Request $r, $brand, $kind, $id)
     {
         $ability = in_array($kind, ['settings', 'destinations'], true) ? 'admin' : 'edit';

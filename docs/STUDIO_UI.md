@@ -17,6 +17,14 @@ This change implements the approved Studio concept in the existing Laravel and R
 5. Autosave follows the workspace preference. **Save** and **Ctrl/Command S** remain available. Conflict comparison, tab recovery, undo/redo and permission checks remain connected to the original save pipeline.
 6. Preview the saved draft, then review, schedule or publish through the existing reviewed publication flow. Opening a global dialog keeps the editor mounted and retains undo history.
 
+## Navigation
+
+The sidebar has three groups. **Work** (Overview, Pages, Media library, Inbox, Publishing) and **Build** (Module library, Shared modules, Templates, Standard footers, Forms, Datasets, Translations) are always visible. **Settings** holds occasional administration (Brand appearance, Destinations, Embeds & domains, Team & access, Brands, Workspace settings, Operations, Activity log, Archive). It starts closed and opens itself while one of its screens is active.
+
+Browser Back and Forward move between screens. Back also closes an open editor, after the usual unsaved-changes prompt. Design & motion is a tab of the Module library. Approved origins are edited only in Embeds & domains.
+
+An unpublished draft can be put away with **More actions → Archive** and brought back from **Settings → Archive**. Published content must be withdrawn first, and a queued or scheduled publication must be cancelled first. Archived drafts no longer appear in ordinary lists.
+
 ## Screen coverage
 
 | Screen               | Connected behavior                                                                                                                |
@@ -39,12 +47,12 @@ This change implements the approved Studio concept in the existing Laravel and R
 | Operations           | Actual publication jobs, failed media and pending delivery receipts; authorized recovery links/actions                            |
 | Brands               | Creation, independent cloning, metadata, reviewed archival and restoration                                                        |
 | Brand appearance     | Theme, languages, tokens, defaults and standard-footer settings                                                                   |
-| Team & access        | Invitations, roles, inbox/integration grants, domains and ownership workflows                                                     |
+| Team & access        | Invitations, roles, inbox/integration grants and ownership workflows                                                              |
 | Activity log         | Existing audit records and readable detail inspection                                                                             |
 | Archive              | Bounded search across archived documents/media and reviewed private restoration                                                   |
 | Workspace settings   | Owner-managed preferences and actual deployment-configuration summaries                                                           |
 | My account           | Profile, editing preferences, security, sessions and attention-panel preferences                                                  |
-| Help / full-site map | Discoverable workflow links and actual keyboard shortcuts                                                                         |
+| Help & shortcuts     | The path from idea to published page, keyboard shortcuts and editor guidance |
 | Authentication       | Studio styling around the existing sign-in, MFA, recovery and invitation flows                                                    |
 
 The small-screen interface uses a navigation drawer and editor panels. The command palette is available with **Ctrl/Command K** or **/**; **N** starts page creation and **?** opens help when typing is not in progress.

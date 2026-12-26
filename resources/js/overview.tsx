@@ -2,17 +2,21 @@ import { useEffect, useState } from "react";
 import {
     ArrowRight,
     CheckCircle2,
+    CircleDashed,
     Files,
-    Image,
     Layers,
     Plus,
     RefreshCw,
-    Send,
-    ShieldCheck,
 } from "lucide-react";
-import { api, label, modules, type Data } from "./model";
-import { designGroups } from "./starter-content";
+import { api, label, type Data } from "./model";
 
+function Ready({ done }: { done: boolean }) {
+    return done ? (
+        <CheckCircle2 aria-label="Ready" />
+    ) : (
+        <CircleDashed className="todo" aria-label="Still to do" />
+    );
+}
 export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
     const [overview, setOverview] = useState<Data>();
     const [recent, setRecent] = useState<Data[]>([]);
@@ -102,124 +106,30 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
         >
             <div className="studio-page-heading">
                 <div>
-                    <p className="studio-eyebrow">
-                        YOUR WORKSPACE, AT A GLANCE
-                    </p>
-                    <h1>Welcome back to Studio.</h1>
-                    <p>
-                        A clear place to create, refine and publish. Pick up
-                        where you left off.
-                    </p>
+                    <h1>Overview</h1>
+                    <p>Continue a draft, or check what the brand still needs.</p>
                 </div>
-                <button
-                    disabled={recentPending || !!opening}
-                    onClick={() =>
-                        recent[0] ? openDraft(recent[0]) : go("pages")
-                    }
-                >
-                    <ArrowRight />
-                    {opening
-                        ? "Opening editor…"
-                        : recent.length
-                          ? "Continue editing"
-                          : "View pages"}
-                </button>
-            </div>
-            <div className="studio-dashboard-welcome">
-                <div>
-                    <p className="studio-eyebrow">CREATE WITH CONFIDENCE</p>
-                    <h2>
-                        Your page.
-                        <br />
-                        Your way of creating.
-                    </h2>
-                    <p>
-                        Start with a visual sample. Click text to make it yours.
-                        Keep every design and animation within easy reach.
-                    </p>
-                    <div>
-                        {edit && (
-                            <button className="primary" onClick={create}>
-                                <Plus />
-                                Create a page
-                            </button>
-                        )}
-                        <button onClick={() => go("templates")}>
-                            Explore templates
-                            <ArrowRight />
-                        </button>
-                    </div>
-                </div>
-                <div
-                    className="studio-welcome-preview"
-                    aria-label="Illustrative page sample"
-                >
-                    <div className="studio-sample-page-bar">
-                        <span>k</span>
-                        <span>Homepage · Your next creation</span>
-                        <span>•••</span>
-                    </div>
-                    <div className="studio-welcome-art">
-                        <img
-                            src="/design-presets/stadium.webp"
-                            alt="Illustrative stadium artwork"
-                        />
-                        <strong>
-                            Your next game.
-                            <br />
-                            Your way.
-                        </strong>
-                    </div>
-                    <div className="studio-welcome-cards">
-                        <img
-                            src="/design-presets/expanded-promotions.webp"
-                            alt="Sample promotion artwork"
-                        />
-                        <img
-                            src="/design-presets/first-promotions.webp"
-                            alt="Sample promotion artwork"
-                        />
-                        <span>
-                            <Layers />
-                            Made with modules
-                        </span>
-                    </div>
-                </div>
-            </div>
-            <div className="studio-dashboard-quick">
-                {[
-                    [
-                        "pages",
-                        "Your pages",
-                        "Everything you’re working on",
-                        Files,
-                    ],
-                    [
-                        "gallery",
-                        "Visual modules",
-                        `${modules.length} families · ${modules.reduce((n, m) => n + m.variants.length, 0)} layouts`,
-                        Layers,
-                    ],
-                    [
-                        "media",
-                        "Media library",
-                        "All your artwork, organised",
-                        Image,
-                    ],
-                    [
-                        "releases",
-                        "Review & publish",
-                        "One clear path to going live",
-                        Send,
-                    ],
-                ].map(([route, name, description, Icon]: any) => (
-                    <button key={route} onClick={() => go(route)}>
-                        <Icon />
-                        <strong>{name}</strong>
-                        <small>{description}</small>
+                <div className="studio-overview-actions">
+                    <button
+                        disabled={recentPending || !!opening}
+                        onClick={() =>
+                            recent[0] ? openDraft(recent[0]) : go("pages")
+                        }
+                    >
                         <ArrowRight />
+                        {opening
+                            ? "Opening editor…"
+                            : recent.length
+                              ? "Continue editing"
+                              : "View pages"}
                     </button>
-                ))}
+                    {edit && (
+                        <button className="primary" onClick={create}>
+                            <Plus />
+                            Create a page
+                        </button>
+                    )}
+                </div>
             </div>
             {error && (
                 <p role="alert">
@@ -228,37 +138,6 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
             )}
             {d && (
                 <>
-                    <div className="studio-dashboard-stats">
-                        {[
-                            ["Your pages", d.pages, "In this brand"],
-                            [
-                                "Languages",
-                                d.locales.length,
-                                d.locales
-                                    .map((l: string) => l.toUpperCase())
-                                    .join(" / "),
-                            ],
-                            [
-                                "Design options",
-                                designGroups.reduce(
-                                    (n, g) => n + g.designs.length,
-                                    0,
-                                ),
-                                "Independent animation choices",
-                            ],
-                            [
-                                "Approved origins",
-                                d.hosts.length,
-                                "For page and module embeds",
-                            ],
-                        ].map(([name, value, note]) => (
-                            <div key={String(name)}>
-                                <small>{name}</small>
-                                <strong>{value}</strong>
-                                <span>{note}</span>
-                            </div>
-                        ))}
-                    </div>
                     <div className="studio-dashboard-columns">
                         <section className="studio-dashboard-panel">
                             <div className="studio-section-heading">
@@ -314,14 +193,6 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
                                             Create a page or reusable module to
                                             start your workspace.
                                         </p>
-                                        {edit && (
-                                            <button
-                                                className="primary"
-                                                onClick={create}
-                                            >
-                                                Create a page
-                                            </button>
-                                        )}
                                     </div>
                                 )}
                         </section>
@@ -337,7 +208,7 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
                                 </button>
                             </div>
                             <div className="studio-readiness-row">
-                                <ShieldCheck />
+                                <Ready done={!!d.release} />
                                 <div>
                                     <strong>
                                         {d.release
@@ -355,7 +226,7 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
                                 </button>
                             </div>
                             <div className="studio-readiness-row">
-                                <CheckCircle2 />
+                                <Ready done={d.settings_current} />
                                 <div>
                                     <strong>Brand appearance</strong>
                                     <small>
@@ -369,7 +240,7 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
                                 </button>
                             </div>
                             <div className="studio-readiness-row">
-                                <CheckCircle2 />
+                                <Ready done={d.destinations > 0 && d.destinations_current} />
                                 <div>
                                     <strong>Destinations</strong>
                                     <small>
@@ -384,7 +255,7 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
                                 </button>
                             </div>
                             <div className="studio-readiness-row">
-                                <CheckCircle2 />
+                                <Ready done={!!d.default_footer?.published} />
                                 <div>
                                     <strong>Default footer</strong>
                                     <small>
@@ -400,7 +271,7 @@ export function Overview({ base, admin, go, brand, edit, create, open }: Data) {
                                 </button>
                             </div>
                             <div className="studio-readiness-row">
-                                <CheckCircle2 />
+                                <Ready done={d.hosts.length > 0} />
                                 <div>
                                     <strong>Embeds & domains</strong>
                                     <small>

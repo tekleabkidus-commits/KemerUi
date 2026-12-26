@@ -145,8 +145,7 @@ export function StudioCreate({ kind, base, settings, create }: Data) {
     }
     return (
         <form className="studio-create-flow" onSubmit={submit} aria-busy={busy}>
-            <p className="studio-eyebrow">CREATE / {title.toUpperCase()}</p>
-            <h2>Make room for your next idea.</h2>
+            <h2>Create {title.toLowerCase()}</h2>
             {pageLike && (
                 <ol className="studio-create-steps" aria-label="Creation steps">
                     {["Details", "Starting layout", "Review"].map((v, i) => (
