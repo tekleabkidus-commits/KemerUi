@@ -1,3 +1,5 @@
+import { activeBanner } from "./banner-options";
+import { CountdownBanner, FloatingBanner, PaymentBanner, SocialBanner } from "./banner-collection";
 import { textStyles } from "./typography";
 import { useRailDrag } from "./rail-drag";
 import { accountUrl } from "./account-context";
@@ -549,6 +551,7 @@ function Block({ n, ctx }: Data) {
             ? <span {...fonts[role]}>{value}</span>
             : value;
     const custom = hasPresentation(key, c);
+    const combined = activeBanner(n);
     const motion = moduleMotion(key, c);
     const ModuleSection = motion ? ModuleMotionSection : "section";
     const t = (en: string, am: string) => (lang === "am" ? am : en);
@@ -612,6 +615,12 @@ function Block({ n, ctx }: Data) {
             href = variant ? "/media/" + asset_id + "/" + variant.file : null;
         }
         if (!href) {
+            if (select && id && combined && treatment.startsWith("faux-cta "))
+                return (
+                    <span className={treatment} aria-disabled="true" title={t("Choose a destination", "መዳረሻ ይምረጡ")}>
+                        {title}
+                    </span>
+                );
             if (select && id)
                 return (
                     <span className="kd-unconfigured" {...typography}>
@@ -858,11 +867,11 @@ function Block({ n, ctx }: Data) {
                 ))}
             </div>
         );
-    const heading = (a: any) =>
+    const heading = (a: any, className?: string) =>
         l(a)
             ? createElement(
                   "h" + (n.accessibility?.heading_level || 2),
-                  fonts.heading,
+                  { ...fonts.heading, className },
                   l(a),
               )
             : null;
@@ -1332,80 +1341,89 @@ function Block({ n, ctx }: Data) {
                         {link(c.action)}
                     </>
                 );
-            case "payment_actions":
+            case "payment_actions": {
+                const guideButton = (x: Data) => x.guide_module_id && (
+                    <button
+                        type="button"
+                        {...fonts.button}
+                        aria-haspopup="dialog"
+                        aria-label={
+                            t("Guide for ", "መመሪያ · ") + l(x.label)
+                        }
+                        onClick={() => {
+                            const el =
+                                ctx.root.current?.querySelector(
+                                    "section.step_guide#" +
+                                        CSS.escape(
+                                            x.guide_module_id,
+                                        ),
+                                );
+                            if (!el?.getClientRects().length) {
+                                set("unavailable");
+                                return;
+                            }
+                            set(x.guide_module_id);
+                            dialog.current?.showModal();
+                        }}
+                    >
+                        {t("Guide", "መመሪያ")}
+                    </button>
+                );
                 return (
                     <>
-                        {heading(c.heading)}
-                        {collection(c.actions_list || [], (x) => {
-                            const guide = x.guide_module_id && (
-                                <button
-                                    type="button"
-                                    {...fonts.button}
-                                    aria-haspopup="dialog"
-                                    aria-label={
-                                        t("Guide for ", "መመሪያ · ") + l(x.label)
-                                    }
-                                    onClick={() => {
-                                        const el =
-                                            ctx.root.current?.querySelector(
-                                                "section.step_guide#" +
-                                                    CSS.escape(
-                                                        x.guide_module_id,
-                                                    ),
-                                            );
-                                        if (!el?.getClientRects().length) {
-                                            set("unavailable");
-                                            return;
-                                        }
-                                        set(x.guide_module_id);
-                                        dialog.current?.showModal();
-                                    }}
-                                >
-                                    {t("Guide", "መመሪያ")}
-                                </button>
-                            );
-                            return custom ? (
-                                <ActionDesign
-                                    fonts={fonts}
-                                    family={key}
-                                    content={c}
-                                    item={x}
-                                    art={icon(x)}
-                                    label={l(x.label)}
-                                    action={link(
-                                        x.action,
-                                        l(x.label),
-                                        x.emphasis,
-                                        "label",
-                                    )}
-                                >
-                                    {guide}
-                                </ActionDesign>
-                            ) : (
-                                <>
-                                    {link(
-                                        x.action,
-                                        <>
-                                            {x.icon && (
-                                                <span aria-hidden="true">
-                                                    {icon(x)}
-                                                </span>
+                        {combined ? (
+                            <PaymentBanner option={combined} content={c} fonts={fonts}
+                                l={l} heading={heading(c.heading)} link={link}
+                                icon={icon} guide={guideButton} />
+                        ) : (
+                            <>
+                                {heading(c.heading)}
+                                {collection(c.actions_list || [], (x) => {
+                                    const guide = guideButton(x);
+                                    return custom ? (
+                                        <ActionDesign
+                                            fonts={fonts}
+                                            family={key}
+                                            content={c}
+                                            item={x}
+                                            art={icon(x)}
+                                            label={l(x.label)}
+                                            action={link(
+                                                x.action,
+                                                l(x.label),
+                                                x.emphasis,
+                                                "label",
                                             )}
-                                            <span {...fonts.label}>{l(x.label)}</span>
-                                        </>,
-                                        x.emphasis,
-                                        null,
-                                    )}
-                                    {guide}
-                                </>
-                            );
-                        })}
+                                        >
+                                            {guide}
+                                        </ActionDesign>
+                                    ) : (
+                                        <>
+                                            {link(
+                                                x.action,
+                                                <>
+                                                    {x.icon && (
+                                                        <span aria-hidden="true">
+                                                            {icon(x)}
+                                                        </span>
+                                                    )}
+                                                    <span {...fonts.label}>{l(x.label)}</span>
+                                                </>,
+                                                x.emphasis,
+                                                null,
+                                            )}
+                                            {guide}
+                                        </>
+                                    );
+                                })}
+                                {l(c.supporting_text) && <p {...fonts.note}>{l(c.supporting_text)}</p>}
+                            </>
+                        )}
                         {active === "unavailable" && (
                             <p role="status">
                                 {t("Guide unavailable", "መመሪያ አይገኝም")}
                             </p>
                         )}
-                        {l(c.supporting_text) && <p {...fonts.note}>{l(c.supporting_text)}</p>}
                         <dialog
                             ref={dialog}
                             onKeyDown={(e) => {
@@ -1458,6 +1476,7 @@ function Block({ n, ctx }: Data) {
                         </dialog>
                     </>
                 );
+            }
             case "step_guide":
                 return (
                     <>
@@ -1674,8 +1693,8 @@ function Block({ n, ctx }: Data) {
             case "countdown": {
                 if (!c.ends_at || Date.parse(c.starts_at) > now) return null;
                 let left = Math.ceil((Date.parse(c.ends_at) - now) / 1000);
-                if (left <= 0)
-                    return c.expiry_action === "hide" ? null : text("message", l(c.ended_text));
+                if (left <= 0 && c.expiry_action === "hide") return null;
+                if (left <= 0 && !combined) return text("message", l(c.ended_text));
                 let parts = [
                     Math.floor(left / 3600),
                     Math.floor(left / 60) % 60,
@@ -1706,6 +1725,16 @@ function Block({ n, ctx }: Data) {
                     .slice(0, -1)
                     .map((n, i) => n + " " + units[i])
                     .join(", ");
+                if (combined)
+                    return (
+                        <CountdownBanner option={combined} content={c} fonts={fonts}
+                            l={l} heading={heading(c.title)}
+                            parts={parts} deadline={deadline} ended={left <= 0}
+                            units={lang === "am" ? units : ["DAYS", "HOURS", "MIN", "SEC"].slice(-parts.length)}
+                            summary={left < 60 ? t("Under one minute", "ከአንድ ደቂቃ በታች") : summary}
+                            button={link(c.action, undefined, "primary co-action")}
+                        />
+                    );
                 if (custom)
                     return (
                         <CountdownDesign
@@ -1750,6 +1779,11 @@ function Block({ n, ctx }: Data) {
             }
             case "support_panel":
             case "social_strip":
+                if (combined)
+                    return (
+                        <SocialBanner option={combined} content={c} fonts={fonts}
+                            l={l} heading={heading(c.heading, "so-heading")} link={link} icon={icon} />
+                    );
                 if (custom)
                     return (
                         <>
@@ -2296,7 +2330,10 @@ function Block({ n, ctx }: Data) {
                 );
             case "sticky_actions":
                 return (c.scope === "host" && !select) ||
-                    (c.mobile_only && band !== "mobile") ? null : (
+                    (c.mobile_only && band !== "mobile") ? null : combined ? (
+                    <FloatingBanner option={combined} content={c} fonts={fonts}
+                        l={l} heading={null} link={link} icon={icon} />
+                ) : (
                     <div className="row">
                         {c.items?.map((x: Data) => (
                             <span key={x.id}>

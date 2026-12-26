@@ -47,6 +47,12 @@ The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm r
 
 Sign in, select a brand and open **Module gallery** at `/admin/brands/{brand}/gallery`. Choose a family, layout, width and language. Adjust colors and padding or reset the style. These illustrative examples use the shared renderer and local sample artwork. Changes stay in the preview. The register distinguishes browser smoke coverage from detailed local qualification. Use the editor and a private preview for actual brand content.
 
+### Choosing a banner
+
+Open **Design & motion** or search the module picker by code. The collection includes payment actions **P1–P5**, countdowns **C1–C5**, social channels **S1–S5** and floating actions **F1–F5**. Choose **Explore** to preview the banner in English or Amharic. Each selection starts with its matching animation. In **Motion**, choose another effect or **No animation**.
+
+To update a saved module, select the module in the outline and enable **Combined banner** under **Design**. It switches to the corresponding layout while keeping existing text, destinations and item settings. Turn it off to use the individual card settings again. **Content** holds the eyebrow and optional banner text. **Design** includes independent text styles by role and the module background. New samples need real destinations and a reviewed campaign deadline before publication.
+
 ## Editorial workflow
 
 1. Choose **New brand** for a blank brand or select another brand in a workspace you own. Inspect the theme and select drafts and media. Selecting a draft includes its dependencies. Review each external link before enabling retention. Copies have no staff assignments or publications. Use **Brand setup** to inspect missing links, translation paths, domain policy and integration requirements. Check dependencies again before publishing. Under **Brand theme** choose the languages and colors. **Destinations** stores named HTTPS links, brand pages, Telegram links, section and dialog targets, and specific download variants. Expand **Where destinations are used** before renaming or removing a key. **Check destination** tests local references or syntax without opening the target. Review external approvals separately. Publish each resource via Review release and check Publish history. Keep deposit, withdrawal, login, games and support separate. Do not put provider secrets in content.

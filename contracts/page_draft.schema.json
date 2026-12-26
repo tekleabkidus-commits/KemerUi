@@ -4612,6 +4612,19 @@
               "type": "null"
             }
           ]
+        },
+        "banner_mode": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "banner_kicker": {
+          "$ref": "#/$defs/BannerLabel"
         }
       },
       "additionalProperties": false,
@@ -5974,6 +5987,55 @@
               "type": "null"
             }
           ]
+        },
+        "banner_mode": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "banner_kicker": {
+          "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_description": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "am": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -6561,6 +6623,19 @@
               "type": "null"
             }
           ]
+        },
+        "banner_mode": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "banner_kicker": {
+          "$ref": "#/$defs/BannerLabel"
         }
       },
       "additionalProperties": false,
@@ -9214,6 +9289,22 @@
               "type": "null"
             }
           ]
+        },
+        "banner_mode": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "banner_kicker": {
+          "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_helper": {
+          "$ref": "#/$defs/BannerLabel"
         }
       },
       "additionalProperties": false,
@@ -10522,6 +10613,42 @@
         "settings",
         "footer",
         "nodes"
+      ]
+    },
+    "BannerLabel": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "en": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "am": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 0
+        },
+        {
+          "type": "null"
+        }
       ]
     }
   }

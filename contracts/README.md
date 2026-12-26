@@ -43,6 +43,12 @@ Both schemas are authoring contracts. A document that passes publication-input v
 
 Optional content fields may be omitted or null unless a conditional publication requirement makes them mandatory. Optional style properties may be omitted or cleared to null to inherit. Explicit zero spacing remains a real override. Common style, responsive, visibility, accessibility and data_source property names match the catalogue; unknown properties fail validation.
 
+### Banner fields
+
+M07, M14, M16 and M28 accept an optional `content.banner_mode` boolean and a localized `content.banner_kicker` of up to 80 characters per language. M14 also accepts `banner_description` up to 240 characters. M28 accepts `banner_helper` up to 80 characters. The text fields use the same English and Amharic rules as other localized plain text. Existing modules keep their prior settings when these fields are absent.
+
+Run `python3 scripts/sync-banner-fields.py` from the repository root to sync these fields across the standalone contracts. The CI register check verifies that each schema matches its draft or publication rules.
+
 ### Module typography
 
 Each module can store a `style.typography` object keyed by text role. For example, `{"body":{"font_size":18},"heading":{"font_weight":700,"text_color":"#123456"}}` sets three properties while inheriting the others. Remove a property or role to restore its default. Page theme overrides do not accept this object.

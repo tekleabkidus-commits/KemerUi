@@ -1,3 +1,4 @@
+import { activeBanner } from "./banner-options";
 import type { CSSProperties } from "react";
 import type { Data } from "./model";
 
@@ -208,7 +209,31 @@ const roles: Record<string, Record<string, string>> = {
 };
 
 export function textRoles(n: Data): { key: string; label: string }[] {
-    return Object.entries(roles[n.type_key] || {}).map(([key, label]) => ({
+    const base = roles[n.type_key] || {};
+    const option = activeBanner(n);
+    let current = base;
+    if (option) {
+        switch (n.type_key) {
+            case "payment_actions":
+                current = { badge: "Eyebrow", ...base };
+                break;
+            case "countdown":
+                current = {
+                    badge: "Eyebrow", heading: base.heading, body: "Description",
+                    value: base.value, unit: base.unit, message: base.message, button: base.button,
+                };
+                break;
+            case "social_strip":
+                current = { badge: "Eyebrow", heading: base.heading, body: base.body, label: base.label };
+                break;
+            case "sticky_actions":
+                current = { badge: "Brand mark", heading: "Quick access", ...base };
+                if (option.theme === "bloom" || n.content.animation_style === "bloom")
+                    current.note = "Helper text";
+                break;
+        }
+    }
+    return Object.entries(current).map(([key, label]) => ({
         key,
         label,
     }));

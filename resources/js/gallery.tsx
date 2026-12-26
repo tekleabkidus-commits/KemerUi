@@ -3,7 +3,7 @@ import { modules, node, type Data } from "./model";
 import { populate } from "./gallery-content";
 import { Page } from "./render";
 import { designGroup, sampleSnapshot } from "./starter-content";
-import { CustomizationList } from "./module-picker";
+import { CustomizationList, DesignControls, matchingBanners, previewModule, previewSettings } from "./module-picker";
 import { ModuleBackground } from "./studio-editor";
 import register from "../../validation/VARIANTS.csv?raw";
 
@@ -115,18 +115,23 @@ function sample(m: Data, variant: string) {
     return n;
 }
 
+function bannerMatches(search: string) {
+    return modules.flatMap((m) => matchingBanners(m.type_key, search).map((option) => ({ m, option })));
+}
+
 export function Gallery() {
     const [family, choose] = useState(modules[0]);
-    const [variant, change] = useState(family.default_variant);
+    const [settings, change] = useState(() => previewSettings(family.type_key, family.default_variant));
+    const { variant, design: preset, animation, banner } = settings;
+    const [search, filter] = useState("");
+    const matches = bannerMatches(search);
     const [width, resize] = useState(390);
     const [lang, language] = useState("en");
     const [style, design] = useState<Data>({});
-    const [preset, changePreset] = useState("standard");
-    const [animation, animate] = useState("none");
     const [start] = useState(Date.now);
     const group = designGroup(family.type_key);
     const usesDesignSample = !!group && (preset !== "standard" || animation !== "none");
-    const designSample = usesDesignSample ? sampleSnapshot(node(family.type_key, variant, preset, animation), start) : null;
+    const designSample = usesDesignSample ? sampleSnapshot(previewModule(family.type_key, settings), start) : null;
     const n = designSample?.document || sample(family, variant);
     const datasets = designSample?.datasets || populate(n, start);
     n.style = { ...n.style, ...style };
@@ -139,6 +144,31 @@ export function Gallery() {
                 here.
             </p>
             <CustomizationList />
+            <label className="gallery-banner-search">
+                Find a banner
+                <input
+                    type="search"
+                    placeholder="Search by code, design or motion"
+                    list="gallery-banner-options"
+                    value={search}
+                    onChange={(event) => {
+                        const value = event.target.value;
+                        filter(value);
+                        const results = bannerMatches(value);
+                        if (results.length !== 1) return;
+                        const { m, option } = results[0];
+                        if (m.id !== family.id) design({});
+                        choose(m);
+                        change(previewSettings(m.type_key, option.variant, option.design));
+                    }}
+                />
+                <datalist id="gallery-banner-options">
+                    {matches.map(({ option }) => (
+                        <option key={option.code} value={option.code}>{option.name} · {option.description}</option>
+                    ))}
+                </datalist>
+                {!matches.length && <small role="status">No matching banners</small>}
+            </label>
             <div className="bar gallery-controls">
                 <label>
                     Module family
@@ -149,10 +179,9 @@ export function Gallery() {
                                 (x) => x.id === e.target.value,
                             )!;
                             choose(m);
-                            change(m.default_variant);
+                            filter("");
+                            change(previewSettings(m.type_key, m.default_variant));
                             design({});
-                            changePreset("standard");
-                            animate("none");
                         }}
                     >
                         {modules.map((m) => (
@@ -162,24 +191,18 @@ export function Gallery() {
                         ))}
                     </select>
                 </label>
-                {group && <>
-                    {group.designs.length > 0 && <label>Design<select value={preset} onChange={(e) => {
-                        changePreset(e.target.value);
-                        if (e.target.value !== "standard") change(group.variant);
-                    }}>
-                        <option value="standard">Existing standard design</option>
-                        {group.designs.map((option: Data) => <option key={option.key} value={option.key}>{option.label}{option.preview ? " · " + option.preview : ""}</option>)}
-                    </select></label>}
-                    <label>Animation<select value={animation} onChange={(e) => animate(e.target.value)}>
-                        <option value="none">No animation</option>
-                        {group.animations.map((option: Data) => <option key={option.key} value={option.key}>{option.label}</option>)}
-                    </select></label>
-                </>}
+                {group && <DesignControls group={group} value={settings} set={(next) => {
+                    if (next.design !== preset || !next.banner) filter("");
+                    change(next);
+                }} />}
                 <label>
                     Layout variant
                     <select
                         value={variant}
-                        onChange={(e) => change(e.target.value)}
+                        onChange={(e) => {
+                            filter("");
+                            change({ ...settings, variant: e.target.value, banner: false });
+                        }}
                     >
                         {family.variants.map((v: Data) => (
                             <option key={v.key} value={v.key}>
@@ -274,7 +297,7 @@ export function Gallery() {
                     }}
                 >
                     <Page
-                        key={family.id + variant + lang + preset + animation}
+                        key={family.id + variant + lang + preset + animation + banner}
                         snapshot={{
                             document: n,
                             datasets,

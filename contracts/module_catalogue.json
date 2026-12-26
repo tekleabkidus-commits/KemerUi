@@ -1747,6 +1747,22 @@
           }
         },
         {
+          "key": "banner_mode",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "banner_kicker",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
           "key": "sample_artwork",
           "type": "enum",
           "required": false,
@@ -2816,6 +2832,31 @@
           "limits": {}
         },
         {
+          "key": "banner_mode",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "banner_kicker",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "banner_description",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 240
+          }
+        },
+        {
           "key": "sample_artwork",
           "type": "enum",
           "required": false,
@@ -3227,6 +3268,22 @@
               "description": "Use the module animation when unset; none explicitly disables it."
             }
           ]
+        },
+        {
+          "key": "banner_mode",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "banner_kicker",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
         },
         {
           "key": "sample_artwork",
@@ -5190,6 +5247,31 @@
           "required": true,
           "default": true,
           "limits": {}
+        },
+        {
+          "key": "banner_mode",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "limits": {}
+        },
+        {
+          "key": "banner_kicker",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
+        },
+        {
+          "key": "banner_helper",
+          "type": "localized_string",
+          "required": false,
+          "default": null,
+          "limits": {
+            "max_chars": 80
+          }
         },
         {
           "key": "sample_artwork",

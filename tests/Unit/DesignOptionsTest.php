@@ -96,6 +96,62 @@ class DesignOptionsTest extends TestCase
         }
     }
 
+    public function test_all_twenty_banner_presets_accept_localized_copy_in_draft_and_publication(): void
+    {
+        $count = 0;
+        foreach ($this->designOptionGroups() as $group) {
+            $family = $group['module_id'];
+            if (! in_array($family, ['M07', 'M14', 'M16', 'M28'], true)) {
+                continue;
+            }
+            $node = $this->example($family);
+            $node->variant = $group['variant'];
+            $node->content->banner_mode = true;
+            $node->content->banner_kicker = (object) ['en' => 'Quick access', 'am' => 'ፈጣን መዳረሻ'];
+            if ($family === 'M14') {
+                $node->content->banner_description = (object) ['en' => str_repeat('A', 240)];
+            }
+            if ($family === 'M28') {
+                $node->content->banner_helper = (object) ['am' => str_repeat('ሀ', 80)];
+            }
+            foreach ($group['designs'] as $i => $design) {
+                $node->content->design_preset = $design['key'];
+                $node->content->animation_style = $group['animations'][$i]['key'];
+                Contract::schema('module', $node);
+                Contract::schema('page_draft', $node, 'ModuleNode');
+                $count++;
+            }
+            $node->content->banner_mode = false;
+            $node->content->banner_kicker = null;
+            Contract::schema('module', $node);
+            $node->content->banner_kicker = (object) ['en' => ''];
+            Contract::schema('page_draft', $node, 'ModuleNode');
+            $this->rejects($node);
+        }
+        $this->assertSame(20, $count);
+    }
+
+    public function test_banner_fields_reject_invalid_types_locales_lengths_and_unrelated_families(): void
+    {
+        foreach ([
+            ['M07', 'banner_mode', 'true'],
+            ['M16', 'banner_mode', 1],
+            ['M07', 'banner_kicker', 'Plain string'],
+            ['M16', 'banner_kicker', (object) ['fr' => 'Label']],
+            ['M14', 'banner_kicker', (object) ['en' => str_repeat('A', 81)]],
+            ['M14', 'banner_description', (object) ['am' => str_repeat('ሀ', 241)]],
+            ['M28', 'banner_helper', (object) ['en' => str_repeat('A', 81)]],
+            ['M16', 'banner_description', (object) ['en' => 'Wrong module']],
+            ['M14', 'banner_helper', (object) ['en' => 'Wrong module']],
+            ['M15', 'banner_mode', true],
+        ] as [$family, $field, $value]) {
+            $node = $this->example($family);
+            $node->content->$field = $value;
+            $this->rejects($node);
+            $this->rejects($node, 'page_draft');
+        }
+    }
+
     public function test_design_and_animation_are_independent_at_module_and_item_level(): void
     {
         foreach ($this->designOptionGroups() as $group) {

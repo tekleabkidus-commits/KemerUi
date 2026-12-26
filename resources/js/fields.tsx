@@ -1,7 +1,8 @@
 import { RichBody } from "./rich-body";
 import { bundledIcon, fastGames, glyphKeys } from "./bundled-icons";
 import { MediaChoices } from "./media";
-import { StudioMediaPicker } from "./studio-editor";
+import { BannerMode, designChoice, StudioMediaPicker } from "./studio-editor";
+import { bannerOptions } from "./banner-options";
 import { label, defaults, type Data } from "./model";
 import { useState } from "react";
 import {
@@ -25,7 +26,7 @@ export function Select({
                 value={value ?? ""}
                 onChange={(e) => onChange(e.target.value)}
             >
-                <option value="">{emptyLabel}</option>
+                {emptyLabel != null && <option value="">{emptyLabel}</option>}
                 {value && !items.some((i: any) => (i.id ?? i) === value) && (
                     <option disabled value={value}>
                         Unavailable · {value}
@@ -214,7 +215,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         let control;
         if (k === "id") return null;
         if (
-            navigation &&
+            (navigation || ctx.node?.content?.banner_mode) &&
             prefix &&
             ["design_preset", "animation_style", "image_treatment"].includes(k)
         ) return null;
@@ -776,19 +777,37 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     </select>
                 </label>
             );
+        } else if (k === "banner_mode") {
+            control = (
+                <>
+                    <BannerMode enabled={!!x} set={change} />
+                    {!x && (
+                        <small>
+                            Enabling this uses the {label(designGroup(ctx.node.type_key)!.variant)} layout
+                            and pairs the design with its animation.
+                        </small>
+                    )}
+                </>
+            );
         } else if (k === "design_preset" || k === "animation_style") {
             const group = designGroup(ctx.node?.type_key);
             const inherited = !!prefix;
             const motion = k === "animation_style";
+            const supportsBanners = bannerOptions(ctx.node?.type_key).length > 0;
+            const banner = !inherited && supportsBanners;
             const choices = group?.[motion ? "animations" : "designs"] || [];
             control = (
                 <>
                     <Select
-                        title={motion ? "Animation" : "Design"}
+                        title={inherited && supportsBanners
+                            ? motion ? "Item animation" : "Item design"
+                            : motion ? "Animation" : "Design"}
                         path={path}
-                        value={x}
+                        value={x ?? (banner ? (motion ? "none" : "standard") : "")}
                         emptyLabel={
-                            inherited
+                            banner
+                                ? null
+                                : inherited
                                 ? "Use module default"
                                 : motion
                                   ? "No animation"
@@ -803,11 +822,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                             },
                             ...choices.map((option: Data) => ({
                                 id: option.key,
-                                name:
-                                    option.label +
-                                    (option.preview
-                                        ? " · " + option.preview
-                                        : ""),
+                                name: designChoice(inherited ? "" : ctx.node?.type_key, option, motion),
                             })),
                         ]}
                         onChange={(value: string) => change(value || undefined)}
@@ -943,7 +958,10 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                 {k === "form_definition_id" && ctx.formsSearch}
                 {t === "locale_asset_map" && ctx.files.controls}
                 {control}
-                {!f.required && x != null && (
+                {k === "banner_helper" && (
+                    <small>Shown with the F4 design or its Orbit &amp; reveal animation.</small>
+                )}
+                {!f.required && x != null && k !== "banner_mode" && (
                     <button className="reset" onClick={() => change(undefined)}>
                         Reset {navigation ? navigationResetLabels[k] ?? label(k) : label(k)}
                     </button>

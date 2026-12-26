@@ -2,10 +2,13 @@
 import csv
 import json
 import re
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+subprocess.run([sys.executable, ROOT / "scripts/sync-banner-fields.py", "--check"], check=True)
 
 
 def load_rows(filename, key, expected):
