@@ -47,6 +47,7 @@ const Gallery = lazy(() =>
     import("./gallery").then((module) => ({ default: module.Gallery })),
 );
 import { designGroups, designGroup, sampleSnapshot } from "./starter-content";
+import { fastGames } from "./bundled-icons";
 import { Page } from "./render";
 
 export const studioSections = [
@@ -864,7 +865,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                         </small>
                     </div>
                     <div className="studio-design-grid">
-                        {group.designs.map((design: Data) => (
+                        {group.designs.map((design: Data, index: number) => (
                             <button
                                 className="studio-design-tile"
                                 key={design.key}
@@ -878,16 +879,26 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                                     className="studio-design-art"
                                     data-family={group.type_key}
                                 >
-                                    <img
-                                        src={
-                                            group.type_key ===
-                                            "promotion_collection"
+                                    {group.type_key === "icon_navigation" ? (
+                                        <div className="studio-game-art">
+                                            {fastGames.slice(index * 4, index * 4 + 4).map((game) => (
+                                                <img
+                                                    key={game.key}
+                                                    src={game.still || game.src}
+                                                    alt=""
+                                                    loading="lazy"
+                                                />
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <img
+                                            src={group.type_key === "promotion_collection"
                                                 ? "/design-presets/expanded-promotions.webp"
-                                                : "/design-presets/stadium.webp"
-                                        }
-                                        alt=""
-                                        loading="lazy"
-                                    />
+                                                : "/design-presets/stadium.webp"}
+                                            alt=""
+                                            loading="lazy"
+                                        />
+                                    )}
                                     <span>{design.label.split(".")[0]}</span>
                                 </div>
                                 <strong>{design.label}</strong>

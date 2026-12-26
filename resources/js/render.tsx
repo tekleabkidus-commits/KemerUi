@@ -8,7 +8,7 @@ import {
     ModuleMotionSection,
     hasPresentation,
 } from "./design-renderer";
-import bundledIcons from "../../contracts/bundled_icons.json";
+import { bundledIcon } from "./bundled-icons";
 import { moduleMotion } from "./design-options";
 import { Contact } from "./form";
 import {
@@ -23,7 +23,6 @@ import {
 } from "react";
 import type { Data } from "./model";
 import QRCode from "qrcode";
-const icons: Data = bundledIcons;
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
     (!x.ends_at || Date.parse(x.ends_at) > now);
@@ -743,16 +742,29 @@ function Block({ n, ctx }: Data) {
             />
         );
     }
-    const icon = (a: Data) =>
-        a?.icon && (
+    const icon = (a: Data) => {
+        if (!a?.icon) return null;
+        const preset = bundledIcon(a.icon.key);
+        return (
             <span className="symbol" style={{ fontSize: n.style?.icon_size }}>
-                {a.icon.media
-                    ? image(a.icon.media)
-                    : Object.hasOwn(icons, a.icon.key)
-                      ? icons[a.icon.key]
-                      : null}
+                {a.icon.media ? (
+                    image(a.icon.media)
+                ) : typeof preset === "object" ? (
+                    <picture className="game-icon">
+                        {preset.still && (
+                            <source
+                                media="(prefers-reduced-motion: reduce)"
+                                srcSet={preset.still}
+                            />
+                        )}
+                        <img loading="lazy" src={preset.src} alt="" />
+                    </picture>
+                ) : (
+                    preset
+                )}
             </span>
         );
+    };
     const buttons = (a: Data[] = []) =>
         !!a.length && (
             <div className="row">

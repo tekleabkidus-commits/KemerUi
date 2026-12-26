@@ -610,6 +610,96 @@
     aspect-ratio: 1;
     object-fit: contain;
 }
+/* Fast Games uses both square and landscape source images. */
+.cms .game-icon {
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+    background: #0b1523;
+}
+.cms .icon_navigation .symbol .game-icon img {
+    aspect-ratio: 3 / 2;
+    height: 100%;
+}
+.cms .icon_navigation .tile .symbol:has(.game-icon) {
+    width: 5em;
+    border-radius: 8px;
+}
+.cms .icon_navigation.grid .tile:has(.game-icon) :is(a, button) {
+    justify-content: flex-start;
+}
+.cms .icon_navigation .tile:has(.game-icon) > .kd-unconfigured {
+    width: 100%;
+    padding-inline: 4px;
+    text-align: center;
+}
+.cms .icon_navigation .tile:has(.game-icon) [aria-hidden="true"] {
+    max-width: 100%;
+}
+.cms .kd-navigation .game-icon {
+    position: absolute;
+    inset: 0;
+}
+.cms .icon_navigation .kd-treatment-circle .symbol .game-icon img {
+    aspect-ratio: 1;
+}
+.cms .icon_navigation .kd-rail:has(.game-icon) .kd-controls button {
+    width: auto;
+    height: auto;
+    padding: 8px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+}
+.cms .icon_navigation .kd-rail:has(.game-icon) .kd-controls button:disabled {
+    opacity: 0.45;
+}
+.cms .icon_navigation:is(.grid, .pill) > nav:has(.game-icon) {
+    overflow: clip;
+}
+.cms .icon_navigation.grid .kd-grid:has(.game-icon) {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: min(12px, 2cqi);
+}
+.cms .icon_navigation .kd-grid:has(.game-icon) .kd-navigation {
+    max-width: 100%;
+    margin-inline: auto;
+}
+.cms .icon_navigation .kd-grid:has(.game-icon) .kd-nav-stage {
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+.cms .icon_navigation .kd-grid:has(.game-icon) .kd-treatment-full_image .kd-nav-stage {
+    aspect-ratio: 130 / 92;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-rail-item {
+    max-width: 100%;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-navigation {
+    width: auto;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button, .kd-unconfigured) {
+    flex-flow: row wrap;
+    border: 1px solid #7193ae55;
+    border-radius: 2em;
+    padding: 5px 14px 5px 6px;
+    gap: 8px;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-nav-label {
+    flex: 0 1 auto;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-nav-stage {
+    width: 52px;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-treatment-full_image .kd-nav-stage {
+    width: 74px;
+}
 .cms .promotion_collection .promotion {
     display: grid;
     gap: var(--gap);

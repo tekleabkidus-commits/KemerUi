@@ -102,25 +102,14 @@ function sample(m: Data, variant: string) {
         }));
     }
     if (m.id === "M03") {
-        n.content.items = Array.from({ length: 8 }, (_, i) => ({
-            ...n.content.items[0],
-            id: "item_" + i,
-            label: { en: "Product " + (i + 1), am: "ምርት " + (i + 1) },
-            icon: {
-                source: "bundled",
-                key: [
-                    "home",
-                    "star",
-                    "gift",
-                    "heart",
-                    "information",
-                    "shield",
-                    "phone",
-                    "mail",
-                ][i],
-            },
-            highlight: i === 0,
-        }));
+        const action = n.content.items[0].action;
+        const { items, mobile_columns, desktop_columns } = node(m.type_key, variant).content;
+        n.content = {
+            ...n.content,
+            mobile_columns,
+            desktop_columns,
+            items: items.map((item: Data) => ({ ...item, action })),
+        };
     }
     return n;
 }

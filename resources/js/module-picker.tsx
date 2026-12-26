@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { modules, node, type Data } from "./model";
 import { Page } from "./render";
+import { fastGames } from "./bundled-icons";
 import { designGroup, designGroups, moduleAnimations, sampleSnapshot } from "./starter-content";
 
 function Thumbnail({ family, lang, onPreview }: Data) {
@@ -22,7 +23,9 @@ function Thumbnail({ family, lang, onPreview }: Data) {
         <div className="module-thumbnail" aria-hidden="true" inert>
             {visible ? <div className="module-thumbnail-page">
                 <Page snapshot={sample} lang={lang} select={() => {}} />
-            </div> : <img src="/design-presets/stadium.webp" alt="" loading="lazy" />}
+            </div> : <img src={family.type_key === "icon_navigation"
+                ? fastGames[0].still || fastGames[0].src
+                : "/design-presets/stadium.webp"} alt="" loading="lazy" />}
         </div>
         <button type="button" onClick={onPreview} aria-label={"Preview " + family.name}>
             <strong>{family.id} · {family.name}</strong>
@@ -53,6 +56,7 @@ export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
     const found = modules.filter((m) => {
         const options = designGroup(m.type_key);
         return [m.id, m.name, m.type_key, options?.label || "",
+            ...(m.type_key === "icon_navigation" ? ["Fast Games", ...fastGames.map((game) => game.name)] : []),
             ...m.variants.map((variant: Data) => variant.label),
             ...(options?.designs || []).map((option: Data) => option.label + " " + (option.preview || "")),
             ...(options?.animations || []).map((option: Data) => option.label)]

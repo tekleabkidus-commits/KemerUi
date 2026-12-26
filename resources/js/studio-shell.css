@@ -756,6 +756,21 @@ body:has(.login) {
     object-fit: cover;
     opacity: 0.85;
 }
+.studio-game-art {
+    display: grid;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+    height: 100%;
+    gap: 4px;
+    padding: 5px;
+}
+.studio-game-art img {
+    min-width: 0;
+    min-height: 0;
+    border-radius: 7px;
+    background: #0b1523;
+    object-fit: contain;
+    opacity: 1;
+}
 .studio-design-art > span {
     position: absolute;
     top: 11px;

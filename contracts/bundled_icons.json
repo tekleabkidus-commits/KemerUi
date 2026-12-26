@@ -9,5 +9,87 @@
   "heart": "♥",
   "shield": "◈",
   "gift": "✦",
-  "check": "✓"
+  "check": "✓",
+  "game_zeppelin": {
+    "name": "Zeppelin",
+    "src": "/design-presets/fast-games/zeppelin.webp",
+    "still": "/design-presets/fast-games/zeppelin-still.webp"
+  },
+  "game_minesweeper": {
+    "name": "Minesweeper",
+    "src": "/design-presets/fast-games/minesweeper.webp"
+  },
+  "game_chicken_road": {
+    "name": "Chicken Road",
+    "src": "/design-presets/fast-games/chicken-road.webp"
+  },
+  "game_aviator": {
+    "name": "Aviator",
+    "src": "/design-presets/fast-games/aviator.gif",
+    "still": "/design-presets/fast-games/aviator-still.webp"
+  },
+  "game_ninja_crash": {
+    "name": "Ninja Crash",
+    "src": "/design-presets/fast-games/ninja-crash.webp"
+  },
+  "game_aviatrix": {
+    "name": "Aviatrix",
+    "src": "/design-presets/fast-games/aviatrix.webp"
+  },
+  "game_jetx": {
+    "name": "JetX",
+    "src": "/design-presets/fast-games/jetx.webp"
+  },
+  "game_hi_lo": {
+    "name": "Hi Lo",
+    "src": "/design-presets/fast-games/hi-lo.webp"
+  },
+  "game_crash": {
+    "name": "Crash",
+    "src": "/design-presets/fast-games/crash.webp"
+  },
+  "game_crasher": {
+    "name": "Crasher",
+    "src": "/design-presets/fast-games/crash.webp"
+  },
+  "game_rocketon": {
+    "name": "Rocketon",
+    "src": "/design-presets/fast-games/rocketon.webp"
+  },
+  "game_plinkox": {
+    "name": "PlinkoX",
+    "src": "/design-presets/fast-games/plinkox.webp"
+  },
+  "game_maestro": {
+    "name": "Maestro",
+    "src": "/design-presets/fast-games/maestro.webp"
+  },
+  "game_jetx3": {
+    "name": "JetX3",
+    "src": "/design-presets/fast-games/jetx3.webp"
+  },
+  "game_cash_show": {
+    "name": "Cash Show",
+    "src": "/design-presets/fast-games/cash-show.webp"
+  },
+  "game_fish_road": {
+    "name": "Fish Road",
+    "src": "/design-presets/fast-games/fish-road.webp"
+  },
+  "game_turbo_mines": {
+    "name": "Turbo Mines",
+    "src": "/design-presets/fast-games/turbo-mines.webp"
+  },
+  "game_penalty": {
+    "name": "Penalty",
+    "src": "/design-presets/fast-games/penalty.webp"
+  },
+  "game_keno_express": {
+    "name": "Keno Express",
+    "src": "/design-presets/fast-games/keno-express.webp"
+  },
+  "game_jungle_wheel": {
+    "name": "Jungle Wheel",
+    "src": "/design-presets/fast-games/jungle-wheel.webp"
+  }
 }
