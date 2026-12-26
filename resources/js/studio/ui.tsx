@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Children, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
     Check,
     ChevronLeft,
@@ -304,7 +304,7 @@ export function Pill({ tone = "", children }: { tone?: string; children: ReactNo
 }
 
 export function Problem({ children }: { children?: ReactNode }) {
-    if (!children) return null;
+    if (!Children.toArray(children).some((child) => child !== "")) return null;
     return (
         <div className="k-problem" role="alert">
             <TriangleAlert size={16} />

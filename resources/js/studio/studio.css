@@ -385,6 +385,9 @@ body {
         background: var(--amber-soft);
         color: var(--amber);
     }
+    .k-note:not(:last-child) {
+        margin-bottom: 16px;
+    }
     .k-note p {
         color: inherit;
         margin-bottom: 10px;

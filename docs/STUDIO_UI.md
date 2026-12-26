@@ -72,4 +72,4 @@ Drafts, media and versions are described in [API](API.md), and accounts in [sign
 
 ## Checks
 
-`npm test` covers the editor's rules without a browser. `tests/studio-pages.mjs`, `studio-publish.mjs`, `studio-places.mjs`, `studio-settings.mjs` and `studio-accounts.mjs` work through the real application in Chromium, including a second website that shows a page by its script. [CI](../.github/workflows/check.yml) runs all of them.
+`npm test` covers the editor's rules without a browser. `tests/studio-pages.mjs`, `studio-publish.mjs`, `studio-places.mjs`, `studio-settings.mjs`, `studio-brands.mjs` and `studio-accounts.mjs` work through the real application in Chromium, including a second website that shows a page by its script. [CI](../.github/workflows/check.yml) runs all of them.

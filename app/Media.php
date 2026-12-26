@@ -144,6 +144,33 @@ class Media
         });
     }
 
+    /** Give another brand its own copy of a ready file. The caller discards the written files when it fails. */
+    public static function copyTo(string $brand, string $id, object $m, array &$written): void
+    {
+        $paths = ["originals/$m->id" => "originals/$id"];
+        foreach (json_decode($m->variants) as $variant) {
+            $paths["variants/$m->id/$variant->file"] = "variants/$id/$variant->file";
+        }
+        foreach ($paths as $from => $to) {
+            abort_unless(Storage::copy($from, $to), 503, 'Could not copy private media.');
+            $written[] = $to;
+        }
+        DB::table('media')->insert(['brand' => $brand, 'id' => $id, 'name' => $m->name, 'uploader' => auth()->id(), 'mime' => $m->mime, 'bytes' => $m->bytes, 'width' => $m->width, 'height' => $m->height, 'state' => 'ready', 'variants' => $m->variants, 'metadata' => $m->metadata]);
+        Scope::audit($brand, 'media.copied', $id, 1);
+    }
+
+    /** Remove the files of a copy that was rolled back. */
+    public static function discard(array $written): void
+    {
+        foreach ($written as $key) {
+            try {
+                Storage::delete($key);
+            } catch (\Throwable $error) {
+                report($error);
+            }
+        }
+    }
+
     public static function replaceReference(object $ref, string $new): void
     {
         // A download must keep its explicitly selected rendition. Ordinary

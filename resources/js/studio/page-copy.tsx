@@ -5,25 +5,28 @@ import { abilities, kinds } from "./context";
 import { useAction } from "./hooks";
 import { Button, Loading, Problem } from "./ui";
 
-/** In another brand, an image or form of this page needs a partner there. */
+/** In another brand, a table or form of this page needs a partner there. A file comes along unless another is chosen. */
 function Replacement({ resource, id, target }: { resource: Data; id: string; target: string }) {
     const [chosen, choose] = useState<Data>();
     const { items, controls } = useChoices(
         "brands/" + target + "/" + resource.kind + "?" + new URLSearchParams(resource.filter),
         kinds[resource.kind]?.many.toLowerCase() || resource.kind,
     );
+    const file = resource.kind === "media";
     return (
         <fieldset>
-            <legend>Instead of “{resource.name}”</legend>
+            <legend>
+                {file ? "Image" : "Instead of"} “{resource.name}”
+            </legend>
             {controls}
             <select
                 name={id}
-                required
+                required={!file}
                 aria-label={"Replacement for " + resource.name}
                 value={chosen?.id ?? ""}
                 onChange={(event) => choose(items.find((item) => item.id === event.target.value))}
             >
-                <option value="">Choose…</option>
+                <option value="">{file ? "Copy it too" : "Choose…"}</option>
                 {[...(chosen && !items.includes(chosen) ? [chosen] : []), ...items]
                     .filter((item, i, all) => all.findIndex(({ id }) => id === item.id) === i)
                     .map((item) => (

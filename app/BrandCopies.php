@@ -4,7 +4,6 @@ namespace App;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class BrandCopies
@@ -126,7 +125,7 @@ class BrandCopies
                 $brand = $result['id'];
                 foreach ($map as $id => $new) {
                     if (isset($this->files[$id])) {
-                        $this->copyFile($brand, $new, $this->files[$id]);
+                        Media::copyTo($brand, $new, $this->files[$id], $this->written);
                     }
                 }
                 foreach ($map as $id => $new) {
@@ -191,29 +190,8 @@ class BrandCopies
                 return $result;
             });
         } catch (\Throwable $e) {
-            // Clean only this attempt's new object keys when the database rolls back.
-            foreach ($this->written as $key) {
-                try {
-                    Storage::delete($key);
-                } catch (\Throwable $error) {
-                    report($error);
-                }
-            }
+            Media::discard($this->written);
             throw $e;
         }
-    }
-
-    private function copyFile($brand, $id, $m)
-    {
-        $paths = ["originals/$m->id" => "originals/$id"];
-        foreach (json_decode($m->variants) as $variant) {
-            $paths["variants/$m->id/$variant->file"] = "variants/$id/$variant->file";
-        }
-        foreach ($paths as $from => $to) {
-            abort_unless(Storage::copy($from, $to), 503, 'Could not copy private media.');
-            $this->written[] = $to;
-        }
-        DB::table('media')->insert(['brand' => $brand, 'id' => $id, 'name' => $m->name, 'uploader' => auth()->id(), 'mime' => $m->mime, 'bytes' => $m->bytes, 'width' => $m->width, 'height' => $m->height, 'state' => 'ready', 'variants' => $m->variants, 'metadata' => $m->metadata]);
-        Scope::audit($brand, 'media.copied', $id, 1);
     }
 }

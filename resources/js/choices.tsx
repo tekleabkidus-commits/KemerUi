@@ -43,7 +43,9 @@ export function useChoices(path: string, title: string, generation = 0) {
         };
     }, [url, generation, epoch]);
     const current = result.url === url && !error;
-    const controls = (
+    // A short list needs no search.
+    const few = !error && !search && (result.total ?? 0) <= 8;
+    const controls = few ? null : (
         <div className="k-choice">
             <label>
                 Search {title}
@@ -63,24 +65,24 @@ export function useChoices(path: string, title: string, generation = 0) {
                 <small role="status">Loading {title}…</small>
             ) : (
                 <>
-                    <small role="status">
-                        {result.total} {title} · {result.page} / {result.pages}
-                    </small>
                     {result.pages > 1 && (
                         <>
+                            <small role="status">
+                                Page {result.page} of {result.pages}
+                            </small>
                             <button
                                 type="button"
                                 disabled={result.page === 1}
                                 onClick={() => turn(result.page - 1)}
                             >
-                                Previous {title}
+                                Previous
                             </button>
                             <button
                                 type="button"
                                 disabled={result.page === result.pages}
                                 onClick={() => turn(result.page + 1)}
                             >
-                                Next {title}
+                                Next
                             </button>
                         </>
                     )}

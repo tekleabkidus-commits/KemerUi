@@ -65,7 +65,7 @@ class PageCopyTest extends BrandCase
         $this->postJson($this->url.'/pages/copy-review', ['source_brand' => $other, 'source_id' => $approved['id']] + $source)->assertNotFound();
     }
 
-    public function test_copy_requires_target_media_and_checks_stale_page()
+    public function test_copy_brings_its_files_or_uses_a_chosen_one_and_checks_stale_page()
     {
         Storage::fake();
         $other = $this->brandFor($this->owner);
@@ -89,7 +89,12 @@ class PageCopyTest extends BrandCase
         $apply()->assertOk()->assertJsonPath('document.nodes.0.content.image.asset_id', $new);
         $copy($id)->assertUnprocessable();
         $copy($new)->assertOk()->assertJsonPath('document.nodes.0.content.image.asset_id', $new)->assertJsonMissingPath('document.nodes.0.content.image.variant_id');
-        $upload($target);
+        $files = count(Storage::allFiles());
+        $own = $copy('')->assertOk()->json('document.nodes.0.content.image.asset_id');
+        $this->assertNotContains($own, [$id, $new]);
+        $this->assertDatabaseHas('media', ['id' => $own, 'brand' => $other, 'state' => 'ready', 'name' => 'a.png']);
+        $this->assertGreaterThan($files, count(Storage::allFiles()));
+        $this->get('/media/'.$own.'/320')->assertOk();
         $apply()->assertConflict();
         $this->putJson($page.'/draft',['document' => $doc],['If-Match' => '"v1"'])->assertOk();
         $copy($new)->assertStatus(412);

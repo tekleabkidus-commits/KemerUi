@@ -4,6 +4,8 @@ namespace App;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
 
 class PageCopies
 {
@@ -120,8 +122,15 @@ class PageCopies
         abort_unless($request->header('If-Match') === $page->etag, 412, 'Source page changed. Review the copy again.');
         abort_unless(hash_equals($token, $request->review_token), 409, 'Copy inputs changed. Review again.');
         $map = $request->input('resources', []);
+        $files = [];
         foreach ($review['resources'] as $id => $resource) {
-            abort_unless(\Illuminate\Support\Str::isUuid($map[$id] ?? null) && $eligible[$id]->whereId($map[$id])->exists(), 422, 'Choose a replacement in the target brand.');
+            if ($resource['kind'] === 'media' && ! ($map[$id] ?? null)) {
+                // Without another choice the page brings its own file.
+                $files[$id] = $map[$id] = (string) Str::uuid();
+
+                continue;
+            }
+            abort_unless(Str::isUuid($map[$id] ?? null) && $eligible[$id]->whereId($map[$id])->exists(), 422, 'Choose a replacement in the target brand.');
         }
         $retain = $request->input('retain', []);
         if ($cross) {
@@ -157,11 +166,22 @@ class PageCopies
         $doc->settings->title->{$doc->default_locale} = $request->name;
         $body = ['name' => $request->name, 'document' => $doc];
         $r = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($body, JSON_THROW_ON_ERROR));
-        $response = (new Documents)->write($r, $brand, 'pages');
-        Scope::audit($brand, 'page.copied', $response->getData()->id, 1);
-        Scope::audit($source, 'page.copy_source', $page->id, $page->version);
+        $written = [];
+        try {
+            return DB::transaction(function () use ($r, $brand, $source, $page, $files, &$written) {
+                foreach ($files as $id => $new) {
+                    Media::copyTo($brand, $new, DB::table('media')->whereBrand($source)->whereId($id)->sharedLock()->first(), $written);
+                }
+                $response = (new Documents)->write($r, $brand, 'pages');
+                Scope::audit($brand, 'page.copied', $response->getData()->id, 1);
+                Scope::audit($source, 'page.copy_source', $page->id, $page->version);
 
-        return $response;
+                return $response;
+            });
+        } catch (Throwable $e) {
+            Media::discard($written);
+            throw $e;
+        }
     }
 
     private static function rekeyChildren($node)
