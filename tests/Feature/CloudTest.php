@@ -38,7 +38,7 @@ class CloudTest extends TestCase
         $password = Str::random(32);
         $args = compact('origin', 'email') + ['workspace' => 'Synthetic'];
         config(['cms.hosted_test' => true, 'app.url' => $origin, 'session.secure' => true,
-            'app.debug' => false, 'hashing.bcrypt.rounds' => 12]);
+            'app.debug' => false, 'hashing.bcrypt.rounds' => 12, 'cms.mfa_enabled' => true]);
         $prior = $_SERVER['CMS_OWNER_VERIFIER'] ?? null;
         try {
             $_SERVER['CMS_OWNER_VERIFIER'] = base64_encode(password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]));
@@ -62,3 +62,4 @@ class CloudTest extends TestCase
         $this->getJson('/api/v1/studio/session')->assertForbidden();
     }
 }
+

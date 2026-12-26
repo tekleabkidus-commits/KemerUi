@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Data } from "./model";
+import { accountUrl } from "./account-context";
 
 export function VideoPlayer({
     src,
@@ -76,7 +77,7 @@ export function VideoPlayer({
                         default={code === lang}
                         kind="captions"
                         label={code === "am" ? "አማርኛ" : "English"}
-                        src={"/media/" + id + "/0"}
+                        src={accountUrl("/media/" + id + "/0")}
                     />
                 ))}
             </video>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, uid, type Data } from "./model";
+import { accountHeaders, accountUrl } from "./account-context";
 
 export async function management(
     path: string,
@@ -7,10 +8,11 @@ export async function management(
     body?: unknown,
     etag?: string,
 ) {
-    const response = await fetch("/api/v1/" + path, {
+    const response = await fetch(accountUrl("/api/v1/" + path), {
         method,
         headers: {
             Accept: "application/json",
+            ...accountHeaders(),
             "Content-Type": "application/json",
             "X-CSRF-TOKEN":
                 document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")

@@ -1,17 +1,14 @@
-import catalog from "../../contracts/module_catalogue.json";
+import { editorialModules, moduleDisplayName } from "./module-labels";
 import { seedNode, designGroup } from "./starter-content";
+import { accountHeaders, accountUrl } from "./account-context";
 export type Data = Record<string, any>;
-export const modules: Data[] = catalog.modules;
+export const modules: Data[] = editorialModules;
 export const uid = () => crypto.randomUUID();
 const plainLabel = (s: string) =>
     s.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
-/** Editorial family names use the requested original-module collection prefix. */
+/** Number the seven edited families while retaining original names elsewhere. */
 export function moduleName(value: string | Data): string {
-    const family = typeof value === "string"
-        ? modules.find((m) => m.type_key === value || m.id === value)
-        : value;
-    if (!family) return plainLabel(String(value));
-    return "1. " + String(family.name || family.type_key).replace(/^1[.·]\s*/, "");
+    return moduleDisplayName(value);
 }
 export const label = (s: string) =>
     modules.some((m) => m.type_key === s) ? moduleName(s) : plainLabel(s);
@@ -116,16 +113,17 @@ export async function api(
 ): Promise<any> {
     const file = body instanceof FormData;
     const r = await fetch(
-        "/api/v1/" +
+        accountUrl("/api/v1/" +
             (path.startsWith("brands") ||
             (path === "session" && method === "GET")
                 ? "studio/"
                 : "") +
-            path,
+            path),
         {
             method,
             headers: {
                 Accept: "application/json",
+                ...accountHeaders(),
                 "X-CSRF-TOKEN": document.querySelector<HTMLMetaElement>(
                     "meta[name=csrf-token]",
                 )!.content,

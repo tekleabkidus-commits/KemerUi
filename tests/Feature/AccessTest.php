@@ -11,6 +11,12 @@ use OTPHP\TOTP;
 
 class AccessTest extends BrandCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['cms.mfa_enabled' => true]);
+    }
+
     public function test_authenticated_password_is_insufficient_and_recovery_is_single_use()
     {
         $password = Str::random(32);
@@ -209,6 +215,24 @@ class AccessTest extends BrandCase
         $this->assertDatabaseHas('workspaces', ['owner' => $admin->id]);
     }
 
+    public function test_paused_mfa_does_not_block_a_password_confirmed_reviewed_ownership_transfer()
+    {
+        config(['cms.mfa_enabled' => false]);
+        $admin = User::factory()->create();
+        $this->assign($admin, 'Administrator');
+        $password = Str::random(32);
+        $this->owner->forceFill(compact('password'))->save();
+        $admin->forceFill(compact('password'))->save();
+        $path = $this->url.'/ownership';
+        $body = ['password' => $password, 'recipient' => $admin->id];
+        $this->actingAs($this->owner)->putJson($path, ['password' => 'wrong'] + $body)->assertForbidden();
+        $this->putJson($path, $body)->assertNoContent();
+        $this->assertNull($admin->fresh()->mfa_secret);
+        $this->actingAs($admin)->postJson($path, compact('password'))->assertNoContent();
+        $this->assertDatabaseHas('workspaces', ['owner' => $admin->id]);
+        $this->actingAs($this->owner)->getJson($this->url.'/members')->assertNotFound();
+    }
+
     public function test_combined_permission_and_integration_opt_in()
     {
         $publisher = User::factory()->create();
@@ -228,3 +252,4 @@ class AccessTest extends BrandCase
         $this->putJson($this->url.'/origins', ['origins' => []])->assertForbidden();
     }
 }
+

@@ -1,0 +1,21 @@
+.module-family-group {
+    min-width: 0;
+    margin-block: 22px;
+}
+.module-family-group > header {
+    border-bottom: 1px solid #8798b24d;
+    padding-bottom: 10px;
+}
+.module-family-group > header h3 {
+    margin: 0 0 5px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: inherit;
+}
+.module-family-group > header p {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: inherit;
+    opacity: 0.78;
+}

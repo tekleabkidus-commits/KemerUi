@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (HostedOwner::enabled()) {
+        if (config('cms.persistent_sign_in') === true || HostedOwner::enabled()) {
             $this->app['session']->extend('database', fn ($app) => new HostedOwnerSessions(
                 $app['db']->connection(config('session.connection')),
                 config('session.table'), config('session.lifetime'), $app

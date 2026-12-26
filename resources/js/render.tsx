@@ -1,3 +1,4 @@
+import { accountUrl } from "./account-context";
 import { VideoPlayer } from "./video-player";
 import {
     ActionDesign,
@@ -559,7 +560,7 @@ function Block({ n, ctx }: Data) {
         return (
             <a
                 className={treatment}
-                href={href}
+                href={accountUrl(href)}
                 download={
                     a.type === "download"
                         ? a.payload.filename || true
@@ -663,7 +664,7 @@ function Block({ n, ctx }: Data) {
     function src(o: Data) {
         const list = s.media?.[o?.asset_id];
         return list?.length
-            ? "/media/" + o.asset_id + "/" + list.at(-1).file
+            ? accountUrl("/media/" + o.asset_id + "/" + list.at(-1).file)
             : undefined;
     }
     function image(o: Data, mobile?: Data) {
@@ -716,10 +717,9 @@ function Block({ n, ctx }: Data) {
                         : variants
                               .map(
                                   (a: Data) =>
-                                      "/media/" +
-                                      o.asset_id +
-                                      "/" +
-                                      a.file +
+                                      accountUrl(
+                                          "/media/" + o.asset_id + "/" + a.file,
+                                      ) +
                                       " " +
                                       a.width +
                                       "w",

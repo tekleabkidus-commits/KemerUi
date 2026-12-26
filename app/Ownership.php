@@ -43,7 +43,9 @@ class Ownership
                 $recipient = $actor;
             }
             abort_unless(DB::table('members')->whereBrand($brand)->whereStaff($recipient)->whereSuspended(false)->whereRole('Administrator')->lockForUpdate()->first(), 403);
-            abort_unless(DB::table('users')->whereId($recipient)->whereNotNull('mfa_secret')->exists(), 409, 'The administrator must enroll in MFA first.');
+            if (config('cms.mfa_enabled') === true) {
+                abort_unless(DB::table('users')->whereId($recipient)->whereNotNull('mfa_secret')->exists(), 409, 'The administrator must enroll in MFA first.');
+            }
             if ($propose) {
                 DB::table('ownership_offers')->updateOrInsert(['workspace' => $b->workspace], compact('brand', 'actor', 'recipient') + ['expires' => now()->addDay()]);
                 Scope::audit($brand, 'ownership.offered', $recipient);

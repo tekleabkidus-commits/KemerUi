@@ -1,3 +1,4 @@
+import { accountUrl } from "./account-context";
 import { useEffect, useState } from "react";
 import { api, label, uid, type Data } from "./model";
 
@@ -88,7 +89,9 @@ export function NewBrand({ session }: Data) {
                         undefined,
                         requestId,
                     );
-                    location.href = "/admin/brands/" + b.id + "/pages";
+                    location.href = accountUrl(
+                        "/admin/brands/" + b.id + "/pages",
+                    );
                 } catch (e) {
                     setError((e as Error).message);
                     setSaving(false);

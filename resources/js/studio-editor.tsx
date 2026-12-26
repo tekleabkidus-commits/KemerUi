@@ -1,3 +1,4 @@
+import { accountUrl } from "./account-context";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "./render";
 import { label, modules, type Data } from "./model";
@@ -477,12 +478,12 @@ export function StudioMediaPicker({ ctx, video, value, onChange }: Data) {
                                     ) : (
                                         <img
                                             alt=""
-                                            src={
+                                            src={accountUrl(
                                                 "/media/" +
-                                                asset.id +
-                                                "/" +
-                                                asset.variants[0]?.file
-                                            }
+                                                    asset.id +
+                                                    "/" +
+                                                    asset.variants[0]?.file,
+                                            )}
                                             loading="lazy"
                                         />
                                     )}

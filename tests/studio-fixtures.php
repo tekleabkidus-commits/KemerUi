@@ -27,6 +27,10 @@ $fixture = DB::transaction(function () {
         $password = Str::random(40);
         $user = User::factory()->create(['name' => 'Studio CI '.ucfirst($role),
             'email' => $role.'-'.$suffix.'@example.org', 'password' => $password]);
+        if ($role === 'owner') {
+            // A retained enrollment must not cause a challenge while the requested hold is active.
+            $user->forceFill(['mfa_secret' => OTPHP\TOTP::generate()->getSecret()])->save();
+        }
         $credentials[$role] = ['id' => $user->id, 'email' => $user->email, 'password' => $password];
     }
     $brandFor = function (int $owner, string $name): array {
@@ -87,6 +91,17 @@ $fixture = DB::transaction(function () {
     if (! DB::table('media')->whereId($logo)->whereState('ready')->exists()) {
         throw new RuntimeException('Studio logo fixture did not complete normal media processing.');
     }
+    $foreignLogo = (string) Str::uuid();
+    if (! Storage::put('originals/'.$foreignLogo, $logoBytes)) {
+        throw new RuntimeException('Could not prepare the second account image fixture.');
+    }
+    DB::table('media')->insert(['id' => $foreignLogo, 'brand' => $foreign['brand'], 'name' => 'Other account private image.webp',
+        'state' => 'processing', 'mime' => 'image/webp', 'bytes' => strlen($logoBytes),
+        'metadata' => json_encode(['alt' => ['en' => 'Second account private image']])]);
+    (new ProcessMedia($foreignLogo))->handle();
+    if (! DB::table('media')->whereId($foreignLogo)->whereState('ready')->exists()) {
+        throw new RuntimeException('The second account image fixture did not complete.');
+    }
     $connector = (string) Str::uuid();
     DB::table('integrations')->insert(['id' => $connector, 'brand' => $own['brand'], 'kind' => 'connectors', 'state' => 'disabled',
         'settings' => json_encode(['name' => 'Studio connector sample', 'adapter' => 'synthetic',
@@ -94,11 +109,9 @@ $fixture = DB::transaction(function () {
             'refresh_seconds' => 300, 'max_stale_seconds' => 900, 'allowed_module_types' => ['leaderboard'], 'enabled' => false]),
         'snapshot' => '{"private":"PRIVATE_PROVIDER_SNAPSHOT"}']);
 
-    unset($credentials['foreign']);
-
     return $own + ['credentials' => $credentials, 'foreign_brand' => $foreign['brand'],
         'archived' => $archived, 'submission' => $submission, 'expired' => $expired,
-        'operation' => $operation, 'connector' => $connector, 'logo' => $logo];
+        'operation' => $operation, 'connector' => $connector, 'logo' => $logo, 'foreign_logo' => $foreignLogo];
 });
 
 echo json_encode($fixture, JSON_THROW_ON_ERROR);

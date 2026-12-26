@@ -19,6 +19,15 @@ import { NewBrand } from "./new-brand";
 import { MediaMetadata } from "./media";
 import { PageCopy } from "./page-copy";
 import { Access } from "./access";
+import { AccountSwitcher } from "./account-switcher";
+import {
+    accountSlot,
+    accountUrl,
+    contextualUrl,
+    forgetAccount,
+    rememberAccount,
+    savedAccounts,
+} from "./account-context";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -111,10 +120,12 @@ function Login() {
                 token,
             });
             if (!recover)
-                location.href = location.pathname.startsWith("/admin/brands/")
-                    ? location.pathname
-                    : "/admin";
-            else if (token) location.href = "/admin/login";
+                location.href = accountUrl(
+                    location.pathname.startsWith("/admin/brands/")
+                        ? location.pathname
+                        : "/admin",
+                );
+            else if (token) location.href = accountUrl("/admin/login");
             else say(result.message);
         } catch (error) {
             say(String(error));
@@ -173,7 +184,11 @@ function Login() {
                             defaultValue={
                                 new URLSearchParams(location.search).get(
                                     "email",
-                                ) || ""
+                                ) ||
+                                savedAccounts().find(
+                                    (item) => item.slot === accountSlot(),
+                                )?.email ||
+                                ""
                             }
                         />
                     </label>
@@ -216,7 +231,7 @@ function Login() {
                         type="button"
                         className="link"
                         onClick={() => {
-                            if (token) location.href = "/";
+                            if (token) location.href = accountUrl("/admin");
                             else toggle(!recover);
                             say("");
                         }}
@@ -227,6 +242,12 @@ function Login() {
                         Your account gives you access only to the brands and
                         tools assigned to you.
                     </p>
+                    {!recover && (
+                        <p className="studio-auth-note">
+                            Stay signed in on this browser until you sign out.
+                        </p>
+                    )}
+                    <AccountSwitcher login />
                 </form>
             </section>
         </main>
@@ -240,7 +261,10 @@ const logout = () => {
     )
         return;
     api("session", "DELETE")
-        .then(() => (location.href = "/"))
+        .then(() => {
+            forgetAccount();
+            location.href = accountUrl("/admin/login");
+        })
         .catch(alert);
 };
 function PinnedVersions({ entry }: Data) {
@@ -401,7 +425,7 @@ function Studio({ session: initialSession }: Data) {
         window.history.replaceState(
             null,
             "",
-            b?.id ? "/admin/brands/" + b.id + "/" + k : "/admin",
+            accountUrl(b?.id ? "/admin/brands/" + b.id + "/" + k : "/admin"),
         );
         return true;
     };
@@ -722,7 +746,9 @@ function Studio({ session: initialSession }: Data) {
                     <h1>Access changed</h1>
                     <p>
                         Your access has changed.{" "}
-                        <a href="/admin">Check access and sign in again</a>
+                        <a href={accountUrl("/admin")}>
+                            Check access and sign in again
+                        </a>
                     </p>
                 </div>
             </main>
@@ -906,11 +932,11 @@ function Studio({ session: initialSession }: Data) {
                         {kind === "audit-events" && admin && (
                             <a
                                 download
-                                href={
+                                href={accountUrl(
                                     "/api/v1/studio/" +
-                                    base +
-                                    "audit-events/export"
-                                }
+                                        base +
+                                        "audit-events/export",
+                                )}
                             >
                                 Export latest 100 events
                             </a>
@@ -1412,12 +1438,12 @@ function Studio({ session: initialSession }: Data) {
                                         x.mime.startsWith("image/") && (
                                             <img
                                                 width={86}
-                                                src={
+                                                src={accountUrl(
                                                     "/media/" +
-                                                    x.id +
-                                                    "/" +
-                                                    x.variants[0].file
-                                                }
+                                                        x.id +
+                                                        "/" +
+                                                        x.variants[0].file,
+                                                )}
                                             />
                                         )}
                                     <strong>{x.name}</strong>
@@ -2127,7 +2153,9 @@ function Studio({ session: initialSession }: Data) {
                                                     )}
                                                 </ul>
                                                 <a
-                                                    href={dialog.preview.url}
+                                                    href={accountUrl(
+                                                        dialog.preview.url,
+                                                    )}
                                                     target="_blank"
                                                     rel="noreferrer"
                                                 >
@@ -2567,6 +2595,18 @@ function Embed({ item, origin, settings }: Data) {
 }
 const root = createRoot(document.getElementById("root")!);
 async function start() {
+    // An invitation opens a new account slot instead of replacing the default
+    // account already signed in in another tab. Its fragment stays on this page.
+    if (location.pathname === "/admin/invite" && !accountSlot()) {
+        location.replace(
+            contextualUrl(
+                location.pathname + location.search + location.hash,
+                crypto.randomUUID(),
+                location.origin,
+            ),
+        );
+        return;
+    }
     if (
         location.pathname.startsWith("/admin/reset/") ||
         (location.pathname === "/admin/login" &&
@@ -2593,6 +2633,7 @@ async function start() {
     )
         return root.render(<Access mode="replace" />);
     const session = await api("session");
+    rememberAccount(session.user);
     const requested = location.pathname.match(
         /^\/admin\/brands\/([^/]+)(?:\/([^/]+))?/,
     );
@@ -2616,7 +2657,7 @@ async function start() {
                             Check the link or ask your workspace owner for
                             access.
                         </p>
-                        <a href="/admin">Return to studio</a>
+                        <a href={accountUrl("/admin")}>Return to studio</a>
                     </div>
                 </main>,
             );

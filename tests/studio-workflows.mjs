@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 
 if (process.env.KEMER_TEST_LOCAL !== "yes" || !process.env.KEMER_UI_FIXTURE)
@@ -62,23 +61,11 @@ function passed(name) {
     results.push(name);
     console.log("Studio workflow PASS: " + name);
 }
-async function login(page, credentials, enroll = false) {
+async function login(page, credentials) {
     await page.goto(origin + "/admin");
     await page.getByLabel("Email address", { exact: true }).fill(credentials.email);
     await page.getByLabel("Password", { exact: true }).fill(credentials.password);
     await button(page, "Sign in").click();
-    if (enroll) {
-        await button(page, "Set up authenticator").click();
-        const secret = await page.locator("code").innerText();
-        const code = execFileSync("php", ["-r",
-            'require "vendor/autoload.php"; echo OTPHP\\TOTP::createFromSecret(trim(stream_get_contents(STDIN)))->now();'],
-        { input: secret, encoding: "utf8" });
-        await page.getByLabel("Authenticator code", { exact: true }).fill(code);
-        await button(page, "Verify").click();
-        await page.getByText("Save your recovery codes", { exact: false }).waitFor();
-        assert.equal(await page.locator("code").count(), 8);
-        await page.getByRole("link", { name: "Continue to studio", exact: true }).click();
-    }
     await page.getByRole("navigation", { name: "Studio sections", exact: true }).waitFor();
 }
 
@@ -87,12 +74,18 @@ try {
     const page = await ownerContext.newPage();
     activePage = page;
     observe(page);
-    await login(page, fixture.credentials.owner, true);
+    await login(page, fixture.credentials.owner);
     authenticated = true;
     const session = await read(page, "/api/v1/studio/session");
     assert.equal(session.user.id, fixture.credentials.owner.id);
     assert.deepEqual(session.brands.map((brand) => brand.id), [fixture.brand]);
-    passed("real owner password sign-in, MFA enrollment and scoped Studio session");
+    const factorPolicy = await read(page, "/api/v1/mfa");
+    assert.equal(factorPolicy.paused, true);
+    assert.equal(factorPolicy.required, false);
+    assert.equal(factorPolicy.enrolled, true);
+    assert.equal(factorPolicy.verified, false);
+    assert.equal(await page.getByLabel("Authenticator code", { exact: true }).count(), 0);
+    passed("enrolled owner signs in with password only during the authenticator hold, with a scoped Studio session");
     await snapshot(page, "01-owner-overview");
 
     await section(page, "Workspace settings");
@@ -197,7 +190,7 @@ try {
 
     await button(page, "Add modules").click();
     const promotions = catalogue.find((family) => family.type_key === "promotion_collection");
-    await button(page, "Preview " + promotions.name).click();
+    await button(page, "Preview 6. Promotion cards carousel").click();
     await picker.locator(".module-picker-preview .promotion_collection").waitFor();
     await picker.getByRole("combobox", { name: "Design", exact: true }).selectOption("pocket");
     await picker.getByRole("combobox", { name: "Animation", exact: true }).selectOption("shine");

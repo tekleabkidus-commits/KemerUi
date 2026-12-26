@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api, label, type Data } from "./model";
+import { accountUrl } from "./account-context";
 
 export function BrandArchive({ base }: { base: string }) {
     const [plan, review] = useState<Data>();
@@ -30,7 +31,7 @@ export function BrandArchive({ base }: { base: string }) {
                 withdrawal: fields.get("withdrawal"),
                 cancel_pending: fields.has("cancel_pending"),
             });
-            location.replace("/admin");
+            location.replace(accountUrl("/admin"));
         } catch (err: any) {
             if (err.status === 409) review(undefined);
             report(err.message);
@@ -139,7 +140,7 @@ export function ArchivedBrands({ brands }: { brands: Data[] }) {
                 version: brand.version,
                 password,
             });
-            location.replace("/admin/" + path + "overview");
+            location.replace(accountUrl("/admin/" + path + "overview"));
         } catch (err: any) {
             report(err.message);
             working(false);

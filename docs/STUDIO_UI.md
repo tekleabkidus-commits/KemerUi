@@ -1,5 +1,11 @@
 # Studio interface implementation
 
+## Current account and module navigation updates
+
+The **Switch account** menu adds another account, switches this tab, or signs out only the selected account. Other tabs keep their own account context; switching respects unsaved edits. Authenticator prompts are temporarily paused and completed database sessions persist as described in [Staff sign-in and account switching](SIGN_IN.md).
+
+The seven edited families appear first under **Updated modules · 1–7**: **1. Animated icon navigation**, **2. Payment banners**, **3. Countdown banners**, **4. Social banners**, **5. Floating & sticky banners**, **6. Promotion cards carousel**, and **7. Support & contact panels**. The other 21 families remain in **Other modules**. Search recognizes the original names and IDs as well as the new labels. This changes editorial labels and ordering only; saved module type keys, 86 layout variants, design IDs, animation IDs and public rendering stay intact.
+
 This change implements the approved Studio concept in the existing Laravel and React CMS. It uses the current database, permissions, publication pipeline and public renderer. The static prototype is a design reference; it is not installed as a second CMS or a browser-local content database.
 
 ## Editing workflow

@@ -1,3 +1,4 @@
+import { accountUrl } from "./account-context";
 import { useEffect, useState, type FormEvent } from "react";
 import {
     ArrowRight,
@@ -703,24 +704,27 @@ function Account({ session }: Data) {
                         <ShieldCheck className="sw-large-icon" />
                         <h3>
                             {user.paused
-                                ? "Test-account authentication exception"
+                                ? "Authenticator paused"
                                 : user.enrolled
                                   ? "Authenticator enabled"
                                   : "Set up an authenticator"}
                         </h3>
                         <p>
-                            {user.enrolled
-                                ? user.remaining + " recovery codes remaining."
-                                : "Use your authenticator to verify sign-ins."}
+                            {user.paused
+                                ? "Sign in with your email and password. No authenticator code is requested."
+                                : user.enrolled
+                                  ? user.remaining +
+                                    " recovery codes remaining."
+                                  : "Use your authenticator to verify sign-ins."}
                         </p>
                         {!user.paused && (
                             <a
                                 className="sw-link-button"
-                                href={
+                                href={accountUrl(
                                     user.enrolled
                                         ? "/admin/replace-authenticator"
-                                        : "/admin/enroll"
-                                }
+                                        : "/admin/enroll",
+                                )}
                             >
                                 {user.enrolled
                                     ? "Replace authenticator"
@@ -733,13 +737,13 @@ function Account({ session }: Data) {
                         <LockKeyhole className="sw-large-icon" />
                         <h3>Keep a way back in.</h3>
                         <p>
-                            Recovery codes are displayed once during enrollment.
-                            Replacing the authenticator creates a new set and
-                            signs out other devices.
+                            {user.paused
+                                ? "Use a password recovery link if you cannot sign in. Existing authenticator settings are retained while checks are paused."
+                                : "Recovery codes are displayed once during enrollment. Replacing the authenticator creates a new set and signs out other devices."}
                         </p>
                         <a
                             className="sw-link-button"
-                            href="/admin/login?recover=1"
+                            href={accountUrl("/admin/login?recover=1")}
                         >
                             Request a password recovery link
                         </a>
@@ -1268,9 +1272,11 @@ function Brands({ base, brand, session, go }: Data) {
                                             '"v' + dialog.brand.version + '"',
                                         );
                                         location.assign(
-                                            "/admin/brands/" +
-                                                dialog.brand.id +
-                                                "/brands",
+                                            accountUrl(
+                                                "/admin/brands/" +
+                                                    dialog.brand.id +
+                                                    "/brands",
+                                            ),
                                         );
                                     }, "Brand details saved.");
                                 }}
@@ -2161,8 +2167,9 @@ function Embeds({ base, brand, ctx = {}, go, open }: Data) {
             setDialog({
                 grant: {
                     ...grant,
-                    preview_url:
+                    preview_url: accountUrl(
                         grant.preview_url || location.origin + grant.url,
+                    ),
                 },
             });
             refresh((v) => v + 1);
@@ -2625,7 +2632,7 @@ function Embeds({ base, brand, ctx = {}, go, open }: Data) {
                                 <strong>Private review</strong>
                                 <p>Expires {studioDate(grant.expires)}</p>
                                 <a
-                                    href={grant.url}
+                                    href={accountUrl(grant.url)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
@@ -2670,7 +2677,7 @@ function Embeds({ base, brand, ctx = {}, go, open }: Data) {
                     />
                     <a
                         className="sw-link-button"
-                        href={dialog.grant.preview_url}
+                        href={accountUrl(dialog.grant.preview_url)}
                         target="_blank"
                         rel="noopener noreferrer"
                     >

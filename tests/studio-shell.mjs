@@ -100,7 +100,8 @@ test("Studio can find Fast Games and pick any of the 20 icons on an existing nav
         const html = renderToStaticMarkup(
             createElement(StudioModuleLibrary, { edit: false, filter }),
         );
-        assert.match(html, /M03 · 1. Product and icon navigation/);
+        assert.match(html, /aria-label="Preview 1\. Animated icon navigation"/);
+        assert.match(html, /data-module-family="icon_navigation"/);
     }
     const draft = node("icon_navigation", "pill", "gentle_swing");
     const fields = Fields({

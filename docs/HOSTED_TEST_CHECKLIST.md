@@ -1,5 +1,9 @@
 # KemerUi hosted test
 
+## Current sign-in check
+
+Sign in with email and password; an enrolled account must not receive an authenticator prompt while `CMS_MFA_ENABLED=false`. Verify browser reopening, two accounts in separate tabs, and that signing out one leaves the other signed in. The existing MFA enrollment/challenge step below is for an explicitly MFA-enabled test environment. See [Staff sign-in and account switching](SIGN_IN.md).
+
 Start after engineering supplies the verified test origin and commit. Use the test account, synthetic names and licensed sample files only. Anyone able to reach a published URL may see its content.
 
 1. Go to **/admin**, sign in and enroll an authenticator. Save recovery codes privately. Sign out and sign in again to confirm the challenge.
@@ -14,3 +18,4 @@ M21–M24 use manual data. M27 uses local overlays. Live connectors, native host
 ## Report an issue
 
 Send the test commit, UTC time, browser/device, width, language, brand and page label, module and layout, draft or live context, steps, expected and actual results. Include the public test path, job or request ID and a redacted screenshot when helpful. Omit passwords, QR codes, tokens, private preview links, recovery codes, cookies, request bodies and personal data. For unexpected public access or data loss, stop that journey and report it immediately.
+

@@ -3,6 +3,7 @@ import { modules, node, type Data } from "./model";
 import { Page } from "./render";
 import { fastGames } from "./bundled-icons";
 import { designGroup, designGroups, moduleAnimations, sampleSnapshot } from "./starter-content";
+import { moduleChoiceGroups, moduleDisplayName, moduleSearchTerms, updatedModuleNumber } from "./module-labels";
 
 function Thumbnail({ family, lang, onPreview }: Data) {
     const root = useRef<HTMLDivElement>(null);
@@ -19,7 +20,7 @@ function Thumbnail({ family, lang, onPreview }: Data) {
         observer.observe(root.current);
         return () => observer.disconnect();
     }, []);
-    return <div className="module-choice" ref={root}>
+    return <div className="module-choice" data-module-family={family.type_key} data-updated-number={updatedModuleNumber(family)} ref={root}>
         <div className="module-thumbnail" aria-hidden="true" inert>
             {visible ? <div className="module-thumbnail-page">
                 <Page snapshot={sample} lang={lang} select={() => {}} />
@@ -28,8 +29,8 @@ function Thumbnail({ family, lang, onPreview }: Data) {
                 : "/design-presets/stadium.webp"} alt="" loading="lazy" />}
         </div>
         <button type="button" onClick={onPreview} aria-label={"Preview " + family.name}>
-            <strong>{family.id} · {family.name}</strong>
-            <small>{family.variants.length} layouts{designGroup(family.type_key)?.designs.length ? " · New designs" : " · 5 motions"}</small>
+            <strong>{family.name}</strong>
+            <small>{family.id} · {family.variants.length} layouts{designGroup(family.type_key)?.designs.length ? " · New designs" : " · 5 motions"}</small>
         </button>
     </div>;
 }
@@ -55,7 +56,7 @@ export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
     useEffect(() => { if (family && !dialog.current?.open) dialog.current?.showModal(); }, [family]);
     const found = modules.filter((m) => {
         const options = designGroup(m.type_key);
-        return [m.id, m.name, m.type_key, options?.label || "",
+        return [moduleSearchTerms(m), options?.label || "",
             ...(m.type_key === "icon_navigation" ? ["Fast Games", ...fastGames.map((game) => game.name)] : []),
             ...m.variants.map((variant: Data) => variant.label),
             ...(options?.designs || []).map((option: Data) => option.label + " " + (option.preview || "")),
@@ -64,13 +65,16 @@ export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
     });
     return <>
         <p className="picker-intro">Preview a module with sample content, then choose its layout.</p>
-        <div className="module-library">{found.map((m) => <Thumbnail key={m.id} family={m} lang={lang} onPreview={() => preview(m)} />)}</div>
+        {moduleChoiceGroups(found).map((section) => <section className="module-family-group" data-module-group={section.key} key={section.key} aria-label={section.label}>
+            <header><h3>{section.label}</h3><p>{section.description}</p></header>
+            <div className="module-library">{section.modules.map((m) => <Thumbnail key={m.id} family={m} lang={lang} onPreview={() => preview(m)} />)}</div>
+        </section>)}
         {!found.length && <p>No modules match this search.</p>}
         <dialog ref={dialog} className="module-picker-dialog" aria-labelledby="module-picker-title"
             onCancel={(event) => { event.preventDefault(); close(); }}>
             {family && selected && <>
                 <header className="module-picker-heading">
-                    <div><small>{group?.label || family.id}</small><h2 id="module-picker-title">{family.name}</h2></div>
+                    <div><small>{family.id} · Module preview</small><h2 id="module-picker-title">{family.name}</h2></div>
                     <button type="button" onClick={close}>Close</button>
                 </header>
                 <div className="module-picker-options">
@@ -114,8 +118,8 @@ export function CustomizationList() {
             <p>The other 21 original module families keep their layout and offer {moduleAnimations.map((motion: Data) => motion.label).join(" · ")}. No animation remains the default.</p>
         </div>
         {designGroups.map((group) => <div key={group.type_key}>
-            <strong>{group.label}</strong>
-            {group.compatible_modules?.map((compatible: Data) => <p key={compatible.type_key}>Also available on {compatible.module_id} · {compatible.label}</p>)}
+            <strong>{moduleDisplayName(group.type_key)}</strong>
+            {group.compatible_modules?.map((compatible: Data) => <p key={compatible.type_key}>Also available on {moduleDisplayName(compatible.type_key)} · {compatible.module_id}</p>)}
             <p>{group.designs.map((design: Data) => design.label + (design.preview ? " (" + design.preview + ")" : "")).join(" · ")}</p>
             <small>Animations: {group.animations.map((animation: Data) => animation.label).join(" · ")}</small>
         </div>)}

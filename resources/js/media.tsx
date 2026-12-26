@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { api, type Data } from "./model";
+import { accountUrl } from "./account-context";
 
 export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
     const [feedback, set] = useState(""),
@@ -79,7 +80,9 @@ export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
                     <img
                         alt={item.name}
                         width={96}
-                        src={"/media/" + item.id + "/" + item.variants[0].file}
+                        src={accountUrl(
+                            "/media/" + item.id + "/" + item.variants[0].file,
+                        )}
                     />
                 )}
                 <label>

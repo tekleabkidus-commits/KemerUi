@@ -56,6 +56,8 @@ jobs:
           QUEUE_CONNECTION: sync
           MAIL_MAILER: array
           CMS_HOSTED_TEST: 'false'
+          CMS_MFA_ENABLED: 'false'
+          CMS_PERSISTENT_SIGN_IN: 'true'
           CMS_FORMS_ENABLED: 'false'
           CMS_EVENTS_ENABLED: 'false'
           CMS_PROVIDER_ENDPOINTS: ''
@@ -76,6 +78,7 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
           node --import ./tests/ci-report.mjs tests/studio-workflows.mjs
+          node --import ./tests/ci-report.mjs tests/studio-accounts.mjs
       - name: Retain synthetic Studio workflow screenshots and results
         if: always()
         uses: actions/upload-artifact@v4
