@@ -528,8 +528,11 @@ export function PromotionDesign({
   action,
   expiry,
   l,
+  position,
+  total,
 }: Data) {
   const p = artworkById[item.artwork_preset];
+  const pocket = presentation("promotion_collection", content, item).design === "pocket";
   const color: CSSProperties = p
     ? ({
         "--kd-promo-accent": p.accent,
@@ -582,11 +585,17 @@ export function PromotionDesign({
           <MotionOrnaments family="promotion_collection" />
         </div>
         <div className="kd-promo-copy">
+          {pocket && p?.kicker && <span className="kd-promo-kicker">{p.kicker}</span>}
           <h3>{action || title}</h3>
           {summary && <p>{summary}</p>}
           {expiry}
         </div>
       </article>
+      {pocket && position > 0 && total >= position && (
+        <span className="kd-promo-index" aria-hidden="true">
+          {String(position).padStart(2, "0")} / {String(total).padStart(2, "0")}
+        </span>
+      )}
     </DesignFrame>
   );
 }

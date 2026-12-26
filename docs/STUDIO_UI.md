@@ -19,7 +19,7 @@ This change implements the approved Studio concept in the existing Laravel and R
 | Pages                | Search, language filtering, creation, editing and existing resource actions                                                       |
 | Module library       | All 28 original families and 86 layouts with actual-renderer samples                                                              |
 | Templates            | Independent pages from published templates and template editing                                                                   |
-| Design & motion      | Six numbered collections, 29 unique presets and independent animations                                                            |
+| Design & motion      | Six numbered collections, 30 unique presets and independent animations                                                            |
 | Media library        | Existing uploads, metadata, replacement, processing and usage                                                                     |
 | Shared modules       | Reusable modules, linked consumers and revisions                                                                                  |
 | Standard footers     | Separate footer editing, page choices and dependency review                                                                       |
@@ -56,9 +56,9 @@ Every original module display name begins with **`1. `**, for example **1. Hero 
 | 3. Countdowns               |       5 | Countdown                              |
 | 4. Social Banners           |       5 | Social strip and Support/contact panel |
 | 5. Floating Sticky Banners  |       5 | Sticky actions                         |
-| 6. Promotion Cards Carousel |       4 | Promotion collection                   |
+| 6. Promotion Cards Carousel |       5 | Promotion collection                   |
 
-The promotion choices preserve the four approved source concepts: **D04 Neon Arena**, **D06 Champions Ticket**, **D08 Stacked Depth** and **D09 Panorama Rail**. Their UI numbers are 1–4 within the promotion collection. All 13 promotion samples remain available.
+The promotion choices include five approved source concepts: **D04 Neon Arena**, **D06 Champions Ticket**, **D08 Stacked Depth**, **D09 Panorama Rail** and **D10 Pocket Tiles**. Their UI numbers are 1–5 within the promotion collection. All 13 promotion samples remain available. Each design supports all five animation choices, including Cascade Reveal, Gentle 3D and Light Sweep, independently at module and card level.
 
 Each specialized collection retains its five existing animation choices. The remaining 21 families additionally expose the five optional general styles: **Smooth Slide**, **Floating Glide**, **Cascade Reveal**, **Gentle 3D** and **Light Sweep**. Choosing no animation retains the existing presentation. Motion pauses when hidden, out of view or under relevant focus/hover conditions and respects reduced-motion preferences.
 

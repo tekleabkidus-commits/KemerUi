@@ -6,6 +6,72 @@ use Illuminate\Support\Facades\DB;
 
 class DesignOptionsPersistenceTest extends BrandCase
 {
+    public function test_pocket_tiles_preserve_all_thirteen_bonus_cards_and_independent_overrides(): void
+    {
+        $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
+        $promotion = json_decode(file_get_contents(base_path('contracts/examples/modules/M04_promotion_collection.json')));
+        $promotion->variant = 'cards_carousel';
+        $promotion->content->design_preset = 'pocket';
+        $promotion->content->animation_style = 'shine';
+        $promotion->content->autoplay = true;
+        $promotion->content->interval_ms = 5000;
+        $template = $promotion->content->items[0];
+        $presets = json_decode(file_get_contents(base_path('contracts/promotion_presets.json')))->presets;
+        $promotion->content->items = array_map(function ($preset) use ($template) {
+            $item = clone $template;
+            $item->id = 'bonus_'.$preset->id;
+            $item->title = (object) ['en' => $preset->title, 'am' => $preset->title];
+            $item->artwork_preset = $preset->id;
+            $item->highlight_value = (object) ['en' => $preset->value, 'am' => $preset->value];
+            $item->highlight_unit = (object) ['en' => $preset->unit, 'am' => $preset->unit];
+            if ($preset->support || $preset->am) {
+                $item->summary = (object) array_filter([
+                    'en' => $preset->support,
+                    'am' => $preset->am ?: $preset->support,
+                ], fn ($text) => $text !== '');
+            }
+            if (isset($preset->prefix)) {
+                $item->highlight_prefix = (object) ['en' => $preset->prefix, 'am' => $preset->prefix];
+            }
+
+            return $item;
+        }, $presets);
+        $promotion->content->items[0]->design_preset = 'depth';
+        $promotion->content->items[0]->animation_style = 'cascade';
+        $promotion->content->items[1]->design_preset = 'panorama';
+        $promotion->content->items[1]->animation_style = 'tilt';
+        $page->nodes = [$promotion];
+
+        $path = $this->make('pages', $page).'/draft';
+        $saved = $this->getJson($path)->assertOk()->json();
+        $cards = $saved['document']['nodes'][0]['content']['items'];
+        $this->assertSame('pocket', $saved['document']['nodes'][0]['content']['design_preset']);
+        $this->assertSame('shine', $saved['document']['nodes'][0]['content']['animation_style']);
+        $this->assertCount(13, $cards);
+        $this->assertSame(array_column($presets, 'id'), array_column($cards, 'artwork_preset'));
+        $this->assertCount(13, array_unique(array_column($cards, 'id')));
+        $this->assertCount(2, array_filter($cards, fn ($card) => $card['title']['en'] === 'Big Odds'));
+        foreach ([4, 5, 11] as $index) {
+            $this->assertSame($presets[$index]->am, $cards[$index]['summary']['am']);
+        }
+
+        $promotion->content->animation_style = 'cascade';
+        $promotion->content->items[2]->animation_style = 'none';
+        $this->putJson($path, ['document' => $page], ['If-Match' => $saved['etag']])->assertOk();
+        $stored = $this->getJson($path)->assertOk()->json('document.nodes.0.content');
+        $this->assertSame('pocket', $stored['design_preset']);
+        $this->assertSame('cascade', $stored['animation_style']);
+        $this->assertSame('depth', $stored['items'][0]['design_preset']);
+        $this->assertSame('cascade', $stored['items'][0]['animation_style']);
+        $this->assertSame('panorama', $stored['items'][1]['design_preset']);
+        $this->assertSame('tilt', $stored['items'][1]['animation_style']);
+        $this->assertArrayNotHasKey('design_preset', $stored['items'][2]);
+        $this->assertSame('none', $stored['items'][2]['animation_style']);
+        $this->assertSame($cards[11], $stored['items'][11]);
+        $this->assertCount(13, $stored['items']);
+        $this->assertDatabaseCount('media', 0);
+    }
+
     public function test_card_designs_and_animations_survive_draft_save_and_independent_edits(): void
     {
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));

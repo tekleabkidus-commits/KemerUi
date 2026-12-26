@@ -1016,7 +1016,8 @@
                   "neon",
                   "ticket",
                   "depth",
-                  "panorama"
+                  "panorama",
+                  "pocket"
                 ]
               },
               "description": "Use the module design when unset."
@@ -1141,7 +1142,8 @@
               "neon",
               "ticket",
               "depth",
-              "panorama"
+              "panorama",
+              "pocket"
             ]
           },
           "description": "Choose a numbered design independently from its animation."

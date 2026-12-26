@@ -1071,10 +1071,12 @@ function Block({ n, ctx }: Data) {
                                 }
                                 t={t}
                                 enabled={v === "cards_carousel"}
-                                render={(x: Data) => (
+                                render={(x: Data, index: number) => (
                                     <PromotionDesign
                                         content={c}
                                         item={x}
+                                        position={index + 1}
+                                        total={items.length}
                                         image={x.image ? image(x.image) : null}
                                         title={l(x.title)}
                                         summary={l(x.summary)}

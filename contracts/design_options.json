@@ -297,6 +297,11 @@
           "key": "panorama",
           "label": "4. Panorama Rail",
           "preview": "D09"
+        },
+        {
+          "key": "pocket",
+          "label": "5. Pocket Tiles",
+          "preview": "D10"
         }
       ],
       "animations": [

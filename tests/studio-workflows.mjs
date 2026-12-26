@@ -195,6 +195,57 @@ try {
     assert.equal((await read(page, draftPath)).document.settings.delivery.embed, false);
     passed("localized search metadata and explicit page delivery preferences persist through focused controls");
 
+    await button(page, "Add modules").click();
+    const promotions = catalogue.find((family) => family.type_key === "promotion_collection");
+    await button(page, "Preview " + promotions.name).click();
+    await picker.locator(".module-picker-preview .promotion_collection").waitFor();
+    await picker.getByRole("combobox", { name: "Design", exact: true }).selectOption("pocket");
+    await picker.getByRole("combobox", { name: "Animation", exact: true }).selectOption("shine");
+    await picker.locator('.module-picker-preview .kd-promotion[data-design="pocket"][data-motion="shine"]').first().waitFor();
+    assert.equal(await picker.getByRole("combobox", { name: "Layout", exact: true }).inputValue(), "cards_carousel");
+    assert.equal(await picker.locator('.module-picker-preview .kd-promotion[data-design="pocket"][data-motion="shine"]').count(), 13);
+    assert.equal(await picker.locator(".module-picker-preview [data-promotion]").count(), 13);
+    await button(picker, "Add this module").click();
+    const promotionCanvas = page.locator(".studio-rendered-page .promotion_collection");
+    await promotionCanvas.waitFor();
+    assert.equal(await promotionCanvas.locator('[data-promotion]').count(), 13);
+    await page.getByText("Draft · Pending", { exact: true }).waitFor();
+    const promotionSaved = await mutate(page, draftPath, "PUT", () => button(page.locator(".studio-editor-header"), "Save").click());
+    assert.equal(promotionSaved.version, translatedMetadata.version + 1);
+    const assertPromotion = (document) => {
+        const promotion = document.nodes.find((entry) => entry.type_key === "promotion_collection");
+        assert.ok(promotion);
+        assert.equal(promotion.variant, "cards_carousel");
+        assert.equal(promotion.content.design_preset, "pocket");
+        assert.equal(promotion.content.animation_style, "shine");
+        const items = promotion.content.items;
+        assert.equal(items.length, 13);
+        assert.equal(new Set(items.map((item) => item.id)).size, 13);
+        assert.equal(new Set(items.map((item) => item.artwork_preset)).size, 13);
+        assert.equal(items.filter((item) => item.title.en === "Big Odds").length, 2);
+        assert.equal(items.find((item) => item.artwork_preset === "auto-cashout").summary.am,
+            "ስንት ብር ላይ cashout ማድረግ እንደፈለጉ ቀድመው ይሙሉት እራሱ ያወጣሎታል");
+        assert.equal(items.find((item) => item.artwork_preset === "partial-cashout").summary.am,
+            "ከመደቦ ላይ ግማሹን ውይም ደስ ያሎትን ኣውጥተው በቀረው መደቡን ይቀጥሉ");
+        assert.equal(items.find((item) => item.artwork_preset === "bet-builder").summary.am,
+            "በ1 ጨዋታ ብቻ እስከ 1000 ኦድ ይስሩ");
+        assert.equal(document.nodes.find((entry) => entry.type_key === "hero").content.headline.am, amharic);
+        return promotion;
+    };
+    const savedPromotion = assertPromotion(promotionSaved.document);
+    await page.getByText("Draft · Saved", { exact: true }).waitFor();
+    await snapshot(page, "02-pocket-promotion-editor");
+    await page.reload();
+    await button(row, "Open").click();
+    await promotionCanvas.waitFor();
+    assert.equal(await promotionCanvas.locator('.kd-promotion[data-design="pocket"][data-motion="shine"]').count(), 13);
+    const restoredPromotion = assertPromotion((await read(page, draftPath)).document);
+    assert.deepEqual(restoredPromotion, savedPromotion);
+    assert.deepEqual(await promotionCanvas.locator("[data-promotion]").evaluateAll((cards) =>
+        cards.map((card) => card.getAttribute("data-promotion"))),
+        restoredPromotion.content.items.map((item) => item.id));
+    passed("Pocket Tiles and Light Sweep selected through the module picker, with 13 unique bilingual cards retained after save and reload");
+
     await section(page, "Brand appearance");
     const brandDraft = await read(page, base + "settings/draft");
     await button(page.locator(".studio-list-row"), "Open").click();
