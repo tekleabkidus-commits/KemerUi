@@ -17,7 +17,7 @@ try {
     const fixtures = JSON.parse(line);
     const pages = [];
     for (const f of fixtures)
-        for (const lang of ["en", "am"]) {
+        for (const lang of ["en"]) {
             const page = await browser.newPage({
                 viewport: { width: 360, height: 800 },
             });
@@ -26,9 +26,7 @@ try {
             await page.clock.pauseAt(now);
             await page.goto(
                 origin +
-                    (lang === "en"
-                        ? "/p/" + f.linked
-                        : "/embed/modules/" + f.id) +
+                    (lang === "en" ? "/p/" + f.linked : "/embed/modules/" + f.id) +
                     "?locale=" +
                     lang,
             );
@@ -36,13 +34,9 @@ try {
             await rows.first().waitFor();
             await page.keyboard.press("Tab");
             await page.keyboard.press("ArrowDown");
-            assert.equal(
-                await page.locator(":focus").getAttribute("data-item"),
-                "entry_2",
-            );
+            assert.equal(await page.locator(":focus").getAttribute("data-item"), "entry_2");
             page.on("response", (r) => {
-                if (r.url().includes("status/"))
-                    console.log("status", r.status());
+                if (r.url().includes("status/")) console.log("status", r.status());
             });
             pages.push({ page, f, lang, rows });
         }
@@ -53,19 +47,10 @@ try {
         const updated = page.waitForResponse((r) => r.url() === page.url());
         await page.clock.fastForward(90000);
         assert.equal((await updated).status(), 200);
-        await rows
-            .nth(4)
-            .getByText("5. Walker 2", { exact: true })
-            .waitFor({ timeout: 5000 });
-        assert.equal(
-            await page.locator(":focus").getAttribute("data-item"),
-            "entry_2",
-        );
+        await rows.nth(4).getByText("5. Walker 2", { exact: true }).waitFor({ timeout: 5000 });
+        assert.equal(await page.locator(":focus").getAttribute("data-item"), "entry_2");
         await page.keyboard.press("ArrowUp");
-        assert.equal(
-            await page.locator(":focus").getAttribute("data-item"),
-            "entry_5",
-        );
+        assert.equal(await page.locator(":focus").getAttribute("data-item"), "entry_5");
         console.log(
             f.variant,
             lang,

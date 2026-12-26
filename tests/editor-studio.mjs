@@ -13,10 +13,7 @@ import {
     previewSettings,
 } from "../resources/js/module-picker.tsx";
 import { textRoles } from "../resources/js/typography.ts";
-import {
-    ModuleTypography,
-    withModuleTypography,
-} from "../resources/js/typography-controls.tsx";
+import { ModuleTypography, withModuleTypography } from "../resources/js/typography-controls.tsx";
 import {
     editableFields,
     writeInline,
@@ -36,15 +33,8 @@ test("Studio inline edits change only the selected locale and preserve the modul
         (f) => f.path.join(".") === "content.headline.en",
     );
     assert.ok(field);
-    const changed = writeInline(
-        original,
-        field,
-        "A headline edited on the canvas",
-    );
-    assert.equal(
-        changed.content.headline.en,
-        "A headline edited on the canvas",
-    );
+    const changed = writeInline(original, field, "A headline edited on the canvas");
+    assert.equal(changed.content.headline.en, "A headline edited on the canvas");
     assert.equal(changed.id, original.id);
     assert.equal(changed.variant, original.variant);
     assert.deepEqual(original, before);
@@ -55,19 +45,14 @@ test("Studio individual-card inline edits do not change sibling cards or card de
     original.content.items[0].design_preset = "ticket";
     original.content.items[0].animation_style = "shine";
     const field = editableFields(original, "en").find(
-        (f) =>
-            f.cardId === original.content.items[0].id &&
-            f.path.at(-2) === "title",
+        (f) => f.cardId === original.content.items[0].id && f.path.at(-2) === "title",
     );
     assert.ok(field);
     const changed = writeInline(original, field, "A new title");
     assert.equal(changed.content.items[0].title.en, "A new title");
     assert.equal(changed.content.items[0].design_preset, "ticket");
     assert.equal(changed.content.items[0].animation_style, "shine");
-    assert.deepEqual(
-        changed.content.items.slice(1),
-        original.content.items.slice(1),
-    );
+    assert.deepEqual(changed.content.items.slice(1), original.content.items.slice(1));
 });
 
 test("Studio rich inline edits retain rich formatting, links and surrounding paragraphs", () => {
@@ -92,9 +77,7 @@ test("Studio rich inline edits retain rich formatting, links and surrounding par
             },
         ],
     };
-    const field = editableFields(original, "en").find(
-        (f) => f.value === "Bold phrase",
-    );
+    const field = editableFields(original, "en").find((f) => f.value === "Bold phrase");
     const changed = writeInline(original, field, "Updated bold phrase");
     assert.deepEqual(changed.content.body.en.children[0].children[0], {
         type: "text",
@@ -105,10 +88,7 @@ test("Studio rich inline edits retain rich formatting, links and surrounding par
         changed.content.body.en.children[0].children[1],
         original.content.body.en.children[0].children[1],
     );
-    assert.deepEqual(
-        changed.content.body.en.children[1],
-        original.content.body.en.children[1],
-    );
+    assert.deepEqual(changed.content.body.en.children[1], original.content.body.en.children[1]);
 });
 
 test("Studio respects field length limits and does not convert text into HTML", () => {
@@ -140,31 +120,17 @@ test("Adding an item from a filtered inspector tab retains identity and defaults
         for (const [tab] of inspectorTabs) {
             for (const field of tabFields(family.fields, tab)) {
                 if (!field.studio_item_fields) continue;
-                const original = family.fields.find(
-                    (value) => value.key === field.key,
-                );
-                assert.deepEqual(
-                    field.studio_item_fields,
-                    original.item_fields,
-                );
+                const original = family.fields.find((value) => value.key === field.key);
+                assert.deepEqual(field.studio_item_fields, original.item_fields);
                 const seeded = defaults(field.studio_item_fields);
                 if (original.item_fields.some((value) => value.key === "id"))
                     assert.match(seeded.id, /^[a-f0-9-]{36}$/);
                 for (const child of original.item_fields)
-                    if (
-                        child.default != null &&
-                        !["id", "key"].includes(child.key)
-                    )
+                    if (child.default != null && !["id", "key"].includes(child.key))
                         assert.deepEqual(
                             seeded[child.key],
                             child.default,
-                            family.type_key +
-                                "/" +
-                                tab +
-                                "/" +
-                                field.key +
-                                "/" +
-                                child.key,
+                            family.type_key + "/" + tab + "/" + field.key + "/" + child.key,
                         );
             }
         }
@@ -228,13 +194,9 @@ test("Brand logo reuse is explicit, checks ready image media and copies the refe
     const source = { headline: { en: "Retained headline" } };
     let changed;
     function findButton(element) {
-        if (Array.isArray(element))
-            return element.map(findButton).find(Boolean);
+        if (Array.isArray(element)) return element.map(findButton).find(Boolean);
         if (!element || typeof element !== "object") return undefined;
-        if (
-            element.type === "button" &&
-            element.props.children === "Use brand logo"
-        )
+        if (element.type === "button" && element.props.children === "Use brand logo")
             return element;
         return findButton(element.props?.children);
     }
@@ -314,8 +276,7 @@ test("A newly selected image without a fit value renders safely and keeps media 
     function findFit(element) {
         if (Array.isArray(element)) return element.map(findFit).find(Boolean);
         if (!element || typeof element !== "object") return undefined;
-        if (element.type === Select && element.props.title === "Brand logo fit")
-            return element;
+        if (element.type === Select && element.props.title === "Brand logo fit") return element;
         return findFit(element.props?.children);
     }
     const fit = findFit(fields);
@@ -346,7 +307,10 @@ test("Navigation settings stay module-wide while a card is selected", () => {
         const scope = inspectorScope(family, tab, "items", card);
         assert.equal(scope.moduleOnly, true);
         assert.equal(scope.chosenCard, undefined);
-        assert.deepEqual(scope.activeFields.map((f) => f.key), names);
+        assert.deepEqual(
+            scope.activeFields.map((f) => f.key),
+            names,
+        );
         const controls = Fields({ fields: scope.activeFields, v: draft.content, ctx });
         const html = renderToStaticMarkup(controls);
         assert.doesNotMatch(html, /Use module default|items\.0\.|this card/);
@@ -364,7 +328,10 @@ test("Navigation settings stay module-wide while a card is selected", () => {
     }
     const image = inspectorScope(family, "image", "items", card);
     assert.equal(image.chosenCard, card);
-    assert.deepEqual(image.activeFields[0].item_fields.map((f) => f.key), ["icon"]);
+    assert.deepEqual(
+        image.activeFields[0].item_fields.map((f) => f.key),
+        ["icon"],
+    );
     const content = inspectorScope(family, "content", "items", card);
     assert.equal(content.chosenCard, card);
     assert.ok(content.activeFields[0].item_fields.some((f) => f.key === "label"));
@@ -398,9 +365,12 @@ test("All 20 banner references are searchable and start with the same pairing in
             for (const term of [code.toLowerCase(), name, description])
                 assert.ok(matchingBanners(type_key, term).includes(option), term);
             const settings = previewSettings(type_key, default_variant, design);
-            const controls = renderToStaticMarkup(createElement(DesignControls, {
-                group: designGroup(type_key), value: settings,
-            }));
+            const controls = renderToStaticMarkup(
+                createElement(DesignControls, {
+                    group: designGroup(type_key),
+                    value: settings,
+                }),
+            );
             assert.ok(controls.includes(code + " · " + name));
             assert.ok(controls.includes(code + " · " + description.replaceAll("&", "&amp;")));
             assert.match(controls, /Combined banner/);
@@ -408,7 +378,10 @@ test("All 20 banner references are searchable and start with the same pairing in
             assert.ok(starter.content.banner_kicker.en);
             const draft = node(type_key);
             delete draft.content.banner_mode;
-            const existing = withBannerSelection(draft, { ...draft.content, design_preset: design });
+            const existing = withBannerSelection(draft, {
+                ...draft.content,
+                design_preset: design,
+            });
             for (const n of [starter, existing]) {
                 assert.equal(n.variant, variant);
                 assert.equal(n.content.banner_mode, true);
@@ -420,9 +393,10 @@ test("All 20 banner references are searchable and start with the same pairing in
             assert.equal(still.content.animation_style, "none");
         }
     }
-    assert.deepEqual(codes, ["P", "C", "S", "F"].flatMap(
-        (prefix) => [1, 2, 3, 4, 5].map((number) => prefix + number),
-    ));
+    assert.deepEqual(
+        codes,
+        ["P", "C", "S", "F"].flatMap((prefix) => [1, 2, 3, 4, 5].map((number) => prefix + number)),
+    );
     assert.equal(previewSettings("support_panel", "large_card", "paper_plane").banner, false);
 });
 
@@ -432,7 +406,10 @@ test("Combined banners preserve legacy item overrides and only share design and 
         const [first, second] = bannerOptions(family.type_key);
         const draft = node(family.type_key, first.variant, first.design, "none");
         delete draft.content.banner_mode;
-        draft.style = { background_color: "transparent", typography: { heading: { font_size: 20 } } };
+        draft.style = {
+            background_color: "transparent",
+            typography: { heading: { font_size: 20 } },
+        };
         const card = draft.content[collection]?.[0];
         if (card) Object.assign(card, { design_preset: second.design, animation_style: "none" });
         const before = structuredClone(draft);
@@ -447,7 +424,10 @@ test("Combined banners preserve legacy item overrides and only share design and 
             const scope = fields(tab, true, card);
             assert.equal(scope.moduleOnly, true);
             assert.equal(scope.chosenCard, undefined);
-            assert.equal(scope.activeFields.some((f) => f.key === collection), false);
+            assert.equal(
+                scope.activeFields.some((f) => f.key === collection),
+                false,
+            );
         }
         assert.ok(fields("content", true).activeFields.some((f) => f.key === "banner_kicker"));
         if (card) {
@@ -455,7 +435,10 @@ test("Combined banners preserve legacy item overrides and only share design and 
                 assert.equal(fields(tab, true, card).chosenCard, card);
             assert.equal(fields("design", false, card).chosenCard, card);
         }
-        const custom = withBannerSelection(combined, { ...combined.content, animation_style: second.motion });
+        const custom = withBannerSelection(combined, {
+            ...combined.content,
+            animation_style: second.motion,
+        });
         assert.equal(custom.content.animation_style, second.motion);
         const legacy = withBannerSelection(custom, { ...custom.content, banner_mode: false });
         assert.equal(legacy.content.banner_mode, false);
@@ -465,9 +448,13 @@ test("Combined banners preserve legacy item overrides and only share design and 
 });
 
 test("The module background picker separates the theme, transparent and solid states", () => {
-    const render = (color) => renderToStaticMarkup(
-        createElement(ModuleBackground, { color, set: () => assert.fail("render changed the background") }),
-    );
+    const render = (color) =>
+        renderToStaticMarkup(
+            createElement(ModuleBackground, {
+                color,
+                set: () => assert.fail("render changed the background"),
+            }),
+        );
     assert.match(render(), /selected="">Theme default/);
     assert.match(render("transparent"), /value="transparent" selected/);
     assert.doesNotMatch(render("transparent"), /type="color"/);

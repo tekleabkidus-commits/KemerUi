@@ -27,8 +27,14 @@ const expected = [
 ];
 
 test("seven edited families have unique numbers and stable module identities", () => {
-    assert.deepEqual(updatedModuleLabels.map(({ id, type_key, name }) => [id, type_key, name]), expected);
-    assert.deepEqual(updatedModuleLabels.map(({ number }) => number), [1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(
+        updatedModuleLabels.map(({ id, type_key, name }) => [id, type_key, name]),
+        expected,
+    );
+    assert.deepEqual(
+        updatedModuleLabels.map(({ number }) => number),
+        [1, 2, 3, 4, 5, 6, 7],
+    );
     for (const [id, type, name] of expected) {
         assert.ok(catalogue.modules.some((family) => family.id === id && family.type_key === type));
         assert.equal(moduleDisplayName(id), name);
@@ -46,7 +52,10 @@ test("editorial ordering puts the seven edited families first without modifying 
     const before = structuredClone(catalogue.modules);
     const choices = moduleChoices(catalogue.modules);
     assert.equal(choices.length, 28);
-    assert.deepEqual(choices.slice(0, 7).map((family) => [family.id, family.type_key, family.name]), expected);
+    assert.deepEqual(
+        choices.slice(0, 7).map((family) => [family.id, family.type_key, family.name]),
+        expected,
+    );
     const others = before.filter((family) => !expected.some(([id]) => family.id === id));
     assert.deepEqual(
         choices.slice(7),
@@ -77,7 +86,10 @@ test("new module names preserve old names and useful search terms", () => {
 });
 
 test("the shared editor model uses the same seven names and order without changing saved node identities", () => {
-    assert.deepEqual(modules.slice(0, 7).map((family) => [family.id, family.type_key, family.name]), expected);
+    assert.deepEqual(
+        modules.slice(0, 7).map((family) => [family.id, family.type_key, family.name]),
+        expected,
+    );
     for (const [id, type, name] of expected) {
         assert.equal(label(type), name);
         assert.equal(node(type).type_key, type);
@@ -88,20 +100,45 @@ test("the shared editor model uses the same seven names and order without changi
 
 test("module groups retain all families while filtered groups contain no empty headings", () => {
     const groups = moduleChoiceGroups(catalogue.modules);
-    assert.deepEqual(groups.map((group) => [group.key, group.modules.length]), [["updated", 7], ["other", 21]]);
-    assert.deepEqual(groups[0].modules.map((family) => family.id), expected.map(([id]) => id));
-    assert.equal(new Set(groups.flatMap((group) => group.modules.map((family) => family.id))).size, 28);
+    assert.deepEqual(
+        groups.map((group) => [group.key, group.modules.length]),
+        [
+            ["updated", 7],
+            ["other", 21],
+        ],
+    );
+    assert.deepEqual(
+        groups[0].modules.map((family) => family.id),
+        expected.map(([id]) => id),
+    );
+    assert.equal(
+        new Set(groups.flatMap((group) => group.modules.map((family) => family.id))).size,
+        28,
+    );
     assert.deepEqual(moduleChoiceGroups([]), []);
-    assert.deepEqual(moduleChoiceGroups(catalogue.modules.filter((family) => family.id === "M01")).map((group) => group.key), ["other"]);
+    assert.deepEqual(
+        moduleChoiceGroups(catalogue.modules.filter((family) => family.id === "M01")).map(
+            (group) => group.key,
+        ),
+        ["other"],
+    );
 });
 
 test("the shared visual picker displays the numbered updated group first and preserves other modules", () => {
     const html = renderToStaticMarkup(createElement(ModulePicker, { onAdd() {}, readOnly: true }));
     assert.equal((html.match(/class="module-choice"/g) || []).length, 28);
     assert.equal((html.match(/class="module-library"/g) || []).length, 2);
-    assert.ok(html.indexOf('data-module-group="updated"') < html.indexOf('data-module-group="other"'));
-    assert.deepEqual(Array.from(html.matchAll(/data-module-family="([^"]+)"/g), ([, type]) => type).slice(0, 7), expected.map(([, type]) => type));
-    assert.deepEqual(Array.from(html.matchAll(/data-updated-number="([^"]+)"/g), ([, number]) => Number(number)), [1, 2, 3, 4, 5, 6, 7]);
+    assert.ok(
+        html.indexOf('data-module-group="updated"') < html.indexOf('data-module-group="other"'),
+    );
+    assert.deepEqual(
+        Array.from(html.matchAll(/data-module-family="([^"]+)"/g), ([, type]) => type).slice(0, 7),
+        expected.map(([, type]) => type),
+    );
+    assert.deepEqual(
+        Array.from(html.matchAll(/data-updated-number="([^"]+)"/g), ([, number]) => Number(number)),
+        [1, 2, 3, 4, 5, 6, 7],
+    );
     assert.ok(html.includes('aria-label="Preview 1. Animated icon navigation"'));
     assert.ok(html.includes('aria-label="Preview 7. Support &amp; contact panels"'));
     assert.ok(html.includes('aria-label="Preview Hero banner"'));
@@ -109,8 +146,15 @@ test("the shared visual picker displays the numbered updated group first and pre
 });
 
 test("picker search finds renamed modules by original or new wording", () => {
-    for (const [query, type] of [["deposit and withdrawal", "payment_actions"], ["6. Promotion cards", "promotion_collection"], ["Contact us", "support_panel"], ["D10", "promotion_collection"]]) {
-        const html = renderToStaticMarkup(createElement(ModulePicker, { filter: query, onAdd() {} }));
+    for (const [query, type] of [
+        ["deposit and withdrawal", "payment_actions"],
+        ["6. Promotion cards", "promotion_collection"],
+        ["Contact us", "support_panel"],
+        ["D10", "promotion_collection"],
+    ]) {
+        const html = renderToStaticMarkup(
+            createElement(ModulePicker, { filter: query, onAdd() {} }),
+        );
         assert.ok(html.includes(`data-module-family="${type}"`), query);
         assert.equal((html.match(/class="module-choice"/g) || []).length, 1, query);
         assert.ok(!html.includes('data-module-group="other"'));

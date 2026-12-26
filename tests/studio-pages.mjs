@@ -53,7 +53,10 @@ await run("pages", async (passed, picture) => {
     await dialog(page).locator('[data-module-family="countdown"] button').first().click();
     await button(dialog(page), "Add this section").click();
     await saved(page);
-    assert.equal((await types()).filter((type) => type === "countdown").length, start.filter((type) => type === "countdown").length + 1);
+    assert.equal(
+        (await types()).filter((type) => type === "countdown").length,
+        start.filter((type) => type === "countdown").length + 1,
+    );
     const row = rows.filter({ has: page.locator('[aria-current="true"]') });
     const more = async (item) => {
         await row.locator("summary").click();
@@ -84,13 +87,18 @@ await run("pages", async (passed, picture) => {
     const tabs = await inspector.getByRole("tab").allInnerTexts();
     assert.deepEqual(tabs, ["Content", "Design", "Motion", "Image", "More"]);
     await inspector.getByRole("tab", { name: "Design" }).click();
-    await inspector.locator('select[data-field="design_preset"], [data-field="design_preset"] select').first().selectOption("pocket");
+    await inspector
+        .locator('select[data-field="design_preset"], [data-field="design_preset"] select')
+        .first()
+        .selectOption("pocket");
     await view.locator('[data-design="pocket"]').first().waitFor();
     await inspector.getByRole("tab", { name: "Motion" }).click();
     await inspector.locator('[data-field="animation_style"] select').first().selectOption("shine");
     await view.locator('[data-motion="shine"]').first().waitFor();
     await saved(page);
-    const cards = (await draft(id)).document.nodes.find((n) => n.type_key === "promotion_collection").content;
+    const cards = (await draft(id)).document.nodes.find(
+        (n) => n.type_key === "promotion_collection",
+    ).content;
     assert.deepEqual([cards.design_preset, cards.animation_style], ["pocket", "shine"]);
     passed("design and motion change on the page as they are chosen");
 
@@ -98,12 +106,19 @@ await run("pages", async (passed, picture) => {
     await rows.nth(start.indexOf("hero")).getByRole("button").first().click();
     await inspector.getByRole("tab", { name: "Content" }).click();
     await button(inspector, "+ Add button").click();
-    await inspector.locator(".k-link-field").first().getByRole("button", { name: "New link" }).click();
+    await inspector
+        .locator(".k-link-field")
+        .first()
+        .getByRole("button", { name: "New link" })
+        .click();
     await dialog(page).getByLabel("Name", { exact: true }).fill("Join now");
     await dialog(page).getByLabel("Address", { exact: true }).fill("https://example.com/join");
     await button(dialog(page), "Add link").click();
     await saved(page);
-    assert.equal(hero((await draft(id)).document).actions[0].payload.url, "https://example.com/join");
+    assert.equal(
+        hero((await draft(id)).document).actions[0].payload.url,
+        "https://example.com/join",
+    );
     passed("a button gets its link without leaving the page");
 
     // Longer text with headings, lists, bold and a link
@@ -113,9 +128,10 @@ await run("pages", async (passed, picture) => {
     await button(dialog(page), "Add this section").click();
     const text = inspector.locator(".k-rich-field").first();
     const kind = inspector.getByLabel("Kind of text");
-    const words = (count) => page.evaluate((n) => {
-        for (let i = 0; i < n; i++) getSelection().modify("extend", "backward", "word");
-    }, count);
+    const words = (count) =>
+        page.evaluate((n) => {
+            for (let i = 0; i < n; i++) getSelection().modify("extend", "backward", "word");
+        }, count);
     await text.click();
     await page.keyboard.press("Control+a");
     await page.keyboard.type("Rules");
@@ -142,7 +158,10 @@ await run("pages", async (passed, picture) => {
     const written = (await draft(id)).document.nodes.find((node) => node.type_key === "rich_text");
     assert.equal(written.actions[0].payload.url, "https://example.com/terms");
     const plain = (value) => ({ type: "text", text: value });
-    const entry = (...children) => ({ type: "list_item", children: [{ type: "paragraph", children }] });
+    const entry = (...children) => ({
+        type: "list_item",
+        children: [{ type: "paragraph", children }],
+    });
     assert.deepEqual(written.content.body.en.children, [
         { type: "heading", level: 2, children: [plain("Rules")] },
         {
@@ -153,7 +172,11 @@ await run("pages", async (passed, picture) => {
             type: "bullet_list",
             children: [
                 entry(plain("First")),
-                entry(plain("Second "), { type: "link", action_id: written.actions[0].id, children: [plain("step")] }),
+                entry(plain("Second "), {
+                    type: "link",
+                    action_id: written.actions[0].id,
+                    children: [plain("step")],
+                }),
             ],
         },
     ]);

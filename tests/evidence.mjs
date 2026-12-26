@@ -4,8 +4,7 @@ import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-if (process.env.KEMER_TEST_LOCAL !== "yes")
-    throw Error("Use a disposable development database");
+if (process.env.KEMER_TEST_LOCAL !== "yes") throw Error("Use a disposable development database");
 const dir = process.argv[2] || "storage/app/private/test-evidence";
 mkdirSync(dir, { recursive: true });
 const manifest = JSON.parse(readFileSync("public/build/manifest.json"));
@@ -20,10 +19,7 @@ include("resources/js/public.tsx");
 assert.ok(!chunks.has(manifest["resources/js/admin.tsx"].file));
 const bytes = (name) => gzipSync(readFileSync(name), { level: 9 }).length;
 const loader = bytes("public/embed/v1/loader.js");
-const renderer = [...chunks].reduce(
-    (size, file) => size + bytes("public/build/" + file),
-    0,
-);
+const renderer = [...chunks].reduce((size, file) => size + bytes("public/build/" + file), 0);
 console.log(
     "Local gzip -9 bytes, loader",
     loader,
@@ -38,7 +34,7 @@ console.log("Static JavaScript imports exclude the editor entry.");
 const fixture = JSON.parse(
     execFileSync("php", ["tests/seed-families.php"], { encoding: "utf8" }),
 ).find((n) => n.variant === "grouped");
-const origin = "http://127.0.0.1:8000";
+const origin = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
@@ -47,10 +43,8 @@ try {
         viewport: { width: 1440, height: 900 },
     });
     console.log("Chromium", browser.version());
-    for (const locale of ["en", "am"]) {
-        await page.goto(
-            origin + "/embed/modules/" + fixture.id + "?locale=" + locale,
-        );
+    for (const locale of ["en"]) {
+        await page.goto(origin + "/embed/modules/" + fixture.id + "?locale=" + locale);
         await page.locator(".question").first().waitFor();
         await page.evaluate(() => document.fonts.ready);
         await page.setViewportSize({ width: 390, height: 844 });
@@ -79,17 +73,12 @@ try {
             return e.offsetHeight !== 400 && e.offsetWidth === 360;
         });
         assert.equal(await page.evaluate(() => innerWidth), 1440);
-        assert.ok(
-            await frame.locator("html").evaluate((e) => e.scrollWidth <= 360),
-        );
+        assert.ok(await frame.locator("html").evaluate((e) => e.scrollWidth <= 360));
         await frame.locator(".question").last().focus();
         await page
             .locator("[data-modular-cms]")
             .screenshot({ path: dir + "/faq-frame-360-" + locale + ".png" });
-        console.log(
-            locale,
-            "PASS at 390 and 360 inside 1440, grouped keyboard focus",
-        );
+        console.log(locale, "PASS at 390 and 360 inside 1440, grouped keyboard focus");
     }
 } finally {
     await browser.close();

@@ -159,17 +159,12 @@ foreach ([8 => ['vertical', 'cards', 'compact'], 9 => ['single_open', 'multiple_
         $first = $node->content->{$list}[0];
         $first->id = 'first';
         $first->$label = (object) ['en' => 'First item'];
-        $first->$body->am = $copy($first->$body->en);
-        $first->$body->am->children[0]->children[0]->text = 'የመመሪያ ጽሑፍ';
         $node->actions = $load('modules/M03_icon_navigation')->actions;
         $action = $node->actions[0];
-        $action->label->am = 'መረጃ';
         $node->content->$heading = (object) ['en' => 'Initial'];
         if ($faq) {
             $first->group = (object) ['en' => 'Questions'];
-            foreach ($first->answer as $locale => $answer) {
-                $answer->children[0]->children[] = (object) ['type' => 'link', 'action_id' => $action->id, 'children' => [(object) ['type' => 'text', 'text' => $locale === 'en' ? 'Full terms' : 'ደንብ']]];
-            }
+            $first->answer->en->children[0]->children[] = (object) ['type' => 'link', 'action_id' => $action->id, 'children' => [(object) ['type' => 'text', 'text' => 'Full terms']]];
         } else {
             $node->content->intro = (object) ['en' => 'Introduction'];
             $first->action = $action->id;

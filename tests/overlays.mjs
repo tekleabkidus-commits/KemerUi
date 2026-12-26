@@ -4,8 +4,7 @@ import assert from "node:assert/strict";
 export async function overlays({ page, render, module, loc, origin, pass }) {
     const now = () => page.evaluate(() => Date.now());
     const step = (ms) => page.clock.runFor(ms);
-    const viewport = (width, height = 800) =>
-        page.setViewportSize({ width, height });
+    const viewport = (width, height = 800) => page.setViewportSize({ width, height });
     await viewport(1280);
     for (const variant of ["modal", "bottom_sheet", "side_drawer"]) {
         const n = module(27, variant);
@@ -14,14 +13,11 @@ export async function overlays({ page, render, module, loc, origin, pass }) {
             {
                 id: "details",
                 action: n.actions[0].id,
-                label: { en: "Details", am: "ዝርዝር" },
+                label: { en: "Details" },
                 treatment: "primary",
             },
         ];
-        n.content.title.am = "ማስታወቂያ";
-        n.content.body.am = structuredClone(n.content.body.en);
-        n.content.body.am.children[0].children[0].text = "መረጃ";
-        for (const locale of ["en", "am"]) {
+        for (const locale of ["en"]) {
             await render([n], {}, locale);
             await page.setContent(
                 '<button id="outside">Outside</button><iframe style="width:320px;height:410px" src="' +
@@ -49,22 +45,14 @@ export async function overlays({ page, render, module, loc, origin, pass }) {
             assert.equal(await loc("dialog").count(), 0);
             assert.ok(await loc("#outside").isEnabled());
             await page.keyboard.press("Shift+Tab");
-            assert.ok(
-                await dialog
-                    .locator("a")
-                    .evaluate((el) => document.activeElement === el),
-            );
+            assert.ok(await dialog.locator("a").evaluate((el) => document.activeElement === el));
             await page.keyboard.press("Tab");
             assert.ok(
-                await dialog
-                    .locator("button")
-                    .evaluate((el) => document.activeElement === el),
+                await dialog.locator("button").evaluate((el) => document.activeElement === el),
             );
             await page.keyboard.press("Escape");
             await dialog.waitFor({ state: "hidden" });
-            assert.ok(
-                await trigger.evaluate((el) => document.activeElement === el),
-            );
+            assert.ok(await trigger.evaluate((el) => document.activeElement === el));
         }
         n.content.trigger = "delay";
         n.content.delay_seconds = 5;
@@ -113,7 +101,7 @@ export async function overlays({ page, render, module, loc, origin, pass }) {
     }
     pass("27-02", "27-03");
     console.log(
-        "Popup modal, sheet and drawer: 320px iframe en/am confinement, focus wrap, Escape, delay, frequency, scroll threshold and page-only cap with blocked storage. Host scope unavailable, expired campaign suppressed.",
+        "Popup modal, sheet and drawer: 320px iframe confinement, focus wrap, Escape, delay, frequency, scroll threshold and page-only cap with blocked storage. Host scope unavailable, expired campaign suppressed.",
     );
     const linkList = module(15, "compact");
     linkList.content.channels = Array.from({ length: 6 }, (_, i) => ({

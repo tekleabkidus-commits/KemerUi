@@ -8,9 +8,7 @@ import { modules } from "../resources/js/model.ts";
 const folder = "contracts/examples/modules/";
 for (const m of modules.slice(0, 28))
     test(m.id + " " + m.type_key, () => {
-        const n = JSON.parse(
-            fs.readFileSync(folder + m.id + "_" + m.type_key + ".json"),
-        );
+        const n = JSON.parse(fs.readFileSync(folder + m.id + "_" + m.type_key + ".json"));
         for (const { key } of m.variants) {
             n.variant = key;
             const html = renderToStaticMarkup(

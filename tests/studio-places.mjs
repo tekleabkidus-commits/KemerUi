@@ -22,7 +22,11 @@ await run("places", async (passed, picture) => {
     const page = watch(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
     await signIn(page, fixture.credentials.owner);
     const row = (name) => page.locator(".k-item").filter({ hasText: name }).first();
-    const id = () => page.url().match(/[0-9a-f-]{36}/g).at(-1);
+    const id = () =>
+        page
+            .url()
+            .match(/[0-9a-f-]{36}/g)
+            .at(-1);
 
     // Library: a shared section goes live and onto a page
     await place(page, "Library");
@@ -72,24 +76,46 @@ await run("places", async (passed, picture) => {
     assert.equal(await outline(page).count(), 1);
     await page.getByRole("button", { name: "Add section" }).first().click();
     await tab(dialog(page), "Shared sections");
-    await dialog(page).locator(".k-row").filter({ hasText: "Rules everywhere" }).getByRole("button").first().click();
+    await dialog(page)
+        .locator(".k-row")
+        .filter({ hasText: "Rules everywhere" })
+        .getByRole("button")
+        .first()
+        .click();
     await saved(page);
     const made = await read(page, api + "pages/" + id() + "/draft");
-    assert.equal(made.document.nodes.find((node) => node.kind === "shared_module").shared_module_id, shared);
+    assert.equal(
+        made.document.nodes.find((node) => node.kind === "shared_module").shared_module_id,
+        shared,
+    );
     await button(page, "Back to Pages").click();
     passed("a template starts a new page, and the page uses the shared section");
 
     // Images
     await place(page, "Images");
     await page.getByLabel("Upload files").setInputFiles("public/design-presets/stadium.webp");
-    const tile = page.locator(".k-media-grid").getByRole("button", { name: /stadium/ }).first();
+    const tile = page
+        .locator(".k-media-grid")
+        .getByRole("button", { name: /stadium/ })
+        .first();
     await tile.waitFor();
     await tile.click();
-    await dialog(page).getByLabel("Description for people who cannot see it").fill("A stadium at night");
+    await dialog(page)
+        .getByLabel("Description for people who cannot see it")
+        .fill("A stadium at night");
     await button(dialog(page), "Save").click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") || document.querySelector(".k-toast"));
+    await page.waitForFunction(
+        () => !document.querySelector("dialog[open]") || document.querySelector(".k-toast"),
+    );
     const files = await read(page, api + "media?page=1&search=stadium");
-    assert.ok(files.items.some((file) => file.metadata?.alt?.en === "A stadium at night" || file.alt?.en === "A stadium at night"), JSON.stringify(files.items[0]).slice(0, 400));
+    assert.ok(
+        files.items.some(
+            (file) =>
+                file.metadata?.alt?.en === "A stadium at night" ||
+                file.alt?.en === "A stadium at night",
+        ),
+        JSON.stringify(files.items[0]).slice(0, 400),
+    );
     passed("a picture is uploaded and described");
 
     // Data
@@ -101,7 +127,10 @@ await run("places", async (passed, picture) => {
     await page.locator(".k-record").waitFor();
     await button(page.locator(".k-record"), "+ Add row").first().click();
     await saved(page);
-    assert.equal((await read(page, api + "datasets/" + id() + "/draft")).document.records.length, 1);
+    assert.equal(
+        (await read(page, api + "datasets/" + id() + "/draft")).document.records.length,
+        1,
+    );
     await button(page, "Back to Tables").click();
     await tab(page, "Forms");
     await button(page, "New form").first().click();
@@ -109,12 +138,19 @@ await run("places", async (passed, picture) => {
     await button(dialog(page), "Create form").click();
     await button(page.locator(".k-record"), "+ Add question").click();
     await saved(page);
-    assert.equal((await read(page, api + "form-definitions/" + id() + "/draft")).document.fields[0].input_type, "text");
+    assert.equal(
+        (await read(page, api + "form-definitions/" + id() + "/draft")).document.fields[0]
+            .input_type,
+        "text",
+    );
     await picture(page, "form");
     await button(page, "Back to Forms").click();
     await row("Studio contact sample").waitFor();
     await tab(page, "Messages");
-    await page.getByRole("button", { name: /^Read message from/ }).first().click();
+    await page
+        .getByRole("button", { name: /^Read message from/ })
+        .first()
+        .click();
     await dialog(page).getByText("Studio synthetic inbox message").waitFor();
     await button(dialog(page), "Mark as done").click();
     await dialog(page).locator("dd", { hasText: "Done" }).waitFor();

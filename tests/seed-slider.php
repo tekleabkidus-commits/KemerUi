@@ -31,7 +31,6 @@ foreach (['full_bleed', 'rounded', 'split'] as $variant) {
     $release($linked);
     $node = $copy($minimal);
     $node->actions = $load('modules/M03_icon_navigation')->actions;
-    $node->actions[0]->label->am = 'መረጃ';
     $node->style = (object) ['text_color' => '#123456', 'font_size' => 20];
     $node->accessibility = (object) ['heading_level' => 3];
     $node->responsive = (object) ['mobile' => (object) ['padding' => 8, 'image_ratio' => '1:1'], 'tablet' => (object) ['padding' => 16], 'desktop' => (object) ['padding' => 24]];
@@ -98,10 +97,10 @@ foreach (['full_bleed', 'rounded', 'split'] as $variant) {
             'transition' => $test->transition_ms = 601,
             'kind' => $child->image->kind = 'video',
             'mobile' => $child->mobile_image->kind = 'video',
-            'alt' => $child->image->alt->am = ' ',
+            'alt' => $child->image->alt->en = ' ',
             'missing' => $child->image = null,
             'headline' => $child->headline->en = str_repeat('x', 101),
-            'body' => $child->body->am = str_repeat('ሀ', 301),
+            'body' => $child->body->en = str_repeat('a', 301),
             'label' => $child->buttons[0]->label->en = str_repeat('x', 41),
             'buttons' => $child->buttons[] = $child->buttons[0],
             'button_id' => $child->buttons[1]->id = 'primary',

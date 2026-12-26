@@ -104,7 +104,10 @@ test("a problem names the section and the field in plain words", () => {
         }),
         "Leaderboard: table is empty.",
     );
-    assert.equal(explain("/nodes · Array should have at least 1 items, 0 found"), "Add a section to the page first.");
+    assert.equal(
+        explain("/nodes · Array should have at least 1 items, 0 found"),
+        "Add a section to the page first.",
+    );
     assert.equal(
         explain("/records/1/public_alias · Minimum string length is 1, found 0", { records: [] }),
         "Row 2: name is empty.",
@@ -115,13 +118,15 @@ test("a problem names the section and the field in plain words", () => {
 test("links get readable, unused keys and say where they go", () => {
     assert.equal(linkKey("Deposit now!", []), "deposit-now");
     assert.equal(linkKey("Deposit now", ["deposit-now", "deposit-now-2"]), "deposit-now-3");
-    assert.equal(linkKey("ኣ", []), "link");
+    assert.equal(linkKey("★", []), "link");
     assert.equal(
         linkTarget({ type: "open_url", payload: { url: "https://example.com/a" } }),
         "example.com/a",
     );
     assert.equal(
-        linkTarget({ type: "open_page", payload: { page_public_id: "p" } }, [{ id: "p", name: "Offers" }]),
+        linkTarget({ type: "open_page", payload: { page_public_id: "p" } }, [
+            { id: "p", name: "Offers" },
+        ]),
         "Offers",
     );
 });
@@ -164,7 +169,10 @@ test("a new row or question is complete from the start", () => {
     const ranking = add(add({ kind: "leaderboard", records: [] }));
     assert.deepEqual(
         ranking.records.map(({ rank, public_alias, score }) => [rank, public_alias, score]),
-        [[1, "Player 1", "0"], [2, "Player 2", "0"]],
+        [
+            [1, "Player 1", "0"],
+            [2, "Player 2", "0"],
+        ],
     );
     assert.ok(ranking.records.every((row) => row.id && Date.parse(row.observed_at)));
     assert.equal(add({ kind: "agents", records: [] }).records[0].contact_action_id, UNLINKED);
@@ -178,16 +186,17 @@ test("a new row or question is complete from the start", () => {
 });
 
 test("the ready designs show all presets in their groups", () => {
-    const html = renderToStaticMarkup(createElement(ModulePicker, { view: "designs", readOnly: true }));
+    const html = renderToStaticMarkup(
+        createElement(ModulePicker, { view: "designs", readOnly: true }),
+    );
     assert.equal((html.match(/data-design="/g) || []).length >= 30, true);
-    for (const name of ["Stacked Depth", "Panorama Rail", "Pocket Tiles"]) assert.ok(html.includes(name), name);
+    for (const name of ["Stacked Depth", "Panorama Rail", "Pocket Tiles"])
+        assert.ok(html.includes(name), name);
 });
 
 test("Studio can find Fast Games and pick any of the 20 icons on an existing navigation card", () => {
     for (const filter of ["Fast Games", "Aviator", "Jungle Wheel"]) {
-        const html = renderToStaticMarkup(
-            createElement(ModulePicker, { readOnly: true, filter }),
-        );
+        const html = renderToStaticMarkup(createElement(ModulePicker, { readOnly: true, filter }));
         assert.match(html, /aria-label="Preview 1\. Animated icon navigation"/);
         assert.match(html, /data-module-family="icon_navigation"/);
     }
@@ -207,9 +216,8 @@ test("Studio can find Fast Games and pick any of the 20 icons on an existing nav
 test("promotion design controls expose Pocket Tiles for module defaults and individual cards without changing their motion", () => {
     const draft = node("promotion_collection", "cards_carousel", "depth", "cascade");
     const family = modules.find((family) => family.type_key === draft.type_key);
-    const designFields = (fields) => fields.filter((field) =>
-        ["design_preset", "animation_style"].includes(field.key),
-    );
+    const designFields = (fields) =>
+        fields.filter((field) => ["design_preset", "animation_style"].includes(field.key));
     const findSelect = (element, title) => {
         if (Array.isArray(element))
             return element.map((child) => findSelect(child, title)).find(Boolean);
@@ -217,22 +225,25 @@ test("promotion design controls expose Pocket Tiles for module defaults and indi
         if (element.type === Select && element.props.title === title) return element;
         return findSelect(element.props?.children, title);
     };
-    const renderFields = (fields, value, prefix, set) => Fields({
-        fields: designFields(fields),
-        v: value,
-        prefix,
-        set,
-        ctx: { lang: "en", node: draft },
-    });
+    const renderFields = (fields, value, prefix, set) =>
+        Fields({
+            fields: designFields(fields),
+            v: value,
+            prefix,
+            set,
+            ctx: { lang: "en", node: draft },
+        });
     const original = structuredClone(draft);
     let updatedModule;
     const moduleControls = renderFields(family.fields, draft.content, "", (value) => {
         updatedModule = value;
     });
     const moduleDesign = findSelect(moduleControls, "Design");
-    assert.ok(moduleDesign.props.items.some((choice) =>
-        choice.id === "pocket" && choice.name === "5. Pocket Tiles · D10",
-    ));
+    assert.ok(
+        moduleDesign.props.items.some(
+            (choice) => choice.id === "pocket" && choice.name === "5. Pocket Tiles · D10",
+        ),
+    );
     moduleDesign.props.onChange("pocket");
     assert.equal(updatedModule.design_preset, "pocket");
     assert.equal(updatedModule.animation_style, "cascade");
@@ -250,23 +261,33 @@ test("promotion design controls expose Pocket Tiles for module defaults and indi
     assert.equal(cardDesign.props.emptyLabel, "Same as the section");
     assert.equal(cardMotion.props.emptyLabel, "Same as the section");
     assert.ok(cardDesign.props.items.some((choice) => choice.id === "pocket"));
-    assert.deepEqual(cardMotion.props.items.map((choice) => choice.id),
-        ["none", "slide", "float", "cascade", "tilt", "shine"]);
+    assert.deepEqual(
+        cardMotion.props.items.map((choice) => choice.id),
+        ["none", "slide", "float", "cascade", "tilt", "shine"],
+    );
     cardDesign.props.onChange("pocket");
     assert.equal(updatedCard.design_preset, "pocket");
     assert.equal(updatedCard.animation_style, undefined);
-    assert.deepEqual({ ...updatedCard, design_preset: undefined },
-        { ...original.content.items[0], design_preset: undefined });
+    assert.deepEqual(
+        { ...updatedCard, design_preset: undefined },
+        { ...original.content.items[0], design_preset: undefined },
+    );
 
     const chosenCard = { ...updatedCard, animation_style: "shine" };
     const chosenControls = renderFields(cardFields, chosenCard, "items.0.", (value) => {
         updatedCard = value;
     });
     const chosenHtml = renderToStaticMarkup(chosenControls);
-    assert.ok(chosenHtml.includes('<option value="pocket" selected="">5. Pocket Tiles · D10</option>'));
+    assert.ok(
+        chosenHtml.includes('<option value="pocket" selected="">5. Pocket Tiles · D10</option>'),
+    );
     assert.ok(chosenHtml.includes('<option value="shine" selected="">5. Light Sweep</option>'));
     findSelect(chosenControls, "Design").props.onChange("");
     assert.equal(updatedCard.design_preset, undefined);
     assert.equal(updatedCard.animation_style, "shine");
-    assert.deepEqual(draft, original, "Changing a control must not mutate its input or sibling cards");
+    assert.deepEqual(
+        draft,
+        original,
+        "Changing a control must not mutate its input or sibling cards",
+    );
 });

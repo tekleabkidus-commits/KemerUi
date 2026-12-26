@@ -5,17 +5,11 @@ import fs from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Page } from "../resources/js/render.tsx";
-import {
-    hasPresentation,
-    presentation,
-} from "../resources/js/design-renderer.tsx";
+import { hasPresentation, presentation } from "../resources/js/design-renderer.tsx";
 import { node, modules, label } from "../resources/js/model.ts";
 import { textRoles, textStyles } from "../resources/js/typography.ts";
 import { fastGames } from "../resources/js/bundled-icons.ts";
-import {
-    fillMissingSampleImages,
-    populate,
-} from "./gallery-content.ts";
+import { fillMissingSampleImages, populate } from "./gallery-content.ts";
 import {
     designGroups,
     designFamilies,
@@ -37,15 +31,37 @@ const render = (draft, props = {}) =>
 
 test("M03 keeps the supplied Fast Games order and artwork in every card design and layout", () => {
     const names = [
-        "Zeppelin", "Minesweeper", "Chicken Road", "Aviator", "Ninja Crash",
-        "Aviatrix", "JetX", "Hi Lo", "Crash", "Crasher", "Rocketon", "PlinkoX",
-        "Maestro", "JetX3", "Cash Show", "Fish Road", "Turbo Mines", "Penalty",
-        "Keno Express", "Jungle Wheel",
+        "Zeppelin",
+        "Minesweeper",
+        "Chicken Road",
+        "Aviator",
+        "Ninja Crash",
+        "Aviatrix",
+        "JetX",
+        "Hi Lo",
+        "Crash",
+        "Crasher",
+        "Rocketon",
+        "PlinkoX",
+        "Maestro",
+        "JetX3",
+        "Cash Show",
+        "Fish Road",
+        "Turbo Mines",
+        "Penalty",
+        "Keno Express",
+        "Jungle Wheel",
     ];
-    assert.deepEqual(fastGames.map((game) => game.name), names);
+    assert.deepEqual(
+        fastGames.map((game) => game.name),
+        names,
+    );
     assert.equal(new Set(fastGames.map((game) => game.src)).size, 19);
     assert.equal(fastGames[8].src, fastGames[9].src);
-    assert.deepEqual(fastGames.filter((g) => g.still).map((g) => g.name), ["Zeppelin", "Aviator"]);
+    assert.deepEqual(
+        fastGames.filter((g) => g.still).map((g) => g.name),
+        ["Zeppelin", "Aviator"],
+    );
     for (const { src, still } of fastGames) {
         for (const file of [src, still].filter(Boolean)) {
             assert.match(file, /^\/design-presets\/fast-games\/[a-z0-9-]+\.(webp|gif)$/);
@@ -58,7 +74,10 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
             const draft = node("icon_navigation", variant, design);
             for (const lang of ["en"]) {
                 const html = render(draft, { lang });
-                assert.deepEqual(draft.content.items.map((item) => item.label[lang]), names);
+                assert.deepEqual(
+                    draft.content.items.map((item) => item.label[lang]),
+                    names,
+                );
                 const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
                 // Custom flip-capable cards have a second copy on the reverse face.
                 const expected = fastGames.flatMap(({ src }) =>
@@ -76,13 +95,20 @@ test("M03 always applies module design, motion and image shape to every existing
         const draft = node("icon_navigation", variant, "flip_cards", "swing");
         draft.content.image_treatment = "full_image";
         const first = draft.content.items[0];
-        Object.assign(first, {design_preset: "soft_pulse", animation_style: "none", image_treatment: "circle"});
+        Object.assign(first, {
+            design_preset: "soft_pulse",
+            animation_style: "none",
+            image_treatment: "circle",
+        });
         const original = structuredClone(draft);
         const html = render(draft, { select: undefined });
-        assert.equal((html.match(/data-design="flip_cards" data-motion="swing"/g) || []).length, 20);
+        assert.equal(
+            (html.match(/data-design="flip_cards" data-motion="swing"/g) || []).length,
+            20,
+        );
         assert.equal((html.match(/kd-treatment-full_image/g) || []).length, 20);
         assert.deepEqual(draft, original);
-        assert.equal(hasPresentation("icon_navigation", {items: [first]}), false);
+        assert.equal(hasPresentation("icon_navigation", { items: [first] }), false);
         assert.doesNotMatch(html, /kd-controls|data-kd-play/);
     }
 });
@@ -94,9 +120,12 @@ test("every standalone module can show the host through its background without c
     const root = (html) => html.slice(0, html.indexOf(">"));
     let count = 0;
     for (const family of modules) {
-        const draft = JSON.parse(fs.readFileSync(
-            `contracts/examples/modules/${family.id}_${family.type_key}.json`, "utf8",
-        ));
+        const draft = JSON.parse(
+            fs.readFileSync(
+                `contracts/examples/modules/${family.id}_${family.type_key}.json`,
+                "utf8",
+            ),
+        );
         if (family.id === "M14") draft.content.ends_at = "2099-01-01T00:00:00Z";
         for (const { key } of family.variants) {
             draft.variant = key;
@@ -118,10 +147,11 @@ test("every standalone module can show the host through its background without c
 test("explicit navigation text color overrides automatic contrast", () => {
     const draft = node("icon_navigation", "rail", "flip_cards");
     draft.style = { background_color: "transparent" };
-    const settings = {theme: { colors: {background: "#ff0000"} }};
-    const output = (document) => render(draft, {select: undefined, snapshot: {document, settings}});
+    const settings = { theme: { colors: { background: "#ff0000" } } };
+    const output = (document) =>
+        render(draft, { select: undefined, snapshot: { document, settings } });
     assert.match(output(draft), /<div style="[^"]*background-color:transparent" class="cms"/);
-    assert.match(output({nodes: [draft]}), /background-color:#ff0000/);
+    assert.match(output({ nodes: [draft] }), /background-color:#ff0000/);
     assert.match(output(draft), /data-module-background="transparent"/);
     draft.style = { background_color: "#eeeeee" };
     assert.match(output(draft), /color:#000000;background-color:#eeeeee/);
@@ -134,7 +164,8 @@ test("M03 resolves only registered artwork and retains uploaded icons and glyphs
     const [game, glyph, uploaded, invalid] = draft.content.items;
     glyph.icon = { source: "bundled", key: "heart" };
     uploaded.icon = {
-        source: "asset", media: { kind: "icon", asset_id: "custom", decorative: true },
+        source: "asset",
+        media: { kind: "icon", asset_id: "custom", decorative: true },
     };
     invalid.icon = { source: "bundled", key: "https://untrusted.example/icon.png" };
     draft.content.items = [glyph, game, uploaded, invalid];
@@ -149,12 +180,10 @@ test("M03 resolves only registered artwork and retains uploaded icons and glyphs
     assert.doesNotMatch(html, /untrusted|chicken-road|aviator\.gif|stadium\.webp/);
 });
 
-test("all twelve previously unillustrated standard gallery layouts show the supplied landscape in both languages", () => {
+test("all twelve previously unillustrated standard gallery layouts show the supplied landscape", () => {
     const selected = ["M04", "M08", "M19", "M27"];
     let layouts = 0;
-    for (const family of modules.filter((family) =>
-        selected.includes(family.id),
-    )) {
+    for (const family of modules.filter((family) => selected.includes(family.id))) {
         const original = JSON.parse(
             fs.readFileSync(
                 `contracts/examples/modules/${family.id}_${family.type_key}.json`,
@@ -165,10 +194,7 @@ test("all twelve previously unillustrated standard gallery layouts show the supp
         for (const variant of family.variants) {
             const sample = structuredClone(original);
             sample.variant = variant.key;
-            const datasets = populate(
-                sample,
-                Date.parse("2026-12-25T12:00:00Z"),
-            );
+            const datasets = populate(sample, Date.parse("2026-12-25T12:00:00Z"));
             const illustrated =
                 family.id === "M04"
                     ? sample.content.items
@@ -189,37 +215,22 @@ test("all twelve previously unillustrated standard gallery layouts show the supp
                     },
                 });
                 assert.equal(
-                    (
-                        html.match(
-                            /<img\b[^>]*src="\/sample-landscape\.svg"/g,
-                        ) || []
-                    ).length,
+                    (html.match(/<img\b[^>]*src="\/sample-landscape\.svg"/g) || []).length,
                     illustrated.length,
                     `${family.id}/${variant.key}/${lang}`,
                 );
-                assert.ok(
-                    html.includes(`alt="${illustrated[0].image.alt[lang]}"`),
-                );
+                assert.ok(html.includes(`alt="${illustrated[0].image.alt[lang]}"`));
                 assert.ok(!html.includes("Choose ready media"));
             }
             layouts++;
         }
-        assert.deepEqual(
-            original,
-            before,
-            "Only the gallery clone is populated",
-        );
+        assert.deepEqual(original, before, "Only the gallery clone is populated");
     }
     assert.equal(layouts, 12);
 });
 
 test("gallery gap filling preserves exact existing image references, icons and mapped promotion artwork", () => {
-    for (const type of [
-        "promotion_collection",
-        "step_guide",
-        "app_download",
-        "popup",
-    ]) {
+    for (const type of ["promotion_collection", "step_guide", "app_download", "popup"]) {
         const image = {
             asset_id: "existing-ready-image",
             kind: "image",
@@ -324,10 +335,7 @@ test("a reusable brand logo never inserts a header or changes unplaced legacy mo
 
 test("opt-in brand corners affect only default page and ordinary module surfaces with explicit overrides winning", () => {
     const draft = JSON.parse(
-        fs.readFileSync(
-            "contracts/examples/modules/M10_rich_text.json",
-            "utf8",
-        ),
+        fs.readFileSync("contracts/examples/modules/M10_rich_text.json", "utf8"),
     );
     const snapshot = {
         document: { nodes: [draft], settings: {} },
@@ -340,16 +348,8 @@ test("opt-in brand corners affect only default page and ordinary module surfaces
     for (const radius of [0, 8, 16, 24]) {
         snapshot.settings.theme.corner_radius_px = radius;
         const html = render(draft, { snapshot });
-        assert.ok(
-            outer(html).includes(
-                `border-radius:${radius}${radius ? "px" : ""}`,
-            ),
-        );
-        assert.ok(
-            section(html).includes(
-                `border-radius:${radius}${radius ? "px" : ""}`,
-            ),
-        );
+        assert.ok(outer(html).includes(`border-radius:${radius}${radius ? "px" : ""}`));
+        assert.ok(section(html).includes(`border-radius:${radius}${radius ? "px" : ""}`));
     }
     snapshot.document.settings.theme_overrides = { radius: "medium" };
     let html = render(draft, { snapshot });
@@ -359,15 +359,11 @@ test("opt-in brand corners affect only default page and ordinary module surfaces
     html = render(draft, { snapshot });
     assert.ok(section(html).includes("border-radius:0"));
     draft.responsive.mobile = { radius: "large" };
-    assert.ok(
-        section(render(draft, { snapshot })).includes("border-radius:20px"),
-    );
+    assert.ok(section(render(draft, { snapshot })).includes("border-radius:20px"));
     delete snapshot.settings.theme.corner_radius_px;
     delete draft.style.radius;
     delete draft.responsive.mobile;
-    assert.ok(
-        outer(render(draft, { snapshot })).includes("border-radius:10px"),
-    );
+    assert.ok(outer(render(draft, { snapshot })).includes("border-radius:10px"));
     assert.ok(
         !section(render(draft, { snapshot })).includes("border-radius"),
         "legacy page overrides must not suddenly restyle all modules",
@@ -385,10 +381,7 @@ test("opt-in brand corners affect only default page and ordinary module surfaces
         const radius = structuredClone(plain);
         radius.settings.theme.corner_radius_px = 24;
         const moduleMarkup = (markup) =>
-            markup.slice(
-                markup.indexOf("<section"),
-                markup.lastIndexOf("</section>") + 10,
-            );
+            markup.slice(markup.indexOf("<section"), markup.lastIndexOf("</section>") + 10);
         assert.equal(
             moduleMarkup(render(selected, { snapshot: radius })),
             moduleMarkup(render(selected, { snapshot: plain })),
@@ -410,9 +403,7 @@ test("the brand image is displayed only after an explicit ordinary media-field p
         document: { nodes: [draft] },
         settings: { theme: { logo } },
         media: {
-            "brand-logo": [
-                { file: 1, width: 160, height: 80, type: "image/png" },
-            ],
+            "brand-logo": [{ file: 1, width: 160, height: 80, type: "image/png" }],
         },
     };
     assert.ok(!render(draft, { snapshot }).includes("/media/brand-logo/1"));
@@ -427,17 +418,11 @@ test("the brand image is displayed only after an explicit ordinary media-field p
 
 for (const group of designFamilies) {
     test(
-        group.module_id +
-            " independently renders every approved design/motion combination",
+        group.module_id + " independently renders every approved design/motion combination",
         () => {
             for (const design of group.designs) {
                 for (const motion of group.animations) {
-                    const draft = node(
-                        group.type_key,
-                        group.variant,
-                        design.key,
-                        motion.key,
-                    );
+                    const draft = node(group.type_key, group.variant, design.key, motion.key);
                     const html = render(draft);
                     assert.ok(
                         html.includes(`data-design="${design.key}"`),
@@ -456,12 +441,7 @@ for (const group of designFamilies) {
 }
 
 test("per-card design and animation overrides inherit independently and accept explicit none", () => {
-    const draft = node(
-        "promotion_collection",
-        "cards_carousel",
-        "neon",
-        "float",
-    );
+    const draft = node("promotion_collection", "cards_carousel", "neon", "float");
     draft.content.items = draft.content.items.slice(0, 4);
     draft.content.items[0].design_preset = "ticket";
     draft.content.items[1].animation_style = "none";
@@ -470,9 +450,9 @@ test("per-card design and animation overrides inherit independently and accept e
     draft.content.items[3].design_preset = "standard";
     draft.content.items[3].animation_style = null;
     const markup = render(draft);
-    const options = [
-        ...markup.matchAll(/data-design="([^"]+)" data-motion="([^"]+)"/g),
-    ].map((m) => m.slice(1));
+    const options = [...markup.matchAll(/data-design="([^"]+)" data-motion="([^"]+)"/g)].map((m) =>
+        m.slice(1),
+    );
     assert.deepEqual(options, [
         ["ticket", "float"],
         ["neon", "none"],
@@ -510,24 +490,15 @@ test("absent presentation fields preserve ordinary registered rendering", () => 
     }
 });
 
-test("each requested promotion remains visible and has its bundled artwork in both languages", () => {
+test("each requested promotion remains visible and has its bundled artwork", () => {
     for (const design of ["neon", "ticket", "depth", "panorama", "pocket"]) {
-        const draft = node(
-            "promotion_collection",
-            "cards_carousel",
-            design,
-            "shine",
-        );
+        const draft = node("promotion_collection", "cards_carousel", design, "shine");
         draft.content.autoplay = false;
         for (const lang of ["en"]) {
             const html = render(draft, { lang });
             assert.equal((html.match(/data-promotion=/g) || []).length, 13);
-            assert.equal(
-                (html.match(/class="kd-promo-atlas"/g) || []).length,
-                13,
-            );
-            for (const preset of promotionPresets)
-                assert.ok(html.includes(preset.title));
+            assert.equal((html.match(/class="kd-promo-atlas"/g) || []).length, 13);
+            for (const preset of promotionPresets) assert.ok(html.includes(preset.title));
             assert.ok(html.includes("first-promotions.webp"));
             assert.ok(html.includes("expanded-promotions.webp"));
         }
@@ -550,7 +521,7 @@ test("Pocket Tiles presents all thirteen original cards once with each independe
                 assert.ok(html.includes(`${String(i + 1).padStart(2, "0")} / 13`));
                 assert.ok(html.includes(promotionPresets[i].kicker));
             }
-            assert.ok(!html.includes("aria-hidden=\"true\" inert"));
+            assert.ok(!html.includes('aria-hidden="true" inert'));
         }
     }
 });
@@ -564,9 +535,14 @@ test("Pocket Tiles numbering follows visible promotions and per-card design over
     draft.content.items[2].design_preset = "panorama";
     draft.content.items[2].animation_style = "tilt";
     const html = render(draft);
-    const options = [...html.matchAll(/data-design="([^"]+)" data-motion="([^"]+)"/g)]
-        .map((match) => match.slice(1));
-    assert.deepEqual(options, [["depth", "cascade"], ["panorama", "tilt"], ["pocket", "shine"]]);
+    const options = [...html.matchAll(/data-design="([^"]+)" data-motion="([^"]+)"/g)].map(
+        (match) => match.slice(1),
+    );
+    assert.deepEqual(options, [
+        ["depth", "cascade"],
+        ["panorama", "tilt"],
+        ["pocket", "shine"],
+    ]);
     assert.equal((html.match(/class="kd-promo-index"/g) || []).length, 1);
     assert.ok(html.includes("03 / 03"));
     assert.ok(!html.includes("04 / 04"));
@@ -613,12 +589,7 @@ test("bundled sample artwork fills visual starters without replacing uploaded me
         const draft = node(type);
         assert.ok(render(draft).includes("/design-presets/stadium.webp"), type);
     }
-    const draft = node(
-        "promotion_collection",
-        "cards_carousel",
-        "ticket",
-        "none",
-    );
+    const draft = node("promotion_collection", "cards_carousel", "ticket", "none");
     draft.content.items = [draft.content.items[0]];
     draft.content.items[0].image = {
         asset_id: "uploaded",
@@ -659,12 +630,7 @@ test("editor samples retain labels without creating destinations and colors rema
 });
 
 test("auto rails keep one original actionable card set without inert duplicates", () => {
-    const draft = node(
-        "promotion_collection",
-        "cards_carousel",
-        "neon",
-        "slide",
-    );
+    const draft = node("promotion_collection", "cards_carousel", "neon", "slide");
     draft.content.autoplay = true;
     const html = render(draft);
     assert.equal((html.match(/role="listitem"/g) || []).length, 13);
@@ -672,7 +638,7 @@ test("auto rails keep one original actionable card set without inert duplicates"
     assert.ok(!html.includes("kd-duplicate"));
     assert.ok(!html.includes("inert"));
     assert.ok(html.includes("Pause"));
-    const live = render(draft, {select: undefined});
+    const live = render(draft, { select: undefined });
     assert.doesNotMatch(live, /kd-controls|data-kd-play|Pause|13 cards/);
     assert.equal((live.match(/data-promotion=/g) || []).length, 13);
 });
@@ -710,12 +676,7 @@ test("contact banners reuse approved social designs without losing service hours
     assert.deepEqual(contact.designs, social.designs);
     assert.deepEqual(contact.animations, social.animations);
     for (const lang of ["en"]) {
-        const draft = node(
-            "support_panel",
-            "large_card",
-            "message_lift",
-            "messages",
-        );
+        const draft = node("support_panel", "large_card", "message_lift", "messages");
         draft.content.channels[0].hours = {
             en: "Monday–Friday 09:00–17:00",
         };
@@ -727,21 +688,15 @@ test("contact banners reuse approved social designs without losing service hours
         const html = render(draft, { lang });
         assert.ok(html.includes('data-design-family="support_panel"'));
         assert.ok(html.includes('class="kd-frame kd-action kd-social_strip"'));
-        assert.ok(
-            html.includes('data-design="message_lift" data-motion="messages"'),
-        );
-        assert.ok(
-            html.includes('data-design="signal_ripple" data-motion="none"'),
-        );
+        assert.ok(html.includes('data-design="message_lift" data-motion="messages"'));
+        assert.ok(html.includes('data-design="signal_ripple" data-motion="none"'));
         assert.ok(html.includes(draft.content.channels[0].hours[lang]));
         assert.ok(html.includes(draft.content.response_note[lang]));
     }
 });
 
 test("all original families expose five opt-in motions while standard output stays unchanged", () => {
-    const generic = modules.filter(
-        (family) => designGroup(family.type_key)?.motion_only,
-    );
+    const generic = modules.filter((family) => designGroup(family.type_key)?.motion_only);
     assert.equal(generic.length, 21);
     assert.deepEqual(
         moduleAnimations.map((motion) => motion.key),
@@ -756,27 +711,17 @@ test("all original families expose five opt-in motions while standard output sta
             assert.ok(!unconfigured.includes("data-module-motion"), family.id);
             const none = structuredClone(base);
             none.content.animation_style = "none";
-            assert.equal(
-                render(none, { lang }),
-                unconfigured,
-                family.id + " explicit none",
-            );
+            assert.equal(render(none, { lang }), unconfigured, family.id + " explicit none");
             for (const animation of moduleAnimations) {
                 const draft = structuredClone(base);
                 draft.content.animation_style = animation.key;
-                assert.equal(
-                    hasPresentation(family.type_key, draft.content),
-                    false,
-                );
+                assert.equal(hasPresentation(family.type_key, draft.content), false);
                 const html = render(draft, { lang });
                 assert.ok(
                     html.includes('data-module-motion="' + animation.key + '"'),
                     family.id + " " + animation.key,
                 );
-                assert.ok(
-                    !html.includes('data-custom-design="true"'),
-                    family.id,
-                );
+                assert.ok(!html.includes('data-custom-design="true"'), family.id);
                 assert.equal(
                     (html.match(/<section/g) || []).length,
                     (unconfigured.match(/<section/g) || []).length,
@@ -799,8 +744,11 @@ test("Every layout exposes its own text roles and applies validated type setting
     const names = new Set(catalogue.common_settings.style.typography.roles);
     const used = new Set();
     const overrides = {
-        font_family: "monospace", font_size: 19, font_style: "italic",
-        font_weight: 700, text_color: "#234578",
+        font_family: "monospace",
+        font_size: 19,
+        font_style: "italic",
+        font_weight: 700,
+        text_color: "#234578",
     };
     let count = 0;
     for (const family of modules) {
@@ -809,11 +757,14 @@ test("Every layout exposes its own text roles and applies validated type setting
             const keys = textRoles(draft).map((x) => x.key);
             assert.ok(keys.length);
             for (const role of keys) used.add(role);
-            draft.style = {typography: Object.fromEntries(keys.map((role) => [role, overrides]))};
+            draft.style = { typography: Object.fromEntries(keys.map((role) => [role, overrides])) };
             const before = structuredClone(draft);
-            const html = render(draft, {snapshot: sampleSnapshot(draft, Date.now())});
+            const html = render(draft, { snapshot: sampleSnapshot(draft, Date.now()) });
             assert.match(html, /data-text-role="/, family.id + "/" + key);
-            assert.match(html, /font-family:monospace;font-size:1.1875rem;font-weight:700;font-style:italic;color:#234578/);
+            assert.match(
+                html,
+                /font-family:monospace;font-size:1.1875rem;font-weight:700;font-style:italic;color:#234578/,
+            );
             assert.deepEqual(draft, before);
             count++;
         }
@@ -826,20 +777,37 @@ test("Role changes apply to every card of a single module and cannot inject arbi
     const draft = node("icon_navigation", "rail", "flip_cards");
     const sibling = structuredClone(draft);
     sibling.id = "unchanged";
-    for (const item of draft.content.items) item.badge = {en: "New"};
-    draft.style = { typography: {
-        label: {font_weight: 800, text_color: "#234578"},
-        badge: {font_style: "italic", text_color: "#763309"},
-        button: {font_size: 32},
-    }};
+    for (const item of draft.content.items) item.badge = { en: "New" };
+    draft.style = {
+        typography: {
+            label: { font_weight: 800, text_color: "#234578" },
+            badge: { font_style: "italic", text_color: "#763309" },
+            button: { font_size: 32 },
+        },
+    };
     for (const lang of ["en"]) {
-        const html = render(draft, {lang, snapshot: {document: {nodes: [draft, sibling]}}});
-        assert.equal((html.match(/data-text-role="label" style="font-weight:800;color:#234578"/g) || []).length, 20);
-        assert.equal((html.match(/data-text-role="badge" style="font-style:italic;color:#763309"/g) || []).length, 20);
+        const html = render(draft, { lang, snapshot: { document: { nodes: [draft, sibling] } } });
+        assert.equal(
+            (html.match(/data-text-role="label" style="font-weight:800;color:#234578"/g) || [])
+                .length,
+            20,
+        );
+        assert.equal(
+            (html.match(/data-text-role="badge" style="font-style:italic;color:#763309"/g) || [])
+                .length,
+            20,
+        );
         assert.doesNotMatch(html, /data-text-role="button"/);
         assert.doesNotMatch(html.split('id="unchanged"')[1], /data-text-role/);
     }
-    draft.style.typography = {label: {font_family: "a;display:none", font_size: 999, font_style: "bad", text_color: "url(bad)"}};
+    draft.style.typography = {
+        label: {
+            font_family: "a;display:none",
+            font_size: 999,
+            font_style: "bad",
+            text_color: "url(bad)",
+        },
+    };
     assert.deepEqual(textStyles(draft), {});
 });
 
@@ -852,9 +820,18 @@ test("The 20 reference banners match their original motions and all 100 independ
     ]) {
         const group = designGroup(type);
         const options = bannerOptions(type);
-        assert.deepEqual(options.map(x => x.code), [1,2,3,4,5].map(x => prefix + x));
-        assert.deepEqual(options.map(x => x.design), group.designs.map(x => x.key));
-        assert.deepEqual(options.map(x => x.motion), group.animations.map(x => x.key));
+        assert.deepEqual(
+            options.map((x) => x.code),
+            [1, 2, 3, 4, 5].map((x) => prefix + x),
+        );
+        assert.deepEqual(
+            options.map((x) => x.design),
+            group.designs.map((x) => x.key),
+        );
+        assert.deepEqual(
+            options.map((x) => x.motion),
+            group.animations.map((x) => x.key),
+        );
         for (const option of options) {
             const legacy = node(type, group.variant, option.design, option.motion);
             const before = structuredClone(legacy);
@@ -864,23 +841,35 @@ test("The 20 reference banners match their original motions and all 100 independ
             assert.deepEqual(before, legacy);
             assert.equal(first.variant, group.variant);
             assert.equal(activeBanner(first)?.code, option.code);
-            for (const motion of [...options.map(x => x.motion), "none"]) {
+            for (const motion of [...options.map((x) => x.motion), "none"]) {
                 const current = applyBanner(first, option.design, motion);
-                const roles = textRoles(current).map(x => x.key);
-                current.style = { background_color: "transparent", typography: Object.fromEntries(
-                    roles.map(key => [key, {font_weight: 700, text_color: "#214365", font_style: "italic"}]),
-                ) };
+                const roles = textRoles(current).map((x) => x.key);
+                current.style = {
+                    background_color: "transparent",
+                    typography: Object.fromEntries(
+                        roles.map((key) => [
+                            key,
+                            { font_weight: 700, text_color: "#214365", font_style: "italic" },
+                        ]),
+                    ),
+                };
                 for (const lang of ["en"]) {
-                    const html = render(current, {lang});
+                    const html = render(current, { lang });
                     assert.equal((html.match(/kd-frame kb-banner/g) || []).length, 1);
                     assert.match(html, new RegExp('class="' + selector + " "));
                     assert.ok(html.includes('data-design="' + option.design + '"'));
                     assert.ok(html.includes('data-motion="' + motion + '"'));
                     assert.ok(html.includes(first.content.banner_kicker[lang]));
                     assert.match(html, /data-module-background="transparent"/);
-                    for (const key of roles.filter(k => !["button", "message"].includes(k)))
-                        assert.ok(html.includes('data-text-role="' + key + '"'), option.code + " " + key);
-                    assert.doesNotMatch(html, /st-host-|st-site-|kd-action-|kd-controls|Select item/);
+                    for (const key of roles.filter((k) => !["button", "message"].includes(k)))
+                        assert.ok(
+                            html.includes('data-text-role="' + key + '"'),
+                            option.code + " " + key,
+                        );
+                    assert.doesNotMatch(
+                        html,
+                        /st-host-|st-site-|kd-action-|kd-controls|Select item/,
+                    );
                 }
             }
         }
@@ -891,22 +880,32 @@ test("The 20 reference banners match their original motions and all 100 independ
 
 test("Combined layouts respect real actions, legacy overrides, media, guides and sticky visibility", () => {
     for (const [type, field] of [
-        ["social_strip", "channels"], ["payment_actions", "actions_list"], ["sticky_actions", "items"],
+        ["social_strip", "channels"],
+        ["payment_actions", "actions_list"],
+        ["sticky_actions", "items"],
     ]) {
         const existing = node(type);
-        existing.actions = [0,1,2].map(i => ({id: "link" + i, type: "open_url", target: "new_tab",
-            label: {en: "Go " + i}, payload: {url: "https://example.org/destination-" + i}}));
-        existing.content[field] = existing.actions.map(({id}, i) => ({
-            ...existing.content[field][0], id: "item-" + i, action: id,
-            label: {en: "Title " + i}, animation_style: "none",
-            ...(type === "payment_actions" && i === 0 ? {guide_module_id: "step1"} : {}),
-            ...(type === "social_strip" ? {benefit: {en: "Benefit " + i}} : {}),
+        existing.actions = [0, 1, 2].map((i) => ({
+            id: "link" + i,
+            type: "open_url",
+            target: "new_tab",
+            label: { en: "Go " + i },
+            payload: { url: "https://example.org/destination-" + i },
+        }));
+        existing.content[field] = existing.actions.map(({ id }, i) => ({
+            ...existing.content[field][0],
+            id: "item-" + i,
+            action: id,
+            label: { en: "Title " + i },
+            animation_style: "none",
+            ...(type === "payment_actions" && i === 0 ? { guide_module_id: "step1" } : {}),
+            ...(type === "social_strip" ? { benefit: { en: "Benefit " + i } } : {}),
         }));
         const original = structuredClone(existing);
         const draft = applyBanner(existing, bannerOptions(type)[2].design);
         assert.deepEqual(existing, original);
         assert.deepEqual(draft.content[field], original.content[field]);
-        const html = render(draft, {select: undefined});
+        const html = render(draft, { select: undefined });
         for (const i of [0, 1, 2]) {
             assert.ok(html.includes("https://example.org/destination-" + i));
             assert.ok(html.includes("Title " + i));
@@ -917,7 +916,7 @@ test("Combined layouts respect real actions, legacy overrides, media, guides and
         if (type === "payment_actions") assert.match(html, /Guide for Title 0/);
         if (type === "sticky_actions") {
             draft.content.scope = "host";
-            assert.doesNotMatch(render(draft, {select: undefined}), /st-dock/);
+            assert.doesNotMatch(render(draft, { select: undefined }), /st-dock/);
         }
         draft.content.banner_mode = false;
         assert.doesNotMatch(render(draft), /kb-banner/);

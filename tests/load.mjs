@@ -17,11 +17,7 @@ const { linked: pageId, mix } = JSON.parse(
 )[1];
 const servers = [];
 function start() {
-    const proc = spawn(
-        "php",
-        ["-S", "127.0.0.1:0", "../tests/load-router.php"],
-        { cwd: "public" },
-    );
+    const proc = spawn("php", ["-S", "127.0.0.1:0", "../tests/load-router.php"], { cwd: "public" });
     servers.push(proc);
     return new Promise((resolve, reject) => {
         proc.once("exit", () => reject(Error("Server stopped")));
@@ -33,9 +29,7 @@ function start() {
 }
 const stats = (values) => {
     const ordered = values.toSorted((a, b) => a - b);
-    return [0.5, 0.75, 0.95, 1].map(
-        (q) => +ordered[Math.ceil(ordered.length * q) - 1].toFixed(3),
-    );
+    return [0.5, 0.75, 0.95, 1].map((q) => +ordered[Math.ceil(ordered.length * q) - 1].toFixed(3));
 };
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -49,9 +43,7 @@ try {
     const read = async (i) => {
         const t = performance.now();
         const mixed = i % 2 === 1;
-        const r = await fetch(
-            pool[i % pool.length] + (mixed ? "/p/" + mix : path),
-        );
+        const r = await fetch(pool[i % pool.length] + (mixed ? "/p/" + mix : path));
         const html = await r.text();
         assert.equal(r.status, 200);
         assert.ok(html.includes("Updated") && html.includes("image_left"));
@@ -95,7 +87,7 @@ try {
         browser.version(),
         "390x844 CSS px DPR 2, 2x CPU slowdown, 80 ms latency 10/2 Mbps, fresh context and disabled HTTP cache per navigation. LCP sampled after image decode + fonts + 600 ms.",
     );
-    for (const lang of ["en", "am"]) {
+    for (const lang of ["en"]) {
         const results = [];
         for (let i = 0; i < 7; i++) {
             const p = await browser.newPage({
@@ -134,11 +126,7 @@ try {
                 .first()
                 .evaluate((el) => el.decode());
             assert.equal(await p.locator(".cms").getAttribute("lang"), lang);
-            assert.ok(
-                (await p.locator(".hero").innerText()).includes(
-                    lang === "am" ? "የመረጃ" : "Updated",
-                ),
-            );
+            assert.ok((await p.locator(".hero").innerText()).includes("Updated"));
             await p.evaluate(() => document.fonts.ready);
             await p.waitForTimeout(600);
             const result = await p.evaluate(() => [
@@ -166,7 +154,7 @@ try {
     console.log(
         "Mixed page, same network and CPU. Fresh then reused browser context with HTTP cache enabled, no object service or CDN. OS, DB, disk page cache uncontrolled. Readiness includes fonts and hero decode. Synthetic iframe only.",
     );
-    for (const lang of ["en", "am"]) {
+    for (const lang of ["en"]) {
         for (const host of [false, true]) {
             const p = await browser.newPage({
                 viewport: { width: 390, height: 844 },
@@ -191,10 +179,7 @@ try {
             for (const state of ["fresh", "reused"]) {
                 const t = performance.now();
                 await p.goto(
-                    pool[0] +
-                        (host
-                            ? "/lab/" + mix + "/" + lang
-                            : "/p/" + mix + "?locale=" + lang),
+                    pool[0] + (host ? "/lab/" + mix + "/" + lang : "/p/" + mix + "?locale=" + lang),
                 );
                 const frame = host ? p.frames()[1] : p.mainFrame();
                 await frame
@@ -203,18 +188,13 @@ try {
                     .evaluate((el) => el.decode());
                 await frame.evaluate(() => document.fonts.ready);
                 const ms = performance.now() - t;
-                assert.equal(
-                    await frame.locator(".cms").getAttribute("lang"),
-                    lang,
-                );
+                assert.equal(await frame.locator(".cms").getAttribute("lang"), lang);
                 const content = await frame.locator(".cms").innerText();
-                for (const text of lang === "am"
-                    ? ["የመረጃ", "ጥያቄ", "መመሪያ"]
-                    : [
-                          "Updated",
-                          "Example question",
-                          "Synthetic documentation fixture",
-                      ])
+                for (const text of [
+                    "Updated",
+                    "Example question",
+                    "Synthetic documentation fixture",
+                ])
                     assert.ok(content.includes(text), text);
                 const [delay, bytes] = await frame.evaluate(() => [
                     performance.timeOrigin - top.performance.timeOrigin,

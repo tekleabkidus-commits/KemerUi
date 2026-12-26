@@ -16,8 +16,7 @@ globalThis.window = {
         href: origin + "/admin?_account=" + slot,
         assign: (url) => navigations.push(url),
     },
-    dispatchEvent: (event) =>
-        event.type === "studio:before-navigate" ? allowNavigation : true,
+    dispatchEvent: (event) => (event.type === "studio:before-navigate" ? allowNavigation : true),
 };
 const accounts = await import("../resources/js/account-context.ts");
 
@@ -29,34 +28,23 @@ test("protected links carry only the selected cookie context, retaining query an
         "/preview/grant",
         "/api/v1/studio/session",
     ])
-        assert.equal(
-            accounts.contextualUrl(path, slot, origin),
-            path + "?_account=" + slot,
-        );
+        assert.equal(accounts.contextualUrl(path, slot, origin), path + "?_account=" + slot);
     const url = new URL(
-        accounts.contextualUrl(
-            "/api/v1/studio/brands/x/pages?page=2#result",
-            slot,
-            origin,
-        ),
+        accounts.contextualUrl("/api/v1/studio/brands/x/pages?page=2#result", slot, origin),
         origin,
     );
     assert.equal(url.searchParams.get("page"), "2");
     assert.equal(url.searchParams.get("_account"), slot);
     assert.equal(url.hash, "#result");
     assert.equal(
-        accounts.contextualUrl(
-            origin + "/preview/grant?locale=am",
-            slot,
-            origin,
-        ),
-        origin + "/preview/grant?locale=am&_account=" + slot,
+        accounts.contextualUrl(origin + "/preview/grant?locale=en", slot, origin),
+        origin + "/preview/grant?locale=en&_account=" + slot,
     );
 });
 
 test("public, external, fragment and default-context links remain unchanged", () => {
     const urls = [
-        "/p/page?locale=am",
+        "/p/page?locale=en",
         "/embed/pages/page",
         "/public/v1/forms/form/submissions",
         "/design-presets/stadium.webp",
@@ -66,12 +54,8 @@ test("public, external, fragment and default-context links remain unchanged", ()
         "#section",
         "data:image/png;base64,abc",
     ];
-    for (const url of urls)
-        assert.equal(accounts.contextualUrl(url, slot, origin), url);
-    assert.equal(
-        accounts.contextualUrl("/media/asset/0", "", origin),
-        "/media/asset/0",
-    );
+    for (const url of urls) assert.equal(accounts.contextualUrl(url, slot, origin), url);
+    assert.equal(accounts.contextualUrl("/media/asset/0", "", origin), "/media/asset/0");
 });
 
 test("one document keeps its account headers when another tab changes shared metadata", () => {
@@ -91,10 +75,7 @@ test("one document keeps its account headers when another tab changes shared met
     window.location.href = origin + "/admin?_account=" + other;
     assert.equal(accounts.accountSlot(), slot);
     assert.deepEqual(accounts.accountHeaders(), { "X-Studio-Account": slot });
-    assert.equal(
-        accounts.accountUrl("/api/v1/profile"),
-        "/api/v1/profile?_account=" + slot,
-    );
+    assert.equal(accounts.accountUrl("/api/v1/profile"), "/api/v1/profile?_account=" + slot);
     assert.equal(accounts.savedAccounts().length, 2);
     assert.deepEqual(Object.keys(accounts.savedAccounts()[0]).sort(), [
         "email",

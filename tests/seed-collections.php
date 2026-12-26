@@ -36,26 +36,12 @@ $game = $argv[1] === 'games';
 $template = $load('modules/'.$source);
 $label = $nav ? 'label' : 'title';
 $artwork = (object) ['asset_id' => $asset, 'kind' => 'image', 'decorative' => true];
-if ($payment) {
-    $template->content->actions_list[0]->label->am = 'ገንዘብ ያስገቡ';
-} elseif ($editorial) {
-    $template->content->body->am = $copy($template->content->body->en);
-    $template->content->body->am->children[0]->children[0]->text = 'የሙከራ ጽሑፍ';
-} elseif ($tournament) {
-    $template->content->title->am = 'ውድድር';
-    $template->content->prizes[0]->label->am = 'ሽልማት';
-} else {
-    $template->content->items[0]->$label->am = 'ምሳሌ';
-}
 if ($game) {
     $template->content->items[0]->image = $artwork;
     $reject($template);
     $request = Request::create('/', 'PATCH', ['rights' => 'Synthetic artwork created for testing']);
     $request->headers->set('If-Match', '"v1"');
     (new Media)->metadata($request, $brand, $asset);
-}
-if (! $editorial) {
-    $template->actions[0]->label->am = 'መረጃ';
 }
 $expires = now()->addDay()->toAtomString();
 $keys = array_keys(json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true));
@@ -67,9 +53,6 @@ foreach ($variants as $variant) {
     $release($module);
     $page = $load('page_shared_bindings');
     $page->locales = ['en'];
-    foreach ([$page->settings->title, $page->settings->metadata->title, $page->settings->metadata->description] as $v) {
-        $v->am = 'የሙከራ ገጽ';
-    }
     $page->nodes = [$page->nodes[0]];
     $page->nodes[0]->shared_module_id = $module->id;
     $linked = $save('pages', $page);
@@ -120,9 +103,9 @@ foreach ($variants as $variant) {
             match ($bad) {
                 'empty' => $wrong->content->items = [],
                 'duplicate' => $item->id = 'item_2',
-                'blank' => $item->$label->am = ' ',
+                'blank' => $item->$label->en = ' ',
                 'long' => $item->$label->en = str_repeat('x', $nav ? 41 : 101),
-                'badge' => $item->badge->am = str_repeat('ሀ', $nav ? 17 : 25),
+                'badge' => $item->badge->en = str_repeat('a', $nav ? 17 : 25),
                 'columns' => $wrong->content->mobile_columns = 7,
                 'required' => $item->action = '',
                 'invalid' => $nav ? $item->icon->key = 'not_bundled' : $item->ends_at = $item->starts_at,
@@ -142,11 +125,7 @@ foreach ($variants as $variant) {
     array_shift($page->nodes);
     if ($payment) {
         $guide = $load('modules/M08_step_guide');
-        $guide->content->title->am = 'መመሪያ';
         $step = $guide->content->steps[0];
-        $step->title->am = 'መመሪያ';
-        $step->body->am = $copy($step->body->en);
-        $step->body->am->children[0]->children[0]->text = 'መመሪያ';
         $page->nodes[0]->content->actions_list[0]->guide_module_id = $guide->id;
         $page->nodes[] = $guide;
     }

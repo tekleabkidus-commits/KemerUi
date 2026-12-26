@@ -860,9 +860,8 @@ body {
         background: var(--green-soft);
         color: var(--green);
     }
-    .k-form label.k-rich-link {
+    .k-rich-link {
         display: flex;
-        flex-direction: row;
         align-items: center;
         flex: 1 1 130px;
         gap: 6px;

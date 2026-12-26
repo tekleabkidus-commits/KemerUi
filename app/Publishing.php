@@ -84,8 +84,7 @@ class Publishing
         $entries += GoLive::missing($brand, $entry, $entries);
         $resolver = new Resolver($brand, $entries, ! $rejoin);
         $snapshot = $resolver->build($entry);
-        $review = $rejoin ? ['page' => $id, 'version' => $d->version, 'base' => $b->live,
-            'bindings' => $resolver->bindings(), 'media' => $snapshot->media] : null;
+        $review = $rejoin ? self::review($entry, $b->live, $resolver, $snapshot) : null;
         $grant = (string) Str::uuid();
         DB::transaction(function () use ($brand, $grant, $snapshot, $minutes, $review) {
             DB::table('brands')->whereId($brand)->sharedLock()->firstOrFail();
@@ -94,6 +93,34 @@ class Publishing
         });
 
         return ['grant_id' => $grant, 'url' => '/preview/'.$grant] + ($review ? ['review' => $review] : []);
+    }
+
+    private static function review(object $entry, ?string $base, Resolver $resolver, object $snapshot): array
+    {
+        return ['page' => $entry->id, 'version' => $entry->version, 'base' => $base,
+            'bindings' => $resolver->bindings(), 'media' => $snapshot->media];
+    }
+
+    /** What this person saw before a page that was put back follows its shared parts again. */
+    public static function reviewed(string $brand, object $entry, ?string $base, ?string $grant): object
+    {
+        abort_unless(Str::isUuid($grant), 409, 'Preview and confirm rejoining published dependencies.');
+        $row = DB::table('previews')->whereBrand($brand)->whereActor(auth()->id())->whereId($grant)
+            ->whereNotNull('opened_at')->where('expires', '>', now())->sharedLock()->first();
+        $review = json_decode($row->review ?? 'null');
+        abort_unless($review && $review->page === $entry->id && $review->version === $entry->version
+            && $review->base === $base, 409, 'Open a new preview of the current draft and shared dependencies.');
+
+        return $review;
+    }
+
+    /** Keep a review valid after the new parts it showed went live just before the page. */
+    public static function renew(string $brand, object $entry, string $grant): void
+    {
+        $base = Scope::check($brand, 'publish')->live;
+        $resolver = new Resolver($brand, Resolver::manifest($brand, $base));
+        $snapshot = $resolver->build($entry);
+        DB::table('previews')->whereId($grant)->update(['review' => json_encode(self::review($entry, $base, $resolver, $snapshot), JSON_THROW_ON_ERROR)]);
     }
 
     public function revoke($brand, $grant)
@@ -140,12 +167,8 @@ class Publishing
                     $restoreDelivery = true;
                 }
                 if ($review['pinned'] && $action === 'publications') {
-                    abort_unless($r->boolean('rejoin') && Str::isUuid($r->preview_grant), 409, 'Preview and confirm rejoining published dependencies.');
-                    $grant = DB::table('previews')->whereBrand($brand)->whereActor($actor)->whereId($r->preview_grant)
-                        ->whereNotNull('opened_at')->where('expires', '>', now())->sharedLock()->first();
-                    $rejoinReview = json_decode($grant->review ?? 'null');
-                    abort_unless($rejoinReview && $rejoinReview->page === $entry->id && $rejoinReview->version === $entry->version
-                        && $rejoinReview->base === $base, 409, 'Open a new preview of the current draft and shared dependencies.');
+                    abort_unless($r->boolean('rejoin'), 409, 'Preview and confirm rejoining published dependencies.');
+                    $rejoinReview = self::reviewed($brand, $entry, $base, $r->preview_grant);
                 }
             } else {
                 abort_if($r->base_release_id !== $base, 409, 'Release changed.');

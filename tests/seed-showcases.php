@@ -47,7 +47,7 @@ foreach (['extra', 'empty', 'duplicate', 'title', 'blank', 'long', 'invalid', 'r
         'empty' => $data->$list = [],
         'duplicate' => $row->id = 'item_2',
         'title' => $tournament ? $data->title->en = ' ' : $row->title->en = ' ',
-        'blank' => $row->$field->am = ' ',
+        'blank' => $row->$field->en = ' ',
         'long' => $row->$field->en = str_repeat('x', $tournament ? 61 : 81),
         'invalid' => $tournament ? $row->amount = '-1.00' : $row->image->kind = 'icon',
         'required' => $tournament ? $row->currency = 'etb' : $row->action = '',

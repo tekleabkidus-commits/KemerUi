@@ -32,7 +32,7 @@ foreach (['poster', 'captions', 'video_asset', 'provider'] as $field) {
     $bad = $copy($node);
     $content = $bad->content;
     match ($field) {
-        'captions' => $content->captions->am = $asset,
+        'captions' => $content->captions->en = $asset,
         'poster' => $content->poster->asset_id = $clip,
         'video_asset' => $content->video_asset->asset_id = $asset,
         'provider' => $content->source_kind = 'approved_provider',

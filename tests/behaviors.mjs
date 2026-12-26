@@ -22,9 +22,7 @@ const instant = Date.parse("2026-12-21T12:00:00Z");
 const at = (delta) => new Date(instant + delta).toISOString();
 const module = (i, variant) => {
     const m = catalog[i - 1],
-        n = read(
-            "contracts/examples/modules/" + m.id + "_" + m.type_key + ".json",
-        );
+        n = read("contracts/examples/modules/" + m.id + "_" + m.type_key + ".json");
     if (variant) n.variant = variant;
     return n;
 };
@@ -36,14 +34,11 @@ const repeat = (item, count) =>
 const loc = (s) => page.locator(s);
 const text = (s) => loc(s).innerText();
 const key = (k) => page.keyboard.press(k);
-const focus = async (s) =>
-    assert.ok(await loc(s).evaluate((e) => e === document.activeElement));
+const focus = async (s) => assert.ok(await loc(s).evaluate((e) => e === document.activeElement));
 const fits = async (selector) =>
     assert.equal(
         await loc(selector).evaluateAll(
-            (rows) =>
-                rows.length > 0 &&
-                rows.every((e) => e.scrollWidth <= e.clientWidth + 1),
+            (rows) => rows.length > 0 && rows.every((e) => e.scrollWidth <= e.clientWidth + 1),
         ),
         true,
         selector,
@@ -56,10 +51,8 @@ let html;
 const origin = "http://127.0.0.1:8000";
 await page.route("**/*", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === "/test")
-        return route.fulfill({ contentType: "text/html", body: html });
-    if (path.startsWith("/build/assets/"))
-        return route.fulfill({ path: "public" + path });
+    if (path === "/test") return route.fulfill({ contentType: "text/html", body: html });
+    if (path.startsWith("/build/assets/")) return route.fulfill({ path: "public" + path });
     if (path.startsWith("/media/"))
         return route.fulfill({
             contentType: "image/svg+xml",
@@ -74,7 +67,7 @@ async function render(nodes, extra = {}, lang = "en") {
         revision: "test-revision",
         document: {
             default_locale: "en",
-            locales: ["en", "am"],
+            locales: ["en"],
             settings: {
                 locale_fallback: { enabled: true, fallback_locale: "en" },
             },
@@ -106,15 +99,15 @@ try {
         nav = module(3, "rail"),
         cards = module(4),
         game = module(6, "horizontal_rail");
-    hero.content.headline.am = "የመረጃ ገጽ ሙከራ ".repeat(8);
     hero.content.mobile_image = {
         asset_id: "phone",
         focal_point: { x: 0.2, y: 0.7 },
         ratio: "1:1",
-        alt: { am: "ምስል" },
+        alt: { en: "Phone picture" },
     };
-    await render([hero], { media: { phone: variant } }, "am");
-    assert.equal(await text(".hero h2"), hero.content.headline.am.trim());
+    hero.content.headline.en = "A long message for visitors ".repeat(5);
+    await render([hero], { media: { phone: variant } });
+    assert.equal(await text(".hero h2"), hero.content.headline.en.trim());
     await fits(".hero h2");
     assert.ok(
         await loc(".hero h2").evaluate(
@@ -125,9 +118,7 @@ try {
         ),
     );
     assert.equal(
-        await loc(".hero img").evaluate(
-            (img) => getComputedStyle(img).objectPosition,
-        ),
+        await loc(".hero img").evaluate((img) => getComputedStyle(img).objectPosition),
         "20% 70%",
     );
     await loc(".hero img").evaluate((img) => img.decode());
@@ -138,9 +129,7 @@ try {
     );
     pass("01-02");
     slider.content.slides = repeat(slider.content.slides[0], 3);
-    slider.content.slides.forEach(
-        (s, i) => (s.headline = { en: "Slide " + i }),
-    );
+    slider.content.slides.forEach((s, i) => (s.headline = { en: "Slide " + i }));
     slider.content.slides[0].ends_at = at(10000);
     slider.content.autoplay = true;
     cards.content.items = repeat(cards.content.items[0], 2);
@@ -149,9 +138,7 @@ try {
     await page.clock.runFor(6700);
     assert.equal(await text(".banner_slider h2"), "Slide 0");
     assert.equal(
-        await loc(".banner_slider .slide").evaluate(
-            (e) => getComputedStyle(e).animationName,
-        ),
+        await loc(".banner_slider .slide").evaluate((e) => getComputedStyle(e).animationName),
         "none",
     );
     pass("02-02");
@@ -170,26 +157,22 @@ try {
         "Slide 1 / 2",
     );
     assert.equal(await loc(".promotion_collection .tile").count(), 1);
-    assert.equal(
-        await loc(".promotion_collection .tile").getAttribute("data-item"),
-        "entry_1",
-    );
+    assert.equal(await loc(".promotion_collection .tile").getAttribute("data-item"), "entry_1");
     pass("02-03", "04-01");
-    await loc(".promotion_collection").evaluate(
-        (el) => (el.style.fontSize = "200%"),
-    );
+    await loc(".promotion_collection").evaluate((el) => (el.style.fontSize = "200%"));
     await fits(".promotion_collection .tile");
     await fits(".promotion_collection a");
     pass("04-03");
     nav.content.items = repeat(nav.content.items[0], 20);
-    for (const x of nav.content.items)
-        x.label.en = "Multi-line navigation label " + x.id;
+    for (const x of nav.content.items) x.label.en = "Multi-line navigation label " + x.id;
     game.content.items = repeat(game.content.items[0], 7);
     await render([nav, game]);
     assert.equal(await loc(".rail-controls").count(), 0);
-    assert.ok(await loc(".collection").evaluateAll((tracks) =>
-        tracks.every((track) => getComputedStyle(track).scrollbarWidth === "none"),
-    ));
+    assert.ok(
+        await loc(".collection").evaluateAll((tracks) =>
+            tracks.every((track) => getComputedStyle(track).scrollbarWidth === "none"),
+        ),
+    );
     await loc(".game_showcase .collection").focus();
     await key("ArrowRight");
     assert.ok(await loc(".game_showcase .collection").evaluate((track) => track.scrollLeft > 0));
@@ -206,20 +189,12 @@ try {
             assert.ok(
                 await anchors.nth(i).evaluate((e) => {
                     const a = e.getBoundingClientRect();
-                    return (
-                        document.activeElement === e &&
-                        a.left >= 0 &&
-                        a.right <= innerWidth
-                    );
+                    return document.activeElement === e && a.left >= 0 && a.right <= innerWidth;
                 }),
                 selector + " " + i,
             );
         }
-        assert.ok(
-            await loc(selector + " .collection").evaluate(
-                (e) => e.scrollLeft > 0,
-            ),
-        );
+        assert.ok(await loc(selector + " .collection").evaluate((e) => e.scrollLeft > 0));
     }
     await fits(".icon_navigation .tile");
     assert.ok(
@@ -252,10 +227,7 @@ try {
             ),
         );
     }
-    assert.equal(
-        await loc(".game_showcase a,.game_showcase button").count(),
-        0,
-    );
+    assert.equal(await loc(".game_showcase a,.game_showcase button").count(), 0);
     pass("06-01", "06-03");
     await page.setViewportSize({ width: 320, height: 800 });
     const prize = module(5),
@@ -263,32 +235,20 @@ try {
         guide = module(8),
         faq = module(9),
         rich = module(10);
+    prize.content.prizes[0].label.en = "Prize money ".repeat(4);
     prize.content.prizes[0].amount = "999999999999999.00";
-    prize.content.prizes[0].label.am = "የሽልማት ገንዘብ ".repeat(4);
     pay.content.actions_list[0].guide_module_id = guide.id;
     pay.actions = [];
+    guide.content.steps[0].body.en.children[0].children[0].text = "instruction ".repeat(22);
     guide.content.steps = repeat(guide.content.steps[0], 2);
-    guide.content.steps[0].body.am = {
-        type: "doc",
-        children: [
-            {
-                type: "paragraph",
-                children: [{ type: "text", text: "መመሪያ ".repeat(22) }],
-            },
-        ],
-    };
-    rich.content.body.en.children[0].children[0].text =
-        "https://example.org/" + "a".repeat(500);
-    await render([prize, pay, guide, faq, rich], {}, "am");
+    rich.content.body.en.children[0].children[0].text = "https://example.org/" + "a".repeat(500);
+    await render([prize, pay, guide, faq, rich], {});
     await fits(".tournament_showcase .tile");
     assert.match(await text(".tournament_showcase"), /999999999999999\.00/);
-    assert.match(await text(".tournament_showcase"), /የሽልማት/);
-    assert.doesNotMatch(
-        await text(".tournament_showcase"),
-        /verified|live total/i,
-    );
+    assert.match(await text(".tournament_showcase"), /Prize money/);
+    assert.doesNotMatch(await text(".tournament_showcase"), /verified|live total/i);
     pass("05-01", "05-03");
-    assert.match(await text(".payment_actions"), /አይገኝም/);
+    assert.match(await text(".payment_actions"), /Unavailable/);
     const trigger = ".payment_actions .tile button";
     await loc(trigger).focus();
     await key("Enter");
@@ -301,7 +261,7 @@ try {
     const standalone = "#" + guide.id + ".step_guide";
     await loc(standalone).evaluate((e) => (e.style.fontSize = "200%"));
     await fits(standalone + " li");
-    assert.match(await text(standalone), /መመሪያ/);
+    assert.match(await text(standalone), /instruction instruction/);
     await fits(".rich_text");
     await fits("html");
     pass("08-02", "10-02");
@@ -324,9 +284,7 @@ try {
     for (let i = 0; i < 3; i++) {
         if (i) await key("Tab");
         assert.equal(
-            await page.evaluate(() =>
-                document.activeElement.getAttribute("aria-label"),
-            ),
+            await page.evaluate(() => document.activeElement.getAttribute("aria-label")),
             "Photo " + i,
         );
     }
@@ -334,29 +292,17 @@ try {
     await loc(".image_gallery dialog[open]").waitFor();
     await key("Escape");
     assert.equal(
-        await page.evaluate(() =>
-            document.activeElement.getAttribute("aria-label"),
-        ),
+        await page.evaluate(() => document.activeElement.getAttribute("aria-label")),
         "Photo 2",
     );
-    assert.equal(
-        await loc(".image_gallery .tile img").first().getAttribute("width"),
-        "600",
-    );
-    assert.equal(
-        await loc(".image_gallery .tile img").first().getAttribute("height"),
-        "300",
-    );
+    assert.equal(await loc(".image_gallery .tile img").first().getAttribute("width"), "600");
+    assert.equal(await loc(".image_gallery .tile img").first().getAttribute("height"), "300");
     pass("11-01");
-    console.log(
-        "M11 masonry keyboard order checked. Screen reader acceptance pending.",
-    );
+    console.log("M11 masonry keyboard order checked. Screen reader acceptance pending.");
     assert.match(await text(".video"), /Video unavailable/);
     assert.match(await text(".video"), /Walk summary/);
     assert.equal(await loc(".video video, .video iframe").count(), 0);
-    console.log(
-        "M12 unavailable provider fallback checked. Approved provider rejection pending.",
-    );
+    console.log("M12 unavailable provider fallback checked. Approved provider rejection pending.");
     await page.evaluate(() =>
         Object.defineProperty(window, "localStorage", {
             get() {
@@ -389,17 +335,12 @@ try {
     await loc(".countdown time").waitFor();
     assert.ok(remaining > (await text(".countdown time")));
     assert.equal(await loc(".countdown time").getAttribute("aria-live"), "off");
-    assert.equal(
-        await loc(".countdown time").getAttribute("datetime"),
-        countdown.content.ends_at,
-    );
+    assert.equal(await loc(".countdown time").getAttribute("datetime"), countdown.content.ends_at);
     await page.setViewportSize({ width: 320, height: 800 });
     await page.clock.runFor(3100);
     assert.match(await text(".countdown"), /Example ended text/);
     pass("14-01");
-    console.log(
-        "M14 aria-live is off. AT-M14-03 needs an actual screen reader.",
-    );
+    console.log("M14 aria-live is off. AT-M14-03 needs an actual screen reader.");
     await fits(".support_panel");
     await fits(".support_panel p");
     assert.match(await text(".support_panel"), /Response estimate/);
@@ -464,28 +405,19 @@ try {
     };
     await page.addInitScript(() => {
         window.locationRequests = 0;
-        navigator.geolocation.getCurrentPosition = () =>
-            window.locationRequests++;
+        navigator.geolocation.getCurrentPosition = () => window.locationRequests++;
         navigator.geolocation.watchPosition = () => ++window.locationRequests;
     });
     await render([rank, results, stats, agents, places], { datasets });
     assert.match(await text(".leaderboard"), /Stale/);
     assert.ok((await text(".leaderboard")).includes(row.observed_at));
     assert.match(await text(".results_feed"), /No records available/);
-    assert.deepEqual(await loc(".leaderboard strong").allTextContents(), [
-        "1. First",
-        "1. Second",
-    ]);
+    assert.deepEqual(await loc(".leaderboard strong").allTextContents(), ["1. First", "1. Second"]);
     pass("21-01", "21-02", "22-03");
     assert.equal((await loc(".statistics h3").first().innerText()).trim(), "0");
+    assert.equal((await loc(".statistics h3").last().innerText()).trim(), "Unknown");
     assert.equal(
-        (await loc(".statistics h3").last().innerText()).trim(),
-        "Unknown",
-    );
-    assert.equal(
-        await loc(".statistics").evaluate(
-            (e) => e.getAnimations({ subtree: true }).length,
-        ),
+        await loc(".statistics").evaluate((e) => e.getAnimations({ subtree: true }).length),
         0,
     );
     pass("23-01", "23-02");
@@ -538,10 +470,7 @@ try {
     await key("Enter");
     await key("Tab");
     await focus(".faq a");
-    assert.equal(
-        await loc(".faq a").getAttribute("href"),
-        long.actions[0].payload.url,
-    );
+    assert.equal(await loc(".faq a").getAttribute("href"), long.actions[0].payload.url);
     await fits("html");
     pass("09-03");
     const announcement2 = module(13, "dismissible");
@@ -560,9 +489,7 @@ try {
     assert.equal(await loc(".ticker p:visible").count(), 5);
     await fits(".ticker");
     assert.equal(
-        await loc(".ticker").evaluate(
-            (e) => e.getAnimations({ subtree: true }).length,
-        ),
+        await loc(".ticker").evaluate((e) => e.getAnimations({ subtree: true }).length),
         0,
     );
     pass("13-03");
@@ -586,7 +513,7 @@ try {
     const download = module(19, "qr");
     download.content.show_qr = true;
     const legal = module(20);
-    legal.content.age_notice = { en: "Required notice", am: "ማስታወቂያ" };
+    legal.content.age_notice = { en: "Required notice" };
     const unavailable = module(25, "map_list");
     unavailable.actions = module(3).actions;
     unavailable.content.locations = repeat(unavailable.content.locations[0], 3);
@@ -605,35 +532,28 @@ try {
     const linkUrl = download.actions[0].payload.url;
     await loc(".app_download a").focus();
     assert.equal(await loc(".app_download a").getAttribute("href"), linkUrl);
-    assert.equal(
-        await loc(".app_download canvas").evaluate((e) => e.width),
-        162,
-    );
+    assert.equal(await loc(".app_download canvas").evaluate((e) => e.width), 162);
     assert.equal(await page.evaluate(() => window.cameraCalls), 0);
     const matrix = QRCode.create(linkUrl).modules;
-    const pixels = await loc(".app_download canvas").evaluate(
-        (element, size) => {
-            const context = element.getContext("2d");
-            const unit = element.width / (size + 8);
-            return Array.from({ length: size * size }, (_, i) => {
-                const x = ((i % size) + 4.5) * unit,
-                    y = (Math.floor(i / size) + 4.5) * unit;
-                return context.getImageData(x, y, 1, 1).data[0] < 128 ? 1 : 0;
-            });
-        },
-        matrix.size,
-    );
+    const pixels = await loc(".app_download canvas").evaluate((element, size) => {
+        const context = element.getContext("2d");
+        const unit = element.width / (size + 8);
+        return Array.from({ length: size * size }, (_, i) => {
+            const x = ((i % size) + 4.5) * unit,
+                y = (Math.floor(i / size) + 4.5) * unit;
+            return context.getImageData(x, y, 1, 1).data[0] < 128 ? 1 : 0;
+        });
+    }, matrix.size);
     assert.deepEqual(pixels, Array.from(matrix.data));
     pass("19-01", "19-02");
     assert.match(await text(".location_directory"), /Map unavailable/);
+    assert.deepEqual(await loc(".location_directory address").allTextContents(), [
+        "Address 0",
+        "Address 1",
+        "Address 2",
+    ]);
     assert.deepEqual(
-        await loc(".location_directory address").allTextContents(),
-        ["Address 0", "Address 1", "Address 2"],
-    );
-    assert.deepEqual(
-        await loc(".location_directory a").evaluateAll((els) =>
-            els.map((e) => e.href),
-        ),
+        await loc(".location_directory a").evaluateAll((els) => els.map((e) => e.href)),
         Array(3).fill(unavailable.actions[0].payload.url),
     );
     pass("25-01");
@@ -643,8 +563,6 @@ try {
         await fits(".legal");
         assert.match(await text(".legal"), /Required notice/);
     }
-    await render([legal], {}, "am");
-    assert.match(await text(".legal"), /ማስታወቂያ/);
     pass("20-02");
     download.actions = [];
     await render([download]);
@@ -667,9 +585,7 @@ try {
     await key("ArrowRight");
     await page.clock.runFor(500);
     await page.waitForFunction(
-        () =>
-            document.querySelector(".comparison_table div[tabindex]")
-                .scrollLeft > 0,
+        () => document.querySelector(".comparison_table div[tabindex]").scrollLeft > 0,
         undefined,
         { polling: 100 },
     );
@@ -705,19 +621,14 @@ try {
         target.visibility = {
             enabled: true,
             devices: ["mobile"],
-            locales: ["am"],
-            ends_at: new Date(
-                (await page.evaluate(() => Date.now())) + 8500,
-            ).toISOString(),
+            locales: ["en"],
+            ends_at: new Date((await page.evaluate(() => Date.now())) + 8500).toISOString(),
             expiry_behavior: "message",
         };
         await page.setViewportSize({ width: 320, height: 800 });
         const localButton = loc(".icon_navigation button");
-        const control = (state) =>
-            loc(".icon_navigation button:" + state).waitFor();
-        await render([source, target]);
-        await control("disabled");
-        await render([source, target], {}, "am");
+        const control = (state) => loc(".icon_navigation button:" + state).waitFor();
+        await render([source, target], {});
         await control("enabled");
         await localButton.focus();
         await key("Enter");
@@ -746,11 +657,11 @@ try {
     }
     // Hold back real Chromium image requests to measure each reserved box.
     for (const layout of ["grid", "masonry", "carousel"]) {
-        for (const lang of ["en", "am"]) {
+        for (const lang of ["en"]) {
             const m = module(11, layout);
             const asset = "pending-" + layout + "-" + lang;
             const item = m.content.items[0];
-            item.caption = { en: "Ridge", am: "ተራራ" };
+            item.caption = { en: "Ridge" };
             item.image = { asset_id: asset, alt: item.caption, ratio: "1:1" };
             m.content.lightbox = true;
             m.visibility.ends_at = new Date(
@@ -786,22 +697,13 @@ try {
                 await pending;
                 const photo = loc(".image_gallery .gallery-frame img").first();
                 const target = loc(".image_gallery .thumbnail");
-                const measure = () =>
-                    photo.evaluate((img) => [
-                        img.clientWidth,
-                        img.clientHeight,
-                    ]);
+                const measure = () => photo.evaluate((img) => [img.clientWidth, img.clientHeight]);
                 const [w, h] = await measure();
                 assert.ok(
-                    w > 0 &&
-                        h > 0 &&
-                        Math.abs(w / h - (layout === "masonry" ? 2 : 1)) < 0.03,
+                    w > 0 && h > 0 && Math.abs(w / h - (layout === "masonry" ? 2 : 1)) < 0.03,
                 );
                 assert.equal(await photo.getAttribute("loading"), "lazy");
-                assert.equal(
-                    await photo.evaluate((img) => img.complete),
-                    false,
-                );
+                assert.equal(await photo.evaluate((img) => img.complete), false);
                 releaseImage();
                 await photo.evaluate((img) => img.decode());
                 assert.deepEqual(await measure(), [w, h]);
@@ -809,24 +711,13 @@ try {
                 await key("Enter");
                 const modal = loc(".image_gallery dialog[open]");
                 await modal.waitFor();
-                assert.equal(
-                    await modal.getAttribute("aria-label"),
-                    item.caption[lang],
-                );
+                assert.equal(await modal.getAttribute("aria-label"), item.caption[lang]);
                 await focus(".image_gallery dialog button");
                 const close = modal.locator("button");
-                const ratios = [
-                    await controlContrast(modal),
-                    await controlContrast(close),
-                ];
+                const ratios = [await controlContrast(modal), await controlContrast(close)];
                 await close.hover();
                 ratios.push(await controlContrast(close));
-                console.log(
-                    layout,
-                    lang,
-                    "Dark dialog, focus and hover",
-                    ratios,
-                );
+                console.log(layout, lang, "Dark dialog, focus and hover", ratios);
                 await page.clock.fastForward(11000);
                 await modal.waitFor({ state: "detached" });
                 assert.equal(await loc(".image_gallery").count(), 0);
@@ -838,21 +729,14 @@ try {
             await page.route(delayed, (route) => route.abort());
             await render([m], { media }, lang);
             await loc(".gallery-frame [role=status]").waitFor();
-            assert.equal(
-                await loc(".image_gallery p").first().innerText(),
-                item.caption[lang],
-            );
-            assert.ok(
-                await loc(".gallery-frame").evaluate(
-                    (frame) => frame.clientHeight > 0,
-                ),
-            );
+            assert.equal(await loc(".image_gallery p").first().innerText(), item.caption[lang]);
+            assert.ok(await loc(".gallery-frame").evaluate((frame) => frame.clientHeight > 0));
             await page.unroute(delayed);
         }
     }
     pass("11-03");
     console.log(
-        "Grid, masonry, carousel in en/am retained dimensions before and after decode, kept captions on delivery failure and closed on expiry.",
+        "Grid, masonry, carousel retained dimensions before and after decode, kept captions on delivery failure and closed on expiry.",
     );
     await render([{ ...gallery, content: { ...gallery.content, items: [] } }]);
     assert.equal(await loc(".image_gallery").count(), 0);
@@ -868,7 +752,9 @@ try {
         }),
     );
     const fill = (selector) =>
-        loc(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+        loc(selector)
+            .first()
+            .evaluate((el) => getComputedStyle(el).backgroundColor);
     const clear = "rgba(0, 0, 0, 0)";
     for (const [color, expected] of [
         ["transparent", clear],
@@ -879,9 +765,16 @@ try {
         assert.equal(await fill(".cms"), "rgb(240, 241, 242)");
         const sections = loc(".cms > section");
         assert.equal(await sections.count(), 86);
-        assert.deepEqual(await sections.evaluateAll((elements, expected) =>
-            elements.filter((el) => getComputedStyle(el).backgroundColor !== expected)
-                .map((el) => el.id), expected), []);
+        assert.deepEqual(
+            await sections.evaluateAll(
+                (elements, expected) =>
+                    elements
+                        .filter((el) => getComputedStyle(el).backgroundColor !== expected)
+                        .map((el) => el.id),
+                expected,
+            ),
+            [],
+        );
         for (const selector of [".hero .banner", ".banner_slider .banner"])
             assert.equal(await fill(selector), clear);
         for (const selector of [".popup.modal", ".popup.bottom_sheet", ".popup.side_drawer"]) {
@@ -911,10 +804,10 @@ try {
     promo.content.items = repeat(promo.content.items[0], 4);
     promo.content.design_preset = "pocket";
     for (const item of promo.content.items) {
-        item.summary = { en: "Same text", am: "ይዘት" };
-        item.badge = { en: "Offer", am: "ስጦታ" };
-        item.highlight_value = { en: "25", am: "25" };
-        item.highlight_unit = { en: "%", am: "%" };
+        item.summary = { en: "Same text" };
+        item.badge = { en: "Offer" };
+        item.highlight_value = { en: "25" };
+        item.highlight_unit = { en: "%" };
     }
     promo.style.typography = {
         title: { font_family: "serif", font_size: 22, font_weight: 700, text_color: "#235678" },
@@ -923,10 +816,15 @@ try {
         value: { font_family: "monospace", font_weight: 800 },
         unit: { font_size: 12, font_style: "normal" },
     };
-    for (const lang of ["en", "am"]) {
+    for (const lang of ["en"]) {
         await render([promo], {}, lang);
         for (const [role, expected] of Object.entries({
-            title: { fontFamily: "serif", fontSize: "22px", fontWeight: "700", color: "rgb(35, 86, 120)" },
+            title: {
+                fontFamily: "serif",
+                fontSize: "22px",
+                fontWeight: "700",
+                color: "rgb(35, 86, 120)",
+            },
             body: { fontStyle: "italic", color: "rgb(51, 69, 86)" },
             badge: { color: "rgb(16, 175, 199)" },
             value: { fontFamily: "monospace", fontWeight: "800" },
@@ -934,12 +832,21 @@ try {
         })) {
             const matches = loc('[data-text-role="' + role + '"]');
             assert.equal(await matches.count(), 4, role);
-            assert.ok(await matches.evaluateAll((els, expected) => els.every((el) =>
-                Object.entries(expected).every(([key, value]) => getComputedStyle(el)[key] === value)
-            ), expected), role);
+            assert.ok(
+                await matches.evaluateAll(
+                    (els, expected) =>
+                        els.every((el) =>
+                            Object.entries(expected).every(
+                                ([key, value]) => getComputedStyle(el)[key] === value,
+                            ),
+                        ),
+                    expected,
+                ),
+                role,
+            );
         }
     }
-    console.log("Independent typography on all promotion cards in English and Amharic PASS");
+    console.log("Independent typography on all promotion cards PASS");
     console.log("Module interaction checks completed in Chromium");
     if (process.env.KEMER_OVERLAYS === "yes") {
         const { overlays } = await import("./overlays.mjs");

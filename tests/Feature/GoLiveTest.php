@@ -185,6 +185,18 @@ class GoLiveTest extends BrandCase
         $this->get($view['url'])->assertOk()->assertSee('Second edition');
         $this->publish($path, ['preview_grant' => $view['grant_id']])->assertOk();
         $this->get('/p/'.basename($path))->assertSee('Second edition');
+
+        // The next version also has a section that nobody published before.
+        $this->postJson($path.'/back', ['release_id' => $old])->assertOk();
+        $section = $this->example('modules/M09_faq');
+        $section->content->items[0]->question->en = 'New shared question';
+        $module = basename($this->make('modules', $section));
+        $page->nodes[] = (object) ['id' => 'shared', 'kind' => 'shared_module', 'shared_module_id' => $module, 'mode' => 'follow'];
+        $this->save($path, $page);
+        $view = $this->postJson($path.'/previews', ['rejoin' => true])->assertOk()->json();
+        $this->get($view['url'])->assertOk()->assertSee('New shared question');
+        $this->publish($path, ['preview_grant' => $view['grant_id']])->assertOk()->assertJsonPath('published.0.id', $module);
+        $this->get('/p/'.basename($path))->assertSee('New shared question');
         $live = DB::table('brands')->whereId($this->brand)->value('live');
         $this->postJson($this->url.'/releases/back', ['release_id' => $old, 'base_release_id' => $old])->assertConflict();
         $this->postJson($this->url.'/releases/back', ['release_id' => $old, 'base_release_id' => $live])->assertOk();

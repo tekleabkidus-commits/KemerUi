@@ -33,9 +33,15 @@ export function watch(page) {
 export const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 export const dialog = (page) => page.locator("dialog[open]").last();
 export const place = (page, name) =>
-    page.getByRole("navigation", { name: "Studio", exact: true }).getByRole("button", { name }).click();
+    page
+        .getByRole("navigation", { name: "Studio", exact: true })
+        .getByRole("button", { name })
+        .click();
 export const setting = (page, name) =>
-    page.getByRole("navigation", { name: "Settings", exact: true }).getByRole("button", { name }).click();
+    page
+        .getByRole("navigation", { name: "Settings", exact: true })
+        .getByRole("button", { name })
+        .click();
 export const tab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
 export const ready = (page) =>
     page.getByRole("navigation", { name: "Studio", exact: true }).waitFor();
@@ -96,7 +102,10 @@ export async function newPage(page, name, starter) {
     await dialog(page).getByText(starter, { exact: true }).first().click();
     await button(dialog(page), "Create page").click();
     await outline(page).first().waitFor();
-    return page.url().match(/[0-9a-f-]{36}/g).at(-1);
+    return page
+        .url()
+        .match(/[0-9a-f-]{36}/g)
+        .at(-1);
 }
 
 /** Run the steps in order, keep a picture of a failure, and close the browser. */

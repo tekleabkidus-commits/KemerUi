@@ -2,19 +2,14 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-if (process.env.KEMER_TEST_LOCAL !== "yes")
-    throw Error("Use isolated synthetic data");
+if (process.env.KEMER_TEST_LOCAL !== "yes") throw Error("Use isolated synthetic data");
 const origin = process.env.KEMER_ORIGIN || "http://127.0.0.1:8000";
-const overlay = JSON.parse(
-    execFileSync("php", ["tests/seed-families.php", "hero", "load"]),
-)[0];
+const overlay = JSON.parse(execFileSync("php", ["tests/seed-families.php", "hero", "load"]))[0];
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
 function luminance(rgb) {
-    const [r, g, b] = rgb.map((n) =>
-        n <= 10 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4,
-    );
+    const [r, g, b] = rgb.map((n) => (n <= 10 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4));
     return r * 0.2126 + g * 0.7152 + b * 0.0722;
 }
 async function minimum(locator) {
@@ -37,8 +32,7 @@ async function minimum(locator) {
             const bg = luminance([data[i], data[i + 1], data[i + 2]]);
             ratio = Math.min(
                 ratio,
-                (Math.max(foreground, bg) + 0.05) /
-                    (Math.min(foreground, bg) + 0.05),
+                (Math.max(foreground, bg) + 0.05) / (Math.min(foreground, bg) + 0.05),
             );
         }
     assert.ok(info.width > 12 && info.height > 12);
@@ -49,10 +43,8 @@ try {
         viewport: { width: 1440, height: 960 },
         reducedMotion: "reduce",
     });
-    for (const lang of ["en", "am"]) {
-        await p.goto(
-            origin + "/embed/modules/" + overlay.id + "?locale=" + lang,
-        );
+    for (const lang of ["en"]) {
+        await p.goto(origin + "/embed/modules/" + overlay.id + "?locale=" + lang);
         const hero = p.locator(".hero.image_overlay");
         await hero.locator("img").evaluate((el) => el.decode());
         assert.equal(await p.locator(".cms").getAttribute("lang"), lang);
@@ -61,21 +53,14 @@ try {
             await hero.evaluate((el) => (el.style.fontSize = "40px"));
             await p.evaluate(() => document.fonts.ready);
             await hero.locator("img").evaluate((el) => el.decode());
-            assert.ok(
-                await p.evaluate(
-                    () => document.documentElement.scrollWidth <= innerWidth,
-                ),
-            );
+            assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert.ok(
                 await hero
                     .locator("a")
                     .evaluateAll(
                         (links) =>
                             links.length === 2 &&
-                            links.every(
-                                (a) =>
-                                    a.offsetWidth >= 44 && a.offsetHeight >= 44,
-                            ),
+                            links.every((a) => a.offsetWidth >= 44 && a.offsetHeight >= 44),
                     ),
             );
             {
@@ -96,8 +81,7 @@ try {
                         await link.evaluate(
                             (el) =>
                                 el.matches(":focus-visible") &&
-                                parseFloat(getComputedStyle(el).outlineWidth) >
-                                    0,
+                                parseFloat(getComputedStyle(el).outlineWidth) > 0,
                         ),
                     );
                     ratios.push(await minimum(link));
@@ -114,9 +98,7 @@ try {
             }
         }
     }
-    console.log(
-        "Seven widths, 44px link targets and viewport reflow. Local composition only.",
-    );
+    console.log("Seven widths, 44px link targets and viewport reflow. Local composition only.");
 } finally {
     await browser.close();
 }

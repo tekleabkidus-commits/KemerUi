@@ -294,7 +294,7 @@ export function RichBody({ title, field, value, change, lang, actions, ctx, limi
                         <Glyph size={16} />
                     </button>
                 ))}
-                <label className="k-rich-link">
+                <span className="k-rich-link">
                     <Link2 size={16} />
                     <select
                         aria-label="Link of the selected words"
@@ -318,7 +318,7 @@ export function RichBody({ title, field, value, change, lang, actions, ctx, limi
                         ))}
                         {ctx?.putAction && <option value="+">New link…</option>}
                     </select>
-                </label>
+                </span>
                 {at.link && (
                     <button
                         type="button"

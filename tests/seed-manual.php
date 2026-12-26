@@ -21,29 +21,26 @@ $manual = function ($group) use ($save, $release, $load, $text, $copy, $body, $a
     $c = $node->content;
     if ($group === 'sticky') {
         $c->mobile_only = false;
-        $c->items[0]->label = $text('Guide', 'መመሪያ');
-        $node->actions[0]->label->am = 'መመሪያ';
+        $c->items[0]->label = $text('Guide');
 
         return $node;
     }
     if ($group === 'locations') {
-        $c->title = $text('Trail stops', 'ማረፊያዎች');
-        $c->locations[0]->name->am = 'ጣቢያ';
-        $c->locations[0]->address->am = 'መንገድ';
+        $c->title = $text('Trail stops');
 
         return $node;
     }
     if ($group === 'metrics') {
         $m = $c->metrics[0];
-        $m->label = $text('Distance', 'ርቀት');
-        $m->source_label = $text('Trail survey', 'የጉዞ ጥናት');
+        $m->label = $text('Distance');
+        $m->source_label = $text('Trail survey');
         $m->observed_at = now()->subMinutes(15)->toISOString();
 
         return $node;
     }
-    $c->title = $text('Trail notes', 'የጉዞ ማስታወሻ');
+    $c->title = $text('Trail notes');
     if ($group === 'popups') {
-        $c->body = $body('Meeting point', 'መነሻ ቦታ');
+        $c->body = $body('Meeting point');
 
         return $node;
     }
@@ -56,8 +53,8 @@ $manual = function ($group) use ($save, $release, $load, $text, $copy, $body, $a
         $row->id = "entry_$i";
         $row->observed_at = now()->subHours(2)->toISOString();
         if ($group === 'agents') {
-            $row->display_name = $text("Guide $i", "መሪ $i");
-            $row->region = $text($i % 2 ? 'South' : 'North', $i % 2 ? 'ደቡብ' : 'ሰሜን');
+            $row->display_name = $text("Guide $i");
+            $row->region = $text($i % 2 ? 'South' : 'North');
             $row->availability = 'available';
             $row->contact_action_id = "agent_$i";
             $node->actions[] = $action("agent_$i");
@@ -65,11 +62,11 @@ $manual = function ($group) use ($save, $release, $load, $text, $copy, $body, $a
             $row->public_alias = "Walker $i";
             if ($group === 'results') {
                 $row->masked_identifier = "W***$i";
-                $row->event_label = $text("Finish $i", "መድረሻ $i");
+                $row->event_label = $text("Finish $i");
                 $row->event_at = now()->subDays(2)->toISOString();
                 $row->amount = "$i.00";
             } else {
-                $c->score_label = $text('Points', 'ነጥቦች');
+                $c->score_label = $text('Points');
                 $row->rank = max(1, $i - 1);
             }
         }
@@ -83,7 +80,7 @@ $manual = function ($group) use ($save, $release, $load, $text, $copy, $body, $a
 };
 $manualFull = function ($group, $c, $variant) use ($text, $body, $copy) {
     if (! in_array($group, ['metrics', 'sticky'])) {
-        $c->title = $text('Trail updates', 'የጉዞ መረጃ');
+        $c->title = $text('Trail updates');
     }
     switch ($group) {
         case 'agents':
@@ -108,16 +105,16 @@ $manualFull = function ($group, $c, $variant) use ($text, $body, $copy) {
             foreach (range(0, 7) as $i) {
                 $metric = $copy($m);
                 $metric->key = "trail_$i";
-                $metric->label = $text("Trail $i", "ጉዞ $i");
-                $metric->unit = $text('km', 'ኪ.ሜ');
+                $metric->label = $text("Trail $i");
+                $metric->unit = $text('km');
                 $metric->manual_value = (string) $i;
                 $c->metrics[] = $metric;
             }
             break;
         case 'popups':
             $c->frequency_hours = 1;
-            $c->body = $body('Read the safety guide.', 'የደህንነት መመሪያውን ያንብቡ።');
-            $c->buttons = [(object) ['id' => 'guide', 'treatment' => 'primary', 'action' => 'help', 'label' => $text('Guide', 'መመሪያ')]];
+            $c->body = $body('Read the safety guide.');
+            $c->buttons = [(object) ['id' => 'guide', 'treatment' => 'primary', 'action' => 'help', 'label' => $text('Guide')]];
             break;
     }
 
@@ -138,7 +135,7 @@ $invalidate = function ($group, $x, $i) {
             1 => $x->locations = [],
             2 => $x->locations[0]->latitude = 91,
             3 => $x->locations[0]->longitude = -181,
-            4 => $x->locations[0]->address->am = ' ',
+            4 => $x->locations[0]->address->en = ' ',
             5 => $x->locations[0]->name->en = str_repeat('x', 101),
         };
     }
@@ -148,7 +145,7 @@ $invalidate = function ($group, $x, $i) {
             2 => $x->fields[0]->key = 'Not allowed',
             3 => $x->fields[0]->input_type = 'password',
             4 => $x->submit_label->en = str_repeat('x', 41),
-            5 => $x->fields[1]->label->am = ' ',
+            5 => $x->fields[1]->label->en = ' ',
         };
     }
     if ($group === 'metrics') {
@@ -156,14 +153,14 @@ $invalidate = function ($group, $x, $i) {
             1 => $x->metrics = [],
             2 => $x->metrics[0]->key = $x->metrics[1]->key,
             3 => $x->metrics[0]->observed_at = now()->addDays(2)->toISOString(),
-            4 => $x->metrics[0]->label->am = ' ',
+            4 => $x->metrics[0]->label->en = ' ',
             5 => $x->metrics[0]->source_label->en = ' ',
         };
     }
     if ($i === 1) {
         $x->title->en = ' ';
     } elseif ($i === 2) {
-        $x->title->am = str_repeat('ሀ', 101);
+        $x->title->en = str_repeat('a', 101);
     } elseif ($group === 'popups') {
         match ($i) {
             3 => $x->frequency_hours = 169,

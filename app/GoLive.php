@@ -200,10 +200,17 @@ final class GoLive
         if ($open && ! ($data['unlinked'] ?? false)) {
             return $need('links', $open === 1 ? 'One button has no link yet.' : $open.' buttons have no link yet.');
         }
+        $renew = $review['pinned'] && $steps;
+        if ($renew) {
+            Publishing::reviewed($brand, $entry, $scope->live, $data['preview_grant']);
+        }
         foreach ($steps as $step) {
             $this->run($brand, $step->kind, $step->id, 'publications', $key, [
                 'reason' => $data['reason'] ?? 'Published with '.self::label($entry),
             ]);
+        }
+        if ($renew) {
+            Publishing::renew($brand, $entry, $data['preview_grant']);
         }
         $op = $this->run($brand, $kind, $id, 'publications', $key, [
             'reason' => $data['reason'] ?? null, 'restore_delivery' => $data['restore'] ?? false,

@@ -40,11 +40,7 @@ async function exercise() {
     });
     if (process.argv.includes("sticky")) {
         const bars = JSON.parse(
-            execFileSync("php", [
-                "tests/seed-families.php",
-                "sticky",
-                "lifecycle",
-            ]),
+            execFileSync("php", ["tests/seed-families.php", "sticky", "lifecycle"]),
         );
         await p.route("**/*", async (route) => {
             const u = new URL(route.request().url());
@@ -68,15 +64,11 @@ async function exercise() {
                 [document, "visibilitychange"],
             ]) {
                 const listeners = new Set();
-                for (const method of [
-                    "addEventListener",
-                    "removeEventListener",
-                ]) {
+                for (const method of ["addEventListener", "removeEventListener"]) {
                     const original = target[method];
                     target[method] = function (name, fn, ...args) {
                         if (name === type) {
-                            if (method === "addEventListener")
-                                listeners.add(fn);
+                            if (method === "addEventListener") listeners.add(fn);
                             else listeners.delete(fn);
                             window.counts[type] = listeners.size;
                         }
@@ -96,7 +88,7 @@ async function exercise() {
             );
         };
         for (const { id, placement, variant } of bars)
-            for (const lang of ["en", "am"]) {
+            for (const lang of ["en"]) {
                 await p.evaluate(
                     ({ id, placement, lang }) => {
                         history.pushState({}, "", "/view/" + id);
@@ -115,35 +107,24 @@ async function exercise() {
                 );
                 for (let pass = 0; pass < 2; pass++) {
                     await check(1);
-                    const bar = p
-                        .frameLocator("iframe")
-                        .locator(".sticky_actions." + variant);
+                    const bar = p.frameLocator("iframe").locator(".sticky_actions." + variant);
                     await bar.waitFor();
                     assert.equal(await bar.count(), 1);
                     assert.equal(await bar.locator("a").count(), 5);
-                    assert.ok(
-                        (await bar.innerText()).includes(
-                            lang === "am" ? "ማረፊያ" : "Stop",
-                        ),
-                    );
-                    await p
-                        .locator("main div")
-                        .evaluate((el) => (el.style.width = "430px"));
+                    assert.ok((await bar.innerText()).includes("Stop"));
+                    await p.locator("main div").evaluate((el) => (el.style.width = "430px"));
                     await bar.locator("a").first().focus();
                     if (!pass) {
                         await p.evaluate(
-                            (cms) =>
-                                window[
-                                    Symbol.for("modular-cms:" + cms)
-                                ].destroy("sticky"),
+                            (cms) => window[Symbol.for("modular-cms:" + cms)].destroy("sticky"),
                             cms,
                         );
                         await check(0);
                         await p.evaluate(
                             (cms) =>
-                                window[
-                                    Symbol.for("modular-cms:" + cms)
-                                ].remount(document.querySelector("main div")),
+                                window[Symbol.for("modular-cms:" + cms)].remount(
+                                    document.querySelector("main div"),
+                                ),
                             cms,
                         );
                     }
@@ -191,8 +172,7 @@ async function exercise() {
         b = p.frameLocator("#m1 iframe");
     const title = (f) => f.getByRole("heading", { level: 3 });
     const carousel = (f) => f.locator(".cms-carousel");
-    const heights = () =>
-        p.locator("iframe").evaluateAll((fs) => fs.map((f) => f.offsetHeight));
+    const heights = () => p.locator("iframe").evaluateAll((fs) => fs.map((f) => f.offsetHeight));
     const settle = async () => {
         for (let i = 0; i < 10; i++) {
             await p.clock.runFor(50);
@@ -208,13 +188,9 @@ async function exercise() {
     assert.ok(initial.every((h) => h !== 400));
     const ids = await p
         .locator("iframe")
-        .evaluateAll((fs) =>
-            fs.map((f) => new URL(f.src).searchParams.get("instance_id")),
-        );
+        .evaluateAll((fs) => fs.map((f) => new URL(f.src).searchParams.get("instance_id")));
     assert.equal(new Set(ids).size, 2);
-    const resizes = await p.evaluate(() =>
-        messages.filter((m) => m.type === "frame.resize"),
-    );
+    const resizes = await p.evaluate(() => messages.filter((m) => m.type === "frame.resize"));
     const last = ids.map((id) => resizes.findLast((m) => m.instance_id === id));
     assert.notEqual(last[0].channel_id, last[1].channel_id);
     assert.deepEqual(
@@ -225,15 +201,10 @@ async function exercise() {
         .locator("body")
         .evaluate(
             (_, { m, origin }) =>
-                parent.postMessage(
-                    { ...m, sequence: 9999, payload: { height: 9999 } },
-                    origin,
-                ),
+                parent.postMessage({ ...m, sequence: 9999, payload: { height: 9999 } }, origin),
             { m: last[1], origin },
         );
-    await p.evaluate(
-        () => (document.getElementById("m0").style.width = "700px"),
-    );
+    await p.evaluate(() => (document.getElementById("m0").style.width = "700px"));
     await settle();
     const changed = await heights();
     assert.notEqual(changed[0], initial[0]);
@@ -245,17 +216,12 @@ async function exercise() {
     await carousel(b).press("ArrowRight");
     assert.equal(await title(b).innerText(), "Slide 3");
     assert.equal(await title(a).innerText(), "Slide 1");
-    assert.deepEqual(
-        events.map((e) => e.placement_id).sort(),
-        [...placements].sort(),
-    );
+    assert.deepEqual(events.map((e) => e.placement_id).sort(), [...placements].sort());
     const act = (method, instance) =>
         p.evaluate(
             ({ cms, method, instance }) => {
                 window[Symbol.for("modular-cms:" + cms)][method](
-                    method === "remount"
-                        ? document.querySelector("#m0")
-                        : instance,
+                    method === "remount" ? document.querySelector("#m0") : instance,
                 );
             },
             { cms, method, instance },
@@ -272,20 +238,14 @@ async function exercise() {
     assert.equal(events.length, 3);
     assert.equal(events[2].placement_id, placements[0]);
     assert.equal(new Set(events.map((e) => e.event_id)).size, 3);
-    assert.ok(
-        events.every((e) => e.status === 204 && e.event_type === "module_view"),
-    );
+    assert.ok(events.every((e) => e.status === 204 && e.event_type === "module_view"));
     const channel = await p.evaluate(
         () =>
-            messages.findLast(
-                (m) =>
-                    m.type === "frame.resize" && m.instance_id === "duplicate",
-            ).channel_id,
+            messages.findLast((m) => m.type === "frame.resize" && m.instance_id === "duplicate")
+                .channel_id,
     );
     assert.notEqual(channel, last[0].channel_id);
-    await p.evaluate(
-        () => (document.querySelector("#m0").dataset.consentState = "denied"),
-    );
+    await p.evaluate(() => (document.querySelector("#m0").dataset.consentState = "denied"));
     await title(a).waitFor();
     await settle();
     assert.equal(events.length, 3);

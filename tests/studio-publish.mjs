@@ -41,17 +41,23 @@ await run("publish", async (passed, picture) => {
     await finished.getByText("Win more this summer").first().waitFor();
     const frame = dialog(page).locator("iframe");
     await button(dialog(page), "Phone").click();
-    await page.waitForFunction(() => document.querySelector("dialog[open] iframe").clientWidth <= 400);
+    await page.waitForFunction(
+        () => document.querySelector("dialog[open] iframe").clientWidth <= 400,
+    );
     await picture(page, "view-phone");
     await button(dialog(page), "Desktop").click();
-    await page.waitForFunction(() => document.querySelector("dialog[open] iframe").clientWidth > 900);
+    await page.waitForFunction(
+        () => document.querySelector("dialog[open] iframe").clientWidth > 900,
+    );
     assert.equal(await frame.count(), 1);
     await button(dialog(page), "Close").click();
     passed("the eye shows the finished page on a phone and a desktop");
 
     // Publish: only the open links are asked about
     await button(page, "Publish").click();
-    await dialog(page).getByText(/have no link yet/).waitFor();
+    await dialog(page)
+        .getByText(/have no link yet/)
+        .waitFor();
     await dialog(page).getByRole("textbox").fill("https://example.com/play");
     await button(dialog(page), "Use this link and publish").click();
     await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
@@ -61,7 +67,10 @@ await run("publish", async (passed, picture) => {
     await website.fill("not a site");
     await allow.click();
     await dialog(page).getByText("Type a website address, like example.com").waitFor();
-    for (const [typed, origin] of [["shop.example.com/offers", "https://shop.example.com"], ["localhost:8599", "http://localhost:8599"]]) {
+    for (const [typed, origin] of [
+        ["shop.example.com/offers", "https://shop.example.com"],
+        ["localhost:8599", "http://localhost:8599"],
+    ]) {
         await website.fill(typed);
         await allow.click();
         await button(dialog(page), "Remove " + origin).waitFor();
@@ -71,7 +80,10 @@ await run("publish", async (passed, picture) => {
     passed("a website is allowed right where the script is copied");
     await button(dialog(page), "Copy script").click();
     const script = await page.evaluate(() => navigator.clipboard.readText());
-    assert.match(script, new RegExp('^<script async src="[^"]+/embed/v1/loader\\.js\\?page=' + id + '"></script>$'));
+    assert.match(
+        script,
+        new RegExp('^<script async src="[^"]+/embed/v1/loader\\.js\\?page=' + id + '"></script>$'),
+    );
     await button(dialog(page), "Close").click();
     await page.locator(".k-bar .k-pill.live", { hasText: /^Live$/ }).waitFor();
     passed("one press publishes and hands over the script of this page");
@@ -103,7 +115,11 @@ await run("publish", async (passed, picture) => {
     await site.goto("http://127.0.0.1:8599/");
     await site.waitForTimeout(1500);
     assert.equal(
-        await site.frames().at(-1).evaluate(() => document.body?.innerText.includes("Win more")).catch(() => false),
+        await site
+            .frames()
+            .at(-1)
+            .evaluate(() => document.body?.innerText.includes("Win more"))
+            .catch(() => false),
         false,
     );
     passed("the script shows the page on an allowed website only, at its full height");
@@ -133,7 +149,15 @@ await run("publish", async (passed, picture) => {
     const other = await draft(id);
     hero(other.document).content.headline.en = "Typed by someone else";
     assert.equal(
-        (await request(page, api + "pages/" + id + "/draft", "PUT", { name: other.name, slug: other.slug, document: other.document }, other.etag)).status,
+        (
+            await request(
+                page,
+                api + "pages/" + id + "/draft",
+                "PUT",
+                { name: other.name, slug: other.slug, document: other.document },
+                other.etag,
+            )
+        ).status,
         200,
     );
     await headline.fill("Typed here");
@@ -147,7 +171,8 @@ await run("publish", async (passed, picture) => {
 
     // The list: versions, offline, copy, trash
     await button(page, "Back to Pages").click();
-    const item = (name) => page.locator(name === "Summer offers" ? `[data-item="${id}"]` : `[data-item="${copy}"]`);
+    const item = (name) =>
+        page.locator(name === "Summer offers" ? `[data-item="${id}"]` : `[data-item="${copy}"]`);
     let copy = "";
     await item("Summer offers").waitFor();
     await pick(item("Summer offers"), "More for Summer offers", "Published versions");
@@ -177,7 +202,10 @@ await run("publish", async (passed, picture) => {
     await dialog(page).getByLabel("Name", { exact: true }).fill("Winter offers");
     await button(dialog(page), "Duplicate").click();
     await outline.first().waitFor();
-    copy = page.url().match(/[0-9a-f-]{36}/g).at(-1);
+    copy = page
+        .url()
+        .match(/[0-9a-f-]{36}/g)
+        .at(-1);
     assert.notEqual(copy, id);
     await button(page, "Back to Pages").click();
     await pick(item("Winter offers"), "More for Winter offers", "Move to trash");

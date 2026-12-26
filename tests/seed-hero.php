@@ -31,7 +31,6 @@ $mobile = (new Media)->upload(Request::create('/', 'POST', [], [], ['file' => $f
 (new ProcessMedia($mobile))->handle();
 $template = $load('modules/M01_hero');
 unset($template->content->image->variant_id);
-$template->content->headline->am = 'የመጀመሪያ ርዕስ';
 $template->content->image->asset_id = $asset;
 $template->content->image->decorative = false;
 $template->visibility->expiry_behavior = 'hide';
@@ -62,9 +61,8 @@ foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only
     $node->variant = $variant;
     $node->actions = $load('modules/M03_icon_navigation')->actions;
     $action = $node->actions[0];
-    $action->label->am = 'መረጃ';
     $c = $node->content;
-    $c->headline = (object) ['en' => 'Updated'];
+    $c->headline = (object) ['en' => 'Updated headline that is long enough to need more than one line on a phone'];
     $c->body = (object) ['en' => 'Published details'];
     $c->badge = (object) ['en' => 'Today'];
     $c->overlay_opacity = 0.65;
@@ -94,8 +92,8 @@ foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only
         $test = $wrong->content;
         match ($field) {
             'headline' => $test->headline->en = ' ',
-            'label' => $test->buttons[0]->label->am = '  ',
-            'alt' => $test->image->alt->am = ' ',
+            'label' => $test->buttons[0]->label->en = '  ',
+            'alt' => $test->image->alt->en = ' ',
             'action' => $test->buttons[0]->action = '',
             'kind' => $test->image->kind = 'video',
             'opacity' => $test->overlay_opacity = 0.86,
@@ -120,12 +118,7 @@ foreach (['image_overlay', 'image_left', 'image_right', 'image_only', 'text_only
         $mix = $copy($page);
         $faq = $load('modules/M09_faq');
         $question = $faq->content->items[0];
-        $question->question->am = 'ጥያቄ';
-        $question->answer->am = $copy($question->answer->en);
-        $question->answer->am->children[0]->children[0]->text = 'መልስ';
         $guide = $load('modules/M10_rich_text');
-        $guide->content->body->am = $copy($guide->content->body->en);
-        $guide->content->body->am->children[0]->children[0]->text = 'መመሪያ';
         $mix->nodes = [...$mix->nodes, $faq, $guide];
         $mixed = $save('pages', $mix);
         $release($mixed);

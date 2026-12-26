@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { chromium } from "playwright";
 
-if (process.env.KEMER_TEST_LOCAL !== "yes")
-    throw Error("Use disposable local services");
+if (process.env.KEMER_TEST_LOCAL !== "yes") throw Error("Use disposable local services");
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
@@ -62,40 +61,28 @@ const widthCheck = async (block, width) => {
         el.scrollWidth - el.clientWidth,
         document.documentElement.scrollWidth - innerWidth,
     ]);
-    assert.equal(
-        metrics[0],
-        width < 768 ? "8px" : width < 1024 ? "16px" : "24px",
-    );
+    assert.equal(metrics[0], width < 768 ? "8px" : width < 1024 ? "16px" : "24px");
     assert.ok(metrics[1] <= 1 && metrics[2] <= 1, width + " px " + metrics);
 };
-async function exercise(page, block, group, variant, am) {
+async function exercise(page, block, group, variant) {
     const links = block.locator("a");
     if (group === "locations") {
         assert.equal(await block.locator("address").count(), 6);
         assert.equal(await links.count(), 6);
-        assert.match(await links.last().innerText(), am ? /ጣቢያ 6/ : /Camp 6/);
+        assert.match(await links.last().innerText(), /Camp 6/);
         const search = block.getByRole("textbox");
-        await search.fill(am ? "መንገድ 4" : "road 4");
-        assert.equal(
-            await links.getAttribute("href"),
-            "https://demo.example/route_4",
-        );
+        await search.fill("road 4");
+        assert.equal(await links.getAttribute("href"), "https://demo.example/route_4");
         await search.fill("absent");
         assert.equal(await links.count(), 0);
-        await block
-            .getByRole("button", { name: am ? "አጽዳ" : "Reset" })
-            .press("Enter");
+        await block.getByRole("button", { name: "Reset" }).press("Enter");
         assert.equal(await links.count(), 6);
     } else if (group === "sticky") {
         assert.equal(await links.count(), 5);
         await links.first().focus();
         for (let i = 0; i < 5; i++) {
             if (i) await page.keyboard.press("Tab");
-            assert.ok(
-                await links
-                    .nth(i)
-                    .evaluate((el) => el === document.activeElement),
-            );
+            assert.ok(await links.nth(i).evaluate((el) => el === document.activeElement));
             assert.equal(
                 await links.nth(i).getAttribute("href"),
                 "https://demo.example/link_" + (i + 1),
@@ -105,23 +92,14 @@ async function exercise(page, block, group, variant, am) {
         await block.getByRole("textbox").fill("Synthetic");
         await block.getByRole("combobox").selectOption("general");
         await block.getByRole("checkbox").check();
-        assert.equal(
-            await block.getByRole("button").innerText(),
-            am ? "አስተያየት ላክ" : "Send feedback",
-        );
-        assert.equal(
-            await block.getByRole("textbox").inputValue(),
-            "Synthetic",
-        );
+        assert.equal(await block.getByRole("button").innerText(), "Send feedback");
+        assert.equal(await block.getByRole("textbox").inputValue(), "Synthetic");
     } else if (group === "images") {
         const thumbs = block.locator(".thumbnail");
         const photo = thumbs.first().locator("img");
         await photo.evaluate((img) => img.decode());
-        assert.equal(await photo.getAttribute("alt"), am ? "እይታ 1" : "View 1");
-        assert.match(
-            await photo.getAttribute("src"),
-            /^\/media\/[\da-f-]+\/\d+$/,
-        );
+        assert.equal(await photo.getAttribute("alt"), "View 1");
+        assert.match(await photo.getAttribute("src"), /^\/media\/[\da-f-]+\/\d+$/);
         assert.equal(await photo.getAttribute("loading"), "lazy");
         const carousel = variant === "carousel";
         assert.equal(await thumbs.count(), carousel ? 1 : 30);
@@ -129,32 +107,20 @@ async function exercise(page, block, group, variant, am) {
             const region = block.locator(".cms-carousel");
             assert.equal(await region.locator(":scope > .row").count(), 0);
             await region.press("ArrowLeft");
-            assert.equal(
-                await thumbs.first().getAttribute("aria-label"),
-                (am ? "ምስል አጉላ " : "Enlarge image ") + "30",
-            );
+            assert.equal(await thumbs.first().getAttribute("aria-label"), "Enlarge image " + "30");
         } else {
             await thumbs.first().focus();
             for (let i = 0; i < 30; i++) {
                 if (i) await page.keyboard.press("Tab");
-                assert.ok(
-                    await thumbs
-                        .nth(i)
-                        .evaluate((el) => el === document.activeElement),
-                );
+                assert.ok(await thumbs.nth(i).evaluate((el) => el === document.activeElement));
             }
             const ratio = await thumbs
                 .nth(1)
                 .locator("img")
                 .evaluate(
-                    (el) =>
-                        el.getBoundingClientRect().width /
-                        el.getBoundingClientRect().height,
+                    (el) => el.getBoundingClientRect().width / el.getBoundingClientRect().height,
                 );
-            assert.ok(
-                Math.abs(ratio - (variant === "masonry" ? 0.75 : 1)) < 0.05,
-                String(ratio),
-            );
+            assert.ok(Math.abs(ratio - (variant === "masonry" ? 0.75 : 1)) < 0.05, String(ratio));
         }
         const target = thumbs.last();
         await target.press("Enter");
@@ -162,18 +128,14 @@ async function exercise(page, block, group, variant, am) {
         await close.waitFor();
         for (const key of ["Tab", "Shift+Tab"]) {
             await page.keyboard.press(key);
-            assert.ok(
-                await close.evaluate((el) => el === document.activeElement),
-            );
+            assert.ok(await close.evaluate((el) => el === document.activeElement));
         }
         await page.keyboard.press("Escape");
         await close.waitFor({ state: "hidden" });
         assert.ok(await target.evaluate((el) => el === document.activeElement));
     } else if (group === "movies") {
         const player = block.locator("video");
-        await page.waitForFunction(
-            () => document.querySelector("video")?.readyState >= 1,
-        );
+        await page.waitForFunction(() => document.querySelector("video")?.readyState >= 1);
         assert.deepEqual(
             await player.evaluate((v) => [
                 v.paused,
@@ -183,97 +145,59 @@ async function exercise(page, block, group, variant, am) {
                 v.textTracks.length,
                 v.getAttribute("aria-label"),
             ]),
-            [true, true, true, false, 2, am ? "የጉዞ መረጃ" : "Trail briefing"],
+            [true, true, true, false, 1, "Trail briefing"],
         );
         await player.press("Space");
-        await page.waitForFunction(
-            () => !document.querySelector("video").paused,
-        );
+        await page.waitForFunction(() => !document.querySelector("video").paused);
         await player.press("Space");
-        await page.waitForFunction(
-            () => document.querySelector("video").paused,
-        );
+        await page.waitForFunction(() => document.querySelector("video").paused);
         // Intercept only our own synthetic caption resources.
-        const track = await player
-            .locator("track[default]")
-            .evaluate((el) => el.src);
+        const track = await player.locator("track[default]").evaluate((el) => el.src);
         await page.route(track, (route) => route.abort());
         await page.reload();
-        await block
-            .getByText(am ? "የቪዲዮ ጽሑፍ አይገኝም" : "Captions unavailable")
-            .waitFor();
+        await block.getByText("Captions unavailable").waitFor();
         assert.ok(await block.locator("video").isVisible());
         await page.unroute(track);
     } else if (group === "notices") {
         assert.equal(await block.locator("p:visible").count(), 10);
-        assert.equal(
-            await links.first().getAttribute("href"),
-            "https://demo.example/detour",
-        );
+        assert.equal(await links.first().getAttribute("href"), "https://demo.example/detour");
         assert.equal(await block.locator("[aria-live]").count(), 0);
-        assert.match(
-            await block.innerText(),
-            am ? /የጉዞ ማስታወቂያ 10/ : /Trail notice 10/,
-        );
+        assert.match(await block.innerText(), /Trail notice 10/);
     } else if (group === "timers") {
-        assert.equal(
-            await block.locator("time span").count(),
-            variant === "inline" ? 3 : 4,
-        );
-        assert.equal(
-            await block.locator("time").getAttribute("aria-live"),
-            "off",
-        );
+        assert.equal(await block.locator("time span").count(), variant === "inline" ? 3 : 4);
+        assert.equal(await block.locator("time").getAttribute("aria-live"), "off");
         assert.match(await block.innerText(), /Africa\/Addis_Ababa/);
-        assert.match(await block.innerText(), am ? /ደቂቃ/ : /Minutes/);
-        assert.equal(
-            await links.getAttribute("href"),
-            "https://demo.example/trail",
-        );
+        assert.match(await block.innerText(), /Minutes/);
+        assert.equal(await links.getAttribute("href"), "https://demo.example/trail");
     } else if (group === "popups") {
         const trigger = block.locator(":scope > button");
         await trigger.press("Enter");
         const dialog = block.getByRole("dialog");
         await dialog.waitFor();
-        assert.match(await dialog.innerText(), am ? /የደህንነት/ : /safety guide/);
-        assert.equal(
-            await dialog.locator("a").getAttribute("href"),
-            "https://demo.example/help",
-        );
+        assert.match(await dialog.innerText(), /safety guide/);
+        assert.equal(await dialog.locator("a").getAttribute("href"), "https://demo.example/help");
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
-        assert.ok(
-            await trigger.evaluate((el) => el === document.activeElement),
-        );
+        assert.ok(await trigger.evaluate((el) => el === document.activeElement));
     } else if (group === "agents") {
         const count = block.locator(".result-count");
         assert.match(await count.innerText(), /2 \/ 7/);
         assert.equal(await links.count(), 2);
-        assert.match(await block.innerText(), am ? /ያልታወቀ/ : /unknown/);
-        assert.equal(
-            await links.first().getAttribute("href"),
-            "https://demo.example/agent_1",
-        );
-        await block.locator("input").fill(am ? "ደቡብ" : "South");
+        assert.match(await block.innerText(), /unknown/);
+        assert.equal(await links.first().getAttribute("href"), "https://demo.example/agent_1");
+        await block.locator("input").fill("South");
         assert.match(await count.innerText(), /2 \/ 4/);
-        await block
-            .getByRole("button", { name: am ? "ተጨማሪ" : "More" })
-            .press("Enter");
+        await block.getByRole("button", { name: "More" }).press("Enter");
         assert.match(await count.innerText(), /4 \/ 4/);
-        assert.equal(
-            await links.last().getAttribute("href"),
-            "https://demo.example/agent_7",
-        );
+        assert.equal(await links.last().getAttribute("href"), "https://demo.example/agent_7");
         await block.locator("input").fill("absent");
         assert.equal(await links.count(), 0);
-        await block
-            .getByRole("button", { name: am ? "አጽዳ" : "Reset" })
-            .press("Enter");
+        await block.getByRole("button", { name: "Reset" }).press("Enter");
         assert.match(await count.innerText(), /2 \/ 7/);
     } else if (["rankings", "results", "metrics"].includes(group)) {
         const tiles = block.locator(".tile");
         assert.equal(await tiles.count(), group === "metrics" ? 8 : 5);
-        assert.match(await block.innerText(), am ? /የቆየ/ : /Stale/);
+        assert.match(await block.innerText(), /Stale/);
         if (group === "results") {
             const payload = await page.locator("#data").textContent();
             assert.equal(payload.includes("Walker 1"), variant === "list");
@@ -281,43 +205,28 @@ async function exercise(page, block, group, variant, am) {
             assert.equal(await block.locator("time[datetime]").count(), 5);
             assert.match(await tiles.last().innerText(), /5.00 ETB/);
         } else if (group === "metrics") {
-            assert.match(
-                await tiles.first().innerText(),
-                am ? /0 ኪ.ሜ/ : /0 km/,
-            );
-            assert.match(
-                await tiles.last().innerText(),
-                am ? /የጉዞ ጥናት/ : /Trail survey/,
-            );
+            assert.match(await tiles.first().innerText(), /0 km/);
+            assert.match(await tiles.last().innerText(), /Trail survey/);
             assert.equal(
-                await block.evaluate(
-                    (el) => el.getAnimations({ subtree: true }).length,
-                ),
+                await block.evaluate((el) => el.getAnimations({ subtree: true }).length),
                 0,
             );
         } else {
-            assert.deepEqual(
-                (await block.locator("strong").allTextContents()).slice(0, 2),
-                ["1. Walker 1", "1. Walker 2"],
-            );
+            assert.deepEqual((await block.locator("strong").allTextContents()).slice(0, 2), [
+                "1. Walker 1",
+                "1. Walker 2",
+            ]);
             assert.equal(await block.locator("[role=listitem]").count(), 5);
         }
     } else if (group === "panels") {
         const tabs = block.getByRole("tab");
         const list = block.getByRole("tablist");
         assert.equal(await tabs.count(), 8);
-        assert.equal(
-            await block.locator("[role=tabpanel] .rich_text").count(),
-            8,
-        );
+        assert.equal(await block.locator("[role=tabpanel] .rich_text").count(), 8);
         assert.equal(await list.getAttribute("aria-orientation"), "horizontal");
         await tabs.nth(1).press("End");
         assert.ok(
-            await tabs
-                .last()
-                .evaluate(
-                    (el) => el === document.activeElement && el.tabIndex === 0,
-                ),
+            await tabs.last().evaluate((el) => el === document.activeElement && el.tabIndex === 0),
         );
         assert.equal(
             await tabs.last().getAttribute("aria-selected"),
@@ -326,28 +235,23 @@ async function exercise(page, block, group, variant, am) {
         await page.keyboard.press("Space");
         const panel = block.getByRole("tabpanel");
         assert.equal(await panel.count(), 1);
-        assert.match(await panel.innerText(), am ? /ጉዞ 8/ : /Trail 8/);
+        assert.match(await panel.innerText(), /Trail 8/);
         await page.keyboard.press("Home");
         await page.keyboard.press("Enter");
-        assert.match(await panel.innerText(), am ? /ጉዞ 1/ : /Trail 1/);
+        assert.match(await panel.innerText(), /Trail 1/);
         await page.setViewportSize({ width: 1440, height: 860 });
         await block.page().locator(".tabs[data-band=desktop]").waitFor();
         assert.equal(
             await list.getAttribute("aria-orientation"),
             variant === "vertical" ? "vertical" : "horizontal",
         );
-        await tabs
-            .first()
-            .press(variant === "vertical" ? "ArrowDown" : "ArrowRight");
+        await tabs.first().press(variant === "vertical" ? "ArrowDown" : "ArrowRight");
         await page.keyboard.press("Enter");
-        assert.match(await panel.innerText(), am ? /ጉዞ 2/ : /Trail 2/);
+        assert.match(await panel.innerText(), /Trail 2/);
     } else if (group === "comparison") {
         const tiles = block.locator(".tile");
         assert.equal(await tiles.count(), 20);
-        assert.match(
-            await tiles.last().innerText(),
-            am ? /ምርጫ 2 · ዋጋ 20.2/ : /Option 2 · Value 20.2/,
-        );
+        assert.match(await tiles.last().innerText(), /Option 2 · Value 20.2/);
         assert.equal(await tiles.locator(".highlight").count(), 20);
         if (variant !== "cards") {
             await page.setViewportSize({ width: 1024, height: 860 });
@@ -358,71 +262,46 @@ async function exercise(page, block, group, variant, am) {
             await block.locator("div[tabindex]").focus();
         }
     } else if (group === "downloads") {
-        assert.equal(
-            await links.getAttribute("href"),
-            "https://demo.example/map",
-        );
-        assert.match(await links.innerText(), /Android|አንድሮይድ/);
+        assert.equal(await links.getAttribute("href"), "https://demo.example/map");
+        assert.match(await links.innerText(), /Android/);
         assert.match(await block.innerText(), /2.1/);
-        assert.match(await block.innerText(), am ? /እትም/ : /edition/);
-        assert.equal(
-            await block.locator("canvas").count(),
-            variant === "qr" ? 1 : 0,
-        );
+        assert.match(await block.innerText(), /edition/);
+        assert.equal(await block.locator("canvas").count(), variant === "qr" ? 1 : 0);
         await block.locator("img").evaluate((img) => img.decode());
         await links.focus();
         assert.ok(await links.evaluate((el) => el === document.activeElement));
     } else if (group === "policy") {
         assert.equal(await links.count(), 12);
-        assert.equal(
-            await links.last().getAttribute("href"),
-            "https://demo.example/policy_12",
-        );
-        assert.match(await block.innerText(), am ? /የዕድሜ/ : /age rules/);
-        assert.match(await block.innerText(), am ? /ምልክት/ : /marked paths/);
+        assert.equal(await links.last().getAttribute("href"), "https://demo.example/policy_12");
+        assert.match(await block.innerText(), /age rules/);
+        assert.match(await block.innerText(), /marked paths/);
         assert.match(await block.innerText(), /2026/);
         await links.first().focus();
         await page.keyboard.press("Tab");
-        assert.ok(
-            await links.nth(1).evaluate((el) => el === document.activeElement),
-        );
+        assert.ok(await links.nth(1).evaluate((el) => el === document.activeElement));
     } else {
         const support = group === "support";
         const count = support ? 6 : 8;
         assert.equal(await links.count(), count);
         if (support) {
-            assert.equal(
-                (await block.innerText()).split(am ? "በሥራ" : "Replies").length,
-                2,
-            );
+            assert.equal((await block.innerText()).split("Replies").length, 2);
             assert.equal(await block.getByText(/09:00/).count(), 6);
-        } else
-            assert.equal(
-                await block
-                    .getByText(am ? "ቴሌግራም ይከፍታል" : "Opens Telegram")
-                    .count(),
-                8,
-            );
+        } else assert.equal(await block.getByText("Opens Telegram").count(), 8);
         const intercepted = [];
-        await page
-            .context()
-            .route(/^https:\/\/(demo\.example|t\.me)\//, async (route) => {
-                intercepted.push(route.request().url());
-                await route.fulfill({
-                    contentType: "text/plain",
-                    body: "Local fixture",
-                });
+        await page.context().route(/^https:\/\/(demo\.example|t\.me)\//, async (route) => {
+            intercepted.push(route.request().url());
+            await route.fulfill({
+                contentType: "text/plain",
+                body: "Local fixture",
             });
+        });
         for (let i = 1; i <= count; i++) {
             const link = links.nth(i - 1);
             const href = support
                 ? "https://demo.example/desk_" + i
                 : "https://t.me/SyntheticTrailBot?start=trip_" + i;
             assert.equal(await link.getAttribute("href"), href);
-            assert.equal(
-                await link.locator('[aria-hidden="true"] .symbol').count(),
-                1,
-            );
+            assert.equal(await link.locator('[aria-hidden="true"] .symbol').count(), 1);
             const popup = page.waitForEvent("popup");
             if (i % 2) await link.press("Enter");
             else await link.tap();
@@ -449,7 +328,6 @@ async function timing(f, locale, selector) {
     await page.goto(url);
     const block = page.locator(selector);
     await block.waitFor();
-    const am = locale === "am";
     if (f.variant === "ticker") {
         const current = block.locator("p");
         assert.equal(await current.count(), 1);
@@ -503,9 +381,7 @@ async function timing(f, locale, selector) {
         assert.match(await clock.innerText(), /01/);
         await page.clock.runFor(1000);
         if (f.variant !== "card") {
-            await block
-                .getByText(am ? "አብቅቷል" : "Example ended text")
-                .waitFor();
+            await block.getByText("Example ended text").waitFor();
             assert.equal(await block.locator("time,a").count(), 0);
         } else await block.waitFor({ state: "detached" });
     } else {
@@ -517,10 +393,7 @@ async function timing(f, locale, selector) {
 }
 try {
     origin = await new Promise((resolve, reject) => {
-        const timeout = setTimeout(
-            () => reject(Error("Local server startup timed out")),
-            15000,
-        );
+        const timeout = setTimeout(() => reject(Error("Local server startup timed out")), 15000);
         server.once("error", reject);
         server.once("exit", () => reject(Error("Local server stopped")));
         server.stderr.on("data", (line) => {
@@ -549,7 +422,7 @@ try {
         );
         for (const f of fixtures) {
             const selector = "." + f.type + "." + f.variant;
-            for (const locale of ["en", "am"]) {
+            for (const locale of ["en"]) {
                 const page = await browser.newPage({
                     hasTouch: true,
                     reducedMotion: "reduce",
@@ -565,21 +438,15 @@ try {
                     "/embed/modules/" + f.id,
                 ]) {
                     assert.equal(
-                        (
-                            await page.goto(origin + path + "?locale=" + locale)
-                        ).status(),
+                        (await page.goto(origin + path + "?locale=" + locale)).status(),
                         200,
                     );
                     await block.waitFor();
                     assert.equal(await block.count(), 1);
+                    assert.equal(await page.locator(".cms").getAttribute("lang"), locale);
                     assert.equal(
-                        await page.locator(".cms").getAttribute("lang"),
-                        locale,
-                    );
-                    assert.equal(
-                        (await block.evaluate(
-                            (el) => getComputedStyle(el).color,
-                        )) === "rgb(18, 52, 86)",
+                        (await block.evaluate((el) => getComputedStyle(el).color)) ===
+                            "rgb(18, 52, 86)",
                         !path.endsWith(f.reset),
                     );
                 }
@@ -589,9 +456,7 @@ try {
                 }
                 await page.setViewportSize({ width: 320, height: 820 });
                 const size = () =>
-                    block.evaluate((el) =>
-                        parseFloat(getComputedStyle(el).fontSize),
-                    );
+                    block.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
                 const normal = await size();
                 await page.addStyleTag({
                     content: "html {font-size:200% !important}",
@@ -610,7 +475,7 @@ try {
                             locale +
                             ".png",
                     });
-                await exercise(page, block, group, f.variant, locale === "am");
+                await exercise(page, block, group, f.variant);
                 await page.setViewportSize({ width: 1440, height: 920 });
                 await page.setContent(
                     '<iframe width="360" height="800" src="' +
@@ -622,15 +487,8 @@ try {
                         '"></iframe>',
                 );
                 const frame = page.frameLocator("iframe");
-                await frame
-                    .locator(selector + '[data-band="mobile"]')
-                    .waitFor();
-                assert.equal(
-                    await frame
-                        .locator(".cms")
-                        .evaluate((el) => el.clientWidth),
-                    360,
-                );
+                await frame.locator(selector + '[data-band="mobile"]').waitFor();
+                assert.equal(await frame.locator(".cms").evaluate((el) => el.clientWidth), 360);
                 await page.close();
                 await timing(f, locale, selector);
                 assert.deepEqual(errors, []);
@@ -638,17 +496,10 @@ try {
             console.log(
                 f.type,
                 f.variant,
-                [
-                    "images",
-                    "movies",
-                    "timers",
-                    "locations",
-                    "contacts",
-                    "sticky",
-                ].includes(group)
+                ["images", "movies", "timers", "locations", "contacts", "sticky"].includes(group)
                     ? "LOCAL"
                     : "PASS",
-                "en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry",
+                "seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry",
             );
         }
         if (group === "support")

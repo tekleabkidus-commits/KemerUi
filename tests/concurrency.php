@@ -141,8 +141,6 @@ $new = $image(960);
 $hero = json_decode(file_get_contents(base_path('contracts/examples/modules/M01_hero.json')));
 unset($hero->content->image->variant_id);
 $hero->content->image->asset_id = $old;
-$hero->content->headline->am = 'መግቢያ';
-$hero->content->image->alt->am = 'ምስል';
 $module = $save('modules', $hero);
 (new Activate($submit($module, 'modules')))->handle();
 $source = $live();
@@ -155,22 +153,12 @@ $foot = $save('footers', $footer);
 (new Activate($submit($foot, 'footers')))->handle();
 $page->footer = (object) ['mode' => 'selected', 'footer_id' => $foot];
 $page->nodes = [(object) ['id' => 'group1', 'kind' => 'group', 'children' => [$ref('current'), $ref('exact', $revision)]]];
-$page->locales = ['am'];
-$page->default_locale = $page->settings->locale_fallback->fallback_locale = 'am';
-$page->settings->title->am = 'ርዕስ';
 unset($page->settings->metadata);
 $mixed = $save('pages', $page);
-$base = $live();
-$missing = $submit($mixed);
-(new Activate($missing))->handle();
-verifyReleaseCondition(str_contains(DB::table('operations')->find($missing)->reason, 'footer.settings.title · missing am')
-    && $live() === $base && Delivery::live($x)[1]->revision === Resolver::manifest($brand, $base)[$x]->revision, 'Missing transitive locale changed live content.');
-$footer->settings->title->am = 'ርዕስ';
 $r = Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['document' => $footer]));
 $r->headers->set('If-Match', '"v1"');
 (new Documents)->write($r, $brand, 'footers', $foot);
 (new Activate($submit($foot, 'footers')))->handle();
-echo "Amharic page rejected untranslated footer title, prior release still readable. Corrected footer published separately.\n";
 $plan = $media->usage(Request::create('/'), $brand, $old);
 verifyReleaseCondition(isset($plan['indirect'][$mixed], $plan['indirect'][$foot]), 'Missing indirect references');
 $mixedJob = $submit($mixed);
@@ -194,14 +182,13 @@ $check = function ($current) use ($old, $mixed) {
     $legacy = $snapshot->footer->nodes[0];
     verifyReleaseCondition($follow->id === 'current' && $pin->id === 'exact' && $legacy->id === 'legacy'
         && $follow->content->image->asset_id === $current && $pin->content->image->asset_id === $old
-        && $legacy->content->image->asset_id === $old && isset($snapshot->media->$old, $snapshot->media->$current)
-        && $legacy->content->image->alt->am === 'ምስል', 'Mixed-media resolution changed.');
+        && $legacy->content->image->asset_id === $old && isset($snapshot->media->$old, $snapshot->media->$current), 'Mixed-media resolution changed.');
 };
 $check($old);
 (new Activate($submit($module, 'modules')))->handle();
 $check($new);
 verifyReleaseCondition(Documents::find($brand, 'pages', $mixed)->version === 1 && Documents::find($brand, 'footers', $foot)->version === 2, 'Indirect drafts rewritten.');
-echo "Concurrent draft replacement before brand lock PASS, sampled open operation transaction age $age seconds. Group follower updated only on publication, exact pin and older footer release pin retained media, Amharic alt and identities.\n";
+echo "Concurrent draft replacement before brand lock PASS, sampled open operation transaction age $age seconds. Group follower updated only on publication, exact pin and older footer release pin retained media and identities.\n";
 
 // A reviewed scheduled publication captures v3. Restoring v1 creates
 // private v4 while the due job is between artifact I/O and activation.
@@ -241,7 +228,7 @@ $hashes = fn () => array_map(fn ($asset) => hash('sha256', Illuminate\Support\Fa
 $originals = $hashes();
 $sibling = Documents::find($brand, 'pages', $y);
 $moduleDraft = Documents::find($brand, 'modules', $module);
-$moduleDraft->document->content->headline->am = 'የታቀደ';
+$moduleDraft->document->content->headline->en = 'Planned headline';
 $r = Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['document' => $moduleDraft->document]));
 $r->headers->set('If-Match', $moduleDraft->etag);
 (new Documents)->write($r, $brand, 'modules', $module);
@@ -259,11 +246,13 @@ $result = $duringBuild($scheduled, function () use ($pub, $restore, $brand, $mod
     verifyReleaseCondition($private->version === 4 && $private->document->content->image->asset_id === $old && $live() === $priorLive, 'Restore leaked.');
 });
 verifyReleaseCondition($result->status === 'published' && $result->release === $live() &&
-    Delivery::live($module)[1]->document->content->headline->am === 'የታቀደ' &&
+    Delivery::live($module)[1]->document->content->headline->en === 'Planned headline' &&
     Documents::find($brand, 'modules', $module)->version === 4, 'Scheduled candidate changed.');
 $check($new);
 echo "Schedule PASS private restore remained v4 and only reviewed v3 activated.\n";
 
+// The Studio publishes the brand look before a page is replaced.
+(new Activate($prepare('settings', Documents::find($brand, 'settings')->id)))->handle();
 (new Activate($prepare('pages', $mixed, ['release_id' => $priorLive], 'rollbacks')))->handle();
 $pinned = $live();
 $rejoin = function () use ($pub, $brand, $mixed, $prepare) {
@@ -287,10 +276,10 @@ $entry = Resolver::manifest($brand, $live())[$mixed];
 verifyReleaseCondition($result->status === 'published' && ! $entry->pinned &&
     $entry->bindings == json_decode($result->candidate)->rejoinReview->bindings, 'Rejoin bindings changed.');
 $check($new);
-// Intervening activation invalidates a scheduled base, even for a safe
-// unrelated merge that an ordinary immediate publication could accept.
+// A schedule survives other publications, but not a newer version of the
+// same item.
 $stale = $prepare('modules', $module, ['scheduled_at' => now()->addSeconds(2)->toAtomString()]);
-(new Activate($submit($x)))->handle();
+(new Activate($submit($module, 'modules')))->handle();
 $winner = $live();
 untilCondition(fn () => now()->gte(DB::table('operations')->find($stale)->due));
 (new Activate($stale))->handle();

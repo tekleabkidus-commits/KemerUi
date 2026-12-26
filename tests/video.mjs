@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
-if (process.env.KEMER_TEST_LOCAL !== "yes")
-    throw Error("Use isolated synthetic data");
+if (process.env.KEMER_TEST_LOCAL !== "yes") throw Error("Use isolated synthetic data");
 const ids = JSON.parse(
     execFileSync("php", ["tests/seed-families.php", "videos"], {
         encoding: "utf8",
@@ -10,7 +9,7 @@ const ids = JSON.parse(
 );
 assert.deepEqual(Object.keys(ids), ["player", "split", "poster"]);
 console.log(
-    "Uploaded MP4 with audio, poster and English and Amharic WebVTT files passed processing, draft readback and publication. Missing captions, wrong asset kinds and unapproved provider rejected.",
+    "Uploaded MP4 with audio, poster and an English WebVTT file passed processing, draft readback and publication. Missing captions, wrong asset kinds and unapproved provider rejected.",
 );
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -18,7 +17,7 @@ const browser = await chromium.launch({
 });
 try {
     for (const [variant, id] of Object.entries(ids))
-        for (const lang of ["en", "am"]) {
+        for (const lang of ["en"]) {
             const p = await browser.newPage({
                 viewport: { width: 390, height: 820 },
             });
@@ -38,22 +37,15 @@ try {
             );
             const movie = p.locator("." + variant + " video");
             await movie.waitFor();
-            assert.equal(
-                await movie.getAttribute("aria-label"),
-                lang === "am" ? "የጉዞ መረጃ" : "Trail briefing",
-            );
+            assert.equal(await movie.getAttribute("aria-label"), "Trail briefing");
             await p.waitForFunction(
                 () =>
                     document.querySelector("video")?.readyState >= 1 ||
                     !!document.querySelector(".video [role=status]"),
             );
-            assert.equal(
-                await movie.count(),
-                1,
-                "Chromium with H.264/AAC support required",
-            );
+            assert.equal(await movie.count(), 1, "Chromium with H.264/AAC support required");
             const controls = p.getByRole("button", {
-                name: lang === "am" ? "የቪዲዮ ጽሑፍ" : "Captions",
+                name: "Captions",
                 exact: true,
             });
             for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
@@ -74,35 +66,26 @@ try {
             assert.equal(await p.evaluate(() => window.started), 0);
             const toggle = () => controls.press("Space");
             await controls.focus();
-            if ((await controls.getAttribute("aria-pressed")) === "true")
-                await toggle();
+            if ((await controls.getAttribute("aria-pressed")) === "true") await toggle();
             await toggle();
             await p.waitForFunction(
                 (lang) =>
                     Array.from(document.querySelector("video").textTracks).some(
-                        (t) =>
-                            t.language === lang &&
-                            t.mode === "showing" &&
-                            t.cues?.length === 1,
+                        (t) => t.language === lang && t.mode === "showing" && t.cues?.length === 1,
                     ),
                 lang,
             );
             assert.equal(
                 await movie.evaluate(
-                    (v) =>
-                        Array.from(v.textTracks).find(
-                            (t) => t.mode === "showing",
-                        ).cues[0].text,
+                    (v) => Array.from(v.textTracks).find((t) => t.mode === "showing").cues[0].text,
                 ),
-                lang === "am" ? "[ድምፅ]" : "[Tone]",
+                "[Tone]",
             );
             assert.equal(await controls.getAttribute("aria-pressed"), "true");
             await toggle();
             assert.ok(
                 await movie.evaluate((v) =>
-                    Array.from(v.textTracks).every(
-                        (t) => t.mode === "disabled",
-                    ),
+                    Array.from(v.textTracks).every((t) => t.mode === "disabled"),
                 ),
             );
             if (variant === "player") {
@@ -110,15 +93,10 @@ try {
                 await p.route(url, (route) => route.abort());
                 await p.reload();
                 await p.locator(".video [role=status]").waitFor();
-                assert.match(
-                    await p.locator(".video").innerText(),
-                    lang === "am" ? /መጀመሪያውን/ : /marks the start/,
-                );
+                assert.match(await p.locator(".video").innerText(), /marks the start/);
                 await p.unroute(url);
                 await p.locator(".video button").press("Enter");
-                await p.waitForFunction(
-                    () => document.querySelector("video")?.readyState >= 1,
-                );
+                await p.waitForFunction(() => document.querySelector("video")?.readyState >= 1);
             }
             assert.deepEqual(failures, []);
             await p.close();
@@ -135,7 +113,7 @@ try {
         "AT-M12-03 PASS no play event or autoplay with audible media even when browser autoplay was allowed.",
     );
     console.log(
-        "Uploaded player failure retained alternate copy and keyboard retry recovered metadata in both languages.",
+        "Uploaded player failure retained alternate copy and keyboard retry recovered metadata.",
     );
 } finally {
     await browser.close();

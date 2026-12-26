@@ -37,9 +37,7 @@ function walk(value, visit, path = "node") {
         value.forEach((child, index) => walk(child, visit, `${path}[${index}]`));
     } else if (value && typeof value === "object") {
         visit(value, path);
-        Object.entries(value).forEach(([key, child]) =>
-            walk(child, visit, `${path}.${key}`),
-        );
+        Object.entries(value).forEach(([key, child]) => walk(child, visit, `${path}.${key}`));
     }
 }
 
@@ -74,13 +72,7 @@ test("persisted samples contain no fabricated media, provider or destination rec
         "uri",
         "href",
     ];
-    const actionKeys = [
-        "action",
-        "download_action",
-        "privacy_action",
-        "action_ref",
-        "action_id",
-    ];
+    const actionKeys = ["action", "download_action", "privacy_action", "action_ref", "action_id"];
     for (const { module, variant, draft } of records) {
         walk(draft, (object, path) => {
             const context = `${module.id} ${variant} ${path}`;
@@ -145,7 +137,10 @@ test("all thirteen bonus samples are preserved", () => {
         "bet-builder",
         "builder-boost",
     ];
-    assert.deepEqual(items.map((item) => item.artwork_preset), ids);
+    assert.deepEqual(
+        items.map((item) => item.artwork_preset),
+        ids,
+    );
     assert.equal(items.filter((item) => item.title.en === "Big Odds").length, 2);
     assert.equal(items[0].highlight_value.en, "10%");
     assert.equal(items[1].highlight_value.en, "2M");
@@ -184,7 +179,10 @@ test("new samples have independent identifiers and preserve tab references", () 
     assert.equal(node("promotion_collection").content.items[0].title.en, "10% Cashback");
     const savedIds = first.content.items.map((item) => item.id);
     first.content.items.push(...promotionPresets.map(promotionItem));
-    assert.deepEqual(first.content.items.slice(0, 13).map((item) => item.id), savedIds);
+    assert.deepEqual(
+        first.content.items.slice(0, 13).map((item) => item.id),
+        savedIds,
+    );
     assert.equal(new Set(first.content.items.map((item) => item.id)).size, 26);
     assertDraft(first, "append all samples without replacing existing cards");
 });
@@ -224,7 +222,9 @@ test("all numbered designs allow independent animations and inheritable card set
         }
     }
     assert.deepEqual(
-        designGroups.find((group) => group.module_id === "M04").designs.map((design) => design.preview),
+        designGroups
+            .find((group) => group.module_id === "M04")
+            .designs.map((design) => design.preview),
         ["D04", "D06", "D08", "D09", "D10"],
     );
 });
@@ -241,7 +241,6 @@ test("picker-only provider illustrations never mutate saved starter content", ()
         assertDraft(draft, type);
     }
 });
-
 
 test("generic motion choices validate for every remaining family without introducing design changes", () => {
     for (const family of modules.filter((m) => designGroup(m.type_key)?.motion_only)) {

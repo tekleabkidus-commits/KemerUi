@@ -34,7 +34,10 @@ await run("settings", async (passed, picture) => {
     await dialog(page).getByLabel("Address", { exact: true }).fill("https://example.com/deposit");
     await button(dialog(page), "Add link").click();
     await saved(page);
-    assert.equal((await read(page, api + "destinations/draft")).document.actions[0].id, "deposit-now");
+    assert.equal(
+        (await read(page, api + "destinations/draft")).document.actions[0].id,
+        "deposit-now",
+    );
     passed("a shared link is made once for all pages");
 
     await setting(page, /^Team/);
@@ -51,7 +54,11 @@ await run("settings", async (passed, picture) => {
         assert.equal(await page.locator(".k-problem").count(), 0, String(name));
     }
     await setting(page, /^Trash/);
-    await page.locator(".k-row, .k-item").filter({ hasText: "Archived Studio sample" }).getByRole("button", { name: "Bring back" }).click();
+    await page
+        .locator(".k-row, .k-item")
+        .filter({ hasText: "Archived Studio sample" })
+        .getByRole("button", { name: "Bring back" })
+        .click();
     await outline(page).first().waitFor();
     await button(page, "Back to Sections").click();
     await place(page, "Pages");
@@ -60,7 +67,9 @@ await run("settings", async (passed, picture) => {
     // Search
     await page.keyboard.press("Control+k");
     await dialog(page).getByLabel("Search pages, sections and settings").fill("Find this");
-    await dialog(page).getByRole("button", { name: /^Find this page/ }).waitFor();
+    await dialog(page)
+        .getByRole("button", { name: /^Find this page/ })
+        .waitFor();
     await page.keyboard.press("Enter");
     await outline(page).first().waitFor();
     await page.goBack();
@@ -68,31 +77,49 @@ await run("settings", async (passed, picture) => {
     passed("search opens a page, and Back returns");
 
     // Someone who may only look
-    const viewer = watch(await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage());
+    const viewer = watch(
+        await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(),
+    );
     await signIn(viewer, fixture.credentials.viewer);
     await viewer.locator(".k-item").first().waitFor();
     assert.equal(await button(viewer, "New page").count(), 0);
     await viewer.locator(".k-item").first().getByRole("button").first().click();
     await outline(viewer).first().waitFor();
-    for (const name of ["Publish", "Add section", "Undo"]) assert.equal(await button(viewer, name).count(), 0, name);
+    for (const name of ["Publish", "Add section", "Undo"])
+        assert.equal(await button(viewer, name).count(), 0, name);
     assert.equal(await viewer.locator("[contenteditable=true]").count(), 0);
     assert.equal((await request(viewer, api + "submissions?page=1")).status, 403);
-    assert.equal((await request(viewer, api.replace(fixture.brand, fixture.foreign_brand) + "pages?page=1")).status, 404);
+    assert.equal(
+        (await request(viewer, api.replace(fixture.brand, fixture.foreign_brand) + "pages?page=1"))
+            .status,
+        404,
+    );
     passed("a viewer can look but not change, and never sees another brand");
 
     // A phone
-    const phone = watch(await browser.newPage({ viewport: { width: 390, height: 844 }, storageState: await page.context().storageState() }));
+    const phone = watch(
+        await browser.newPage({
+            viewport: { width: 390, height: 844 },
+            storageState: await page.context().storageState(),
+        }),
+    );
     await phone.goto(page.url());
     for (const name of ["Pages", "Library", "Images", "Data", "Settings"]) {
         await place(phone, name);
         await phone.waitForLoadState("networkidle");
-        assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " fits a phone");
+        assert.ok(
+            await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            name + " fits a phone",
+        );
     }
     await place(phone, "Pages");
     await phone.locator(".k-item").first().getByRole("button").first().click();
     const panels = phone.getByRole("navigation", { name: "Editor panels" });
     await panels.waitFor();
-    assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "The editor fits a phone");
+    assert.ok(
+        await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        "The editor fits a phone",
+    );
     await picture(phone, "phone-editor");
     passed("everything fits and works on a phone");
 });
