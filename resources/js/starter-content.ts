@@ -27,6 +27,7 @@ import m26 from "../../contracts/examples/modules/M26_form.json";
 import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
+import { fastGames } from "./bundled-icons";
 export { designGroups, designFamilies, designGroup, moduleAnimations } from "./design-options";
 import type { Data } from "./model";
 
@@ -107,8 +108,12 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights.", "አዳዲስ መረጃዎችን ያግኙ።"), buttons: [] }));
             break;
         case "icon_navigation":
-            c.items = ["JetX", "Slots", "Live Casino", "Tournament", "Sport Race", "Virtuals", "Esports", "Fast Games", "TV Games", "Keno", "Poker", "Sport Bonus", "Club", "Telegram", "Support", "Results", "My Bets"]
-                .map((label, i) => ({ ...item(localized(label, label), ["star", "gift", "heart", "shield", "home", "information", "phone", "mail"][i % 8]), highlight: i === 0 }));
+            c.mobile_columns = 2;
+            c.desktop_columns = 5;
+            c.items = fastGames.map(({ name, key }, i) => ({
+                ...item(localized(name, name), key),
+                highlight: i === 0,
+            }));
             break;
         case "promotion_collection":
             c.heading = localized("Promotions", "ማስታወቂያዎች");

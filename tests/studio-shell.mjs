@@ -92,6 +92,29 @@ test("Design collection overview preserves all approved presets and six groups",
     for (const name of ["3. Stacked Depth", "4. Panorama Rail", "5. Pocket Tiles"])
         assert.ok(html.includes(`<strong>${name}</strong>`), name);
     assert.ok(html.includes("<small>D10</small>"));
+    assert.equal((html.match(/class="studio-game-art"/g) || []).length, 5);
+    assert.equal((html.match(/src="\/design-presets\/fast-games\//g) || []).length, 20);
+});
+test("Studio can find Fast Games and pick any of the 20 icons on an existing navigation card", () => {
+    for (const filter of ["Fast Games", "Aviator", "Jungle Wheel"]) {
+        const html = renderToStaticMarkup(
+            createElement(StudioModuleLibrary, { edit: false, filter }),
+        );
+        assert.match(html, /aria-label="Preview 1\. Animated icon navigation"/);
+        assert.match(html, /data-module-family="icon_navigation"/);
+    }
+    const draft = node("icon_navigation", "pill", "gentle_swing");
+    const fields = Fields({
+        fields: [{ key: "icon", type: "icon_ref" }],
+        v: draft.content.items[3],
+        ctx: { lang: "en", node: draft, studio: true, media: [], actions: [], files: { controls: null } },
+        set: () => assert.fail("Rendering must not update the card"),
+    });
+    const html = renderToStaticMarkup(fields);
+    assert.equal((html.match(/<option value="game_/g) || []).length, 20);
+    assert.match(html, /value="game_aviator" selected="">Fast Games · 4. Aviator/);
+    assert.match(html, /aviator-still.webp/);
+    assert.match(html, /<option value="heart"/);
 });
 test("promotion design controls expose Pocket Tiles for module defaults and individual cards without changing their motion", () => {
     const draft = node("promotion_collection", "cards_carousel", "depth", "cascade");

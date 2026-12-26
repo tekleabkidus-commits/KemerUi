@@ -1,5 +1,5 @@
 import { RichBody } from "./rich-body";
-import bundledIcons from "../../contracts/bundled_icons.json";
+import { bundledIcon, fastGames, glyphKeys } from "./bundled-icons";
 import { MediaChoices } from "./media";
 import { StudioMediaPicker } from "./studio-editor";
 import { label, defaults, type Data } from "./model";
@@ -65,7 +65,13 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
         </details>
     );
 }
-const icons = Object.keys(bundledIcons);
+const navigationIcons = [
+    ...glyphKeys,
+    ...fastGames.map(({ key, name }, i) => ({
+        id: key,
+        name: `Fast Games · ${i + 1}. ${name}`,
+    })),
+];
 function PromotionPresetTools({ items, change, max = 30 }: Data) {
     const [selected, choose] = useState(promotionPresets[0].id);
     return (
@@ -391,6 +397,8 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         } else if (t === "media_ref" || t === "icon_ref") {
             const icon = t === "icon_ref",
                 ref = icon ? x?.media : x;
+            const navigation = icon && ctx.node?.type_key === "icon_navigation";
+            const preset = navigation && !ref && x?.key ? bundledIcon(x.key) : undefined;
             const apply = (m: any) =>
                 change(icon ? { source: "asset", media: m } : m);
             const brandLogo = ctx.settings?.theme?.logo;
@@ -409,11 +417,21 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
             control = (
                 <fieldset>
                     {icon &&
-                        pick(icons, x?.key, (key: string) =>
+                        pick(navigation ? navigationIcons : glyphKeys, x?.key, (key: string) =>
                             change(
                                 key ? { source: "bundled", key } : undefined,
                             ),
                         )}
+                    {typeof preset === "object" && (
+                        <img
+                            src={preset.still || preset.src}
+                            width={96}
+                            height={64}
+                            style={{ objectFit: "contain", maxWidth: "100%" }}
+                            loading="lazy"
+                            alt={preset.name}
+                        />
+                    )}
                     {ctx.studio && (
                         <StudioMediaPicker
                             ctx={ctx}

@@ -9,6 +9,7 @@ import {
     presentation,
 } from "../resources/js/design-renderer.tsx";
 import { node, modules, label, moduleName } from "../resources/js/model.ts";
+import { fastGames } from "../resources/js/bundled-icons.ts";
 import {
     fillMissingSampleImages,
     populate,
@@ -30,6 +31,62 @@ const render = (draft, props = {}) =>
             ...props,
         }),
     );
+
+test("M03 keeps the supplied Fast Games order and artwork in every card design and layout", () => {
+    const names = [
+        "Zeppelin", "Minesweeper", "Chicken Road", "Aviator", "Ninja Crash",
+        "Aviatrix", "JetX", "Hi Lo", "Crash", "Crasher", "Rocketon", "PlinkoX",
+        "Maestro", "JetX3", "Cash Show", "Fish Road", "Turbo Mines", "Penalty",
+        "Keno Express", "Jungle Wheel",
+    ];
+    assert.deepEqual(fastGames.map((game) => game.name), names);
+    assert.equal(new Set(fastGames.map((game) => game.src)).size, 19);
+    assert.equal(fastGames[8].src, fastGames[9].src);
+    assert.deepEqual(fastGames.filter((g) => g.still).map((g) => g.name), ["Zeppelin", "Aviator"]);
+    for (const { src, still } of fastGames) {
+        for (const file of [src, still].filter(Boolean)) {
+            assert.match(file, /^\/design-presets\/fast-games\/[a-z0-9-]+\.(webp|gif)$/);
+            assert.ok(fs.statSync("public" + file).size > 0);
+        }
+    }
+    const group = designGroup("icon_navigation");
+    for (const variant of ["rail", "grid", "pill"]) {
+        for (const design of ["standard", ...group.designs.map((d) => d.key)]) {
+            const draft = node("icon_navigation", variant, design);
+            for (const lang of ["en", "am"]) {
+                const html = render(draft, { lang });
+                assert.deepEqual(draft.content.items.map((item) => item.label[lang]), names);
+                const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
+                // Custom flip-capable cards have a second copy on the reverse face.
+                const expected = fastGames.flatMap(({ src }) =>
+                    design === "standard" ? [src] : [src, src],
+                );
+                assert.deepEqual(sources, expected, [variant, design, lang].join("/"));
+                assert.match(html, /prefers-reduced-motion: reduce/);
+            }
+        }
+    }
+});
+
+test("M03 resolves only registered artwork and retains uploaded icons and glyphs", () => {
+    const draft = node("icon_navigation", "rail", "flip_cards");
+    const [game, glyph, uploaded, invalid] = draft.content.items;
+    glyph.icon = { source: "bundled", key: "heart" };
+    uploaded.icon = {
+        source: "asset", media: { kind: "icon", asset_id: "custom", decorative: true },
+    };
+    invalid.icon = { source: "bundled", key: "https://untrusted.example/icon.png" };
+    draft.content.items = [glyph, game, uploaded, invalid];
+    const snapshot = {
+        document: draft,
+        media: { custom: [{ width: 128, height: 128, file: "custom.webp" }] },
+    };
+    const html = render(draft, { snapshot });
+    assert.match(html, /♥/);
+    assert.match(html, /\/fast-games\/zeppelin.webp/);
+    assert.match(html, /\/media\/custom\/custom.webp/);
+    assert.doesNotMatch(html, /untrusted|chicken-road|aviator\.gif|stadium\.webp/);
+});
 
 test("all twelve previously unillustrated standard gallery layouts show the supplied landscape in both languages", () => {
     const selected = ["M04", "M08", "M19", "M27"];
