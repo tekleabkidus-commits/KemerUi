@@ -907,6 +907,39 @@ try {
     }
     assert.deepEqual(errors, []);
     console.log("Module backgrounds: all 86 layouts, dialogs and nested modules PASS");
+    const promo = module(4, "cards_grid");
+    promo.content.items = repeat(promo.content.items[0], 4);
+    promo.content.design_preset = "pocket";
+    for (const item of promo.content.items) {
+        item.summary = { en: "Same text", am: "ይዘት" };
+        item.badge = { en: "Offer", am: "ስጦታ" };
+        item.highlight_value = { en: "25", am: "25" };
+        item.highlight_unit = { en: "%", am: "%" };
+    }
+    promo.style.typography = {
+        title: { font_family: "serif", font_size: 22, font_weight: 700, text_color: "#235678" },
+        body: { font_style: "italic", text_color: "#334556" },
+        badge: { text_color: "#10afc7" },
+        value: { font_family: "monospace", font_weight: 800 },
+        unit: { font_size: 12, font_style: "normal" },
+    };
+    for (const lang of ["en", "am"]) {
+        await render([promo], {}, lang);
+        for (const [role, expected] of Object.entries({
+            title: { fontFamily: "serif", fontSize: "22px", fontWeight: "700", color: "rgb(35, 86, 120)" },
+            body: { fontStyle: "italic", color: "rgb(51, 69, 86)" },
+            badge: { color: "rgb(16, 175, 199)" },
+            value: { fontFamily: "monospace", fontWeight: "800" },
+            unit: { fontSize: "12px", fontStyle: "normal" },
+        })) {
+            const matches = loc('[data-text-role="' + role + '"]');
+            assert.equal(await matches.count(), 4, role);
+            assert.ok(await matches.evaluateAll((els, expected) => els.every((el) =>
+                Object.entries(expected).every(([key, value]) => getComputedStyle(el)[key] === value)
+            ), expected), role);
+        }
+    }
+    console.log("Independent typography on all promotion cards in English and Amharic PASS");
     console.log("Module interaction checks completed in Chromium");
     if (process.env.KEMER_OVERLAYS === "yes") {
         const { overlays } = await import("./overlays.mjs");

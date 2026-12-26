@@ -9,6 +9,7 @@ import { useRailDrag } from "./rail-drag";
 import { designGroup } from "./design-options";
 import artwork from "../../contracts/promotion_presets.json";
 import type { Data } from "./model";
+import type { TextStyles } from "./typography";
 
 const artworkById: Data = Object.fromEntries(
   artwork.presets.map((p) => [p.id, p]),
@@ -491,6 +492,7 @@ export function MotionOrnaments({ family }: { family: string }) {
 }
 
 export function NavigationDesign({
+  fonts = {},
   content,
   item,
   art,
@@ -515,8 +517,8 @@ export function NavigationDesign({
         </span>
         <span className="kd-nav-sweep" />
       </span>
-      <span className="kd-nav-label">{title}</span>
-      {badge && <small className="kd-nav-badge">{badge}</small>}
+      <span className="kd-nav-label" {...fonts.label}>{title}</span>
+      {badge && <small className="kd-nav-badge" {...fonts.badge}>{badge}</small>}
       {highlighted && (
         <span className="kd-nav-highlight" aria-label={featuredLabel}>
           ★
@@ -537,6 +539,7 @@ export function NavigationDesign({
 }
 
 export function PromotionDesign({
+  fonts = {},
   content,
   item,
   image,
@@ -590,27 +593,27 @@ export function PromotionDesign({
               ))}
           </div>
           <span className="kd-promo-shade" />
-          {badge && <span className="kd-promo-tag">{badge}</span>}
+          {badge && <span className="kd-promo-tag" {...fonts.badge}>{badge}</span>}
           {value && (
             <div className="kd-promo-badge">
-              {prefix && <span>{prefix}</span>}
-              <strong className={String(value).length > 4 ? "long" : ""}>
+              {prefix && <span {...fonts.prefix}>{prefix}</span>}
+              <strong {...fonts.value} className={String(value).length > 4 ? "long" : ""}>
                 {value}
               </strong>
-              {unit && <span>{unit}</span>}
+              {unit && <span {...fonts.unit}>{unit}</span>}
             </div>
           )}
           <MotionOrnaments family="promotion_collection" />
         </div>
         <div className="kd-promo-copy">
-          {pocket && p?.kicker && <span className="kd-promo-kicker">{p.kicker}</span>}
-          <h3>{action || title}</h3>
-          {summary && <p>{summary}</p>}
+          {pocket && p?.kicker && <span className="kd-promo-kicker" {...fonts.subtitle}>{p.kicker}</span>}
+          <h3 {...(!action ? fonts.title : undefined)}>{action || title}</h3>
+          {summary && <p {...fonts.body}>{summary}</p>}
           {expiry}
         </div>
       </article>
       {pocket && position > 0 && total >= position && (
-        <span className="kd-promo-index" aria-hidden="true">
+        <span className="kd-promo-index" {...fonts.index} aria-hidden="true">
           {String(position).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
       )}
@@ -619,6 +622,7 @@ export function PromotionDesign({
 }
 
 export function ActionDesign({
+  fonts = {},
   family,
   content,
   item,
@@ -662,15 +666,15 @@ export function ActionDesign({
         </span>
       </span>
       <div className="kd-action-copy">
-        {action || <strong>{label}</strong>}
-        {body && <p>{body}</p>}
+        {action || <strong {...fonts.label}>{label}</strong>}
+        {body && <p {...(family === "support_panel" ? fonts.hours : fonts.body)}>{body}</p>}
         {children}
       </div>
     </DesignFrame>
   );
 }
 
-function AnimatedDigit({ value, unit }: { value: number; unit: string }) {
+function AnimatedDigit({ value, unit, fonts }: { value: number; unit: string; fonts: TextStyles }) {
   const prior = useRef(value);
   const [old, previous] = useState(value);
   const [changing, change] = useState(false);
@@ -684,17 +688,18 @@ function AnimatedDigit({ value, unit }: { value: number; unit: string }) {
   }, [value]);
   return (
     <span className="kd-clock-unit" aria-hidden="true">
-      <span className={"kd-number " + (changing ? "is-changing" : "")}>
+      <span {...fonts.value} className={"kd-number " + (changing ? "is-changing" : "")}>
         <span className="kd-digit-current">
           {String(value).padStart(2, "0")}
         </span>
         <span className="kd-digit-old">{String(old).padStart(2, "0")}</span>
       </span>
-      <small>{unit}</small>
+      <small {...fonts.unit}>{unit}</small>
     </span>
   );
 }
 export function CountdownDesign({
+  fonts = {},
   content,
   heading,
   action,
@@ -725,7 +730,7 @@ export function CountdownDesign({
       </span>
       <div className="kd-countdown-copy">
         {heading}
-        <small className="deadline">{deadline}</small>
+        <small className="deadline" {...fonts.date}>{deadline}</small>
         {action}
       </div>
       <time
@@ -736,7 +741,7 @@ export function CountdownDesign({
         className="kd-clock"
       >
         {parts.map((value: number, index: number) => (
-          <AnimatedDigit key={units[index]} value={value} unit={units[index]} />
+          <AnimatedDigit fonts={fonts} key={units[index]} value={value} unit={units[index]} />
         ))}
       </time>
       <span className="kd-time-ribbon" aria-hidden="true" />

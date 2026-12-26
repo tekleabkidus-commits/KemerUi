@@ -2,10 +2,62 @@
 
 namespace Tests\Feature;
 
+use App\Delivery;
+use App\Resolver;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class DesignOptionsPersistenceTest extends BrandCase
 {
+    public function test_typography_round_trips_through_pages_footers_and_followed_and_pinned_modules(): void
+    {
+        Storage::fake();
+        $load = fn ($key) => json_decode(file_get_contents(base_path("contracts/examples/$key.json")));
+        $module = $load('modules/M10_rich_text');
+        $module->content->body->am = clone $module->content->body->en;
+        $module->style->typography = (object) [
+            'body' => (object) [
+                'font_family' => 'ethiopic', 'font_size' => 19, 'font_weight' => 600,
+                'font_style' => 'italic', 'text_color' => '#112233',
+            ],
+        ];
+        $path = $this->make('modules', $module);
+        $draft = $this->getJson($path.'/draft')->assertOk()->assertJsonPath('document.style.typography.body.font_size', 19);
+        $first = $this->release($path);
+        $this->assertSame('published', $first['status']);
+        $this->assertEquals($module->style->typography, Delivery::live(basename($path))[1]->document->style->typography);
+
+        $footer = $load('standard_footer_publish_input');
+        $footer->nodes[0]->style->typography = (object) ['heading' => (object) ['font_weight' => 800]];
+        $footerPath = $this->make('footers', $footer);
+        $this->assertSame('published', $this->release($footerPath)['status']);
+
+        $page = $load('page_shared_bindings');
+        foreach ($page->nodes as $shared) {
+            $shared->shared_module_id = basename($path);
+        }
+        $page->nodes[1]->revision_id = Resolver::manifest($this->brand, $first['release'])[basename($path)]->revision;
+        $faq = $load('modules/M09_faq');
+        $faq->style->typography = (object) ['question' => (object) ['font_size' => 21]];
+        $page->nodes[] = $faq;
+        $page->footer = (object) ['mode' => 'selected', 'footer_id' => basename($footerPath)];
+        $pagePath = $this->make('pages', $page);
+        $this->assertSame('published', $this->release($pagePath)['status']);
+
+        $headers = ['If-Match' => $draft->json('etag')];
+        $module->style->typography->body->font_size = '19px';
+        $this->putJson($path.'/draft', ['document' => $module], $headers)->assertUnprocessable();
+        $this->getJson($path.'/draft')->assertJsonPath('document.style.typography.body.font_size', 19);
+        $module->style->typography->body->font_size = 24;
+        $this->putJson($path.'/draft', ['document' => $module], $headers)->assertOk();
+        $this->assertSame('published', $this->release($path)['status']);
+        $live = Delivery::live(basename($pagePath))[1];
+        $this->assertEquals($module->style->typography, $live->document->nodes[0]->style->typography);
+        $this->assertSame(19, $live->document->nodes[1]->style->typography->body->font_size);
+        $this->assertSame(21, $live->document->nodes[2]->style->typography->question->font_size);
+        $this->assertSame(800, $live->footer->nodes[0]->style->typography->heading->font_weight);
+    }
+
     public function test_pocket_tiles_preserve_all_thirteen_bonus_cards_and_independent_overrides(): void
     {
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));

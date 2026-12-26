@@ -50,6 +50,52 @@ class DesignOptionsTest extends TestCase
         $this->assertSame(86, array_sum(array_map(fn ($m) => count($m['variants']), $catalogue['modules'])));
     }
 
+    public function test_all_modules_accept_bounded_typography_overrides_and_inherit_unset_values(): void
+    {
+        $catalogue = json_decode(file_get_contents(base_path('contracts/module_catalogue.json')));
+        $roles = $catalogue->common_settings->style->typography->roles;
+        $this->assertCount(28, array_unique($roles));
+        $text = (object) array_fill_keys($roles, (object) ['font_size' => 10]);
+        $text->heading = (object) [
+            'font_family' => 'ethiopic', 'font_size' => 96, 'font_weight' => 800,
+            'font_style' => 'italic', 'text_color' => '#0F2d41C0',
+        ];
+        $text->value = (object) ['font_family' => 'monospace', 'text_color' => 'transparent'];
+        foreach ($catalogue->modules as $family) {
+            $node = $this->example($family->id);
+            $node->style->typography = $text;
+            Contract::schema('module', $node);
+            Contract::schema('page_draft', $node, 'ModuleNode');
+        }
+        $node->style->typography = null;
+        Contract::schema('module', $node);
+    }
+
+    public function test_typography_rejects_unknown_roles_unsafe_css_and_invalid_types(): void
+    {
+        $node = $this->example('M10');
+        foreach ([
+            ['selector' => ['font_weight' => 400]],
+            ['body' => 'font-size: 12px'],
+            ['title' => ['css' => 'display:none']],
+            ['body' => ['font_size' => 9]],
+            ['body' => ['font_size' => 97]],
+            ['body' => ['font_size' => 12.5]],
+            ['body' => ['font_size' => '16']],
+            ['label' => ['font_weight' => 450]],
+            ['label' => ['font_weight' => '600']],
+            ['input' => ['font_family' => 'custom-font']],
+            ['input' => ['font_family' => 'serif;display:none']],
+            ['note' => ['font_style' => 'oblique']],
+            ['link' => ['text_color' => 'red']],
+            ['link' => ['text_color' => 'url(https://invalid.example)']],
+        ] as $invalid) {
+            $node->style->typography = json_decode(json_encode($invalid));
+            $this->rejects($node);
+            $this->rejects($node, 'page_draft');
+        }
+    }
+
     public function test_design_and_animation_are_independent_at_module_and_item_level(): void
     {
         foreach ($this->designOptionGroups() as $group) {
@@ -197,6 +243,7 @@ class DesignOptionsTest extends TestCase
                 continue;
             }
             $found++;
+            $this->assertSame($expected['Style']['properties']['typography'], $defs['Style']['properties']['typography'], basename($file));
             foreach (range(1, 28) as $number) {
                 $key = sprintf('M%02dContent', $number);
                 $this->assertSame($expected[$key]['properties']['sample_artwork'], $defs[$key]['properties']['sample_artwork'], basename($file));

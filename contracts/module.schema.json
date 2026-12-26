@@ -1167,6 +1167,85 @@
               "type": "null"
             }
           ]
+        },
+        "typography": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "enum": [
+              "heading",
+              "title",
+              "subtitle",
+              "body",
+              "label",
+              "badge",
+              "button",
+              "link",
+              "note",
+              "value",
+              "unit",
+              "prefix",
+              "caption",
+              "date",
+              "status",
+              "meta",
+              "group",
+              "question",
+              "answer",
+              "rank",
+              "name",
+              "amount",
+              "provider",
+              "address",
+              "hours",
+              "input",
+              "message",
+              "index"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "font_family": {
+                "type": "string",
+                "enum": [
+                  "system-ui",
+                  "ethiopic",
+                  "serif",
+                  "sans-serif",
+                  "monospace"
+                ]
+              },
+              "font_size": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 96
+              },
+              "font_weight": {
+                "type": "integer",
+                "enum": [
+                  400,
+                  500,
+                  600,
+                  700,
+                  800
+                ]
+              },
+              "font_style": {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "italic"
+                ]
+              },
+              "text_color": {
+                "$ref": "#/$defs/Color"
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false,
@@ -2146,7 +2225,10 @@
           "additionalProperties": false
         },
         "theme_overrides": {
-          "$ref": "#/$defs/Style"
+          "$ref": "#/$defs/Style",
+          "properties": {
+            "typography": false
+          }
         },
         "background_color": {
           "$ref": "#/$defs/Color"

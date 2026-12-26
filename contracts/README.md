@@ -43,6 +43,12 @@ Both schemas are authoring contracts. A document that passes publication-input v
 
 Optional content fields may be omitted or null unless a conditional publication requirement makes them mandatory. Optional style properties may be omitted or cleared to null to inherit. Explicit zero spacing remains a real override. Common style, responsive, visibility, accessibility and data_source property names match the catalogue; unknown properties fail validation.
 
+### Module typography
+
+Each module can store a `style.typography` object keyed by text role. For example, `{"body":{"font_size":18},"heading":{"font_weight":700,"text_color":"#123456"}}` sets three properties while inheriting the others. Remove a property or role to restore its default. Page theme overrides do not accept this object.
+
+The role and font choices come from `common_settings.style.typography` in `module_catalogue.json`. Sizes are integer CSS pixels from 10 through 96. Weights follow `typography.allowed_weights` in `design_tokens.json`. Each role accepts only `font_family`, `font_size`, `font_weight`, `font_style` and `text_color`. Run `python3 scripts/sync-typography.py` from the repository root after changing these inputs to update all embedded module schemas.
+
 ## Exact shared value encodings
 
 Localized plain text is an object keyed by en and/or am. The active page locales and its approved fallback policy determine which translations are required. Schema validation cannot compare arbitrary deeply nested locale maps against a page's locale list, so that comparison is a publication rule.

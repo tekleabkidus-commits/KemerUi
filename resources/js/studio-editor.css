@@ -636,6 +636,88 @@
     background: transparent !important;
     color: #c6b7ee !important;
 }
+.studio-visual-editor .inspector .studio-typography {
+    border: 1px solid var(--studio-line);
+    background: #1b2331;
+    border-radius: 9px;
+    margin: 12px 0;
+}
+.inspector .studio-typography > summary {
+    padding: 11px;
+    color: #e3d9ff;
+}
+.studio-typography > summary span {
+    float: right;
+    font-size: 10px;
+    color: #d9caff;
+    background: #3a3052;
+    border-radius: 10px;
+    padding: 1px 7px;
+}
+.studio-type-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 0 10px 9px;
+}
+.studio-type-fields :is(label, small) {
+    margin: 0;
+    min-width: 0;
+}
+.studio-type-fields > :is(small, label:first-of-type, .reset) {
+    grid-column: 1 / -1;
+}
+.studio-type-fields > small {
+    font-size: 11px;
+}
+.studio-type-fields > .reset {
+    justify-self: start;
+}
+.studio-type-color,
+.studio-type-toggles {
+    display: flex;
+    align-items: end;
+    gap: 5px;
+}
+.studio-type-color label {
+    flex: 1;
+}
+.studio-type-color label > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    cursor: pointer;
+}
+.studio-type-color label > span > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.studio-visual-editor .inspector .studio-type-color input[type="color"] {
+    flex: none;
+    width: 33px;
+    height: 35px;
+    padding: 1px 3px;
+    margin: 0;
+    cursor: pointer;
+}
+.studio-visual-editor .inspector .studio-type-fields button:not(.reset) {
+    min-width: 30px;
+    padding: 6px;
+    min-height: 35px;
+}
+.studio-type-toggles button {
+    flex: 1;
+}
+.studio-type-fields button svg {
+    width: 15px;
+    height: 15px;
+}
+.studio-visual-editor .inspector .studio-type-toggles button[aria-pressed="true"] {
+    background: #473960;
+    border-color: #b6a4ed;
+    color: #ede6ff;
+}
 .studio-visual-editor .settings {
     max-width: 1000px;
     padding: 24px;

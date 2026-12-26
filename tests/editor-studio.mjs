@@ -4,6 +4,11 @@ import { node, modules, defaults } from "../resources/js/model.ts";
 import { Fields, Select, Style } from "../resources/js/fields.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { textRoles } from "../resources/js/typography.ts";
+import {
+    ModuleTypography,
+    withModuleTypography,
+} from "../resources/js/typography-controls.tsx";
 import {
     editableFields,
     writeInline,
@@ -443,4 +448,84 @@ test("Appearance & spacing retains the page color picker without duplicating the
     const page = appearance({ style: { background_color: "#8199ff" } });
     assert.match(page, /data-field="background_color"/);
     assert.match(page, /value="#8199ff"/);
+});
+
+function typographyPanel(module) {
+    return renderToStaticMarkup(
+        createElement(ModuleTypography, {
+            module,
+            set: () => assert.fail("Opening typography must not write styles"),
+        }),
+    );
+}
+
+test("Every module layout offers its text types without creating default overrides", () => {
+    for (const family of modules) {
+        for (const variant of family.variants) {
+            const draft = node(family.type_key, variant.key);
+            const before = structuredClone(draft);
+            const panel = typographyPanel(draft);
+            assert.match(panel, /Typography by text type/);
+            const roles = textRoles(draft);
+            assert.ok(roles.length, family.type_key);
+            for (const { key, label } of roles) {
+                assert.ok(panel.includes('value="' + key + '"'), key);
+                assert.ok(panel.includes(label), label);
+            }
+            assert.doesNotMatch(panel, / · Custom/);
+            assert.deepEqual(draft, before);
+        }
+    }
+});
+
+test("The typography inspector marks overrides and keeps its toggles in sync with weight and style", () => {
+    const draft = node("icon_navigation");
+    const customized = withModuleTypography(draft, "label", {
+        font_family: "monospace",
+        font_size: 22,
+        font_weight: 800,
+        font_style: "italic",
+        text_color: "#12ab56",
+    });
+    const panel = typographyPanel(customized);
+    assert.match(panel, /Icon labels · Custom/);
+    assert.doesNotMatch(panel, /Badges · Custom/);
+    assert.match(panel, /value="monospace" selected/);
+    assert.match(panel, /min="10" max="96" step="1"[^>]+value="22"/);
+    assert.match(panel, /value="800" selected/);
+    assert.match(panel, /value="italic" selected/);
+    assert.match(panel, /type="color"[^>]+value="#12ab56"/);
+    for (const name of ["Bold", "Italic"])
+        assert.match(panel, new RegExp('aria-label="' + name + '"[^>]+aria-pressed="true"'));
+    assert.deepEqual(withModuleTypography(customized, "label"), draft);
+});
+
+test("Typography changes affect a single role in the module and omit inherited properties on reset", () => {
+    const draft = node("promotion_collection");
+    draft.style = {
+        background_color: "transparent",
+        text_color: "#aa22aa",
+        font_weight: 400,
+    };
+    const before = structuredClone(draft);
+    const headings = withModuleTypography(draft, "heading", { font_size: 30 });
+    const titles = withModuleTypography(headings, "title", {
+        font_family: "serif",
+        font_size: 20,
+        text_color: "#fe2134",
+    });
+    const changed = withModuleTypography(titles, "title", {
+        font_family: "",
+        text_color: undefined,
+    });
+    assert.deepEqual(changed.style.typography, {
+        heading: { font_size: 30 },
+        title: { font_size: 20 },
+    });
+    assert.equal(changed.content, draft.content);
+    assert.equal(titles.style.typography.title.font_family, "serif");
+    const cleared = withModuleTypography(changed, "title", { font_size: undefined });
+    assert.deepEqual(cleared, headings);
+    assert.deepEqual(withModuleTypography(cleared, "heading"), before);
+    assert.deepEqual(draft, before);
 });

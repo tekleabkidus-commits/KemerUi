@@ -1002,3 +1002,15 @@
     user-select: none;
     cursor: grabbing;
 }
+
+/* Allow a larger number face to grow instead of clipping animated digits.
+   The original preset geometry stays in place when no override is set. */
+.cms .kd-countdown[data-design] .kd-number[data-text-role="value"] {
+    min-width: 2em;
+    min-height: 1.6em;
+    line-height: max(1.55em, 47px);
+}
+.cms .kd-countdown .kd-clock-unit:has([data-text-role]) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}

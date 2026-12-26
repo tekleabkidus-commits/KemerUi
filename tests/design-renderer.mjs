@@ -9,6 +9,7 @@ import {
     presentation,
 } from "../resources/js/design-renderer.tsx";
 import { node, modules, label, moduleName } from "../resources/js/model.ts";
+import { textRoles, textStyles } from "../resources/js/typography.ts";
 import { fastGames } from "../resources/js/bundled-icons.ts";
 import {
     fillMissingSampleImages,
@@ -20,6 +21,7 @@ import {
     designGroup,
     moduleAnimations,
     promotionPresets,
+    sampleSnapshot,
 } from "../resources/js/starter-content.ts";
 
 const render = (draft, props = {}) =>
@@ -799,4 +801,53 @@ test("all original families expose five opt-in motions while standard output sta
             }
         }
     }
+});
+
+test("Every layout exposes its own text roles and applies validated type settings without rewriting its data", () => {
+    const catalogue = JSON.parse(fs.readFileSync("contracts/module_catalogue.json", "utf8"));
+    const names = new Set(catalogue.common_settings.style.typography.roles);
+    const used = new Set();
+    const overrides = {
+        font_family: "monospace", font_size: 19, font_style: "italic",
+        font_weight: 700, text_color: "#234578",
+    };
+    let count = 0;
+    for (const family of modules) {
+        for (const { key } of family.variants) {
+            const draft = node(family.type_key, key);
+            const keys = textRoles(draft).map((x) => x.key);
+            assert.ok(keys.length);
+            for (const role of keys) used.add(role);
+            draft.style = {typography: Object.fromEntries(keys.map((role) => [role, overrides]))};
+            const before = structuredClone(draft);
+            const html = render(draft, {snapshot: sampleSnapshot(draft, Date.now())});
+            assert.match(html, /data-text-role="/, family.id + "/" + key);
+            assert.match(html, /font-family:monospace;font-size:1.1875rem;font-weight:700;font-style:italic;color:#234578/);
+            assert.deepEqual(draft, before);
+            count++;
+        }
+    }
+    assert.equal(count, 86);
+    assert.deepEqual(used, names);
+});
+
+test("Role changes apply to every card of a single module and cannot inject arbitrary styles", () => {
+    const draft = node("icon_navigation", "rail", "flip_cards");
+    const sibling = structuredClone(draft);
+    sibling.id = "unchanged";
+    for (const item of draft.content.items) item.badge = {en: "New", am: "አዲስ"};
+    draft.style = { typography: {
+        label: {font_weight: 800, text_color: "#234578"},
+        badge: {font_style: "italic", text_color: "#763309"},
+        button: {font_size: 32},
+    }};
+    for (const lang of ["en", "am"]) {
+        const html = render(draft, {lang, snapshot: {document: {nodes: [draft, sibling]}}});
+        assert.equal((html.match(/data-text-role="label" style="font-weight:800;color:#234578"/g) || []).length, 20);
+        assert.equal((html.match(/data-text-role="badge" style="font-style:italic;color:#763309"/g) || []).length, 20);
+        assert.doesNotMatch(html, /data-text-role="button"/);
+        assert.doesNotMatch(html.split('id="unchanged"')[1], /data-text-role/);
+    }
+    draft.style.typography = {label: {font_family: "a;display:none", font_size: 999, font_style: "bad", text_color: "url(bad)"}};
+    assert.deepEqual(textStyles(draft), {});
 });

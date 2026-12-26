@@ -8,6 +8,7 @@ import { Records, Fields, Json, Select, Style } from "./fields";
 import { Page } from "./render";
 import { ModulePicker, CustomizationList } from "./module-picker";
 import { designGroup } from "./starter-content";
+import { ModuleTypography } from "./typography-controls";
 import {
     EditableCanvas,
     fieldTab,
@@ -878,7 +879,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
         if (
             locatedFields &&
             parts[0] === "style" &&
-            parts[1] === "background_color"
+            ["background_color", "typography"].includes(parts[1])
         )
             setInspectorTab("design");
         if (parts[0] === "content" && locatedFields) {
@@ -2017,7 +2018,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                         <div hidden={inspectorTab !== "design"}>
                                             {chosenCard && (
                                                 <small>
-                                                    Background applies to the entire module.
+                                                    Background and typography apply to the entire module.
                                                 </small>
                                             )}
                                             <ModuleBackground
@@ -2026,6 +2027,11 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 set={(color) =>
                                                     replace(withModuleBackground(n, color))
                                                 }
+                                            />
+                                            <ModuleTypography
+                                                key={"typography-" + n.id}
+                                                module={n}
+                                                set={replace}
                                             />
                                         </div>
                                         <div

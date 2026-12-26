@@ -1,3 +1,4 @@
+import { textStyles } from "./typography";
 import { useRailDrag } from "./rail-drag";
 import { accountUrl } from "./account-context";
 import { VideoPlayer } from "./video-player";
@@ -410,7 +411,7 @@ export function Page({ snapshot, lang, selected, select }: Data) {
         </div>
     );
 }
-function Faq({ items, variant, initial, l, rich, level }: Data) {
+function Faq({ items, variant, initial, l, rich, level, fonts }: Data) {
     const [open, toggle] = useState<string[]>(initial);
     const prefix = useId();
     return items.map((item: Data, i: number) => {
@@ -421,10 +422,11 @@ function Faq({ items, variant, initial, l, rich, level }: Data) {
             <Fragment key={item.id}>
                 {group &&
                     group !== l(items[i - 1]?.group) &&
-                    createElement("h" + Math.min(level + 1, 6), {}, group)}
+                    createElement("h" + Math.min(level + 1, 6), fonts.group, group)}
                 <button
                     type="button"
                     className="question"
+                    {...fonts.question}
                     aria-controls={id}
                     aria-expanded={expanded}
                     onClick={() => {
@@ -450,7 +452,7 @@ function Faq({ items, variant, initial, l, rich, level }: Data) {
 
 // Inspect only this renderer instance. Conditional content, hidden tabs and
 // expiry messages can all remove an otherwise valid publication target.
-function LocalTarget({ root, action, treatment, unavailable, children }: Data) {
+function LocalTarget({ root, action, treatment, unavailable, children, typography }: Data) {
     const [ready, setReady] = useState(false);
     const id = action.payload.node_id;
     const modal = action.type === "open_dialog";
@@ -480,6 +482,7 @@ function LocalTarget({ root, action, treatment, unavailable, children }: Data) {
         <button
             type="button"
             className={treatment}
+            {...typography}
             disabled={!ready}
             aria-haspopup={modal ? "dialog" : undefined}
             onClick={() => {
@@ -538,6 +541,13 @@ function Block({ n, ctx }: Data) {
     const ink = background && !n.style.text_color
         ? contrastingInk(background)
         : undefined;
+    const fonts = textStyles(n);
+    // Split adjacent values only when styled, keeping default markup and
+    // the icon, currency or neighbouring label independent.
+    const text = (role: string, value: ReactNode) =>
+        fonts[role] && value != null && value !== ""
+            ? <span {...fonts[role]}>{value}</span>
+            : value;
     const custom = hasPresentation(key, c);
     const motion = moduleMotion(key, c);
     const ModuleSection = motion ? ModuleMotionSection : "section";
@@ -552,7 +562,13 @@ function Block({ n, ctx }: Data) {
             ? s.actions?.find((d: Data) => d.id === a.payload.destination_key)
             : a;
     };
-    const link = (id: string, title?: ReactNode, treatment = "primary") => {
+    const link = (
+        id: string,
+        title?: ReactNode,
+        treatment = "primary",
+        role: string | null = "button",
+    ) => {
+        const typography = role ? fonts[role] : undefined;
         const a = find(id);
         if (a?.target === "host" || a?.type === "host_action")
             return (
@@ -582,6 +598,7 @@ function Block({ n, ctx }: Data) {
                     root={ctx.root}
                     action={a}
                     treatment={treatment}
+                    typography={typography}
                     unavailable={t("Unavailable", "አይገኝም")}
                 >
                     {title || l(a.label)}
@@ -597,7 +614,7 @@ function Block({ n, ctx }: Data) {
         if (!href) {
             if (select && id)
                 return (
-                    <span className="kd-unconfigured">
+                    <span className="kd-unconfigured" {...typography}>
                         {title || t("Configure destination", "መዳረሻ ያዘጋጁ")}
                         <small>{t("Choose a destination", "መዳረሻ ይምረጡ")}</small>
                     </span>
@@ -622,6 +639,7 @@ function Block({ n, ctx }: Data) {
         return (
             <a
                 className={treatment}
+                {...typography}
                 href={accountUrl(href)}
                 download={
                     a.type === "download"
@@ -650,6 +668,9 @@ function Block({ n, ctx }: Data) {
             ? n.accessibility?.heading_level || 2
             : 1;
     let previousHeading = outer;
+    const prose = key === "faq" ? fonts.answer
+        : ["step_guide", "app_download"].includes(key) ? fonts.note
+        : fonts.body;
     function rich(o: any): ReactNode {
         if (!o) return null;
         const body = o.children?.map((i: any, j: number) => (
@@ -667,12 +688,12 @@ function Block({ n, ctx }: Data) {
                     o.text,
                 );
             case "paragraph":
-                return <p>{body}</p>;
+                return <p {...prose}>{body}</p>;
             case "heading": {
                 if (outer === 6)
                     return (
                         <p>
-                            <strong>{body}</strong>
+                            <strong {...(fonts.subtitle || prose)}>{body}</strong>
                         </p>
                     );
                 const requested = [2, 3, 4].includes(o.level) ? o.level : 3;
@@ -686,7 +707,7 @@ function Block({ n, ctx }: Data) {
                           Math.max(outer + 1, requested),
                       )
                     : requested;
-                return createElement("h" + previousHeading, {}, body);
+                return createElement("h" + previousHeading, fonts.subtitle || prose, body);
             }
             case "bullet_list":
             case "unordered_list":
@@ -694,7 +715,7 @@ function Block({ n, ctx }: Data) {
             case "ordered_list":
                 return <ol>{body}</ol>;
             case "list_item":
-                return <li>{body}</li>;
+                return <li {...prose}>{body}</li>;
             case "callout":
                 return (
                     <aside className={"callout " + o.tone}>
@@ -707,7 +728,7 @@ function Block({ n, ctx }: Data) {
             case "emphasis":
                 return <em>{body}</em>;
             case "link":
-                return link(o.action_id || o.action || o.action_ref, body);
+                return link(o.action_id || o.action || o.action_ref, body, "primary", "link");
             default:
                 return body;
         }
@@ -721,7 +742,7 @@ function Block({ n, ctx }: Data) {
                 information: t("Information", "መረጃ"),
             } as Data
         )[tone];
-        return name ? <strong className="tone-label">{name}</strong> : null;
+        return name ? <strong className="tone-label" {...fonts.badge}>{name}</strong> : null;
     }
     function src(o: Data) {
         const list = s.media?.[o?.asset_id];
@@ -832,7 +853,7 @@ function Block({ n, ctx }: Data) {
             <div className="row">
                 {a.map((x) => (
                     <span key={x.id}>
-                        {link(x.action, l(x.label), x.treatment)}
+                        {link(x.action, l(x.label), x.treatment, key === "legal" ? "link" : "button")}
                     </span>
                 ))}
             </div>
@@ -841,7 +862,7 @@ function Block({ n, ctx }: Data) {
         l(a)
             ? createElement(
                   "h" + (n.accessibility?.heading_level || 2),
-                  null,
+                  fonts.heading,
                   l(a),
               )
             : null;
@@ -949,9 +970,9 @@ function Block({ n, ctx }: Data) {
                         v === "image_only" ? "banner-description" : undefined
                     }
                 >
-                    {l(x.badge) && <small>{l(x.badge)}</small>}
+                    {l(x.badge) && <small {...fonts.badge}>{l(x.badge)}</small>}
                     {heading(x.headline)}
-                    {l(x.body) && <p>{l(x.body)}</p>}
+                    {l(x.body) && <p {...fonts.body}>{l(x.body)}</p>}
                 </div>
                 {buttons(x.buttons)}
             </div>
@@ -1081,6 +1102,7 @@ function Block({ n, ctx }: Data) {
                                 enabled={v === "rail"}
                                 render={(x: Data) => (
                                     <NavigationDesign
+                                        fonts={fonts}
                                         content={c}
                                         item={x}
                                         art={icon(x)}
@@ -1117,8 +1139,8 @@ function Block({ n, ctx }: Data) {
                                 x.action,
                                 <>
                                     <span aria-hidden="true">{icon(x)}</span>
-                                    <span>{l(x.label)}</span>
-                                    {l(x.badge) && <small>{l(x.badge)}</small>}
+                                    <span {...fonts.label}>{l(x.label)}</span>
+                                    {l(x.badge) && <small {...fonts.badge}>{l(x.badge)}</small>}
                                     {x.highlight && (
                                         <strong
                                             aria-label={t(
@@ -1158,6 +1180,7 @@ function Block({ n, ctx }: Data) {
                                 enabled={v === "cards_carousel"}
                                 render={(x: Data, index: number) => (
                                     <PromotionDesign
+                                        fonts={fonts}
                                         content={c}
                                         item={x}
                                         position={index + 1}
@@ -1170,11 +1193,12 @@ function Block({ n, ctx }: Data) {
                                             x.action,
                                             l(x.title),
                                             "kd-promotion-link",
+                                            "title",
                                         )}
                                         l={l}
                                         expiry={
                                             x.ends_at && (
-                                                <p className="kd-promotion-expiry">
+                                                <p className="kd-promotion-expiry" {...fonts.date}>
                                                     {t("Ends", "ያበቃል")}{" "}
                                                     <time dateTime={x.ends_at}>
                                                         {new Date(
@@ -1212,10 +1236,10 @@ function Block({ n, ctx }: Data) {
                             >
                                 {image(x.image)}
                                 <div>
-                                    {l(x.badge) && <small>{l(x.badge)}</small>}
-                                    {l(x.summary) && <p>{l(x.summary)}</p>}
+                                    {l(x.badge) && <small {...fonts.badge}>{l(x.badge)}</small>}
+                                    {l(x.summary) && <p {...fonts.body}>{l(x.summary)}</p>}
                                     {x.ends_at && (
-                                        <p>
+                                        <p {...fonts.date}>
                                             {t("Ends", "ያበቃል")}{" "}
                                             <time dateTime={x.ends_at}>
                                                 {new Date(
@@ -1234,7 +1258,7 @@ function Block({ n, ctx }: Data) {
                                             </time>
                                         </p>
                                     )}
-                                    {link(x.action, l(x.title), "soft")}
+                                    {link(x.action, l(x.title), "soft", "title")}
                                 </div>
                             </article>
                         ))}
@@ -1266,13 +1290,13 @@ function Block({ n, ctx }: Data) {
                         {collection(items, (x) => (
                             <>
                                 {image(x.image)}
-                                {l(x.badge) && <small>{l(x.badge)}</small>}
+                                {l(x.badge) && <small {...fonts.badge}>{l(x.badge)}</small>}
                                 {l(x.provider) &&
                                     l(x.provider) !== l(x.title) && (
-                                        <span>{l(x.provider)}</span>
+                                        <span {...fonts.provider}>{l(x.provider)}</span>
                                     )}
-                                {link(x.action, l(x.title), "soft") || (
-                                    <span>
+                                {link(x.action, l(x.title), "soft", "title") || (
+                                    <span {...fonts.title}>
                                         {l(x.title)} ·{" "}
                                         {t("Unavailable", "አይገኝም")}
                                     </span>
@@ -1289,19 +1313,19 @@ function Block({ n, ctx }: Data) {
                             {image(c.image)}
                             <div>
                                 {heading(c.title)}
-                                {l(c.description) && <p>{l(c.description)}</p>}
+                                {l(c.description) && <p {...fonts.body}>{l(c.description)}</p>}
                             </div>
                         </div>
                         {collection(c.prizes || [], (x) => (
                             <>
-                                <span>{l(x.label)}</span>{" "}
+                                <span {...fonts.label}>{l(x.label)}</span>{" "}
                                 <strong>
-                                    {x.amount} {x.currency}
+                                    {text("amount", x.amount)} {text("unit", x.currency)}
                                 </strong>
                             </>
                         ))}
                         {l(c.terms) && (
-                            <p className="prize-terms">
+                            <p className="prize-terms" {...fonts.note}>
                                 <b>{t("Terms", "ውሎች")}</b> {l(c.terms)}
                             </p>
                         )}
@@ -1316,6 +1340,7 @@ function Block({ n, ctx }: Data) {
                             const guide = x.guide_module_id && (
                                 <button
                                     type="button"
+                                    {...fonts.button}
                                     aria-haspopup="dialog"
                                     aria-label={
                                         t("Guide for ", "መመሪያ · ") + l(x.label)
@@ -1341,6 +1366,7 @@ function Block({ n, ctx }: Data) {
                             );
                             return custom ? (
                                 <ActionDesign
+                                    fonts={fonts}
                                     family={key}
                                     content={c}
                                     item={x}
@@ -1350,6 +1376,7 @@ function Block({ n, ctx }: Data) {
                                         x.action,
                                         l(x.label),
                                         x.emphasis,
+                                        "label",
                                     )}
                                 >
                                     {guide}
@@ -1364,9 +1391,10 @@ function Block({ n, ctx }: Data) {
                                                     {icon(x)}
                                                 </span>
                                             )}
-                                            <span>{l(x.label)}</span>
+                                            <span {...fonts.label}>{l(x.label)}</span>
                                         </>,
                                         x.emphasis,
+                                        null,
                                     )}
                                     {guide}
                                 </>
@@ -1377,7 +1405,7 @@ function Block({ n, ctx }: Data) {
                                 {t("Guide unavailable", "መመሪያ አይገኝም")}
                             </p>
                         )}
-                        {l(c.supporting_text) && <p>{l(c.supporting_text)}</p>}
+                        {l(c.supporting_text) && <p {...fonts.note}>{l(c.supporting_text)}</p>}
                         <dialog
                             ref={dialog}
                             onKeyDown={(e) => {
@@ -1392,7 +1420,7 @@ function Block({ n, ctx }: Data) {
                             aria-label={t("Guide", "መመሪያ")}
                             onClose={() => set("")}
                         >
-                            <button onClick={() => dialog.current?.close()}>
+                            <button {...fonts.button} onClick={() => dialog.current?.close()}>
                                 {t("Close", "ዝጋ")}
                             </button>
                             {active &&
@@ -1434,11 +1462,11 @@ function Block({ n, ctx }: Data) {
                 return (
                     <>
                         {heading(c.title)}
-                        {l(c.intro)}
+                        {text("body", l(c.intro))}
                         <ol>
                             {c.steps?.map((x: Data) => (
                                 <li key={x.id} data-item={x.id}>
-                                    <h3>{l(x.title)}</h3>
+                                    <h3 {...fonts.title}>{l(x.title)}</h3>
                                     {image(x.image)}
                                     {rich(l(x.body))}
                                     {link(x.action)}
@@ -1456,6 +1484,7 @@ function Block({ n, ctx }: Data) {
                     <>
                         {heading(c.heading)}
                         <Faq
+                            fonts={fonts}
                             key={JSON.stringify([v, c.initially_open_ids])}
                             items={questions}
                             variant={v}
@@ -1515,7 +1544,7 @@ function Block({ n, ctx }: Data) {
                                 ) : (
                                     galleryImage(x)
                                 )}
-                                {l(x.caption) && <p>{l(x.caption)}</p>}
+                                {l(x.caption) && <p {...fonts.caption}>{l(x.caption)}</p>}
                             </>
                         ))}
                         <dialog
@@ -1539,13 +1568,14 @@ function Block({ n, ctx }: Data) {
                         >
                             <button
                                 type="button"
+                                {...fonts.button}
                                 onClick={() => dialog.current?.close()}
                             >
                                 × {t("Close", "ዝጋ")}
                             </button>
                             {galleryImage(enlarged)}
                             {l(enlarged?.caption) && (
-                                <p>{l(enlarged?.caption)}</p>
+                                <p {...fonts.caption}>{l(enlarged?.caption)}</p>
                             )}
                         </dialog>
                     </>
@@ -1560,7 +1590,7 @@ function Block({ n, ctx }: Data) {
                     <>
                         <div>
                             {heading(c.title)}
-                            {l(c.description) && <p>{l(c.description)}</p>}
+                            {l(c.description) && <p {...fonts.body}>{l(c.description)}</p>}
                         </div>
                         {clip ? (
                             <VideoPlayer
@@ -1584,7 +1614,7 @@ function Block({ n, ctx }: Data) {
                         ) : (
                             <div>
                                 {image(c.poster)}
-                                <p role="status">
+                                <p role="status" {...fonts.status}>
                                     {t("Video unavailable", "ቪዲዮ አይገኝም")}
                                 </p>
                             </div>
@@ -1594,8 +1624,8 @@ function Block({ n, ctx }: Data) {
             }
             case "announcement": {
                 const message = (x: Data) => (
-                    <p key={x.id}>
-                        {x.action ? link(x.action, l(x.text)) : l(x.text)}
+                    <p key={x.id} {...fonts.message}>
+                        {x.action ? link(x.action, l(x.text), "primary", "message") : l(x.text)}
                     </p>
                 );
                 return (
@@ -1618,6 +1648,7 @@ function Block({ n, ctx }: Data) {
                         {c.dismissible && (
                             <button
                                 type="button"
+                                {...fonts.button}
                                 disabled={!!select}
                                 onClick={() => {
                                     const until =
@@ -1644,7 +1675,7 @@ function Block({ n, ctx }: Data) {
                 if (!c.ends_at || Date.parse(c.starts_at) > now) return null;
                 let left = Math.ceil((Date.parse(c.ends_at) - now) / 1000);
                 if (left <= 0)
-                    return c.expiry_action === "hide" ? null : l(c.ended_text);
+                    return c.expiry_action === "hide" ? null : text("message", l(c.ended_text));
                 let parts = [
                     Math.floor(left / 3600),
                     Math.floor(left / 60) % 60,
@@ -1678,6 +1709,7 @@ function Block({ n, ctx }: Data) {
                 if (custom)
                     return (
                         <CountdownDesign
+                            fonts={fonts}
                             content={c}
                             heading={heading(c.title)}
                             action={link(c.action)}
@@ -1706,12 +1738,12 @@ function Block({ n, ctx }: Data) {
                         >
                             {parts.map((x, i) => (
                                 <span key={units[i]} aria-hidden="true">
-                                    {String(x).padStart(2, "0")}{" "}
-                                    <small>{units[i]}</small>
+                                    {text("value", String(x).padStart(2, "0"))}{" "}
+                                    <small {...fonts.unit}>{units[i]}</small>
                                 </span>
                             ))}
                         </time>
-                        <small className="deadline">{deadline}</small>
+                        <small className="deadline" {...fonts.date}>{deadline}</small>
                         {link(c.action)}
                     </>
                 );
@@ -1722,9 +1754,10 @@ function Block({ n, ctx }: Data) {
                     return (
                         <>
                             {heading(c.heading)}
-                            {l(c.description)}
+                            {text("body", l(c.description))}
                             {collection(c.channels || [], (x) => (
                                 <ActionDesign
+                                    fonts={fonts}
                                     family={key}
                                     content={c}
                                     item={x}
@@ -1735,22 +1768,22 @@ function Block({ n, ctx }: Data) {
                                             ? x.hours
                                             : x.benefit,
                                     )}
-                                    action={link(x.action, l(x.label))}
+                                    action={link(x.action, l(x.label), "primary", "label")}
                                 >
                                     {find(x.action)?.type === "telegram" && (
-                                        <small>
+                                        <small {...fonts.meta}>
                                             {t("Opens Telegram", "ቴሌግራም ይከፍታል")}
                                         </small>
                                     )}
                                 </ActionDesign>
                             ))}
-                            {c.response_note && <p>{l(c.response_note)}</p>}
+                            {c.response_note && <p {...fonts.note}>{l(c.response_note)}</p>}
                         </>
                     );
                 return (
                     <>
                         {heading(c.heading)}
-                        {l(c.description)}
+                        {text("body", l(c.description))}
                         {collection(c.channels || [], (x) => (
                             <>
                                 {link(
@@ -1761,20 +1794,20 @@ function Block({ n, ctx }: Data) {
                                                 {icon(x)}
                                             </span>
                                         )}{" "}
-                                        {l(x.label)}
+                                        {text("label", l(x.label))}
                                     </>,
                                 )}
                                 {find(x.action)?.type === "telegram" && (
-                                    <small>
+                                    <small {...fonts.meta}>
                                         {t("Opens Telegram", "ቴሌግራም ይከፍታል")}
                                     </small>
                                 )}
                                 {(l(x.hours) || l(x.benefit)) && (
-                                    <p>{l(x.hours) || l(x.benefit)}</p>
+                                    <p {...(key === "support_panel" ? fonts.hours : fonts.body)}>{l(x.hours) || l(x.benefit)}</p>
                                 )}
                             </>
                         ))}
-                        {c.response_note && <p>{l(c.response_note)}</p>}
+                        {c.response_note && <p {...fonts.note}>{l(c.response_note)}</p>}
                     </>
                 );
             case "tabs": {
@@ -1798,6 +1831,7 @@ function Block({ n, ctx }: Data) {
                             {c.tabs?.map((x: Data, i: number) => (
                                 <button
                                     role="tab"
+                                    {...fonts.label}
                                     key={x.id}
                                     id={n.id + "-" + i}
                                     aria-controls={n.id + "-panel-" + i}
@@ -1857,7 +1891,7 @@ function Block({ n, ctx }: Data) {
                                 aria-labelledby={n.id + "-" + i}
                             >
                                 {children(x.child_ids)}
-                                <p className="empty-panel">
+                                <p className="empty-panel" {...fonts.message}>
                                     {t(
                                         "Nothing available in this section.",
                                         "በዚህ ክፍል ይዘት አይገኝም።",
@@ -1875,7 +1909,7 @@ function Block({ n, ctx }: Data) {
                         {v === "cards" || band === "mobile" ? (
                             collection(c.rows || [], (x) => (
                                 <>
-                                    <strong>{l(x.label)}</strong>
+                                    <strong {...fonts.label}>{l(x.label)}</strong>
                                     {x.cells?.map((cell: any, i: number) => (
                                         <p
                                             key={i}
@@ -1885,8 +1919,8 @@ function Block({ n, ctx }: Data) {
                                                     : undefined
                                             }
                                         >
-                                            {l(c.columns?.[i]?.label)} ·{" "}
-                                            {l(cell)}
+                                            {text("group", l(c.columns?.[i]?.label))} ·{" "}
+                                            {text("value", l(cell))}
                                         </p>
                                     ))}
                                 </>
@@ -1908,7 +1942,7 @@ function Block({ n, ctx }: Data) {
                                             "rem",
                                     }}
                                 >
-                                    <caption>
+                                    <caption {...fonts.heading}>
                                         {l(c.title) || t("Comparison", "ንጽጽር")}
                                     </caption>
                                     <thead>
@@ -1922,7 +1956,7 @@ function Block({ n, ctx }: Data) {
                                                             : ""
                                                     }
                                                     key={a.id}
-                                                    scope="col"
+                                                    scope="col" {...fonts.group}
                                                 >
                                                     {l(a.label)}
                                                 </th>
@@ -1932,12 +1966,13 @@ function Block({ n, ctx }: Data) {
                                     <tbody>
                                         {c.rows?.map((a: Data) => (
                                             <tr key={a.id}>
-                                                <th scope="row">
+                                                <th scope="row" {...fonts.label}>
                                                     {l(a.label)}
                                                 </th>
                                                 {a.cells?.map(
                                                     (cell: Data, i: number) => (
                                                         <td
+                                                            {...fonts.value}
                                                             className={
                                                                 c.columns?.[i]
                                                                     ?.highlight
@@ -1956,7 +1991,7 @@ function Block({ n, ctx }: Data) {
                                 </table>
                             </div>
                         )}
-                        {l(c.footnote) && <p>{l(c.footnote)}</p>}
+                        {l(c.footnote) && <p {...fonts.note}>{l(c.footnote)}</p>}
                     </>
                 );
             case "app_download": {
@@ -1972,9 +2007,9 @@ function Block({ n, ctx }: Data) {
                         {image(c.image)}
                         <div>
                             {heading(c.title)}
-                            {l(c.description) && <p>{l(c.description)}</p>}
+                            {l(c.description) && <p {...fonts.body}>{l(c.description)}</p>}
                             {link(c.download_action, l(c.platform_label))}
-                            {l(c.version_label) && <p>{l(c.version_label)}</p>}
+                            {l(c.version_label) && <p {...fonts.meta}>{l(c.version_label)}</p>}
                             {c.show_qr && url && <Qr url={url} />}
                             {rich(l(c.instructions))}
                         </div>
@@ -1987,12 +2022,12 @@ function Block({ n, ctx }: Data) {
                         {heading(c.title)}
                         {l(c.age_notice) && (
                             <p>
-                                <strong>{l(c.age_notice)}</strong>
+                                <strong {...fonts.badge}>{l(c.age_notice)}</strong>
                             </p>
                         )}
                         <div className="prose">{rich(l(c.body))}</div>
                         {l(c.effective_date_label) && (
-                            <p>{l(c.effective_date_label)}</p>
+                            <p {...fonts.date}>{l(c.effective_date_label)}</p>
                         )}
                         {buttons(c.links)}
                     </>
@@ -2061,7 +2096,7 @@ function Block({ n, ctx }: Data) {
                     <>
                         {heading(c.title)}
                         {key === "location_directory" && v === "map_list" && (
-                            <p role="status">
+                            <p role="status" {...fonts.message}>
                                 {t(
                                     "Map unavailable. Addresses and directions are listed below.",
                                     "ካርታ አይገኝም። አድራሻዎቹ ከታች ተዘርዝረዋል።",
@@ -2070,14 +2105,15 @@ function Block({ n, ctx }: Data) {
                         )}
                         {key === "leaderboard" &&
                             (c.period_starts_at || c.period_ends_at) && (
-                                <p>
+                                <p {...fonts.meta}>
                                     {c.period_starts_at} – {c.period_ends_at}
                                 </p>
                             )}
                         {search && (
                             <label>
-                                {t("Search", "ፈልግ")}
+                                {text("label", t("Search", "ፈልግ"))}
                                 <input
+                                    {...fonts.input}
                                     value={active}
                                     onChange={(e) => {
                                         set(e.target.value);
@@ -2085,6 +2121,7 @@ function Block({ n, ctx }: Data) {
                                     }}
                                 />
                                 <button
+                                    {...fonts.button}
                                     onClick={() => {
                                         set("");
                                         more(c.page_size || 1000);
@@ -2095,13 +2132,13 @@ function Block({ n, ctx }: Data) {
                             </label>
                         )}
                         {key === "agent_directory" && (
-                            <p className="result-count">
+                            <p className="result-count" {...fonts.meta}>
                                 {t("Showing", "በማሳየት ላይ")} {rows.length} /{" "}
                                 {filtered.length}
                             </p>
                         )}
                         {!rows.length ? (
-                            <p>
+                            <p {...fonts.message}>
                                 {key === "leaderboard"
                                     ? t("No published rankings", "የታተመ ደረጃ የለም")
                                     : t("No records available", "መረጃ አልተገኘም")}
@@ -2114,22 +2151,22 @@ function Block({ n, ctx }: Data) {
                                         {key === "leaderboard" && (
                                             <>
                                                 <strong>
-                                                    {x.rank}. {x.public_alias}
+                                                    {text("rank", x.rank + ".")} {text("name", x.public_alias)}
                                                 </strong>
                                                 {c.show_score && (
                                                     <p>
-                                                        {l(c.score_label)}{" "}
-                                                        {x.score}
+                                                        {text("label", l(c.score_label))}{" "}
+                                                        {text("value", x.score)}
                                                     </p>
                                                 )}
                                             </>
                                         )}
                                         {key === "results_feed" && (
                                             <>
-                                                <strong>
+                                                <strong {...fonts.title}>
                                                     {l(x.event_label)}
                                                 </strong>
-                                                <p>
+                                                <p {...fonts.name}>
                                                     {c.identity_display ===
                                                     "masked_identifier"
                                                         ? x.masked_identifier
@@ -2137,11 +2174,11 @@ function Block({ n, ctx }: Data) {
                                                 </p>
                                                 {c.show_amount && (
                                                     <p>
-                                                        {x.amount} {x.currency}
+                                                        {text("amount", x.amount)} {text("unit", x.currency)}
                                                     </p>
                                                 )}
                                                 {c.show_event_time && (
-                                                    <time dateTime={x.event_at}>
+                                                    <time {...fonts.date} dateTime={x.event_at}>
                                                         {x.event_at}
                                                     </time>
                                                 )}
@@ -2149,7 +2186,7 @@ function Block({ n, ctx }: Data) {
                                         )}
                                         {key === "statistics" && (
                                             <>
-                                                {l(x.label)}
+                                                {text("label", l(x.label))}
                                                 <h3
                                                     className={
                                                         c.animate
@@ -2157,28 +2194,25 @@ function Block({ n, ctx }: Data) {
                                                             : undefined
                                                     }
                                                 >
-                                                    {x.manual_value ??
-                                                        t(
-                                                            "Unknown",
-                                                            "ያልታወቀ",
-                                                        )}{" "}
-                                                    {l(x.unit)}
+                                                    {text(
+                                                        "value",
+                                                        x.manual_value ?? t("Unknown", "ያልታወቀ"),
+                                                    )}{" "}
+                                                    {text("unit", l(x.unit))}
                                                 </h3>
-                                                {l(x.source_label)}
+                                                {text("meta", l(x.source_label))}
                                             </>
                                         )}
                                         {key === "agent_directory" && (
                                             <>
-                                                <strong>
+                                                <strong {...fonts.name}>
                                                     {l(x.display_name)}
                                                 </strong>
-                                                <p>{l(x.region)}</p>
+                                                <p {...fonts.address}>{l(x.region)}</p>
                                                 {c.show_payment_methods &&
-                                                    x.payment_method_keys.join(
-                                                        ", ",
-                                                    )}
+                                                    text("body", x.payment_method_keys.join(", "))}
                                                 {c.show_availability && (
-                                                    <p>{available(x)}</p>
+                                                    <p {...fonts.status}>{available(x)}</p>
                                                 )}
                                                 {link(
                                                     x.contact_action_id,
@@ -2189,11 +2223,11 @@ function Block({ n, ctx }: Data) {
                                         )}
                                         {key === "location_directory" && (
                                             <>
-                                                <strong>{l(x.name)}</strong>
-                                                <address>
+                                                <strong {...fonts.name}>{l(x.name)}</strong>
+                                                <address {...fonts.address}>
                                                     {l(x.address)}
                                                 </address>
-                                                <p>{l(x.hours)}</p>
+                                                <p {...fonts.hours}>{l(x.hours)}</p>
                                                 {x.directions_action &&
                                                     link(
                                                         x.directions_action,
@@ -2207,7 +2241,7 @@ function Block({ n, ctx }: Data) {
                                         {x.observed_at &&
                                             (c.show_updated !== false ||
                                                 stale) && (
-                                                <small>
+                                                <small {...(key === "results_feed" ? fonts.meta : fonts.date)}>
                                                     {stale
                                                         ? t("Stale", "የቆየ")
                                                         : ""}{" "}
@@ -2219,7 +2253,7 @@ function Block({ n, ctx }: Data) {
                             })
                         )}
                         {c.page_size && filtered.length > limit && (
-                            <button onClick={() => more(limit + c.page_size)}>
+                            <button {...fonts.button} onClick={() => more(limit + c.page_size)}>
                                 {t("More", "ተጨማሪ")}
                             </button>
                         )}
@@ -2231,11 +2265,12 @@ function Block({ n, ctx }: Data) {
                     <>
                         {heading(c.title)}
                         <Contact
+                            fonts={fonts}
                             binding={s.forms?.[c.form_definition_id]}
                             c={c}
                             t={t}
                             l={l}
-                            privacy={link(c.privacy_action)}
+                            privacy={link(c.privacy_action, undefined, "primary", "link")}
                             preview={!s.public_id}
                         />
                     </>
@@ -2244,6 +2279,7 @@ function Block({ n, ctx }: Data) {
                 if (c.scope === "host" && !select) return null;
                 return (
                     <Popup
+                        fonts={fonts}
                         config={c}
                         variant={v}
                         preview={!!select}
@@ -2266,12 +2302,13 @@ function Block({ n, ctx }: Data) {
                             <span key={x.id}>
                                 {custom ? (
                                     <ActionDesign
+                                        fonts={fonts}
                                         family={key}
                                         content={c}
                                         item={x}
                                         art={icon(x)}
                                         label={l(x.label)}
-                                        action={link(x.action, l(x.label))}
+                                        action={link(x.action, l(x.label), "primary", "label")}
                                     />
                                 ) : (
                                     link(
@@ -2282,7 +2319,7 @@ function Block({ n, ctx }: Data) {
                                                     {icon(x)}
                                                 </span>
                                             )}
-                                            {l(x.label)}
+                                            {text("label", l(x.label))}
                                         </>,
                                     )
                                 )}
@@ -2364,6 +2401,7 @@ function Qr({ url }: Data) {
     ) : null;
 }
 function Popup({
+    fonts,
     config: c,
     variant,
     preview,
@@ -2422,6 +2460,7 @@ function Popup({
             {(preview || c.trigger === "manual") && (
                 <button
                     ref={button}
+                    {...fonts.label}
                     onClick={() => dialog.current?.showModal()}
                 >
                     {trigger}
@@ -2454,7 +2493,7 @@ function Popup({
                         button.current?.focus();
                 }}
             >
-                <button onClick={() => dialog.current?.close()}>
+                <button {...fonts.label} onClick={() => dialog.current?.close()}>
                     × {close}
                 </button>
                 {children}

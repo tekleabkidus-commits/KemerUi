@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Data } from "./model";
-export function Contact({ binding, c, l, t, privacy, preview }: Data) {
+export function Contact({ binding, c, l, t, privacy, preview, fonts = {} }: Data) {
     const [progress, set] = useState(""),
         [message, notify] = useState(""),
         key = useRef("");
@@ -12,9 +12,9 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
         if (progress === "failed") summary.current?.focus();
     }, [progress]);
     if (!binding)
-        return <p>{t("Publish and bind a form definition", "ቅጹ አይገኝም")}</p>;
+        return <p {...fonts.message}>{t("Publish and bind a form definition", "ቅጹ አይገኝም")}</p>;
     const definition = binding.document;
-    if (progress === "sent") return <p role="status">{l(c.success_message)}</p>;
+    if (progress === "sent") return <p role="status" {...fonts.message}>{l(c.success_message)}</p>;
     return (
         <form
             ref={formRef}
@@ -130,7 +130,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                     role="group"
                     aria-label={t("Review your answers", "መልሶችዎን ይከልሱ")}
                 >
-                    <strong>{t("Review your answers", "መልሶችዎን ይከልሱ")}</strong>
+                    <strong {...fonts.message}>{t("Review your answers", "መልሶችዎን ይከልሱ")}</strong>
                     <ul>
                         {definition.fields.map(
                             (f: Data, i: number) =>
@@ -159,6 +159,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                 const wrong = invalid.includes(f.key);
                 const errorId = prefix + "-invalid-" + i;
                 const p = {
+                    ...fonts.input,
                     "aria-invalid": wrong || undefined,
                     "aria-describedby": wrong ? errorId : undefined,
                     id: prefix + "-field-" + i,
@@ -169,7 +170,9 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                 };
                 return (
                     <label key={f.key}>
-                        {l(c.fields?.[i]?.label || f.label)}
+                        {fonts.label ? (
+                            <span {...fonts.label}>{l(c.fields?.[i]?.label || f.label)}</span>
+                        ) : l(c.fields?.[i]?.label || f.label)}
                         {f.input_type === "textarea" ? (
                             <textarea {...p} />
                         ) : f.input_type === "select" ? (
@@ -188,7 +191,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                             <input {...p} type={f.input_type} />
                         )}
                         {wrong && (
-                            <strong id={errorId}>
+                            <strong {...fonts.message} id={errorId}>
                                 {t("Review this answer.", "ይህን መልስ ይመልከቱ።")}
                             </strong>
                         )}
@@ -197,7 +200,7 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
             })}
             {privacy}
             {definition.consent.mode === "required_checkbox" && (
-                <label>
+                <label {...fonts.note}>
                     <input
                         type="checkbox"
                         required
@@ -207,12 +210,12 @@ export function Contact({ binding, c, l, t, privacy, preview }: Data) {
                     {l(definition.consent.label)}
                 </label>
             )}
-            <button disabled={preview || progress === "pending"}>
+            <button {...fonts.button} disabled={preview || progress === "pending"}>
                 {progress === "pending"
                     ? t("Sending…", "በመላክ ላይ…")
                     : l(c.submit_label)}
             </button>
-            <p role="alert">{message}</p>
+            <p role="alert" {...fonts.message}>{message}</p>
         </form>
     );
 }

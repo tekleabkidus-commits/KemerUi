@@ -58,6 +58,7 @@
         "font_family",
         "font_size",
         "font_weight",
+        "typography",
         "line_height",
         "icon_size",
         "padding",
@@ -68,6 +69,53 @@
         "min_height",
         "density"
       ],
+      "typography": {
+        "roles": [
+          "heading",
+          "title",
+          "subtitle",
+          "body",
+          "label",
+          "badge",
+          "button",
+          "link",
+          "note",
+          "value",
+          "unit",
+          "prefix",
+          "caption",
+          "date",
+          "status",
+          "meta",
+          "group",
+          "question",
+          "answer",
+          "rank",
+          "name",
+          "amount",
+          "provider",
+          "address",
+          "hours",
+          "input",
+          "message",
+          "index"
+        ],
+        "font_families": [
+          "system-ui",
+          "ethiopic",
+          "serif",
+          "sans-serif",
+          "monospace"
+        ],
+        "font_size_px": {
+          "minimum": 10,
+          "maximum": 96
+        },
+        "font_styles": [
+          "normal",
+          "italic"
+        ]
+      },
       "density_values": [
         "compact",
         "regular",

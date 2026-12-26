@@ -113,6 +113,12 @@ Studio previews retain the navigation controls. Published pages and embeds omit 
 
 Existing module background, text and accent colors still apply. Uploaded images use the existing focal point, crop and alternative-text settings and take precedence over bundled sample artwork.
 
+## Typography by text type
+
+In **Design**, expand **Typography by text type** and select a text type. The choices follow the module. A promotion can have different settings for its heading, card titles, descriptions, badges, amounts and units. A FAQ has separate question and answer controls. These choices apply across every matching item in the selected module, even while a particular card is selected. New items inherit the same settings. Text in other modules, including modules nested inside tabs, keeps its own styling.
+
+Set the font family, size, weight, bold, italic and color independently. **Inherit** keeps the existing design for that property. **Reset text type** clears only the selected type. Optional text appears when that field has content. English and Amharic use the same styling and retain their separate content.
+
 ## Optional brand logo and corners
 
 Brand appearance now includes the approved Studio controls for a reusable logo and **Square (0), 8, 16 or 24 px** corners. Both settings remain absent until selected. Removing either choice restores the prior defaults; existing records are not backfilled.
