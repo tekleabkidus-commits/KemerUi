@@ -74,26 +74,36 @@ export function navigationLayout(
     };
 }
 
-export function NavigationBackground({ style, set }: Data) {
+/** A background belongs to the module even when the inspector is on one card. */
+export function withModuleBackground(module: Data, color?: string) {
+    const style = { ...module.style };
+    if (color) style.background_color = color;
+    else delete style.background_color;
+    return { ...module, style };
+}
+
+export function ModuleBackground({
+    color,
+    set,
+}: {
+    color?: string;
+    set: (color?: string) => void;
+}) {
     const [lastSolid, remember] = useState("#142a3e");
-    const color = style?.background_color;
     const solid = typeof color === "string" && color.startsWith("#");
     const change = (value?: string) => {
         if (solid) remember(color.slice(0, 7));
-        const next = { ...style };
-        if (value) next.background_color = value;
-        else delete next.background_color;
-        set(next);
+        set(value || undefined);
     };
     return (
-        <div data-field="style.background_color">
+        <div className="studio-module-background" data-field="style.background_color">
             <label>
                 Background
                 <select
                     value={solid ? "solid" : color || ""}
-                    onChange={(e) => change(
-                        e.target.value === "solid" ? lastSolid : e.target.value,
-                    )}
+                    onChange={(e) =>
+                        change(e.target.value === "solid" ? lastSolid : e.target.value)
+                    }
                 >
                     <option value="">Theme default</option>
                     <option value="transparent">Transparent</option>

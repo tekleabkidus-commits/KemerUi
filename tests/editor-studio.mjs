@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { node, modules, defaults } from "../resources/js/model.ts";
-import { Fields, Select } from "../resources/js/fields.tsx";
+import { Fields, Select, Style } from "../resources/js/fields.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -11,7 +11,8 @@ import {
     inspectorTabs,
     inspectorScope,
     navigationLayout,
-    NavigationBackground,
+    ModuleBackground,
+    withModuleBackground,
 } from "../resources/js/studio-editor.tsx";
 
 test("Studio inline edits change only the selected locale and preserve the module identity", () => {
@@ -396,13 +397,50 @@ test("Auto slide switches to Rail and turning it off retains the interval and ca
     assert.equal(initial.autoplay, true);
 });
 
-test("Navigation offers theme, transparent or solid background independently of other style values", () => {
-    const render = (background_color) => renderToStaticMarkup(
-        createElement(NavigationBackground, { style: { background_color, text_color: "#123456" } }),
+test("The module background picker separates the theme, transparent and solid states", () => {
+    const render = (color) => renderToStaticMarkup(
+        createElement(ModuleBackground, { color, set: () => assert.fail("render changed the background") }),
     );
     assert.match(render(), /selected="">Theme default/);
     assert.match(render("transparent"), /value="transparent" selected/);
     assert.doesNotMatch(render("transparent"), /type="color"/);
     assert.match(render("#123abc"), /type="color" value="#123abc"/);
     assert.match(render("#123abc"), /Reset background/);
+});
+
+test("All module layouts can change and reset a background without editing their cards or sibling styles", () => {
+    let layouts = 0;
+    for (const family of modules) {
+        for (const { key } of family.variants) {
+            const draft = node(family.type_key, key);
+            draft.style = { ...draft.style, text_color: "#123456", padding: 16 };
+            const before = structuredClone(draft);
+            const transparent = withModuleBackground(draft, "transparent");
+            const solid = withModuleBackground(transparent, "#9080ff");
+            assert.equal(transparent.style.background_color, "transparent");
+            assert.equal(solid.style.background_color, "#9080ff");
+            assert.equal(solid.content, draft.content);
+            assert.deepEqual(withModuleBackground(solid), before);
+            assert.deepEqual(draft, before, family.type_key + "/" + key);
+            layouts++;
+        }
+    }
+    assert.equal(modules.length, 28);
+    assert.equal(layouts, 86);
+});
+
+test("Appearance & spacing retains the page color picker without duplicating the module background control", () => {
+    function appearance(v) {
+        return renderToStaticMarkup(
+            createElement(Style, { v, ctx: { node: v.kind === "module" } }),
+        );
+    }
+    for (const family of modules) {
+        const markup = appearance(node(family.type_key));
+        assert.doesNotMatch(markup, /data-field="background_color"/);
+        assert.match(markup, /data-field="text_color"/);
+    }
+    const page = appearance({ style: { background_color: "#8199ff" } });
+    assert.match(page, /data-field="background_color"/);
+    assert.match(page, /value="#8199ff"/);
 });

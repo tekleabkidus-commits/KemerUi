@@ -78,7 +78,7 @@
     font: inherit;
     font-weight: 600;
     background: var(--alt);
-    color: inherit;
+    color: var(--module-surface-ink, inherit);
     border-radius: 10px;
     border: 0;
     cursor: pointer;
@@ -899,7 +899,7 @@
 .cms form input:not([type="checkbox"]),
 .cms form select,
 .cms form textarea {
-    color: inherit;
+    color: var(--module-surface-ink, inherit);
     background-color: var(--surface);
 }
 .cms form :is(input:not([type="checkbox"]), select, textarea) {
@@ -939,16 +939,50 @@
 .cms .icon_navigation[data-custom-design=true] .kd-navigation :is(a,button,.kd-unconfigured){gap:12px;padding:12px 5px;background:var(--kd-bg,transparent);color:inherit}
 .cms .kd-countdown .kd-countdown-copy>a{background:var(--kd-accent,#d8c2ef);color:var(--kd-button-ink,#322241)}
 
+/* Explicit module backgrounds apply to the outer surface only. A banner
+   paints an extra panel, and a popup's visible panel is a top-layer dialog. */
+.cms :is(.hero, .banner_slider)[data-module-background] .banner {
+    background: transparent;
+}
+.cms .popup[data-module-background] > dialog {
+    background-color: var(--kd-bg);
+    color: inherit;
+}
+.cms .sticky_actions[data-module-background="transparent"]:has(.row) {
+    box-shadow: none;
+}
+.cms .countdown[data-module-background="transparent"] .kd-countdown {
+    color: inherit;
+}
+/* The theme still supplies the fill for controls and individual cards.
+   Keep their foreground readable on a contrasting module background. */
+.cms :is(.tile, .highlight, .callout:not(section), .step_guide.cards li, .game_showcase small) {
+    color: var(--module-surface-ink, inherit);
+}
+.cms :is(.hero, .banner_slider)[data-module-background] .text {
+    color: inherit;
+}
+.cms [data-custom-design][data-module-background="transparent"] :is(.kd-promotion, .kd-action) {
+    --kd-bg: initial;
+}
+/* A tab's content can include other modules with independent settings. */
+.cms .tabs[data-module-background] > [role="tabpanel"] {
+    --kd-bg: initial;
+    --kd-ink: initial;
+    --module-surface-ink: initial;
+}
+
 /* A chosen M03 surface belongs to the whole section, including the spaces
    between cards. Leave the artwork, badges and focus rings intact. */
-.cms .icon_navigation[data-nav-background] > nav,
-.cms .icon_navigation[data-nav-background] .kd-navigation,
-.cms .icon_navigation[data-nav-background] :is(.tile, .kd-navigation) :is(a, button, .kd-unconfigured, .kd-nav-disabled) {
+.cms .icon_navigation[data-module-background] > nav,
+.cms .icon_navigation[data-module-background] .tile,
+.cms .icon_navigation[data-module-background] .kd-navigation,
+.cms .icon_navigation[data-module-background] :is(.tile, .kd-navigation) :is(a, button, .kd-unconfigured, .kd-nav-disabled) {
     background: transparent;
     color: inherit;
 }
-.cms .icon_navigation[data-nav-background="transparent"] > nav,
-.cms .icon_navigation[data-nav-background="transparent"].pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button, .kd-unconfigured) {
+.cms .icon_navigation[data-module-background="transparent"] > nav,
+.cms .icon_navigation[data-module-background="transparent"].pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button, .kd-unconfigured) {
     border-color: transparent;
 }
 

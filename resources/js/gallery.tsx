@@ -4,7 +4,7 @@ import { populate } from "./gallery-content";
 import { Page } from "./render";
 import { designGroup, sampleSnapshot } from "./starter-content";
 import { CustomizationList } from "./module-picker";
-import { NavigationBackground } from "./studio-editor";
+import { ModuleBackground } from "./studio-editor";
 import register from "../../validation/VARIANTS.csv?raw";
 
 const samples = import.meta.glob<Data>(
@@ -226,23 +226,11 @@ export function Gallery() {
                 pending
             </p>
             <div className="bar">
-                {family.type_key === "icon_navigation" ? (
-                    <NavigationBackground style={style} set={design} />
-                ) : (
-                    <label>
-                        Background
-                        <input
-                            type="color"
-                            value={n.style.background_color || "#ffffff"}
-                            onChange={(e) =>
-                                design({
-                                    ...style,
-                                    background_color: e.target.value,
-                                })
-                            }
-                        />
-                    </label>
-                )}
+                <ModuleBackground
+                    key={family.id}
+                    color={n.style.background_color}
+                    set={(background_color) => design({ ...style, background_color })}
+                />
                 <label>
                     Text color
                     <input

@@ -76,8 +76,10 @@ function style(v: Data = {}): CSSProperties {
         Object.entries(result).filter(([, x]) => x != null),
     ) as CSSProperties;
 }
-function navigationInk(color: string) {
-    if (!/^#[0-9a-f]{6}$/i.test(color)) return undefined;
+// Only choose black or white when the actual background is known.
+// A transparent module inherits the page's text color.
+function contrastingInk(color: string) {
+    if (!/^#[0-9a-f]{6}(ff)?$/i.test(color)) return undefined;
     const [red, green, blue] = [1, 3, 5].map((index) => {
         const channel = parseInt(color.slice(index, index + 2), 16) / 255;
         return channel <= 0.04045
@@ -329,7 +331,10 @@ export function Page({ snapshot, lang, selected, select }: Data) {
         ...(surfaceRadius !== undefined ? { borderRadius: surfaceRadius } : {}),
         ...style(d.settings?.theme_overrides),
     };
-    if (d.type_key === "icon_navigation" && d.style?.background_color === "transparent")
+    // Only the module paints its selected background. A standalone iframe
+    // has no page behind it, so let the host show through its clear areas.
+    const standalone = d.kind === "module";
+    if (standalone && d.style?.background_color)
         css.backgroundColor = "transparent";
     const ctx = {
         root,
@@ -390,7 +395,14 @@ export function Page({ snapshot, lang, selected, select }: Data) {
     }, [select]);
     const render = (n: Data) => <Block key={n.id} n={n} ctx={ctx} />;
     return (
-        <div ref={root} style={css} className="cms" data-live={!select || undefined} lang={locale}>
+        <div
+            ref={root}
+            style={css}
+            className="cms"
+            data-live={!select || undefined}
+            data-standalone={select && standalone ? "true" : undefined}
+            lang={locale}
+        >
             {(d.nodes || [d]).map(render)}
             {snapshot.footer && (
                 <footer>{snapshot.footer.nodes.map(render)}</footer>
@@ -522,8 +534,10 @@ function Block({ n, ctx }: Data) {
         key = n.type_key || n.kind;
     const horizontal = v === "rail" || v === "horizontal_rail" || r.stacking === "horizontal";
     const drag = useRailDrag(horizontal && !ctx.studio);
-    const navBackground =
-        key === "icon_navigation" && n.style?.background_color;
+    const background = n.kind === "module" && n.style?.background_color;
+    const ink = background && !n.style.text_color
+        ? contrastingInk(background)
+        : undefined;
     const custom = hasPresentation(key, c);
     const motion = moduleMotion(key, c);
     const ModuleSection = motion ? ModuleMotionSection : "section";
@@ -2289,9 +2303,12 @@ function Block({ n, ctx }: Data) {
             data-band={band}
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
-            data-nav-background={
-                !navBackground ? undefined
-                    : navBackground === "transparent" ? "transparent" : "solid"
+            data-module-background={
+                !background
+                    ? undefined
+                    : background === "transparent"
+                      ? "transparent"
+                      : "solid"
             }
             className={[key, v, c.tone, n.id === selected ? "chosen" : ""].join(
                 " ",
@@ -2305,8 +2322,17 @@ function Block({ n, ctx }: Data) {
                         ? { borderRadius: ctx.surfaceRadius }
                         : {}),
                     ...style(n.layout),
-                    ...(navBackground && !n.style.text_color
-                        ? { color: navigationInk(navBackground) }
+                    ...(ink
+                        ? {
+                              "--kd-ink": ink,
+                              // Buttons, fields and ordinary cards still paint
+                              // the theme's own surfaces inside this module.
+                              "--module-surface-ink":
+                                  s.document.settings?.theme_overrides?.text_color ||
+                                  s.settings?.theme?.colors?.text ||
+                                  "#17243c",
+                              color: ink,
+                          }
                         : {}),
                     ...style({ ...n.style, ...r }),
                     "--item-width": r.item_width

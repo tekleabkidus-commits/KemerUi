@@ -138,6 +138,9 @@ try {
     await picker.getByRole("combobox", { name: "Layout", exact: true }).selectOption("text_only");
     assert.equal(await picker.getByRole("combobox", { name: "Animation", exact: true }).locator("option").count(), 6);
     await picker.getByRole("combobox", { name: "Animation", exact: true }).selectOption("float");
+    const background = picker.getByRole("combobox", { name: "Background", exact: true });
+    await background.selectOption("transparent");
+    await picker.locator('.hero[data-module-background="transparent"]').waitFor();
     await button(picker, "Add this module").click();
     const heading = page.locator(".studio-rendered-page .hero h2[data-studio-inline]");
     await heading.waitFor();
@@ -149,6 +152,7 @@ try {
     const saved = await mutate(page, draftPath, "PUT", () => page.keyboard.press("ControlOrMeta+s"));
     assert.equal(saved.document.nodes[0].content.headline.en, english);
     assert.equal(saved.document.nodes[0].content.animation_style, "float");
+    assert.equal(saved.document.nodes[0].style.background_color, "transparent");
     await page.getByText("Draft · Saved", { exact: true }).waitFor();
     const amharic = "በስቱዲዮ በቀጥታ የተስተካከለ ገጽ";
     await page.getByRole("combobox", { name: "Locale", exact: true }).selectOption("am");
@@ -198,6 +202,9 @@ try {
     assert.equal(await picker.getByRole("combobox", { name: "Layout", exact: true }).inputValue(), "cards_carousel");
     assert.equal(await picker.locator('.module-picker-preview .kd-promotion[data-design="pocket"][data-motion="shine"]').count(), 13);
     assert.equal(await picker.locator(".module-picker-preview [data-promotion]").count(), 13);
+    assert.equal(await background.inputValue(), "");
+    await background.selectOption("solid");
+    await picker.getByLabel("Background color", { exact: true }).fill("#19304d");
     await button(picker, "Add this module").click();
     const promotionCanvas = page.locator(".studio-rendered-page .promotion_collection");
     await promotionCanvas.waitFor();
@@ -211,6 +218,8 @@ try {
         assert.equal(promotion.variant, "cards_carousel");
         assert.equal(promotion.content.design_preset, "pocket");
         assert.equal(promotion.content.animation_style, "shine");
+        assert.equal(promotion.style.background_color, "#19304d");
+        assert.equal(document.nodes.find((n) => n.type_key === "hero").style.background_color, "transparent");
         const items = promotion.content.items;
         assert.equal(items.length, 13);
         assert.equal(new Set(items.map((item) => item.id)).size, 13);
@@ -232,6 +241,9 @@ try {
     await button(row, "Open").click();
     await promotionCanvas.waitFor();
     assert.equal(await promotionCanvas.locator('.kd-promotion[data-design="pocket"][data-motion="shine"]').count(), 13);
+    assert.equal(await promotionCanvas.evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(25, 48, 77)");
+    assert.equal(await page.locator(".studio-rendered-page .hero").getAttribute("data-module-background"), "transparent");
+    passed("transparent and solid backgrounds persist independently across save and reload");
     const restoredPromotion = assertPromotion((await read(page, draftPath)).document);
     assert.deepEqual(restoredPromotion, savedPromotion);
     assert.deepEqual(await promotionCanvas.locator("[data-promotion]").evaluateAll((cards) =>

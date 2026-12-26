@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { modules, node, type Data } from "./model";
 import { Page } from "./render";
+import { ModuleBackground, withModuleBackground } from "./studio-editor";
 import { fastGames } from "./bundled-icons";
 import { designGroup, designGroups, moduleAnimations, sampleSnapshot } from "./starter-content";
 import { moduleChoiceGroups, moduleDisplayName, moduleSearchTerms, updatedModuleNumber } from "./module-labels";
@@ -40,17 +41,22 @@ export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
     const [variant, changeVariant] = useState("");
     const [design, changeDesign] = useState("standard");
     const [animation, changeAnimation] = useState("none");
+    const [background, setBackground] = useState<string>();
     const [width, changeWidth] = useState(390);
     const [openedAt, opened] = useState(Date.now);
     const dialog = useRef<HTMLDialogElement>(null);
     const opener = useRef<HTMLElement | null>(null);
     const group = family && designGroup(family.type_key);
-    const selected = useMemo(() => family
-        ? sampleSnapshot(node(family.type_key, variant, group ? design : undefined, group ? animation : undefined), openedAt)
-        : null, [family, variant, design, animation, openedAt]);
+    const draft = useMemo(() => family
+        ? node(family.type_key, variant, group ? design : undefined, group ? animation : undefined)
+        : null, [family, variant, design, animation]);
+    const selected = useMemo(() => draft
+        ? sampleSnapshot(withModuleBackground(draft, background), openedAt)
+        : null, [draft, background, openedAt]);
     function close() { dialog.current?.close(); choose(null); opener.current?.focus(); }
     function preview(m: Data) {
         opener.current = document.activeElement as HTMLElement;
+        setBackground(undefined);
         choose(m); changeVariant(m.default_variant); changeDesign("standard"); changeAnimation("none"); opened(Date.now());
     }
     useEffect(() => { if (family && !dialog.current?.open) dialog.current?.showModal(); }, [family]);
@@ -72,7 +78,7 @@ export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
         {!found.length && <p>No modules match this search.</p>}
         <dialog ref={dialog} className="module-picker-dialog" aria-labelledby="module-picker-title"
             onCancel={(event) => { event.preventDefault(); close(); }}>
-            {family && selected && <>
+            {family && draft && selected && <>
                 <header className="module-picker-heading">
                     <div><small>{family.id} · Module preview</small><h2 id="module-picker-title">{family.name}</h2></div>
                     <button type="button" onClick={close}>Close</button>
@@ -94,6 +100,7 @@ export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
                     <label>Preview size<select value={width} onChange={(e) => changeWidth(+e.target.value)}>
                         <option value={390}>Phone · 390px</option><option value={768}>Tablet · 768px</option><option value={1120}>Desktop · 1120px</option>
                     </select></label>
+                    <ModuleBackground color={background} set={setBackground} />
                 </div>
                 <div className="module-picker-preview" tabIndex={0} aria-label="Scrollable module sample">
                     <div style={{ width }} onSubmitCapture={(e) => e.preventDefault()}
@@ -104,7 +111,7 @@ export function ModulePicker({ filter, lang, onAdd, readOnly = false }: Data) {
                 <footer className="module-picker-footer">
                     <p>Sample artwork and copy are editable. Configure your destinations, media and data before publishing.</p>
                     {!readOnly && <button type="button" className="primary" onClick={() => {
-                        onAdd(node(family.type_key, variant, group ? design : undefined, group ? animation : undefined)); close();
+                        onAdd(withModuleBackground(draft, background)); close();
                     }}>Add this module</button>}
                 </footer>
             </>}

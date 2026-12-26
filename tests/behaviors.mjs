@@ -856,6 +856,57 @@ try {
     );
     await render([{ ...gallery, content: { ...gallery.content, items: [] } }]);
     assert.equal(await loc(".image_gallery").count(), 0);
+    // Exercise the real visitor bundle, including surfaces rendered in a
+    // separate panel or top-layer dialog rather than on a single section.
+    const backgrounds = catalog.flatMap((family, index) =>
+        family.variants.map(({ key }) => {
+            const draft = module(index + 1, key);
+            draft.id += "_" + key;
+            if (draft.type_key === "sticky_actions") draft.content.mobile_only = false;
+            if (draft.type_key === "countdown") draft.content.ends_at = "2099-01-01T00:00:00Z";
+            return draft;
+        }),
+    );
+    const fill = (selector) =>
+        loc(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const clear = "rgba(0, 0, 0, 0)";
+    for (const [color, expected] of [
+        ["transparent", clear],
+        ["#19304d", "rgb(25, 48, 77)"],
+    ]) {
+        for (const draft of backgrounds) draft.style.background_color = color;
+        await render(backgrounds, { settings: { theme: { colors: { background: "#f0f1f2" } } } });
+        assert.equal(await fill(".cms"), "rgb(240, 241, 242)");
+        const sections = loc(".cms > section");
+        assert.equal(await sections.count(), 86);
+        assert.deepEqual(await sections.evaluateAll((elements, expected) =>
+            elements.filter((el) => getComputedStyle(el).backgroundColor !== expected)
+                .map((el) => el.id), expected), []);
+        for (const selector of [".hero .banner", ".banner_slider .banner"])
+            assert.equal(await fill(selector), clear);
+        for (const selector of [".popup.modal", ".popup.bottom_sheet", ".popup.side_drawer"]) {
+            await loc(selector + " > button").press("Enter");
+            await loc(selector + " > dialog[open]").waitFor();
+            assert.equal(await fill(selector + " > dialog"), expected);
+            await key("Escape");
+        }
+        assert.equal(await fill(".game_showcase .tile"), "rgb(255, 255, 255)");
+        assert.equal(await fill(".faq .question"), "rgb(239, 243, 249)");
+    }
+    // A tab panel can have its own explicitly colored nested modules.
+    const parent = module(17);
+    const child = module(7);
+    child.id = parent.children[0].id;
+    child.style.background_color = "#318acc";
+    child.content.design_preset = "wallet_levitation";
+    parent.children[0] = child;
+    for (const color of ["transparent", "#fafafa"]) {
+        parent.style.background_color = color;
+        await render([parent]);
+        assert.equal(await fill(".tabs .payment_actions .kd-action"), "rgb(49, 138, 204)");
+    }
+    assert.deepEqual(errors, []);
+    console.log("Module backgrounds: all 86 layouts, dialogs and nested modules PASS");
     console.log("Module interaction checks completed in Chromium");
     if (process.env.KEMER_OVERLAYS === "yes") {
         const { overlays } = await import("./overlays.mjs");

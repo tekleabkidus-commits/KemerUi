@@ -706,6 +706,26 @@ pre {
 }
 .module-picker-options label { margin: 0; font-size: 0.85rem; }
 .module-picker-options select { max-width: 100%; }
+:is(.module-picker-options, .studio-preview-controls, .bar) > .studio-module-background {
+    display: contents;
+}
+.studio-preview-controls .studio-module-background label {
+    flex: 1;
+    min-width: 150px;
+    font-size: 12px;
+}
+.module-picker-options .studio-module-background .reset {
+    align-self: end;
+}
+/* Show transparency only over an isolated module, never over its actual page. */
+.cms[data-standalone="true"]:has(> [data-module-background="transparent"]),
+.studio-page-frame[data-shared-module-preview="true"] .cms:has(> [data-module-background="transparent"]) {
+    background-image: repeating-conic-gradient(
+        rgb(125 138 161 / 14%) 0 25%,
+        transparent 0 50%
+    );
+    background-size: 18px 18px;
+}
 .module-picker-preview {
     overflow: auto;
     max-height: 55dvh;

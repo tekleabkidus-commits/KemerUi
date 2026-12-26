@@ -981,7 +981,7 @@ export function Style({ v, set, ctx }: Data) {
           ]
         : [
               ...[
-                  ...(v.type_key === "icon_navigation" ? [] : ["background_color"]),
+                  ...(v.kind === "module" ? [] : ["background_color"]),
                   "text_color",
                   "accent_color",
                   "border_color",

@@ -103,9 +103,11 @@ The five approved promotion designs are numbered 1–5, with D04/D06/D08/D09/D10
 
 In **1. Animated icon navigation**, **Design**, **Image shape** and **Animation** apply to every card, including cards in older drafts with individual overrides. Select a card to edit its own image, label, badge or destination. Other module families that support per-card design and animation retain those overrides.
 
-In **Design**, choose **Theme default**, **Transparent** to show the page underneath, or **Solid color** to use the color picker. A standalone transparent navigation embed also lets the host background show through. For a solid background, labels automatically use black or white unless a text color is set.
+All 28 module types have a **Background** setting in **Design**. Choose **Transparent** to show the page or host site behind the module. Choose **Solid color** and use **Background color** to pick a fill. **Theme default** or **Reset background** removes just that module’s override. The same choices are available in the module gallery and when adding a module.
 
-In **Motion**, turn on **Auto slide** to switch to Rail and set the interval from 2.5 to 20 seconds. Switching to Grid or Pill turns off Auto slide. Automatic motion pauses when hidden, outside the viewport, hovered or focused. Reduced motion disables autoplay and decorative animation.
+This setting applies to the whole module, even while a card is selected. Cards, buttons and images retain their own artwork. For a solid background, text on the module uses black or white unless a text color is set. In Studio, a checkerboard shows transparency in standalone previews. Published modules never display the checkerboard.
+
+In **Animated icon navigation → Motion**, turn on **Auto slide** to switch to Rail and set the interval from 2.5 to 20 seconds. Switching to Grid or Pill turns off Auto slide. Automatic motion pauses when hidden, outside the viewport, hovered or focused. Reduced motion disables autoplay and decorative animation.
 
 Studio previews retain the navigation controls. Published pages and embeds omit the arrows, counts, dots, playback buttons and horizontal scrollbars. Visitors can swipe or drag horizontally and use the left and right arrow keys on a focused rail or slideshow. Space toggles autoplay on a focused slideshow or sets whether a rail resumes after focus leaves.
 

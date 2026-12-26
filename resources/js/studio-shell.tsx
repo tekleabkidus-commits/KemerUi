@@ -44,6 +44,7 @@ import {
 import { api, modules, node, type Data } from "./model";
 import { moduleDisplayName, moduleSearchTerms } from "./module-labels";
 import { ModulePicker } from "./module-picker";
+import { ModuleBackground, withModuleBackground } from "./studio-editor";
 const Gallery = lazy(() =>
     import("./gallery").then((module) => ({ default: module.Gallery })),
 );
@@ -810,25 +811,29 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
     const [selected, choose] = useState<Data | null>(null),
         [targetType, target] = useState(""),
         [motion, animate] = useState("none"),
+        [background, setBackground] = useState<string>(),
         [width, resize] = useState(390),
         [language, translate] = useState(lang);
     const dialog = useRef<HTMLDialogElement>(null);
     const targetGroup =
         selected && designGroup(targetType || selected.group.type_key);
-    const sample = useMemo(
+    const draft = useMemo(
         () =>
-            selected
-                ? sampleSnapshot(
-                      node(
-                          targetGroup?.type_key || selected.group.type_key,
-                          targetGroup?.variant || selected.group.variant,
-                          selected.design.key,
-                          motion,
-                      ),
-                      Date.now(),
+            selected && targetGroup
+                ? node(
+                      targetGroup.type_key,
+                      targetGroup.variant,
+                      selected.design.key,
+                      motion,
                   )
                 : null,
-        [selected, motion, targetType],
+        [selected, motion, targetGroup],
+    );
+    const sample = useMemo(
+        () => draft
+            ? sampleSnapshot(withModuleBackground(draft, background), Date.now())
+            : null,
+        [draft, background],
     );
     useEffect(() => {
         if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -874,6 +879,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                                 key={design.key}
                                 onClick={() => {
                                     animate("none");
+                                    setBackground(undefined);
                                     target(group.type_key);
                                     choose({ group, design });
                                 }}
@@ -926,7 +932,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                     close();
                 }}
             >
-                {selected && sample && (
+                {selected && draft && sample && (
                     <>
                         <header>
                             <div>
@@ -1011,6 +1017,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                                     <option value="am">አማርኛ</option>
                                 </select>
                             </label>
+                            <ModuleBackground color={background} set={setBackground} />
                         </div>
                         <div
                             className="studio-live-preview"
@@ -1038,16 +1045,8 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                                 <button
                                     className="primary"
                                     onClick={() => {
-                                        const n = node(
-                                            targetGroup?.type_key ||
-                                                selected.group.type_key,
-                                            targetGroup?.variant ||
-                                                selected.group.variant,
-                                            selected.design.key,
-                                            motion,
-                                        );
                                         close();
-                                        onAdd(n);
+                                        onAdd(withModuleBackground(draft, background));
                                     }}
                                 >
                                     <Plus />

@@ -84,14 +84,42 @@ test("M03 always applies module design, motion and image shape to every existing
     }
 });
 
-test("transparent M03 embeds clear the wrapper while full pages keep their own color", () => {
+test("every standalone module can show the host through its background without clearing a page", () => {
+    const settings = { theme: { colors: { background: "#082638" } } };
+    const output = (document) =>
+        render(document, { select: undefined, snapshot: { document, settings } });
+    const root = (html) => html.slice(0, html.indexOf(">"));
+    let count = 0;
+    for (const family of modules) {
+        const draft = JSON.parse(fs.readFileSync(
+            `contracts/examples/modules/${family.id}_${family.type_key}.json`, "utf8",
+        ));
+        if (family.id === "M14") draft.content.ends_at = "2099-01-01T00:00:00Z";
+        for (const { key } of family.variants) {
+            draft.variant = key;
+            const name = family.id + "/" + key;
+            draft.style = {};
+            assert.match(root(output(draft)), /background-color:#082638/, name);
+            draft.style.background_color = "transparent";
+            const live = output(draft);
+            assert.match(root(live), /background-color:transparent/, name);
+            assert.doesNotMatch(root(live), /data-standalone/, name);
+            assert.match(live, /data-module-background="transparent"/, name);
+            assert.match(root(output({ nodes: [draft] })), /background-color:#082638/, name);
+            count++;
+        }
+    }
+    assert.equal(count, 86);
+});
+
+test("explicit navigation text color overrides automatic contrast", () => {
     const draft = node("icon_navigation", "rail", "flip_cards");
     draft.style = { background_color: "transparent" };
     const settings = {theme: { colors: {background: "#ff0000"} }};
     const output = (document) => render(draft, {select: undefined, snapshot: {document, settings}});
     assert.match(output(draft), /<div style="[^"]*background-color:transparent" class="cms"/);
     assert.match(output({nodes: [draft]}), /background-color:#ff0000/);
-    assert.match(output(draft), /data-nav-background="transparent"/);
+    assert.match(output(draft), /data-module-background="transparent"/);
     draft.style = { background_color: "#eeeeee" };
     assert.match(output(draft), /color:#000000;background-color:#eeeeee/);
     draft.style.text_color = "#101935";

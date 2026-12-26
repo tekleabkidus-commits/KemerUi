@@ -13,7 +13,8 @@ import {
     fieldTab,
     inspectorScope,
     navigationLayout,
-    NavigationBackground,
+    ModuleBackground,
+    withModuleBackground,
     inspectorTabs,
     writeInline,
     type InlineField,
@@ -875,9 +876,11 @@ export function Editor({ initial, ctx, close, release }: Data) {
             (family) => family.type_key === locatedNode?.type_key,
         )?.fields;
         if (
-            locatedNode?.type_key === "icon_navigation" &&
-            parts[0] === "style" && parts[1] === "background_color"
-        ) setInspectorTab("design");
+            locatedFields &&
+            parts[0] === "style" &&
+            parts[1] === "background_color"
+        )
+            setInspectorTab("design");
         if (parts[0] === "content" && locatedFields) {
             let fields = locatedFields;
             for (let at = 1; at < parts.length; at++) {
@@ -1578,6 +1581,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                             </div>
                             <div
                                 className="studio-page-frame"
+                                data-shared-module-preview={single || undefined}
                                 style={{
                                     width: width || "100%",
                                     maxWidth: width ? "none" : "100%",
@@ -1646,7 +1650,9 @@ export function Editor({ initial, ctx, close, release }: Data) {
                         <div>
                             <small>
                                 {chosenCard
-                                    ? "THIS CARD ONLY"
+                                    ? inspectorTab === "design"
+                                        ? "CARD & MODULE SETTINGS"
+                                        : "THIS CARD ONLY"
                                     : n
                                       ? "MODULE SETTINGS"
                                       : kind === "settings"
@@ -2008,6 +2014,20 @@ export function Editor({ initial, ctx, close, release }: Data) {
                             <>
                                 {m && (
                                     <>
+                                        <div hidden={inspectorTab !== "design"}>
+                                            {chosenCard && (
+                                                <small>
+                                                    Background applies to the entire module.
+                                                </small>
+                                            )}
+                                            <ModuleBackground
+                                                key={n.id}
+                                                color={n.style?.background_color}
+                                                set={(color) =>
+                                                    replace(withModuleBackground(n, color))
+                                                }
+                                            />
+                                        </div>
                                         <div
                                             hidden={
                                                 inspectorTab !== "design" ||
@@ -2092,15 +2112,6 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 !!chosenCard
                                             }
                                         >
-                                            {navigation && (
-                                                <NavigationBackground
-                                                    key={n.id}
-                                                    style={n.style}
-                                                    set={(style: Data) =>
-                                                        replace({ ...n, style })
-                                                    }
-                                                />
-                                            )}
                                             <Style
                                                 v={n}
                                                 set={replace}
