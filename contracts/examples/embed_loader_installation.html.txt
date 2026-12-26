@@ -1,17 +1,15 @@
 <!-- SYNTHETIC CONTRACT EXAMPLE. The .example delivery service is not deployed.
-     Install one loader per host document and one explicit mount per placement.
-     Keep instance IDs unique. The production loader must support cleanup/remount. -->
+     Each published page has its own line. Paste it where the page should appear.
+     The website must be listed under Share, Allowed websites. -->
+<script async src="https://cms.example/embed/v1/loader.js?page=2f7c0c1e-0000-4000-8000-000000000001"></script>
+
+<!-- Sites that manage their own elements can load the script once and mark each
+     place instead. Keep instance IDs unique. Remove an element to unmount it. -->
 <div
-  id="cms-home-example"
   data-modular-cms
-  data-page-id="page_home_example"
+  data-page-id="2f7c0c1e-0000-4000-8000-000000000001"
   data-placement-id="placement_example"
   data-instance-id="instance_example_1"
-  data-locale="en"
-  style="width:100%;min-height:400px"
 ></div>
-<script defer src="https://cms.example/embed/v1/loader.js"></script>
-
-<!-- The CMS Embed screen supplies the provisioned public IDs and approved origin.
-     This is an installation contract, not a production loader implementation.
-     Do not paste administrative sessions, private previews or provider tokens here. -->
+<script async src="https://cms.example/embed/v1/loader.js"></script>
+<!-- Never paste administrative sessions, private previews or provider tokens here. -->

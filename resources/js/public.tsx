@@ -7,14 +7,7 @@ const root = document.getElementById("root")!,
 const p = new URL(location.href).searchParams,
     origin = p.get("parent"),
     instance_id = p.get("instance_id");
-const requested = p.get("locale");
-const supported = snapshot.document.locales ??
-    snapshot.settings.locales ?? ["en"];
-const lang =
-    requested && supported.includes(requested)
-        ? requested
-        : snapshot.document.default_locale || snapshot.settings.default_locale;
-document.documentElement.lang = lang;
+const lang = "en";
 app.render(<Page snapshot={snapshot} lang={lang} />);
 let cleanup = () => {};
 let timer = 0;

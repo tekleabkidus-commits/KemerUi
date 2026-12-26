@@ -46,8 +46,14 @@ class Activate implements ShouldQueue
                         abort_unless(isset($c->rejoinReview), 409, 'Review current dependencies before rejoining.');
                     }
                     $scope = Publishing::impactOf($entries, $entry);
-                    if ($c->base !== $b->live) {
-                        $this->checkMerge($op, $c, Resolver::manifest($brand, $c->base), $entries);
+                    if ($c->base !== $b->live && $op->due) {
+                        // A schedule goes out with the brand as it is at that time. It stops
+                        // only when the same item was published or rolled back meanwhile.
+                        $before = Resolver::manifest($brand, $c->base)[$id] ?? null;
+                        $after = $entries[$id] ?? null;
+                        abort_if([$before?->version, $before?->pinned] !== [$after?->version, $after?->pinned], 409, 'This item was published again after it was scheduled.');
+                    } elseif ($c->base !== $b->live) {
+                        $this->checkMerge($c, Resolver::manifest($brand, $c->base), $entries);
                     }
                     if ($c->action === 'archive') {
                         abort_if(count($scope) > 1 || in_array($entry->kind, ['settings', 'destinations']), 409, 'Resource has live consumers.');
@@ -99,7 +105,7 @@ class Activate implements ShouldQueue
                 $locked = DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
                 if ($locked->live !== $b->live) {
                     $current = Resolver::manifest($brand, $locked->live);
-                    $this->checkMerge($op, $c, Resolver::manifest($brand, $b->live), $current);
+                    $this->checkMerge($c, Resolver::manifest($brand, $b->live), $current);
                     foreach ($scope as $key => $_) {
                         foreach ($entries[$key]->deps as $target => $revision) {
                             abort_if(! array_key_exists($target, $scope) && ($current[$target]->revision ?? null) !== $revision, 409, 'Linked resource changed during build.');
@@ -145,10 +151,10 @@ class Activate implements ShouldQueue
         }
     }
 
-    private function checkMerge($op, $candidate, array $before, array $after): void
+    private function checkMerge($candidate, array $before, array $after): void
     {
         $entry = $candidate->entry;
-        abort_if(! $entry || $op->due || $candidate->action !== 'publications' || isset($candidate->rejoinReview)
+        abort_if(! $entry || $candidate->action !== 'publications' || isset($candidate->rejoinReview)
             || in_array($entry->kind, ['settings', 'destinations'])
             || Publishing::impactOf($before, $entry) !== Publishing::impactOf($after, $entry), 409, 'Live targets changed.');
 

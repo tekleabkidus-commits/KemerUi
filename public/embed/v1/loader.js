@@ -1,6 +1,25 @@
 (() => {
-    const origin = new URL(document.currentScript.src).origin;
+    // One line shows one page: <script async src=".../loader.js?page=PAGE_ID"></script>
+    // The page appears where the script stands, or at the end of the body when
+    // the script is in the head. Existing data-modular-cms elements still work.
+    const script = document.currentScript;
+    const source = new URL(script.src);
+    const origin = source.origin;
     const key = Symbol.for("modular-cms:" + origin);
+    const page = source.searchParams.get("page");
+    if (page) {
+        const place = () => {
+            const holder = document.createElement("div");
+            holder.dataset.modularCms = "";
+            holder.dataset.pageId = page;
+            if (script.dataset.title) holder.dataset.title = script.dataset.title;
+            if (script.isConnected && document.body?.contains(script))
+                script.after(holder);
+            else document.body.append(holder);
+        };
+        if (document.body) place();
+        else document.addEventListener("DOMContentLoaded", place, { once: true });
+    }
     if (window[key]) return;
     const mounts = new Map();
     const stopped = new WeakSet();
@@ -20,9 +39,7 @@
             "/embed/" + (d.pageId ? "pages" : "modules") + "/" + id,
             origin,
         );
-        const locale = "en";
         url.search = new URLSearchParams({
-            locale,
             instance_id,
             parent: location.origin,
         });
@@ -31,7 +48,7 @@
             url.searchParams.set("consent_state", "granted");
         frame.title = d.title || "Embedded content";
         frame.src = url.href;
-        frame.style.cssText = "display:block;width:100%;border:0;height:400px";
+        frame.style.cssText = "width:100%;border:0;height:400px;vertical-align:top";
         const initial = Number(d.initialHeight);
         if (Number.isInteger(initial) && initial >= 32 && initial <= 20000)
             frame.style.height = initial + "px";
@@ -40,9 +57,14 @@
         const failure = document.createElement("p");
         failure.setAttribute("role", "status");
         let timeout = setTimeout(() => {
-            failure.textContent =
-                "Embedded content unavailable. Check the frame policy or open the fallback link.";
+            // Visitors see a short line. The reason is for the site's developer.
+            failure.textContent = "Embedded content unavailable.";
+            frame.hidden = true;
             el.append(failure);
+            console.warn(
+                "Kemer: page " + id + " did not load. Check that it is published and that " +
+                    location.origin + " is listed under Share, Allowed websites.",
+            );
         }, 10000);
         let last = -1,
             raf = 0;
@@ -84,7 +106,7 @@
                 last = 0;
                 send("host.init", ++outgoing, {
                     placement_id: d.placementId || id,
-                    locale,
+                    locale: "en",
                     capabilities: ["resize"],
                 });
             } else if (
@@ -100,6 +122,7 @@
                 raf = requestAnimationFrame(() => {
                     clearTimeout(timeout);
                     failure.remove();
+                    frame.hidden = false;
                     if (frame.style.height !== h + "px")
                         frame.style.height = h + "px";
                     if (fallback) fallback.hidden = true;
@@ -159,7 +182,6 @@
             "data-page-id",
             "data-module-id",
             "data-placement-id",
-            "data-locale",
             "data-instance-id",
             "data-consent-state",
             "data-initial-height",

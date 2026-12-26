@@ -29,7 +29,7 @@ class ApiHeaders
                 500 => 'Internal error. Reference the request ID when contacting support.',
                 default => $data['message'] ?? 'Request failed',
             };
-            $response->setData(['request_id' => $id, 'message' => mb_substr($message, 0, 500), 'code' => 'http_'.$response->getStatusCode(), 'errors' => $fields] + array_intersect_key($data, array_flip(['current_version', 'current_etag'])));
+            $response->setData(['request_id' => $id, 'message' => mb_substr($message, 0, 500), 'code' => 'http_'.$response->getStatusCode(), 'errors' => $fields] + array_intersect_key($data, array_flip(['current_version', 'current_etag', 'needs', 'problem'])));
         }
 
         return $response;

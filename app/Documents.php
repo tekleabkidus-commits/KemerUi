@@ -45,14 +45,13 @@ class Documents
             if (! request()->has('ids')) {
                 $q->whereArchived(false);
             }
-            if ($kind === 'modules') {
-                // Project just the revision for each visible row, even on large releases.
-                $q->select('documents.*')->selectSub(
-                    DB::table('releases')->whereBrand($brand)->whereId($scope->live)
-                        ->selectRaw("manifest -> documents.id::text ->> 'revision'"),
-                    'published_revision'
-                );
-            }
+            // Project just the live state of each visible row, even on large releases.
+            $live = fn ($field) => DB::table('releases')->whereBrand($brand)->whereId($scope->live)
+                ->selectRaw("manifest -> documents.id::text ->> '$field'");
+            $q->select('documents.*')->selectSub($live('revision'), 'published_revision')->selectSub($live('version'), 'published_version')
+                ->selectSub(DB::table('operations')->whereBrand($brand)->whereStatus('scheduled')
+                    ->whereRaw("candidate::jsonb->'entry'->>'id' = documents.id::text")->orderBy('due')->limit(1)
+                    ->selectRaw("json_build_object('id', id, 'due', due)"), 'schedule');
 
             return StudioList::window($q, $kind, self::decode(...));
         }

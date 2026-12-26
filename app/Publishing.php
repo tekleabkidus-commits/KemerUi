@@ -79,8 +79,11 @@ class Publishing
         }
         // Ordinary drafts may be incomplete. A rejoin review must use the
         // publication resolver, including frozen pins, forms and actions.
+        $entry = Resolver::entry($d);
+        // Show parts that Publish would put live together with this draft.
+        $entries += GoLive::missing($brand, $entry, $entries);
         $resolver = new Resolver($brand, $entries, ! $rejoin);
-        $snapshot = $resolver->build(Resolver::entry($d));
+        $snapshot = $resolver->build($entry);
         $review = $rejoin ? ['page' => $id, 'version' => $d->version, 'base' => $b->live,
             'bindings' => $resolver->bindings(), 'media' => $snapshot->media] : null;
         $grant = (string) Str::uuid();
@@ -101,7 +104,7 @@ class Publishing
         return response()->noContent();
     }
 
-    public function submit(Request $r, $brand, $kind, $id, $action)
+    public function submit(Request $r, $brand, $kind, $id, $action, bool $queue = true)
     {
         $b = Scope::check($brand, 'publish');
         $actor = auth()->id();
@@ -163,7 +166,7 @@ class Publishing
             return $op;
         });
         $job = DB::table('operations')->whereId($op)->first();
-        if ($job->status === 'queued' && ! $r->routeIs('api.createTemplateVersion')) {
+        if ($queue && $job->status === 'queued' && ! $r->routeIs('api.createTemplateVersion')) {
             DispatchRecovery::afterCommit(new Activate($op));
         }
 
