@@ -126,6 +126,13 @@ export async function run(name, steps) {
         report();
     } catch (error) {
         await active?.screenshot({ path: file + "-failure.png" }).catch(() => {});
+        // The hosted log has no pictures, so say in words what was open.
+        for (const frame of active?.frames() || []) {
+            const text = await frame
+                .evaluate(() => (document.querySelector("dialog[open]") || document.body).innerText)
+                .catch(String);
+            console.error("OPEN " + frame.url() + "\n" + text.slice(0, 700));
+        }
         report(String(error.stack || error));
         throw error;
     } finally {
