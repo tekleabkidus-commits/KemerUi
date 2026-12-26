@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Data } from "../model";
 import { useStudio } from "./context";
 
-export type Phase = "saved" | "dirty" | "saving" | "offline" | "error" | "conflict";
+type Phase = "saved" | "dirty" | "saving" | "offline" | "error" | "conflict";
 
 /** Text being typed on the page or in a field is committed when it loses focus. */
-export function commitTyping() {
+function commitTyping() {
     const active = document.activeElement as HTMLElement | null;
     if (active?.isContentEditable || active?.matches("textarea,input")) active.blur();
 }

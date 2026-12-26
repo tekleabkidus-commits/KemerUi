@@ -41,9 +41,9 @@ jobs:
         run: node --import ./tests/ci-report.mjs tests/responsive.mjs
       - name: Check Studio animation lifecycle in the production bundle
         run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
-      - name: Check Studio workflows against Laravel
+      - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 8
+        timeout-minutes: 12
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
@@ -77,13 +77,17 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          node --import ./tests/ci-report.mjs tests/studio-workflows.mjs
+          for check in pages publish places settings; do
+            node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
+          done
+          # Sign-in allows six tries a minute.
+          sleep 60
           node --import ./tests/ci-report.mjs tests/studio-accounts.mjs
-      - name: Retain synthetic Studio workflow screenshots and results
+      - name: Retain synthetic Studio screenshots and results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: studio-workflows-${{ github.sha }}
+          name: studio-${{ github.sha }}
           path: ${{ runner.temp }}/kemer-studio-ui
           if-no-files-found: ignore
           retention-days: 14

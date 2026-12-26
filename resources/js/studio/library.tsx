@@ -30,11 +30,7 @@ export function Library() {
             {tab === "designs" ? (
                 <Designs />
             ) : (
-                <Items
-                    key={tab}
-                    kind={tab === "sections" ? "modules" : tab}
-                    heading={false}
-                />
+                <Items key={tab} kind={tab === "sections" ? "modules" : tab} heading={false} />
             )}
         </>
     );

@@ -34,13 +34,13 @@ export function cardsOf(n: Data | undefined): { key?: string; cards: Data[]; lim
     };
 }
 
-export const cardTitle = (card: Data, index: number) =>
+const cardTitle = (card: Data, index: number) =>
     ["title", "label", "headline", "question", "name"]
         .map((key) => card[key]?.en)
         .find((value) => typeof value === "string" && value.trim()) || "Item " + (index + 1);
 
 /** Change the layout of a section without leaving settings that contradict it. */
-export function withVariant(n: Data, variant: string): Data {
+function withVariant(n: Data, variant: string): Data {
     if (!variant) return n;
     if (n.type_key === "icon_navigation") return { ...n, ...navigationLayout(variant, n.content) };
     const content = { ...n.content };
@@ -54,7 +54,7 @@ export function withVariant(n: Data, variant: string): Data {
 }
 
 /** Apply edited fields, keeping layout, design and motion in step. */
-export function withContent(n: Data, content: Data, tab: InspectorTab): Data {
+function withContent(n: Data, content: Data, tab: InspectorTab): Data {
     if (n.type_key === "icon_navigation" && tab === "motion")
         return { ...n, ...navigationLayout(n.variant, content, "motion") };
     if (bannerOptions(n.type_key).length) return withBannerSelection(n, content);
@@ -149,7 +149,13 @@ export function SectionSettings({
     const navigation = n.type_key === "icon_navigation";
     const scope = (at: InspectorTab) => {
         if (!family) return { moduleOnly: false, chosenCard: undefined, activeFields: [] };
-        const found = inspectorScope(family, at, key!, cards.find((item) => item.id === card), banner);
+        const found = inspectorScope(
+            family,
+            at,
+            key!,
+            cards.find((item) => item.id === card),
+            banner,
+        );
         // Settings of one card appear when that card is chosen, not as a second list of cards.
         if (cards.length > 1 && !found.chosenCard && ["design", "motion", "more"].includes(at))
             found.activeFields = found.activeFields.filter((field: Data) => field.key !== key);
@@ -190,7 +196,9 @@ export function SectionSettings({
         },
     };
     const content =
-        navigation && open === "motion" ? navigationLayout(n.variant, n.content).content : n.content;
+        navigation && open === "motion"
+            ? navigationLayout(n.variant, n.content).content
+            : n.content;
     const shared = ctx.modules.find((item: Data) => item.id === n.shared_module_id);
 
     return (
@@ -361,10 +369,12 @@ export function SectionSettings({
                 {n.kind === "shared_module" && open === "design" && (
                     <>
                         <p>
-                            This is the shared section “{shared?.name || "…"}”. A change to it
-                            shows on every page that uses it.
+                            This is the shared section “{shared?.name || "…"}”. A change to it shows
+                            on every page that uses it.
                         </p>
-                        <Button onClick={() => ctx.open({ kind: "modules", id: n.shared_module_id })}>
+                        <Button
+                            onClick={() => ctx.open({ kind: "modules", id: n.shared_module_id })}
+                        >
                             Open the shared section
                         </Button>
                         <Select
@@ -441,7 +451,9 @@ export function PageSettings({
     return (
         <>
             <header className="k-inspector-head">
-                <h2>{kind === "pages" ? "Page settings" : label(kind.slice(0, -1)) + " settings"}</h2>
+                <h2>
+                    {kind === "pages" ? "Page settings" : label(kind.slice(0, -1)) + " settings"}
+                </h2>
                 <p>Click a section on the page to change it.</p>
             </header>
             <fieldset disabled={!ctx.edit} className="k-form k-inspector-body">
@@ -583,8 +595,7 @@ export function useLocate(ready: unknown) {
                 ? field
                 : field?.querySelector<HTMLElement>(
                       "[contenteditable],input,textarea,select,button",
-                  ) ||
-                  panel.querySelector<HTMLElement>("input,textarea,select");
+                  ) || panel.querySelector<HTMLElement>("input,textarea,select");
             for (let p = input?.parentElement; p; p = p.parentElement)
                 if (p instanceof HTMLDetailsElement) p.open = true;
             input?.focus();

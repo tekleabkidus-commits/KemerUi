@@ -48,6 +48,8 @@ MED-008. Tests MUST demonstrate: a disguised non-image is rejected; an oversized
 
 ## Language model
 
+Changed by [ADR-007](14_ASSUMPTIONS_AND_DECISIONS.md): the system is in English only. The rules below about other languages apply only if the owner adds one again.
+
 LOC-001. English is the initial default locale and Amharic the initial additional locale. Each brand chooses its enabled locales and default; each page chooses which enabled locales it publishes. Localized strings use locale keys, for example en and am. Titles, body content, button labels, badges, captions, alt text, guide instructions, validation messages and footer text MUST support localization. IDs, destination keys and structural order are not translated.
 
 LOC-002. A page defines its fallback policy explicitly. The initial options are require_complete and fallback_to_default. Under require_complete, missing required localized fields block publication of that locale. Under fallback_to_default, the editor shows exactly which fields will use the default language and publication records the resolved values. Empty and missing are distinguished: an intentionally empty optional subtitle does not unexpectedly become an English subtitle.

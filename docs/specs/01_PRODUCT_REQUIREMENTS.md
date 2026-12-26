@@ -66,7 +66,7 @@ Advanced modules may be delivered later in the roadmap, but the backlog, contrac
 | PROD-010 | Standard footers MUST be edited separately and attached per page using brand_default, selected, or none. | The three footer modes produce the intended layouts and update behavior |
 | PROD-011 | Theme inheritance MUST resolve brand, then page, then module settings, with explicit reset-to-inherited controls. | An override survives a brand change; resetting it restores inheritance |
 | PROD-012 | Actions MUST select a configured destination or supported action type; unresolved mandatory actions MUST block publication. | A broken destination is identified beside its module before release |
-| PROD-013 | English and Amharic content MUST be editable and previewable, with visible and deliberate fallback behavior. | Missing required localized content is flagged or follows an explicitly selected fallback |
+| PROD-013 | English content MUST be editable and previewable. (Changed by ADR-007) | Missing required text is reported with its field before publication |
 | PROD-014 | Draft saving, preview, publishing, scheduling, and rollback MUST be distinct operations. | Saving a draft does not alter a public response |
 | PROD-015 | Duplication, template application, and linking shared content MUST have different, clearly explained effects. | Editing a copy does not change its source; publishing a followed shared module updates its consumers |
 | PROD-016 | The loader MUST support multiple placements and host SPA navigation without duplicate initialization. | Navigate away and back, then verify one instance per placement and working controls |

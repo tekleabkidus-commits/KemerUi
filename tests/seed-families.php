@@ -79,7 +79,7 @@ if (($argv[1] ?? '') === 'locks') {
 
     return;
 }
-if (in_array($argv[1] ?? '', ['images', 'movies', 'notices', 'timers', 'support', 'social', 'panels', 'comparison', 'downloads', 'policy', 'rankings', 'results', 'metrics', 'agents', 'locations', 'contacts', 'sticky', 'popups', 'manual-editor'], true)) {
+if (in_array($argv[1] ?? '', ['images', 'movies', 'notices', 'timers', 'support', 'social', 'panels', 'comparison', 'downloads', 'policy', 'rankings', 'results', 'metrics', 'agents', 'locations', 'contacts', 'sticky', 'popups'], true)) {
     require __DIR__.'/seed-content.php';
 
     return;
@@ -96,11 +96,6 @@ if (($argv[1] ?? '') === 'videos') {
 }
 if (($argv[1] ?? '') === 'forms') {
     require __DIR__.'/seed-form.php';
-
-    return;
-}
-if (($argv[1] ?? '') === 'rollback') {
-    require __DIR__.'/seed-rollback.php';
 
     return;
 }

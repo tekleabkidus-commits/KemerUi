@@ -308,7 +308,8 @@ export function NewBrand({ session }: { session: Data }) {
     const items: Record<string, Data> = review?.items || {};
     const ids = Object.keys(items).sort(
         (a, b) =>
-            items[a].kind.localeCompare(items[b].kind) || items[a].name.localeCompare(items[b].name),
+            items[a].kind.localeCompare(items[b].kind) ||
+            items[a].name.localeCompare(items[b].name),
     );
     const available = ids.filter((id) => !items[id].excluded);
     const links = [...new Set<string>(selected.flatMap((id) => items[id]?.links || []))];
@@ -449,7 +450,8 @@ export function NewBrand({ session }: { session: Data }) {
                                                     item.requires
                                                         .map(
                                                             (ref: string) =>
-                                                                items[ref]?.name || "a missing item",
+                                                                items[ref]?.name ||
+                                                                "a missing item",
                                                         )
                                                         .join(", ")}
                                         </small>

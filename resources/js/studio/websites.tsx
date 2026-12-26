@@ -121,15 +121,7 @@ function Placements() {
     );
 }
 
-function Placement({
-    item,
-    close,
-    saved,
-}: {
-    item?: Data;
-    close: () => void;
-    saved: () => void;
-}) {
+function Placement({ item, close, saved }: { item?: Data; close: () => void; saved: () => void }) {
     const { base, workspace } = useStudio();
     const origins: string[] = workspace.origins || [];
     const [kind, setKind] = useState(item?.target_kind === "module" ? "modules" : "pages");

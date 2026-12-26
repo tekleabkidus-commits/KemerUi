@@ -1,4 +1,6 @@
-# Current handoff · 22 December 2026 UTC
+# Continuation and evidence
+
+This is the record of earlier work. On 2026-12-26 the second language, the old Studio screens and the browser scripts that drove them were removed. See the [Studio guide](../docs/STUDIO_UI.md) and the [current checks](../README.md#verification).
 
 The owner deployed `main` at 1d39afc on Laravel Cloud and reached the sign-in page. They reported replacing the initial key. Preserve the replacement. For the requested [temporary test owner sign-in](../docs/LARAVEL_CLOUD.md#temporary-test-owner-sign-in), deploy main with migration 000013 and the named owner setting. Keep the existing account and authenticator. Keep push-to-deploy off. The candidate came from `cloud-test`, based on public main at 1242d24be332ee036b2458c71fc38955e0636d70. The older work branch remains at 34d9edf. See [engineering, exact SHAs and evidence](HOSTED_TEST.md). The owner holds the test URL and manages deployments. Capture the real environment checks before user testing and fix failures before production review. Keep credentials out of chat. No production change, private history import or Codex draft change.
 

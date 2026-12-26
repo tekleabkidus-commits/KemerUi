@@ -90,7 +90,8 @@ export function describe(n: Data): { name: string; hint: string } {
 }
 
 const linkField = (field: string) =>
-    field !== "expiry_action" && /(^action$|^action_id$|_action$|_action_id$|^action_ref$)/.test(field);
+    field !== "expiry_action" &&
+    /(^action$|^action_id$|_action$|_action_id$|^action_ref$)/.test(field);
 
 /**
  * Give every button that has no link yet the same one. A shared link is only
@@ -126,7 +127,9 @@ export function explain(message: string, document?: Data): string {
     }
     if (at?.type_key && !section) section = describe(at).name;
     const item = parts.map(Number).find((part) => !Number.isNaN(part));
-    const field = label(parts.filter((part) => Number.isNaN(Number(part)) && part !== "en").at(-1) || "");
+    const field = label(
+        parts.filter((part) => Number.isNaN(Number(part)) && part !== "en").at(-1) || "",
+    );
     const count = text.match(/at least (\d+)/)?.[1];
     const most = text.match(/(?:at most|Maximum string length is) (\d+)/)?.[1];
     const problem = count
@@ -141,5 +144,7 @@ export function explain(message: string, document?: Data): string {
         .filter(Boolean)
         .join(", ")
         .replace(/^./, (letter) => letter.toUpperCase());
-    return (place ? place + ": " : "") + (place ? field.toLowerCase() : field) + " " + problem + ".";
+    return (
+        (place ? place + ": " : "") + (place ? field.toLowerCase() : field) + " " + problem + "."
+    );
 }

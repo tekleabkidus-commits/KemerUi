@@ -47,7 +47,7 @@ The studio refreshes role information every ten seconds while visible and on ref
 
 Result publication omits the unselected identity field. An alias display excludes masked_identifier. A masked display excludes public_alias and requires a nonempty approved value containing an asterisk or bullet. This local validation convention needs confirmation from the data owner. It cannot certify anonymization. Amounts are removed with their currency when hidden. Both fields are required for display. Preserve original observation and event instants on refetch. Manual fixture tests demonstrate these properties for local snapshots only. Existing retained releases are immutable. Review and republish any older results content before real use. Do not restore releases with unreviewed legacy data projections.
 
-Leaderboard order is ascending published rank with ascending stable record ID as the tie breaker. The same ordering applies in either language. Row order follows the rendered list.
+Leaderboard order is ascending published rank with ascending stable record ID as the tie breaker. Row order follows the rendered list.
 
 ### Creating a brand from reviewed source drafts
 
@@ -69,9 +69,9 @@ Studio GET `brands/{brand}/pages/{id}/revisions` returns one retained release pe
 
 Restart queue workers during the upgrade. Readers accept releases written before bindings were added. The private manifest is not a public embed response. The selected release still travels as release_id on the existing rollback route.
 
-### Locale checks
+### English only
 
-For bilingual pages the editor reports missing language paths and paths using the default locale. Brand setup lists draft issues separately from fallback warnings. Live pages and private previews now resolve fallback values in their own snapshot and retain a list of fallback paths. The authored draft and source manifest stay unchanged. A page without fallback cannot publish with incomplete translated content. A supported request locale takes precedence, while unsupported locales use the enabled default. Explicitly empty optional translations remain constrained by the supplied per-field schema and editor. The release reviewer should still inspect shared dependencies and any deliberately blank content.
+Text is an object with one `en` key. Content saved while a second language was offered is reduced to English when it is read. A filled text is not required in a draft, but publication names the first empty required field.
 
 ### Retained form revisions and receipts
 
@@ -124,6 +124,10 @@ Private page preview grants resolve manual datasets from the published dependenc
 
 ### Studio review, media and delivery
 
+The Studio publishes with `POST /api/v1/studio/brands/{brand}/{kind}/{id}/publish`. Send the saved `version` and an `Idempotency-Key`. The answer comes when the page is live. Parts that were never published go first and are listed in `published`. `GET` on the same address shows what would happen. A 409 answer with `needs` asks for one more field: `links` (send `unlinked` true to publish buttons without a link), `reason`, `restore` (the page is offline) or `review` (send the `preview_grant` of an opened preview). A 422 answer names the problem and changes nothing. `scheduled_at` and `timezone` publish later, and `include` publishes newer versions of listed parts too.
+
+`POST pages/{id}/back` with `release_id` shows an earlier version again. `POST pages/{id}/offline` and `pages/{id}/online` need `If-Match` and do not change the draft or its version. `POST {kind}/{id}/remove` moves an item to the trash.
+
 For a rolled-back page, use `POST /api/v1/studio/brands/{brand}/pages/{id}/previews` with `rejoin` true. Check the returned proposed revisions and open the private URL as the reviewing publisher. A normal preview cannot authorize rejoining. Submit the current impact review to the page publications endpoint with `rejoin` true, the grant UUID in `preview_grant` and a fresh idempotency key. Unopened, revoked, expired, superseded and other actors' reviews are ineligible at submission. The worker checks the submitted base and rebuilt dependencies. On conflict re-open the latest page, review and submit again. Never log a private URL or grant.
 
 A disabled page requires a separate `restore_delivery` confirmation. Activation rechecks the disabled state, page version and base and audits the restoration. This leaves disabled placements disabled. The original management operations remain unchanged. Use Studio for explicit rejoin and restoration. Studio media usage separates directly editable drafts from indirect draft consumers through shared nodes, frozen revisions and footers. Replacing media requires a current usage token. Review linked consumers again before publishing.
@@ -132,15 +136,13 @@ A disabled page requires a separate `restore_delivery` confirmation. Activation 
 
 Use distinct approved placements and instance IDs for simultaneous mounts of the same public module. Await a validated source and exact origin for each frame. With the loader already running, retrieve `window[Symbol.for("modular-cms:" + cmsOrigin)]` using the CMS origin without trailing slash. Call `destroy(instanceId)` to stop one mount and `remount(element)` to restore it. A parameterless destroy stops the entire loader. Analytics default off. Only pass `data-consent-state="granted"` after affirmative host consent with approved event collection. A client flag is no proof of consent for a production audit. A new placement must point at a document of the same brand and kind. Public event releases must belong to that brand. Leaderboard updates use new published snapshots. No live provider is polled.
 
-### Studio list readback and language controls
+### Studio lists
 
-For Studio pages, templates, modules, footers, datasets, form-definitions, media and members, add `?page=1&sort=recent` for 25 results per window and the fields items, page, pages and total. Optional sort=name uses case-insensitive ordering with ID as the tie breaker. For pages, templates and footers, language=en or am filters enabled locales. Modules, datasets, form definitions and media match an authored language key in the document or metadata, even if incomplete. Staff search covers name, email, role and ID. The recent staff sort uses account creation time. Staff lists do not accept a language. Search treats percent and underscore literally across name, slug and ID or media name, ID, folder and tags. The unpaged array remains available for existing pickers. The separate management API retains its cursor contract.
-
-Select at least one enabled language on each page. Removing the default moves both default and fallback to the remaining locale without deleting saved translations. When a page still selects a language that was removed from the brand, enable a supported one and remove the obsolete selection before publication. Public API errors return a no-store JSON response with matching request ID even for clients sending an HTML Accept header.
+For Studio pages, templates, modules, footers, datasets, form-definitions, media and members, add `?page=1&sort=recent` for 25 results per window and the fields items, page, pages and total. Optional sort=name uses case-insensitive ordering with ID as the tie breaker.  Staff search covers name, email, role and ID. The recent staff sort uses account creation time. Search treats percent and underscore literally across name, slug and ID or media name, ID, folder and tags. The unpaged array remains available for existing pickers. The separate management API retains its cursor contract.
 
 The same 25-row window applies to audit-events and submissions with sort=recent or oldest. These endpoints filter authorized metadata only. Search matches event, actor, target or ID for audit and form or receipt ID for submissions. Inbox permission is required before listing, counting or decrypting. Unpaged reads of these two lists retain their legacy limit of 100.
 
-For Publish history request `releases?page=1&sort=recent&jobs[page]=2&jobs[sort]=oldest&jobs[search]=failed`. Top-level search matches release, target or actor. Jobs search matches operation ID, status, reason or release. Both support recent and oldest. Read release_window and job_window for separate page, pages and total alongside releases, jobs, live and entries. Omitting page preserves the older 100-item limits. Search strings are limited to 200 characters. Page numbers must be positive integers through 1000000. Out-of-range results clamp to the last available page. Lists can shift during concurrent updates.
+For the version history request `releases?page=1&sort=recent&jobs[page]=2&jobs[sort]=oldest&jobs[search]=failed`. Top-level search matches release, target or actor. Jobs search matches operation ID, status, reason or release. Both support recent and oldest. Read release_window and job_window for separate page, pages and total alongside releases, jobs, live and entries. Omitting page preserves the older 100-item limits. Search strings are limited to 200 characters. Page numbers must be positive integers through 1000000. Out-of-range results clamp to the last available page. Lists can shift during concurrent updates.
 
 ### Reviewed private restoration
 

@@ -4,17 +4,7 @@ import { api, type Data } from "../model";
 import { showDate } from "../zone";
 import { useStudio } from "./context";
 import { useAction, useQuery, useWindow } from "./hooks";
-import {
-    Button,
-    Card,
-    Dialog,
-    Loading,
-    Pager,
-    Pill,
-    Problem,
-    Search,
-    Toggle,
-} from "./ui";
+import { Button, Card, Dialog, Loading, Pager, Pill, Problem, Search, Toggle } from "./ui";
 
 const roles: Record<string, string> = {
     Viewer: "Can look, not change",
@@ -30,11 +20,7 @@ function RoleField({ value }: { value?: string }) {
         <>
             <label>
                 Role
-                <select
-                    name="role"
-                    value={role}
-                    onChange={(event) => setRole(event.target.value)}
-                >
+                <select name="role" value={role} onChange={(event) => setRole(event.target.value)}>
                     {Object.keys(roles)
                         .filter((name) => name !== "Administrator" || can.owner)
                         .map((name) => (
@@ -60,9 +46,7 @@ export function Team() {
     return (
         <>
             <Problem>{error || people.error}</Problem>
-            {offer.data?.recipient && (
-                <Offer offer={offer.data} changed={offer.reload} />
-            )}
+            {offer.data?.recipient && <Offer offer={offer.data} changed={offer.reload} />}
             <Card
                 title="Team"
                 text="People who can work on this brand."
@@ -156,9 +140,7 @@ export function Team() {
                     <Pager data={invited.data} turn={turn} />
                 </Card>
             )}
-            {dialog === "invite" && (
-                <Invite close={() => show(null)} changed={invited.reload} />
-            )}
+            {dialog === "invite" && <Invite close={() => show(null)} changed={invited.reload} />}
             {dialog && dialog !== "invite" && (
                 <Person
                     person={dialog as Data}
@@ -358,12 +340,7 @@ export function PasswordForm({
         >
             <label>
                 Your password
-                <input
-                    type="password"
-                    name="password"
-                    required
-                    autoComplete="current-password"
-                />
+                <input type="password" name="password" required autoComplete="current-password" />
             </label>
             <Problem>{error}</Problem>
             <Button type="submit" kind={danger ? "danger" : "primary"} busy={busy}>

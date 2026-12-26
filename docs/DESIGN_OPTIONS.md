@@ -71,7 +71,7 @@ The two columns are independent choices; an animation can be used with any desig
 
 The two columns are independent choices; an animation can be used with any design in this group.
 
-Support/contact panels expose these same five choices at the module level and on each channel. Service hours, response notes, approved destinations, English/Amharic content and unconfigured-channel warnings remain visible. Existing support panels keep their original layout until a presentation option is selected.
+Support/contact panels expose these same five choices at the module level and on each channel. Service hours, response notes, approved destinations, text and unconfigured-channel warnings remain visible. Existing support panels keep their original layout until a presentation option is selected.
 
 ### 5. Floating Sticky Banners
 
@@ -117,7 +117,7 @@ Existing module background, text and accent colors still apply. Uploaded images 
 
 In **Design**, expand **Typography by text type** and select a text type. The choices follow the module. A promotion can have different settings for its heading, card titles, descriptions, badges, amounts and units. A FAQ has separate question and answer controls. These choices apply across every matching item in the selected module, even while a particular card is selected. New items inherit the same settings. Text in other modules, including modules nested inside tabs, keeps its own styling.
 
-Set the font family, size, weight, bold, italic and color independently. **Inherit** keeps the existing design for that property. **Reset text type** clears only the selected type. Optional text appears when that field has content. English and Amharic use the same styling and retain their separate content.
+Set the font family, size, weight, bold, italic and color independently. **Inherit** keeps the existing design for that property. **Reset text type** clears only the selected type. Optional text appears when that field has content.
 
 ## Optional brand logo and corners
 
@@ -159,7 +159,7 @@ New promotion collections start with all 13 requested cards. Existing collection
 12. Bet Builder — up to 1000 odds in one game.
 13. Bet Builder Boost.
 
-The supplied Amharic copy is retained on Auto Cash Out, Partial Cash Out and Bet Builder. The two Big Odds entries remain separate, matching the requested list. Sample artwork is bundled with the application; editors can replace it with their own media.
+The two Big Odds entries remain separate, matching the requested list. Sample artwork is bundled with the application; editors can replace it with their own media.
 
 ## Existing module inventory
 
@@ -198,6 +198,6 @@ The supplied Amharic copy is retained on Auto Cash Out, Partial Cash Out and Bet
 
 Optional settings are allowlisted in the existing draft/publication contracts and all mirrored module schemas. Unconfigured existing modules retain their previous rendering. The deployment contains no database migration, dependency lockfile change or change to application keys.
 
-New tests cover starter drafts for all 86 variants, all 150 unique design/animation combinations, plus all 25 combinations on Support/contact panels, inherited and overridden card choices, the 13 promotion samples, exact supplied Amharic copy, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
+New tests cover starter drafts for all 86 variants, all 150 unique design/animation combinations, plus all 25 combinations on Support/contact panels, inherited and overridden card choices, the 13 promotion samples, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
 
 This update does not change the global product acceptance or production-readiness registers.

@@ -22,11 +22,26 @@ import { showDate } from "../zone";
 import { Mark, signOut } from "./auth";
 import { kinds, useStudio, itemPath } from "./context";
 import { useQuery, useSettled } from "./hooks";
-import { Button, Dialog, IconButton, Loading, Menu, MenuItem, Pill, Problem, type Icon } from "./ui";
+import {
+    Button,
+    Dialog,
+    IconButton,
+    Loading,
+    Menu,
+    MenuItem,
+    Pill,
+    Problem,
+    type Icon,
+} from "./ui";
 
 export const places: { key: string; name: string; icon: Icon; about: string }[] = [
     { key: "pages", name: "Pages", icon: FileText, about: "Build, publish and share" },
-    { key: "library", name: "Library", icon: LayoutTemplate, about: "Sections, templates, footers" },
+    {
+        key: "library",
+        name: "Library",
+        icon: LayoutTemplate,
+        about: "Sections, templates, footers",
+    },
     { key: "images", name: "Images", icon: Image, about: "Pictures, icons and video" },
     { key: "data", name: "Data", icon: Database, about: "Tables, forms and messages" },
     { key: "settings", name: "Settings", icon: Settings2, about: "Look, links, websites, team" },
@@ -220,7 +235,15 @@ function Attention({ data, close }: { data: Data | null; close: () => void }) {
     );
 }
 
-function Finder({ close, create, help }: { close: () => void; create: () => void; help: () => void }) {
+function Finder({
+    close,
+    create,
+    help,
+}: {
+    close: () => void;
+    create: () => void;
+    help: () => void;
+}) {
     const { base, brand, go, can, open } = useStudio();
     const [term, setTerm] = useState("");
     const [found, setFound] = useState<Data[]>([]);

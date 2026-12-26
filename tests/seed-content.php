@@ -18,7 +18,6 @@ $group = $argv[1];
     'locations' => ['M25_location_directory', ['cards', 'list']],
     'contacts' => ['M26_form', ['stacked', 'two_column', 'compact']],
     'sticky' => ['M28_sticky_actions', ['bottom', 'top', 'floating']],
-    'manual-editor' => ['M23_statistics', []],
     'rankings' => ['M21_leaderboard', ['table', 'podium', 'cards']],
     'results' => ['M22_results_feed', ['list', 'cards', 'table']],
     'metrics' => ['M23_statistics', ['tiles', 'strip', 'large']],
@@ -41,19 +40,6 @@ $body = function ($en) use ($load, $copy) {
 
     return $body;
 };
-if ($group === 'manual-editor') {
-    require __DIR__.'/seed-manual.php';
-    $editor = json_decode(stream_get_contents(STDIN));
-    $actor = App\Models\User::create(['email' => $editor->email, 'name' => 'QA Editor', 'password' => $editor->password]);
-    Illuminate\Support\Facades\DB::table('members')->insert(['brand' => $brand, 'staff' => $actor->id, 'role' => 'Editor']);
-    $page = $load('page_shared_bindings');
-    $page->nodes = array_map($manual, ['rankings', 'results', 'metrics', 'agents', 'popups', 'locations', 'contacts', 'sticky']);
-    $entry = $save('pages', $page);
-    $release($entry);
-    echo json_encode(['id' => $entry->id, 'brand' => $brand]);
-
-    return;
-}
 $advanced = in_array($group, ['rankings', 'results', 'metrics', 'agents', 'locations', 'contacts', 'sticky', 'popups'], true);
 if ($advanced) {
     require __DIR__.'/seed-manual.php';

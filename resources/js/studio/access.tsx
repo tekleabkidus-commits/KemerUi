@@ -73,8 +73,7 @@ export function Authenticator({ mode }: { mode: "setup" | "challenge" | "replace
     const [setup, setSetup] = useState<Data | null>(null);
     const [codes, setCodes] = useState<string[]>([]);
     const replacing = mode === "replace";
-    const show = async (data: Data) =>
-        setSetup({ ...data, qr: await QRCode.toDataURL(data.uri) });
+    const show = async (data: Data) => setSetup({ ...data, qr: await QRCode.toDataURL(data.uri) });
     const begin = () => run(async () => show(await api("mfa/enroll", "POST")));
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();

@@ -22,11 +22,11 @@ Anonymous requests and incomplete MFA challenges retain normal session expiry. T
 
 ## Multiple accounts
 
-Open **Switch account** in the Studio sidebar.
+Open the account menu at the bottom of the Studio sidebar.
 
 - **Add another account** opens a fresh sign-in context without logging out the current account.
 - **Switch to [email]** changes the current tab to an already signed-in account.
-- **Sign out of this account** ends only the selected session. Other account contexts and other devices remain signed in.
+- **Sign out** ends only the selected session. Other account contexts and other devices remain signed in.
 
 To work in two accounts side by side, open Studio in another tab, then use **Add another account** in that tab. Each tab keeps the account selected in its own address. Switching one tab does not change another tab's editor. The existing unsaved-change guard runs before deliberate account switches.
 

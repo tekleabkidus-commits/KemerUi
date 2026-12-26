@@ -120,7 +120,9 @@ export function StudioProvider({
         (path, options = {}) => {
             const target = options.brand || brand;
             if (!mayLeave(() => go(path, options))) return false;
-            const url = accountUrl(target?.id ? "/admin/brands/" + target.id + "/" + path : "/admin");
+            const url = accountUrl(
+                target?.id ? "/admin/brands/" + target.id + "/" + path : "/admin",
+            );
             if (url !== location.pathname + location.search)
                 history[options.replace ? "replaceState" : "pushState"](null, "", url);
             shown.current = url;

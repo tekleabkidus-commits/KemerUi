@@ -36,7 +36,13 @@ import {
 import { Viewer } from "./viewer";
 
 /** Ready starting points. Each one is a short list of sections with sample content. */
-export const starters: { id: string; name: string; note: string; icon: Icon; sections: string[] }[] = [
+export const starters: {
+    id: string;
+    name: string;
+    note: string;
+    icon: Icon;
+    sections: string[];
+}[] = [
     {
         id: "promotion",
         name: "Promotions",
@@ -348,7 +354,11 @@ export function Items({ kind, heading = true }: { kind: string; heading?: boolea
                                         Make standard
                                     </Button>
                                 )}
-                                <ItemMenu item={item} standing={now} changed={() => list.reload()} />
+                                <ItemMenu
+                                    item={item}
+                                    standing={now}
+                                    changed={() => list.reload()}
+                                />
                             </div>
                         </article>
                     );

@@ -107,11 +107,7 @@ function Messages() {
                         </option>
                     ))}
                 </select>
-                <Search
-                    value={window.search}
-                    set={window.find}
-                    label="Find by receipt number"
-                />
+                <Search value={window.search} set={window.find} label="Find by receipt number" />
                 <Button icon={Download} disabled={!items.length} onClick={download}>
                     Save as spreadsheet
                 </Button>

@@ -194,9 +194,7 @@ try {
         assert.equal(await page.locator("select[name=topic]").inputValue(), "general");
         assert.ok(await page.getByRole("checkbox").isChecked());
     }
-    console.log(
-        "Rejected a stale revision with 409, retained answers and requested review.",
-    );
+    console.log("Rejected a stale revision with 409, retained answers and requested review.");
     const count = execFileSync(
         "php",
         [

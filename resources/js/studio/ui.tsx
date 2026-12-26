@@ -1,11 +1,4 @@
-import {
-    useEffect,
-    useId,
-    useRef,
-    useState,
-    type ComponentProps,
-    type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
     Check,
     ChevronLeft,

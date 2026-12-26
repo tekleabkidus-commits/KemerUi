@@ -449,7 +449,7 @@ export function DesignRail({
   );
 }
 
-export function MotionOrnaments({ family }: { family: string }) {
+function MotionOrnaments({ family }: { family: string }) {
   return (
     <span className="kd-ornaments" aria-hidden="true">
       <span className="kd-ambient" />

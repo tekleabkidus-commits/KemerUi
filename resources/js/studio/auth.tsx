@@ -29,7 +29,15 @@ export function signOut() {
 }
 
 /** The frame around every screen that is shown before the Studio opens. */
-export function Door({ title, text, children }: { title: string; text?: ReactNode; children: ReactNode }) {
+export function Door({
+    title,
+    text,
+    children,
+}: {
+    title: string;
+    text?: ReactNode;
+    children: ReactNode;
+}) {
     return (
         <main className="k-door">
             <aside aria-hidden="true">
@@ -73,7 +81,10 @@ export function SignIn() {
         say("");
         setSent("");
         try {
-            const result = await api(recover ? "recovery" : "session", "POST", { ...fields, token });
+            const result = await api(recover ? "recovery" : "session", "POST", {
+                ...fields,
+                token,
+            });
             if (!recover) location.href = destination();
             else if (token) location.href = accountUrl("/admin/login");
             else setSent(result.message);

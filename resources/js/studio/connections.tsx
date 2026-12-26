@@ -99,15 +99,7 @@ function Connectors() {
     );
 }
 
-function Connector({
-    item,
-    close,
-    saved,
-}: {
-    item?: Data;
-    close: () => void;
-    saved: () => void;
-}) {
+function Connector({ item, close, saved }: { item?: Data; close: () => void; saved: () => void }) {
     const { base } = useStudio();
     const { busy, error, run } = useAction();
     return (

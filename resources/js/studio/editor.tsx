@@ -349,11 +349,12 @@ function SectionMenu({
             )}
             {movable && (
                 <>
-                    {row.parent && rows.find((item) => item.n.id === row.parent)?.n.type_key !== "tabs" && (
-                        <MenuItem icon={FolderInput} onClick={() => act.into(row, "")}>
-                            Move out of the group
-                        </MenuItem>
-                    )}
+                    {row.parent &&
+                        rows.find((item) => item.n.id === row.parent)?.n.type_key !== "tabs" && (
+                            <MenuItem icon={FolderInput} onClick={() => act.into(row, "")}>
+                                Move out of the group
+                            </MenuItem>
+                        )}
                     {groupsFor(rows, row).map((group) => (
                         <MenuItem
                             key={group.n.id}
@@ -507,8 +508,7 @@ function VisualEditor({ initial }: { initial: Data }) {
     };
     const add = (section: Data) => {
         const after = rows.find((item) => item.n.id === adding?.after);
-        if (adding?.inside)
-            setNodes(change(nodes, adding.inside, (list) => [...list, section]));
+        if (adding?.inside) setNodes(change(nodes, adding.inside, (list) => [...list, section]));
         else if (after) setNodes(insert(nodes, after.parent, after.i + 1, section));
         else setNodes([...nodes, section]);
         setAdding(null);
@@ -553,7 +553,8 @@ function VisualEditor({ initial }: { initial: Data }) {
         select(id, cardId, at);
         showPanel("settings");
         // The same field again: nothing else changes, so ask for one more pass.
-        if (id === selected && at === tab) chooseCard((old) => (old === cardId ? cardId + " " : cardId));
+        if (id === selected && at === tab)
+            chooseCard((old) => (old === cardId ? cardId + " " : cardId));
     };
 
     const flow = usePublish(item, draft.flush, {
@@ -571,7 +572,16 @@ function VisualEditor({ initial }: { initial: Data }) {
         : { live: false, text: "" };
     const picture = useMemo(
         () => snapshot(asPage(item), ctx, settings!, actions),
-        [item, context.modules, context.media, context.footers, context.datasets, context.forms, settings, actions],
+        [
+            item,
+            context.modules,
+            context.media,
+            context.footers,
+            context.datasets,
+            context.forms,
+            settings,
+            actions,
+        ],
     );
     const back = () => go(kinds[kind].home);
     const container = adding?.inside && rows.find((item) => item.n.id === adding.inside)?.n;
@@ -659,21 +669,32 @@ function VisualEditor({ initial }: { initial: Data }) {
                                 inspect={(id: string, cardId?: string, at?: InspectorTab) => {
                                     const known = rows.some((item) => item.n.id === id);
                                     // A click inside a shared section selects the section itself.
-                                    if (known) select(id, cardId ?? (id === selected ? card : ""), at);
+                                    if (known)
+                                        select(id, cardId ?? (id === selected ? card : ""), at);
                                 }}
                                 commit={(id: string, field: InlineField, value: string) => {
                                     const target = rows.find((item) => item.n.id === id);
                                     if (target && ctx.edit)
                                         setNodes(
-                                            replace(nodes, target, writeInline(target.n, field, value)),
+                                            replace(
+                                                nodes,
+                                                target,
+                                                writeInline(target.n, field, value),
+                                            ),
                                         );
                                 }}
                             />
                         ) : (
                             <Empty icon={Layers} title="Start with a section">
-                                <p>Choose one with sample pictures and words, then make it yours.</p>
+                                <p>
+                                    Choose one with sample pictures and words, then make it yours.
+                                </p>
                                 {ctx.edit && (
-                                    <Button kind="primary" icon={Plus} onClick={() => setAdding({})}>
+                                    <Button
+                                        kind="primary"
+                                        icon={Plus}
+                                        onClick={() => setAdding({})}
+                                    >
                                         Add section
                                     </Button>
                                 )}
@@ -744,9 +765,7 @@ function VisualEditor({ initial }: { initial: Data }) {
                     close={() => show("")}
                 />
             )}
-            {dialog === "share" && (
-                <Share item={item} live={now.live} close={() => show("")} />
-            )}
+            {dialog === "share" && <Share item={item} live={now.live} close={() => show("")} />}
         </div>
     );
 }

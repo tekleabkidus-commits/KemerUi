@@ -1,5 +1,14 @@
 import { useEffect, type ReactNode } from "react";
-import { ArrowLeft, Check, CircleAlert, CloudOff, LoaderCircle, Redo2, Save, Undo2 } from "lucide-react";
+import {
+    ArrowLeft,
+    Check,
+    CircleAlert,
+    CloudOff,
+    LoaderCircle,
+    Redo2,
+    Save,
+    Undo2,
+} from "lucide-react";
 import { api, copy, type Data } from "../model";
 import { ago } from "../zone";
 import { kinds, useStudio } from "./context";
@@ -64,7 +73,13 @@ export function DraftBar({
     return (
         <>
             <header className="k-bar">
-                {back && <IconButton icon={ArrowLeft} label={"Back to " + kinds[item.kind].many} onClick={back} />}
+                {back && (
+                    <IconButton
+                        icon={ArrowLeft}
+                        label={"Back to " + kinds[item.kind].many}
+                        onClick={back}
+                    />
+                )}
                 {fixed ? (
                     <h1>{item.kind === "settings" ? "Look" : "Links"}</h1>
                 ) : (
@@ -80,7 +95,10 @@ export function DraftBar({
                 {editable && (
                     <span className={"k-saving " + phase} role="status">
                         {Glyph && (
-                            <Glyph size={14} className={phase === "saving" ? "k-spin" : undefined} />
+                            <Glyph
+                                size={14}
+                                className={phase === "saving" ? "k-spin" : undefined}
+                            />
                         )}
                         {manual ? "Not saved yet" : words[phase]}
                     </span>
@@ -142,7 +160,9 @@ export function DraftBar({
                     foot={
                         theirs ? (
                             <>
-                                <Button onClick={() => draft.adopt(theirs)}>Use their version</Button>
+                                <Button onClick={() => draft.adopt(theirs)}>
+                                    Use their version
+                                </Button>
                                 {!fixed && (
                                     <Button
                                         onClick={async () => {
@@ -213,4 +233,3 @@ export function DraftBar({
         </>
     );
 }
-

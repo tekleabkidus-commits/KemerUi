@@ -16,9 +16,6 @@ const kinds = [
     ["callout-warning", "Note, warning"],
 ] as const;
 
-export const kindOf = (block: Data): string =>
-    block.type + (block.level ? "-" + block.level : block.tone ? "-" + block.tone : "");
-
 /** Give blocks another kind and keep their words, bold, italic and links. */
 export function convert(blocks: Data[], kind: string): Data[] {
     const lines = blocks.flatMap((block): Data[][] =>
@@ -127,10 +124,11 @@ function readBlocks(root: HTMLElement): Data[] {
                   ]
                 : [];
         }
-        const holder = el || Object.assign(document.createElement("p"), {});
+        const holder = el || document.createElement("p");
         if (!el) holder.append(node.cloneNode());
         const plain = lines(holder).map((children) => ({ type: "paragraph", children }));
-        if (tag === "BLOCKQUOTE") return convert(plain, "callout-" + (el!.dataset.tone || "neutral"));
+        if (tag === "BLOCKQUOTE")
+            return convert(plain, "callout-" + (el!.dataset.tone || "neutral"));
         return /^H\d$/.test(tag)
             ? convert(plain, "heading-" + Math.min(4, Math.max(2, Number(tag[1]))))
             : plain;
@@ -247,10 +245,7 @@ export function RichBody({ title, field, value, change, lang, actions, ctx, limi
         const last = same
             ? Math.max(first, blockAt(range.current?.endContainer || null))
             : blocks.length - 1;
-        const made = convert(
-            blocks.length ? blocks.slice(first, last + 1) : empty.children,
-            kind,
-        );
+        const made = convert(blocks.length ? blocks.slice(first, last + 1) : empty.children, kind);
         const next = [...blocks.slice(0, first), ...made, ...blocks.slice(last + 1)];
         box.current!.replaceChildren(...next.map(draw));
         write(next);
@@ -308,7 +303,9 @@ export function RichBody({ title, field, value, change, lang, actions, ctx, limi
                         <option value="">{at.link ? "Remove link" : "Add a link"}</option>
                         {at.link && !known.some((item) => item.id === at.link) && (
                             <option value={at.link}>
-                                {at.link === UNLINKED ? "Choose a link" : "Missing link: " + at.link}
+                                {at.link === UNLINKED
+                                    ? "Choose a link"
+                                    : "Missing link: " + at.link}
                             </option>
                         )}
                         {known.map((item) => (

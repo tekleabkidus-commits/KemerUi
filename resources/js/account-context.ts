@@ -1,4 +1,4 @@
-export type SavedAccount = {
+type SavedAccount = {
     slot: string;
     id: string;
     name: string;

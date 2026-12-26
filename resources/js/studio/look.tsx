@@ -53,11 +53,7 @@ function Opened({ initial }: { initial: Data }) {
                 <Button onClick={() => show(true)}>Versions</Button>
                 <PublishButton version={draft.version} flow={flow} />
             </DraftBar>
-            {look ? (
-                <Look draft={draft} tab={tab} setTab={setTab} />
-            ) : (
-                <Links draft={draft} />
-            )}
+            {look ? <Look draft={draft} tab={tab} setTab={setTab} /> : <Links draft={draft} />}
             {history && (
                 <History
                     item={draft.item}

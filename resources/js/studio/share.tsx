@@ -110,13 +110,15 @@ export function SharePanel({ item, live }: { item: Data; live: boolean }) {
         <div className="k-share">
             {!live && (
                 <p className="k-note">
-                    This {page ? "page" : "section"} is not live yet. You can copy the script now. It
-                    starts working when you publish.
+                    This {page ? "page" : "section"} is not live yet. You can copy the script now.
+                    It starts working when you publish.
                 </p>
             )}
             <section>
                 <h3>{page ? "Script for this page" : "Script for this section"}</h3>
-                <p>Paste it into the website where the {page ? "page" : "section"} should appear.</p>
+                <p>
+                    Paste it into the website where the {page ? "page" : "section"} should appear.
+                </p>
                 <CodeBox
                     value={script(item)}
                     label="Page script"

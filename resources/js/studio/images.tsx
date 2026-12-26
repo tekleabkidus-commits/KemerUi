@@ -5,17 +5,7 @@ import { isPicture, picture, size } from "../media";
 import { api, type Data } from "../model";
 import { useStudio } from "./context";
 import { useAction, useQuery, useWindow } from "./hooks";
-import {
-    Button,
-    Dialog,
-    Empty,
-    Head,
-    Loading,
-    Pager,
-    Pill,
-    Problem,
-    Search,
-} from "./ui";
+import { Button, Dialog, Empty, Head, Loading, Pager, Pill, Problem, Search } from "./ui";
 
 const bytes = (value: number) =>
     value > 1048576 ? (value / 1048576).toFixed(1) + " MB" : Math.ceil(value / 1024) + " KB";
@@ -119,10 +109,7 @@ export function Images() {
             <Problem>{list.error}</Problem>
             {!list.data && !list.error && <Loading />}
             {list.data && !items.length && (
-                <Empty
-                    icon={ImagePlus}
-                    title={window.search ? "Nothing found" : "No images yet"}
-                >
+                <Empty icon={ImagePlus} title={window.search ? "Nothing found" : "No images yet"}>
                     {window.search
                         ? "Try another word."
                         : "Upload PNG, JPG, WebP, AVIF or SVG pictures, MP4 videos and VTT subtitles."}
@@ -293,9 +280,7 @@ function Details({
                         </button>
                     ))}
                     {usage.data && !used && <p>Not used yet.</p>}
-                    {usage.data?.live.length > 0 && (
-                        <p>Live on {usage.data?.live.join(", ")}.</p>
-                    )}
+                    {usage.data?.live.length > 0 && <p>Live on {usage.data?.live.join(", ")}.</p>}
                     {can.edit && drafts.length > 0 && asset.state === "ready" && (
                         <Button onClick={() => replace(true)}>Replace everywhere</Button>
                     )}

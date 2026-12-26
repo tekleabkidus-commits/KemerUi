@@ -16,7 +16,7 @@ This specification expands that request into 28 module families, a typed module 
 | ADR-004 | Immutable brand release manifests with an atomic live pointer | Gives consistent footer/shared-content publication and reviewable rollback; requires explicit dependency and conflict management. |
 | ADR-005 | Brand-default, selected and no-footer modes | Directly satisfies per-page attachment control while keeping one dedicated footer editor. |
 | ADR-006 | Structured content and constrained styles | Makes validation, versioning, responsive controls and safe rendering predictable; arbitrary staff JavaScript is outside normal editing. |
-| ADR-007 | English and Amharic from the foundation | Prevents late redesign for text expansion, font coverage and localized content. |
+| ADR-007 | English only. The owner removed the second language on 2026-12-26 | One language makes every page faster to write and publish. Texts keep their `en` key, so stored pages stay valid. Statements about Amharic in other specifications no longer apply. |
 | ADR-008 | 20 core and 8 advanced modules, all in full scope | Supports useful staged delivery while retaining the user's broad module requirement. |
 | ADR-009 | Stable public IDs independent of slug | Existing embed codes survive page renaming and new publications. |
 | ADR-010 | Media references pinned at publication | Replacing an image does not silently alter old published versions or rollback results. |

@@ -5,17 +5,7 @@ import { api, label, type Data } from "../model";
 import { ago, showDate } from "../zone";
 import { kinds, useStudio } from "./context";
 import { useAction, useQuery, useWindow } from "./hooks";
-import {
-    Button,
-    Card,
-    Dialog,
-    Loading,
-    Pager,
-    Pill,
-    Problem,
-    Search,
-    Tabs,
-} from "./ui";
+import { Button, Card, Dialog, Loading, Pager, Pill, Problem, Search, Tabs } from "./ui";
 
 const states: Record<string, [string, string]> = {
     published: ["Published", "live"],

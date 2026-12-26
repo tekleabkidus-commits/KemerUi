@@ -71,7 +71,8 @@ export function usePublish(
     const send = useCallback(
         async (extra: Data = {}): Promise<void> => {
             const saved = await save();
-            if (!saved) throw Error("Your last changes are not saved yet, so nothing was published.");
+            if (!saved)
+                throw Error("Your last changes are not saved yet, so nothing was published.");
             const body = { version: saved.version, timezone: zone, ...extra };
             // Repeating the same request after a lost answer must not publish twice.
             const text = JSON.stringify(body);
@@ -380,12 +381,7 @@ export function PublishButton({
             {now && <Pill tone={now.tone}>{now.text}</Pill>}
             {can.publish && (
                 <div className="k-split">
-                    <Button
-                        kind="go"
-                        icon={Rocket}
-                        busy={flow.busy}
-                        onClick={() => flow.publish()}
-                    >
+                    <Button kind="go" icon={Rocket} busy={flow.busy} onClick={() => flow.publish()}>
                         Publish
                     </Button>
                     <Menu label="More ways to publish" trigger={<ChevronDown size={16} />}>

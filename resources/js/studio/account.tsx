@@ -29,9 +29,7 @@ export function Account() {
                     timezone: form.get("timezone"),
                     reduce_motion: form.has("reduce_motion"),
                     compact: form.has("compact"),
-                    notifications: Object.fromEntries(
-                        notices.map(([key]) => [key, form.has(key)]),
-                    ),
+                    notifications: Object.fromEntries(notices.map(([key]) => [key, form.has(key)])),
                 }),
             );
             await refreshSession();
@@ -101,9 +99,7 @@ export function Account() {
                         <a
                             className="k-btn"
                             href={accountUrl(
-                                user.enrolled
-                                    ? "/admin/replace-authenticator"
-                                    : "/admin/enroll",
+                                user.enrolled ? "/admin/replace-authenticator" : "/admin/enroll",
                             )}
                         >
                             {user.enrolled ? "Replace authenticator" : "Set up authenticator"}
@@ -120,9 +116,7 @@ export function Account() {
                         <Laptop size={16} />
                         <span>
                             <strong>{device.current ? "This device" : "Another device"}</strong>
-                            <small>
-                                Active {ago(device.last_activity, preferences.timezone)}
-                            </small>
+                            <small>Active {ago(device.last_activity, preferences.timezone)}</small>
                         </span>
                         {device.current ? (
                             <Pill tone="live">Now</Pill>

@@ -27,7 +27,7 @@ The environment draft was saved with an install script and a startup guide. On 2
 
 ## Checks after eaf7e52
 
-The local combination above also ran the PostgreSQL and Redis pre-dispatch drill, a same-origin application rollback between different renderer builds, and keyboard, language and iframe checks. Chromium emulated portrait and landscape safe-area insets. Physical devices, actual assistive technology, external service qualification and support-window approval remain open. See the [current continuation record](../validation/CONTINUATION.md) for the tested commits. Cloud draft revision 3 still requires publication and fresh-task startup verification.
+The local combination above also ran the PostgreSQL and Redis pre-dispatch drill, a same-origin application rollback between different renderer builds, and keyboard and iframe checks. Chromium emulated portrait and landscape safe-area insets. Physical devices, actual assistive technology, external service qualification and support-window approval remain open. See the [current continuation record](../validation/CONTINUATION.md) for the tested commits. Cloud draft revision 3 still requires publication and fresh-task startup verification.
 
 
 ### Environment publication check after 34d9edf

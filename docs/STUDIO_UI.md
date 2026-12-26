@@ -1,123 +1,75 @@
-# Studio interface implementation
+# Studio
 
-## Current account and module navigation updates
+The Studio at `/admin` makes pages and shows them on other websites. It is in English only. It has five places: **Pages**, **Library**, **Images**, **Data** and **Settings**. The code is in `resources/js/studio`, and it draws pages with the same renderer as the public site.
 
-The **Switch account** menu adds another account, switches this tab, or signs out only the selected account. Other tabs keep their own account context; switching respects unsaved edits. Authenticator prompts are temporarily paused and completed database sessions persist as described in [Staff sign-in and account switching](SIGN_IN.md).
+## From idea to a page on your website
 
-The seven edited families appear first under **Updated modules · 1–7**: **1. Animated icon navigation**, **2. Payment banners**, **3. Countdown banners**, **4. Social banners**, **5. Floating & sticky banners**, **6. Promotion cards carousel**, and **7. Support & contact panels**. The other 21 families remain in **Other modules**. Search recognizes the original names and IDs as well as the new labels. This changes editorial labels and ordering only; saved module type keys, 86 layout variants, design IDs, animation IDs and public rendering stay intact.
+| Step | What you do | What happens |
+| --- | --- | --- |
+| Create | **New page**, a name and a starting layout | A private draft is made and the editor opens |
+| Edit | Click a text, or a section and its settings | The draft is saved while you work |
+| View | The eye | The finished page opens on phone, tablet or desktop width. Visitors see nothing |
+| Publish | One press | The page goes live before the button is ready again, together with the parts it needs |
+| Share | Allow the website once, copy the script | The page appears where the script is pasted, with the right height |
 
-This change implements the approved Studio concept in the existing Laravel and React CMS. It uses the current database, permissions, publication pipeline and public renderer. The static prototype is a design reference; it is not installed as a second CMS or a browser-local content database.
+The script of a page never changes. Later versions appear without touching the website again.
 
-## Editing workflow
+## The editor
 
-1. Open **Pages → Create page**. Choose a starter, a name and slug, enabled languages, and a footer choice. Published templates can also create independent pages.
-2. Click eligible text directly on the canvas. The selected language is edited independently. Rich-text marks, links and surrounding content are retained. Ambiguous matches remain editable in the inspector.
-3. Select a module or an individual card. Use **Content**, **Design**, **Motion**, **Image** and **More** to reach its existing fields. Per-card design and motion inherit from the module until an override is selected.
-4. Use the visual **Add modules** chooser to inspect populated samples, variants and animation options. Layers, duplicate, ordering, visibility, media selection, focal points and responsive preview widths remain available. Page settings expose localized search titles/descriptions, indexing and standalone/embed delivery controls. Brand appearance includes typography and content width.
-5. Autosave follows the workspace preference. **Save** and **Ctrl/Command S** remain available. Conflict comparison, tab recovery, undo/redo and permission checks remain connected to the original save pipeline.
-6. Preview the saved draft, then review, schedule or publish through the existing reviewed publication flow. Opening a global dialog keeps the editor mounted and retains undo history.
+- **Left**: the sections of the page. Drag them, or use the menu beside each one to move, duplicate, hide, group or remove it. **Add section** offers all 28 kinds with their 86 layouts and the ready designs, with a search.
+- **Middle**: the page. Click a text to write in it. The selected section has buttons for up, down, duplicate and remove.
+- **Right**: the settings of the selected section under **Content**, **Design**, **Motion**, **Image** and **More**. Long text has buttons for bold, italic, headings, lists and links.
+- **Top**: undo, redo, page width, **View**, **Share** and **Publish**. The arrow beside Publish has **Publish later**. The menu has versions, offline, duplicate, copy to another brand, save as template and trash.
 
-## Navigation
+Saving waits for a short pause in typing. **Ctrl/⌘ S** saves at once. When two people change the same page, the second one chooses between both versions or keeps their own as a copy. Leaving with unsaved work asks first. The work can stay in the browser tab and is offered again later.
 
-The sidebar has three groups. **Work** (Overview, Pages, Media library, Inbox, Publishing) and **Build** (Module library, Shared modules, Templates, Standard footers, Forms, Datasets, Translations) are always visible. **Settings** holds occasional administration (Brand appearance, Destinations, Embeds & domains, Team & access, Brands, Workspace settings, Operations, Activity log, Archive). It starts closed and opens itself while one of its screens is active.
+A button without a link is shown, but cannot be pressed. Publish says how many there are and offers to fill them in.
 
-Browser Back and Forward move between screens. Back also closes an open editor, after the usual unsaved-changes prompt. Design & motion is a tab of the Module library. Approved origins are edited only in Embeds & domains.
+## What Publish does
 
-An unpublished draft can be put away with **More actions → Archive** and brought back from **Settings → Archive**. Published content must be withdrawn first, and a queued or scheduled publication must be cancelled first. Archived drafts no longer appear in ordinary lists.
+`GET {kind}/{id}/publish` answers what would happen, and `POST {kind}/{id}/publish` does it (`App\GoLive`):
 
-## Screen coverage
+1. It finds shared sections, tables, forms, footers, links and the brand look that the page uses and that were never published.
+2. It builds all of them with the page in memory. If something is missing, nothing changes and the answer names the section and the field.
+3. It publishes the parts first and then the page, before the request ends. No worker is needed. Repeating a request never publishes twice.
 
-| Screen               | Connected behavior                                                                                                                |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Overview             | Recent content, real readiness data, creation and direct editing shortcuts                                                        |
-| Pages                | Search, language filtering, creation, editing and existing resource actions                                                       |
-| Module library       | All 28 original families and 86 layouts with actual-renderer samples                                                              |
-| Templates            | Independent pages from published templates and template editing                                                                   |
-| Design & motion      | Six numbered collections, 30 unique presets and independent animations                                                            |
-| Media library        | Existing uploads, metadata, replacement, processing and usage                                                                     |
-| Shared modules       | Reusable modules, linked consumers and revisions                                                                                  |
-| Standard footers     | Separate footer editing, page choices and dependency review                                                                       |
-| Translations         | Side-by-side English/Amharic plain localized fields with versioned draft saves; structured rich text remains in the visual editor |
-| Forms                | Existing definition, validation, privacy and success-message editing                                                              |
-| Inbox                | Permission-scoped retained submissions, New/Open/Resolved triage and visible-page CSV export                                      |
-| Datasets             | Existing manual and provider-backed dataset workflow                                                                              |
-| Publishing           | Reviewed releases, scheduling, operation details and exact revision history                                                       |
-| Embeds & domains     | Standalone URLs, iframe/loader snippets, scoped placements, approved origins and actor-owned private previews                     |
-| Destinations         | Existing typed destinations and consumer review                                                                                   |
-| Operations           | Actual publication jobs, failed media and pending delivery receipts; authorized recovery links/actions                            |
-| Brands               | Creation, independent cloning, metadata, reviewed archival and restoration                                                        |
-| Brand appearance     | Theme, languages, tokens, defaults and standard-footer settings                                                                   |
-| Team & access        | Invitations, roles, inbox/integration grants and ownership workflows                                                              |
-| Activity log         | Existing audit records and readable detail inspection                                                                             |
-| Archive              | Bounded search across archived documents/media and reviewed private restoration                                                   |
-| Workspace settings   | Owner-managed preferences and actual deployment-configuration summaries                                                           |
-| My account           | Profile, editing preferences, security, sessions and attention-panel preferences                                                  |
-| Help & shortcuts     | The path from idea to published page, keyboard shortcuts and editor guidance |
-| Authentication       | Studio styling around the existing sign-in, MFA, recovery and invitation flows                                                    |
+It asks one short question only when it has to: a button has no link, a legal or urgent notice changes, the page was taken offline, or the page was put back to an older version. In the last case the new version has to be looked at first.
 
-The small-screen interface uses a navigation drawer and editor panels. The command palette is available with **Ctrl/Command K** or **/**; **N** starts page creation and **?** opens help when typing is not in progress.
+A scheduled page goes out with the brand as it is at that time. The schedule stops only when the same page was published or put back in the meantime.
 
-Brand appearance uses compact **Colors**, **Typography**, **Logo**, **Languages**, **Footer** and **Advanced** sections beside a persistent live preview. Optional corner choices are 0, 8, 16 and 24 pixels; page and module overrides take precedence. The optional brand logo uses a ready image from the same brand. Editors can choose **Use brand logo** in an individual module image field; saving a brand logo does not insert a public header or replace existing module images. These optional choices remain absent in existing settings until selected. Publication includes the selected logo's normal media protections, and independent brand clones never retain a foreign-brand asset reference.
+**Versions** shows every published version. **Show this version** puts it back at once, and **Use in draft** copies it into the private draft. **Take offline** and **Put back online** act at once and do not touch the draft.
 
-## Numbering and design compatibility
+## The other places
 
-Every original module display name begins with **`1. `**, for example **1. Hero banner** and **1. Support/contact panel**. Stable type keys, module IDs and the 86 original variant keys are unchanged. This is a display-name change, not a destructive content migration.
+| Place | Contents |
+| --- | --- |
+| Library | Section designs, shared sections, templates, footers |
+| Images | Upload, search, name, folder, tags, description, replace everywhere, where used |
+| Data | Tables for rankings and results, forms, messages with CSV export |
+| Settings | Look, links, websites and named places, team, history and activity, trash, brands and workspace, connections and system, my account |
 
-| Collection                  | Presets | Compatible family                      |
-| --------------------------- | ------: | -------------------------------------- |
-| 1. Category Navigation      |       5 | Icon navigation                        |
-| 2. Payment Banners          |       5 | Payment actions                        |
-| 3. Countdowns               |       5 | Countdown                              |
-| 4. Social Banners           |       5 | Social strip and Support/contact panel |
-| 5. Floating Sticky Banners  |       5 | Sticky actions                         |
-| 6. Promotion Cards Carousel |       5 | Promotion collection                   |
+A shared section changes on every page that follows it as soon as it is published. **Named places** are optional: a script for a fixed spot whose page can be changed later. **Ctrl/⌘ K** searches everything, **N** starts a page and **?** opens the help.
 
-The promotion choices include five approved source concepts: **D04 Neon Arena**, **D06 Champions Ticket**, **D08 Stacked Depth**, **D09 Panorama Rail** and **D10 Pocket Tiles**. Their UI numbers are 1–5 within the promotion collection. All 13 promotion samples remain available. Each design supports all five animation choices, including Cascade Reveal, Gentle 3D and Light Sweep, independently at module and card level.
+Owners, administrators, publishers, editors and viewers see the same places. Buttons they may not use are not shown, and the server checks every request again.
 
-Each specialized collection retains its five existing animation choices. The remaining 21 families additionally expose the five optional general styles: **Smooth Slide**, **Floating Glide**, **Cascade Reveal**, **Gentle 3D** and **Light Sweep**. Choosing no animation retains the existing presentation. Motion pauses when hidden, out of view or under relevant focus/hover conditions and respects reduced-motion preferences.
+## Designs and motion
 
-Support/contact now exposes the five approved social/contact styles and independent channel overrides while retaining support hours and response notes. No default public layout is changed merely by opening the new Studio interface.
+Seven families have ready designs: animated icon navigation, payment banners, countdown banners, social banners, floating and sticky banners, promotion cards and support panels. A design and a motion are chosen separately, for the whole section or for one card. Motion stops when the section is out of view or when the visitor prefers less motion. See [design options](DESIGN_OPTIONS.md).
 
-## Persistence and access
+## Requests of the Studio
 
-Migration `2026_12_25_000014_studio_preferences.php` adds defaulted workspace preferences/version and submission status/version columns. It does not rewrite existing document bodies, releases, media or keys. Apply it through the normal deployment migration step before serving the updated interface.
+All of them start with `/api/v1/studio/brands/{brand}/` and check the role of the person.
 
-New Studio endpoints are brand-scoped:
+- `GET/PUT workspace`: preferences. Owner only, with `If-Match`.
+- `GET archive`, `POST archive/{kind}/{id}/restore`: the trash.
+- `GET previews`: the private previews that this person made.
+- `GET operations`: recent publishing, failed images and deliveries, without content.
+- `GET integrations/{placements|connectors}`: search and versions.
+- `PATCH submissions/{id}`: the state of a message.
+- `PUT origins`: allowed websites. `localhost` and `127.0.0.1` with a port are accepted to try a script on your own computer.
 
-- `GET/PUT workspace`: actual preferences; owner-only writes with `If-Match` and workspace locking.
-- `GET archive`, `POST archive/{kind}/{id}/restore`: private restore with explicit review and current version. Disabled flags and live release pointers remain unchanged. Media needs its original private file and returns through the normal processor.
-- `GET previews`: only the current actor's unexpired grants; private snapshots are excluded.
-- `GET operations`: bounded jobs, failed media and delivery counts; raw candidate payloads are excluded.
-- `GET integrations/{placements|connectors}`: integration permission, bounded search, safe configuration fields and ETags.
-- `PATCH submissions/{id}`: inbox permission, retention, workspace/brand locks and version preconditions.
+Drafts, media and versions are described in [API](API.md), and accounts in [sign-in](SIGN_IN.md).
 
-Inbox export covers the visible page only. Cells are quoted and formula-like content is escaped. Expired submissions are excluded before their content is decrypted. Personal attention preferences are merged without erasing unrelated preferences.
+## Checks
 
-## Verification scope
-
-Focused tests cover inline editing and rich-text preservation, complete inspector-field coverage, array item defaults, navigation/access, translations, exports, workspace concurrency, scoped restoration, private preview inventory, operations redaction, inbox retention and integration configuration. CI also exercises the real Laravel application in Chromium using an explicitly guarded synthetic testing database.
-
-During implementation, exact renderer comparisons against the starting main tree covered 172 standard bilingual variant outputs and 290 existing bilingual design/motion outputs: **462 unchanged outputs**. Additional structure comparisons covered 210 new general-motion cases. These comparisons preserve existing design output; they are not a substitute for external release acceptance.
-
-Local browser review uses production React components with explicit synthetic API fixtures outside the repository. That harness is not shipped. Full PHP and real backend browser results are established by the delivered GitHub Verify run.
-
-No acceptance-register outcomes are promoted by this interface change. Existing provider transport, native host integration, physical-device, assistive-technology, staging and operational signoffs retain their prior status. Email, object storage and CDN panels report configuration; they do not claim a live external delivery check. The approved full-site UI does not create a fictitious backup, monitoring or provider connection.
-
-## Deployment
-
-The deployment destination remains the existing **KemerUi CMS on Laravel Cloud**. Build assets and run additive migrations using the application's normal deployment configuration. Existing application keys, persistent storage, database contents and publication artifacts must be retained. A GitHub merge alone is not proof of a successful Laravel Cloud deployment.
-
-## Catalogue image follow-up
-
-The approved Studio implementation was merged first in PR #2 at `b292c0ed6c162413bfd66346eccc38ef439fd4df`. The subsequent image-only follow-up fills missing optional artwork in the standard Module gallery, using the landscape illustration supplied in `KemerUi_Design_Catalogue_79ee7fc(1).zip`.
-
-| Module | Preview image slots filled | Layouts |
-| --- | --- | ---: |
-| M04 Promotion collection | Each sample promotion card | 3 |
-| M08 Step guide | Each sample step | 3 |
-| M19 App/download | Sample app artwork | 3 |
-| M27 Popup/drawer | Sample campaign artwork | 3 |
-
-These 12 gallery layouts reuse `public/sample-landscape.svg`, which is byte-identical to the supplied catalogue asset. The attachment contains one landscape illustration and the existing silent demo video; it does not contain additional module photographs. No duplicate asset files or media records are added.
-
-The module chooser and new-page starters already illustrate all 31 image-capable layouts across ten families. Their stadium artwork and promotion atlases remain unchanged. Existing gallery image references, saved pages, uploads and public module rendering are preserved. Text, icon and data layouts retain their intended appearance. Preview-only sample image objects do not contain fabricated asset IDs and cannot satisfy publication media requirements.
+`npm test` covers the editor's rules without a browser. `tests/studio-pages.mjs`, `studio-publish.mjs`, `studio-places.mjs`, `studio-settings.mjs` and `studio-accounts.mjs` work through the real application in Chromium, including a second website that shows a page by its script. [CI](../.github/workflows/check.yml) runs all of them.

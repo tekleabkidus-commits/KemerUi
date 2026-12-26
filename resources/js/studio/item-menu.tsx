@@ -18,8 +18,7 @@ import { Share } from "./share";
 import { Thumb } from "./thumb";
 import { Button, Dialog, Loading, Menu, MenuItem, Pager, Pill, Problem } from "./ui";
 
-export const visual = (kind: string) =>
-    ["pages", "modules", "templates", "footers"].includes(kind);
+export const visual = (kind: string) => ["pages", "modules", "templates", "footers"].includes(kind);
 
 /** Earlier published versions, with one button to use one again. */
 export function History({
@@ -243,7 +242,12 @@ export function ItemMenu({
                             if (yes)
                                 await run(async () => {
                                     const { etag } = await current();
-                                    const next = await api(path + "/offline", "POST", undefined, etag);
+                                    const next = await api(
+                                        path + "/offline",
+                                        "POST",
+                                        undefined,
+                                        etag,
+                                    );
                                     say("The page is offline.");
                                     changed(next);
                                 });

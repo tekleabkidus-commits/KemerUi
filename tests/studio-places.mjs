@@ -103,10 +103,11 @@ await run("places", async (passed, picture) => {
     await dialog(page)
         .getByLabel("Description for people who cannot see it")
         .fill("A stadium at night");
-    await button(dialog(page), "Save").click();
-    await page.waitForFunction(
-        () => !document.querySelector("dialog[open]") || document.querySelector(".k-toast"),
+    const stored = page.waitForResponse(
+        (answer) => answer.request().method() === "PATCH" && answer.url().includes("/media/"),
     );
+    await button(dialog(page), "Save").click();
+    assert.equal((await stored).status(), 200);
     const files = await read(page, api + "media?page=1&search=stadium");
     assert.ok(
         files.items.some(
