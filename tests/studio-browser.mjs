@@ -19,11 +19,22 @@ export const browser = await chromium.launch({
 
 const failures = [];
 let active;
+const open = new Set();
+const refused = [];
+const at = (request) => request.method() + " " + new URL(request.url()).pathname;
 export function watch(page) {
     active = page;
     page.setDefaultTimeout(8000);
     page.on("pageerror", (error) => failures.push(error.message));
+    page.on("request", (request) => open.add(request));
+    page.on("requestfinished", (request) => open.delete(request));
+    page.on("requestfailed", (request) => {
+        open.delete(request);
+        refused.push(at(request) + " " + request.failure()?.errorText);
+    });
     page.on("response", (response) => {
+        if (response.status() >= 400)
+            refused.push(at(response.request()) + " " + response.status());
         if (response.status() >= 500)
             failures.push(response.status() + " " + new URL(response.url()).pathname);
     });
@@ -127,6 +138,8 @@ export async function run(name, steps) {
     } catch (error) {
         await active?.screenshot({ path: file + "-failure.png" }).catch(() => {});
         // The hosted log has no pictures, so say in words what was open.
+        console.error("UNANSWERED " + [...open].map(at).join(", "));
+        console.error("REFUSED " + refused.slice(-15).join(", "));
         for (const frame of active?.frames() || []) {
             const text = await frame
                 .evaluate(() => (document.querySelector("dialog[open]") || document.body).innerText)

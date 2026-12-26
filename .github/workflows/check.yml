@@ -71,7 +71,7 @@ jobs:
           php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
           php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/kemer-studio-server.log" 2>&1 &
           kemer_ui_pid=$!
-          trap 'kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
+          trap 'code=$?; [ "$code" = 0 ] || tail -40 "$RUNNER_TEMP/kemer-studio-server.log"; kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8000/up > /dev/null; then break; fi
             sleep 1
