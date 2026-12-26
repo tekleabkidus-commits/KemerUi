@@ -1,5 +1,11 @@
 # KemerUi on Laravel Cloud · controlled test
 
+## Current sign-in policy
+
+The owner-requested policy now pauses authenticator prompts for staff and keeps completed database sessions signed in until logout or revocation. Deploy the latest main with additive migration `2026_12_26_000015_persistent_sign_in`; the defaults are `CMS_MFA_ENABLED=false` and `CMS_PERSISTENT_SIGN_IN=true`. Existing enrolled accounts can use their email and password. Use **Switch account → Add another account** for simultaneous accounts. See [Staff sign-in and account switching](SIGN_IN.md) for persistence, browser limits and the reversible MFA setting.
+
+The earlier single-owner staging exception below remains a legacy option when the global pause and persistence flags are explicitly disabled.
+
 Use the [candidate record](../validation/HOSTED_TEST.md) and the [tester checklist](HOSTED_TEST_CHECKLIST.md). This environment is for synthetic content before user acceptance. Production, retained installations and customer domains stay untouched.
 
 ## Start in the dashboard
@@ -103,3 +109,4 @@ php artisan cms:integrations
 ## Sources and limits
 
 Checked Laravel's [CLI deployment guide](https://github.com/laravel/cloud-cli/blob/b55c1ada7386ab19c0eea1833d66c13a0910b391/skills/deploying-to-cloud/SKILL.md), [API schema](https://github.com/laravel/cloud-cli/blob/b55c1ada7386ab19c0eea1833d66c13a0910b391/openapi/cloud-api.json), [Cloud resources](https://github.com/laravel/terraform-provider-laravel/tree/1b5ba48ca8d5a81dc7abd8fa5b28ff75add4d3dd/docs/resources), [PHP base layer](https://github.com/laravel/cloud-docker-php/blob/c332a3aec0e5c7b14c708058fdabcbb00b975502/README.md) and the locked framework CloudBootstrapper. The hosted [deployments](https://laravel.com/cloud/docs/deployments), [base images](https://laravel.com/cloud/docs/base-images) and [add-ons](https://laravel.com/cloud/docs/build-add-ons) site was network-restricted. Confirm the actual image, FFmpeg entitlement, quotas, costs and process support in the selected account.
+

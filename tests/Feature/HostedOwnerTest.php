@@ -24,7 +24,8 @@ class HostedOwnerTest extends TestCase
         DB::table('workspaces')->insert(['id' => Str::uuid(), 'owner' => $owner->id, 'name' => 'Test']);
         config(['session.driver' => 'database', 'session.lifetime' => 120, 'session.lottery' => [100, 100],
             'session.secure' => true, 'session.http_only' => true, 'session.encrypt' => true, 'session.domain' => null,
-            'app.debug' => false, 'cms.hosted_test' => true, 'cms.test_password_only_owner' => $email]);
+            'app.debug' => false, 'cms.hosted_test' => true, 'cms.test_password_only_owner' => $email,
+            'cms.mfa_enabled' => true, 'cms.persistent_sign_in' => false]);
         $this->app['env'] = 'staging';
         (new AppServiceProvider($this->app))->boot();
         $this->withCredentials()->withHeader('Sec-Fetch-Site', 'same-origin');
@@ -143,3 +144,4 @@ class HostedOwnerTest extends TestCase
         $this->getJson('/api/v1/studio/session')->assertUnauthorized();
     }
 }
+

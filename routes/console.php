@@ -176,14 +176,18 @@ Artisan::command('cms:first-owner {origin} {email} {workspace}', function () {
 
         return 1;
     }
-    $this->info('Owner created. Remove the verifier and enroll MFA at /admin.');
+    $this->info(config('cms.mfa_enabled') === true
+        ? 'Owner created. Remove the verifier and enroll MFA at /admin.'
+        : 'Owner created. Remove the verifier and sign in at /admin. Authenticator verification is paused.');
 
     return 0;
 })->purpose('Initialize one empty isolated hosted test workspace');
 
 Artisan::command('cms:cloud-test {--configuration} {--wiring} {--status}', function () {
     $this->line('Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.');
-    if (App\HostedOwner::enabled()) {
+    if (config('cms.mfa_enabled') !== true) {
+        $this->line('Authenticator verification is paused. Password sign-in and existing access permissions remain required.');
+    } elseif (App\HostedOwner::enabled()) {
         $this->warn('Test owner password-only mode is enabled. Restore MFA before security qualification.');
     }
     $checks = HostedTest::configuration();

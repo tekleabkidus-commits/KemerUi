@@ -22,7 +22,7 @@ abstract class BrandCase extends TestCase
 
     public function actingAs($user, $guard = null)
     {
-        return parent::actingAs($user, $guard)->withSession(['second_factor' => $user->id]);
+        return parent::actingAs($user, $guard)->withSession(['second_factor' => $user->id, 'password_authenticated' => null]);
     }
 
     protected function assign(User $u, string $role)

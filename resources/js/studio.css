@@ -1,3 +1,5 @@
+@import "./module-labels.css";
+
 * {
     box-sizing: border-box;
 }

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'mfa_enabled' => env('CMS_MFA_ENABLED', false),
+    'persistent_sign_in' => env('CMS_PERSISTENT_SIGN_IN', true),
     'hosted_test' => env('CMS_HOSTED_TEST', false),
     'test_password_only_owner' => env('CMS_TEST_PASSWORD_ONLY_OWNER'),
     'purge_url' => env('CMS_PURGE_URL'),

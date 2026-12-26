@@ -20,6 +20,8 @@ class Studio
         if (HostedOwner::eligible($r->user())) {
             $r->session()->put('test_owner', $r->user()->id);
         }
+        $r->session()->put('password_authenticated', $r->user()->id);
+        $r->session()->put('password_hash_'.Auth::getDefaultDriver(), Auth::guard()->hashPasswordForCookie($r->user()->getAuthPassword()));
         $r->session()->put('password_until', now()->addMinutes(5)->timestamp);
 
         return ['ok' => true];
@@ -55,7 +57,7 @@ class Studio
     {
         $actor = auth()->id();
 
-        return ['user' => auth()->user(), 'archived' => BrandLifecycle::archived(), 'workspaces' => DB::table('workspaces')->whereOwner($actor)->get(), 'brands' => Scope::brands($actor)->orderBy('b.name')->get()];
+        return ['user' => auth()->user(), 'account_context' => request()->attributes->get('account_context'), 'archived' => BrandLifecycle::archived(), 'workspaces' => DB::table('workspaces')->whereOwner($actor)->get(), 'brands' => Scope::brands($actor)->orderBy('b.name')->get()];
     }
 
     public static function defaults()

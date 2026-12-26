@@ -1,3 +1,4 @@
+import { accountUrl } from "./account-context";
 import { useReferences, useChoices, Choices } from "./choices";
 import { Destinations } from "./destinations";
 import { TranslationReview } from "./translation-review";
@@ -312,7 +313,9 @@ function BrandThemePreview({ settings, snapshot, lang, footer }: Data) {
                 {logoVariant ? (
                     <img
                         className="studio-brand-preview-logo"
-                        src={"/media/" + logo.asset_id + "/" + logoVariant.file}
+                        src={accountUrl(
+                            "/media/" + logo.asset_id + "/" + logoVariant.file,
+                        )}
                         alt={
                             logo.decorative
                                 ? ""
@@ -1159,7 +1162,11 @@ export function Editor({ initial, ctx, close, release }: Data) {
                 )}
                 {grant && (
                     <>
-                        <a target="_blank" rel="noopener" href={grant.url}>
+                        <a
+                            target="_blank"
+                            rel="noopener"
+                            href={accountUrl(grant.url)}
+                        >
                             Open private snapshot · 30 min
                         </a>
                         <button

@@ -15,7 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(ApiHeaders::class);
-        $middleware->prependToGroup('web', App\HostedOwner::class);
+        $middleware->prependToGroup('web', [App\StudioAccounts::class, App\HostedOwner::class]);
+        $middleware->appendToGroup('web', App\StudioSignIn::class);
+        $middleware->prependToPriorityList(\Illuminate\Cookie\Middleware\EncryptCookies::class, App\StudioAccounts::class);
+        $middleware->appendToPriorityList(\Illuminate\Session\Middleware\StartSession::class, App\StudioSignIn::class);
+        $middleware->redirectGuestsTo(fn (Request $r) => '/admin/login'.($r->attributes->get('account_context') ? '?_account='.$r->attributes->get('account_context') : ''));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Two actors can pass the slug preflight before either transaction

@@ -42,12 +42,14 @@ import {
     X,
 } from "lucide-react";
 import { api, modules, node, type Data } from "./model";
+import { moduleDisplayName, moduleSearchTerms } from "./module-labels";
 import { ModulePicker } from "./module-picker";
 const Gallery = lazy(() =>
     import("./gallery").then((module) => ({ default: module.Gallery })),
 );
 import { designGroups, designGroup, sampleSnapshot } from "./starter-content";
 import { Page } from "./render";
+import { AccountSwitcher } from "./account-switcher";
 
 export const studioSections = [
     {
@@ -267,7 +269,7 @@ export function StudioShell({
         ...(term.trim()
             ? modules
                   .filter((m) =>
-                      (m.name + " " + m.type_key)
+                      moduleSearchTerms(m)
                           .toLowerCase()
                           .includes(term.toLowerCase()),
                   )
@@ -543,6 +545,7 @@ export function StudioShell({
                             <LogOut />
                         </button>
                     </div>
+                    <AccountSwitcher current={session.user} logout={logout} />
                 </div>
             </nav>
             <main className="studio-main">
@@ -857,7 +860,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
             {designGroups.map((group) => (
                 <section className="studio-design-group" key={group.type_key}>
                     <div className="studio-section-heading">
-                        <h2>{group.label}</h2>
+                        <h2>{moduleDisplayName(group.type_key)}</h2>
                         <small>
                             {group.designs.length} designs ·{" "}
                             {group.animations.length} animations
@@ -916,7 +919,7 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                     <>
                         <header>
                             <div>
-                                <small>{selected.group.label}</small>
+                                <small>{moduleDisplayName(selected.group.type_key)}</small>
                                 <h2 id="studio-design-preview-title">
                                     {selected.design.label}
                                 </h2>

@@ -1,5 +1,9 @@
 # Deployment and incident guide
 
+## Current staff authentication policy
+
+Authenticator prompts are temporarily paused by the owner's requested `CMS_MFA_ENABLED=false` policy. Completed database sessions persist with `CMS_PERSISTENT_SIGN_IN=true`; account-specific logout, device revocation, password changes and brand permissions remain enforced. See [Staff sign-in and account switching](SIGN_IN.md). The MFA enrollment, replacement and emergency procedures below apply when the factor policy is re-enabled; do not direct staff through enrollment during the pause.
+
 For the owner-operated controlled test use [Laravel Cloud](LARAVEL_CLOUD.md). Its settings take precedence over the generic deployment steps below, including Cloud-managed process replacement, the minute scheduler, non-interactive owner setup and disabled external modes. Production release approval is still pending.
 
 ## Isolation and prerequisites
@@ -110,3 +114,4 @@ Use only a fresh development scope with locked dependencies, Linux /proc, writab
 - `KEMER_TEST_LOCAL=yes bash tests/queue-drill.sh --loss-only` starts a single-use Redis worker in the disposable drill. Only its own verified PHP process is killed after a partial scratch rendition appears. Private objects reside in a fresh tmpfs directory and processor scratch in the drill directory. Wait for supervisor cleanup, database disconnect and natural Redis reservation expiry. Compare original hashes, readiness, queue depth and the prior page. The full queue drill also tests the independent converter limits. Avoid CPU contention when measuring the CPU limit because the wall deadline can win. This is process-level testing. Deployment isolation and scratch quotas still require operations verification.
 - `KEMER_TEST_LOCAL=yes bash tests/form-races.sh` runs synthetic HTTP kernel requests only. It enables collection in those processes and uses an array cache. It cannot establish shared throttle performance or delivery. Use the separate browser fixture for localized errors.
 - `KEMER_TEST_LOCAL=yes bash tests/store-drill.sh` uses the emulator above. Allow for 101 outstanding invalidations crossing the 100-item scan and three slowed original reads. Check the tail release by scan two, exact brand and release on every final acknowledgement, one logical receipt per release, unchanged public output during retry and an empty media queue. Report any unresolved receipt independently of cache markers. Do not repoint this drill at a real service.
+

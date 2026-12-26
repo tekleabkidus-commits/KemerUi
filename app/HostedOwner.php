@@ -35,10 +35,15 @@ final class HostedOwner
     public function handle(Request $request, $next)
     {
         $response = $next($request);
-        if ($request->attributes->get('persistent_test_owner') === true) {
+        if ($request->attributes->get('persistent_test_owner') === true || $request->attributes->get('persistent_login') === true) {
             foreach ($response->headers->getCookies() as $cookie) {
                 if (in_array($cookie->getName(), [$request->session()->getName(), 'XSRF-TOKEN'], true)) {
-                    $response->headers->setCookie($cookie->withExpires(now()->addDays(self::DAYS)));
+                    $days = $request->attributes->get('persistent_login') === true ? StudioSignIn::COOKIE_DAYS : self::DAYS;
+                    $cookie = $cookie->withExpires(now()->addDays($days));
+                    if ($cookie->getName() === $request->session()->getName()) {
+                        $cookie = $cookie->withHttpOnly(true);
+                    }
+                    $response->headers->setCookie($cookie);
                 }
             }
         }

@@ -1,5 +1,11 @@
 # Management API compatibility
 
+## Persistent staff sessions and account contexts
+
+The current owner-requested policy pauses MFA (`CMS_MFA_ENABLED=false`) and enables revocable persistent database sessions. All role/brand checks and CSRF validation continue to apply. A password-only Session keeps `mfa_verified=false`; the private Studio session also identifies its account context. Additional browser accounts use `_account=<UUID>` and/or `X-Studio-Account` to select their own cookie namespace. Both selectors must match. Load the selected admin document for its CSRF token and carry the context to private images, previews, exports and raw upload URLs. The selector alone never authenticates a user. See [the full sign-in contract](SIGN_IN.md).
+
+The factor-specific flows below apply when MFA is enabled again.
+
 Use /api/v1 for integrations. Routes, JSON input schemas, success statuses and mandatory headers come from contracts/openapi.yaml. Management sessions use Laravel cookies and CSRF. Start from /admin for the token. Signing in or verifying a second factor rotates it. Fetch a new token before the next unsafe request. The private React client uses /api/v1/studio for its editor-specific expanded representations, history and convenience actions. Legacy API clients expecting these arrays must migrate to the standard envelopes or the internal client path. Both surfaces require the same role, brand and MFA checks.
 
 * POST session accepts email and password. GET mfa reports required, enrolled and verified flags. POST mfa/enroll starts TOTP setup. POST mfa/verify accepts a code and returns verified and recovery_codes, populated only on enrollment. GET and PATCH profile cover preferences and session details. DELETE sessions/{digest} ends another session. POST recovery requests or completes password recovery.
@@ -162,3 +168,4 @@ For the [temporary test owner](LARAVEL_CLOUD.md#temporary-test-owner-sign-in), G
 For Studio selected-ID reads the returned rows determine the count. Media picker rows omit usage_count, which remains on library rows. Module windows read the revision field from the scoped live release. On window focus Studio refreshes choices and dependent selections. Missing references raise a warning and keep their saved ID. Saves check authority again under workspace and brand locks. When CMS_HOSTED_TEST is enabled the owner's release history also includes pulses.worker_age_s and pulses.scheduler_age_s, with null for missing signals. No queue contents or other brands' job data are returned.
 
 The Redis cache setting selects atomic Laravel Redis throttling. Initial limits per minute include 120 management mutations or Studio document writes, 30 previews, 20 upload starts, 20 upload byte transfers, six connector refresh attempts, eight public form submissions and 60 public events. Specific auth and invitation limits still apply. Respect Retry-After on 429. Form attempts share the IP bucket across form IDs. Verify forwarded client addresses on the real ingress. Production tuning and abuse review remain open.
+

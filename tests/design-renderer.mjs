@@ -569,15 +569,16 @@ test("countdown motion has real current and prior digit layers and a stable dead
     assert.ok(markup.includes('aria-live="off"'));
 });
 
-test("original family display names have one prefix and keep stable catalogue identifiers", () => {
+test("numbered family display names keep one prefix and stable catalogue identifiers", () => {
     assert.equal(modules.length, 28);
     assert.equal(
         modules.reduce((sum, m) => sum + m.variants.length, 0),
         86,
     );
+    const edited = { M03: 1, M07: 2, M14: 3, M16: 4, M28: 5, M04: 6, M15: 7 };
     for (const family of modules) {
-        assert.match(family.name, /^1\. /);
-        assert.ok(!family.name.startsWith("1. 1. "));
+        assert.ok(family.name.startsWith(String(edited[family.id] || 1) + ". "));
+        assert.doesNotMatch(family.name, /^\d+\. \d+\. /);
         assert.equal(moduleName(family), family.name);
         assert.equal(moduleName(family.id), family.name);
         assert.equal(moduleName(family.type_key), family.name);
