@@ -89,7 +89,7 @@ export function BannerMode({
     set: (enabled: boolean) => void;
 }) {
     return (
-        <label className="studio-banner-mode" data-field="banner_mode">
+        <label className="k-banner-mode" data-field="banner_mode">
             <input
                 type="checkbox"
                 checked={enabled}
@@ -149,7 +149,7 @@ export function ModuleBackground({
         set(value || undefined);
     };
     return (
-        <div className="studio-module-background" data-field="style.background_color">
+        <div className="k-group" data-field="style.background_color">
             <label>
                 Background
                 <select
@@ -174,7 +174,7 @@ export function ModuleBackground({
                 </label>
             )}
             {color && (
-                <button type="button" className="reset" onClick={() => change()}>
+                <button type="button" className="k-link" onClick={() => change()}>
                     Reset background
                 </button>
             )}
@@ -465,12 +465,11 @@ export function EditableCanvas({
     return (
         <div
             ref={root}
-            className="studio-rendered-page"
+            className="k-rendered"
             onSubmitCapture={(event) => event.preventDefault()}
             onClickCapture={(event) => {
                 const el = event.target as HTMLElement;
                 if (el.closest("a")) event.preventDefault();
-                if (!editable) return;
                 const section = el.closest<HTMLElement>("section[data-band]"),
                     card = el.closest<HTMLElement>(
                         "[data-promotion],[data-card-id],[data-item]",
@@ -547,120 +546,5 @@ export function EditableCanvas({
                 select={(id: string) => latest.current.inspect(id)}
             />
         </div>
-    );
-}
-
-/** Uses the same authorized, paginated media choices as the existing field. */
-export function StudioMediaPicker({ ctx, video, value, onChange }: Data) {
-    const [opened, show] = useState(false);
-    const dialog = useRef<HTMLDialogElement>(null);
-    const opener = useRef<HTMLElement | null>(null);
-    const assets = ctx.media.filter(
-        (asset: Data) =>
-            asset.state === "ready" &&
-            (video
-                ? asset.mime === "video/mp4"
-                : asset.mime.startsWith("image/")),
-    );
-    useEffect(() => {
-        if (opened && !dialog.current?.open) dialog.current?.showModal();
-    }, [opened]);
-    function close() {
-        dialog.current?.close();
-        show(false);
-        opener.current?.focus();
-    }
-    return (
-        <>
-            <button
-                type="button"
-                className="studio-media-browse"
-                onClick={() => {
-                    opener.current = document.activeElement as HTMLElement;
-                    show(true);
-                }}
-            >
-                Browse media library
-            </button>
-            <dialog
-                ref={dialog}
-                className="studio-media-dialog"
-                aria-labelledby="studio-media-title"
-                onCancel={(event) => {
-                    event.preventDefault();
-                    close();
-                }}
-                onClose={() => show(false)}
-            >
-                {opened && (
-                    <>
-                        <header>
-                            <div>
-                                <small>YOUR MEDIA</small>
-                                <h2 id="studio-media-title">
-                                    Choose {video ? "a video" : "an image"}
-                                </h2>
-                            </div>
-                            <button type="button" onClick={close}>
-                                Close
-                            </button>
-                        </header>
-                        {ctx.files.controls}
-                        <div className="studio-media-grid">
-                            {assets.map((asset: Data) => (
-                                <button
-                                    type="button"
-                                    key={asset.id}
-                                    aria-label={"Use " + asset.name}
-                                    aria-pressed={asset.id === value}
-                                    onClick={() => {
-                                        onChange(asset.id);
-                                        close();
-                                    }}
-                                >
-                                    {video ? (
-                                        <div className="studio-video-thumb">
-                                            Video
-                                        </div>
-                                    ) : (
-                                        <img
-                                            alt=""
-                                            src={accountUrl(
-                                                "/media/" +
-                                                    asset.id +
-                                                    "/" +
-                                                    asset.variants[0]?.file,
-                                            )}
-                                            loading="lazy"
-                                        />
-                                    )}
-                                    <strong>{asset.name}</strong>
-                                    <small>
-                                        {asset.width ||
-                                            asset.variants[0]?.width}{" "}
-                                        ×{" "}
-                                        {asset.height ||
-                                            asset.variants[0]?.height}
-                                    </small>
-                                </button>
-                            ))}
-                        </div>
-                        {!assets.length && (
-                            <p>
-                                No ready {video ? "videos" : "images"} match
-                                this view. Search the library, or upload a file
-                                from the image field.
-                            </p>
-                        )}
-                        <footer>
-                            <p>
-                                Choosing media changes this field only. Alt text
-                                and focal position remain editable.
-                            </p>
-                        </footer>
-                    </>
-                )}
-            </dialog>
-        </>
     );
 }

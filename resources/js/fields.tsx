@@ -1,7 +1,9 @@
 import { RichBody } from "./rich-body";
 import { bundledIcon, fastGames, glyphKeys } from "./bundled-icons";
-import { MediaChoices } from "./media";
-import { BannerMode, designChoice, StudioMediaPicker } from "./studio-editor";
+import { LinkField } from "./links";
+import { MediaField } from "./media";
+import { BannerMode, designChoice } from "./studio-editor";
+import { fromLocal, toLocal } from "./zone";
 import { bannerOptions } from "./banner-options";
 import { label, defaults, type Data } from "./model";
 import { useState } from "react";
@@ -112,7 +114,7 @@ function SlideInterval({ field, value, change }: Data) {
 function PromotionPresetTools({ items, change, max = 30 }: Data) {
     const [selected, choose] = useState(promotionPresets[0].id);
     return (
-        <div className="promotion-preset-tools">
+        <div className="k-group">
             <Select
                 title="Add a promotion sample"
                 value={selected}
@@ -122,7 +124,7 @@ function PromotionPresetTools({ items, change, max = 30 }: Data) {
                     name: `${i + 1}. ${p.title}`,
                 }))}
             />
-            <div className="promotion-preset-buttons">
+            <div className="k-inline">
                 <button
                     type="button"
                     disabled={!selected || items.length >= max}
@@ -255,17 +257,13 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                         return (
                             <details
                                 key={item.id ?? i}
-                                className={
-                                    ctx.studio ? "studio-array-entry" : ""
-                                }
+                                className="k-entry"
                                 open={
-                                    !ctx.studio ||
                                     ctx.selectedCard === item.id ||
                                     a.length === 1
                                 }
                                 hidden={
                                     !!(
-                                        ctx.studio &&
                                         ctx.selectedCard &&
                                         a.some(
                                             (entry: Data) =>
@@ -444,7 +442,6 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                 change(icon ? { source: "asset", media: m } : m);
             const brandLogo = ctx.settings?.theme?.logo;
             const canUseBrandLogo =
-                ctx.studio &&
                 !ctx.brandLogoField &&
                 !icon &&
                 k !== "video_asset" &&
@@ -473,36 +470,27 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                             alt={preset.name}
                         />
                     )}
-                    {ctx.studio && (
-                        <StudioMediaPicker
-                            ctx={ctx}
-                            video={k === "video_asset"}
-                            value={ref?.asset_id}
-                            onChange={(id: string) => {
-                                const meta = media.find(
-                                    (asset: Data) => asset.id === id,
-                                )?.metadata;
-                                apply({
-                                    asset_id: id,
-                                    kind: icon
-                                        ? "icon"
-                                        : k === "video_asset"
-                                          ? "video"
-                                          : "image",
-                                    ...(k === "video_asset"
-                                        ? {}
-                                        : {
-                                              decorative:
-                                                  ctx.node?.type_key !==
-                                                      "image_gallery" &&
-                                                  !meta?.alt,
-                                              alt: meta?.alt,
-                                              focal_point: meta?.focal_point,
-                                          }),
-                                });
-                            }}
-                        />
-                    )}
+                    <MediaField
+                        ctx={ctx}
+                        title={title}
+                        video={k === "video_asset"}
+                        value={ref?.asset_id}
+                        onChange={(asset?: Data) => {
+                            if (!asset) return change(undefined);
+                            const video = k === "video_asset";
+                            const { alt, focal_point } = asset.metadata || {};
+                            apply({
+                                asset_id: asset.id,
+                                kind: icon ? "icon" : video ? "video" : "image",
+                                ...(!video && {
+                                    decorative:
+                                        ctx.node?.type_key !== "image_gallery" && !alt,
+                                    alt,
+                                    focal_point,
+                                }),
+                            });
+                        }}
+                    />
                     {canUseBrandLogo && (
                         <button
                             type="button"
@@ -511,40 +499,6 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                             Use brand logo
                         </button>
                     )}
-                    <MediaChoices
-                        ctx={ctx}
-                        title={title}
-                        video={k === "video_asset"}
-                        value={ref?.asset_id}
-                        onChange={(id: string) =>
-                            id
-                                ? apply({
-                                      asset_id: id,
-                                      kind: icon
-                                          ? "icon"
-                                          : k === "video_asset"
-                                            ? "video"
-                                            : "image",
-                                      ...(k === "video_asset"
-                                          ? {}
-                                          : (() => {
-                                                const meta = media.find(
-                                                    (m: Data) => m.id === id,
-                                                )?.metadata;
-                                                return {
-                                                    decorative:
-                                                        ctx.node?.type_key !==
-                                                            "image_gallery" &&
-                                                        !meta?.alt,
-                                                    alt: meta?.alt,
-                                                    focal_point:
-                                                        meta?.focal_point,
-                                                };
-                                            })()),
-                                  })
-                                : change(undefined)
-                        }
-                    />
                     {ref && ref.kind !== "video" && (
                         <>
                             <label>
@@ -641,8 +595,8 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                 </fieldset>
             );
         } else if (t === "action_ref" || k === "privacy_action_id")
-            control = pick(
-                actions.map((a: Data) => ({ id: a.id, name: a.id })),
+            control = (
+                <LinkField title={title} value={x} actions={actions} ctx={ctx} onChange={change} />
             );
         else if (t === "dataset_ref")
             control = pick(
@@ -914,7 +868,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
             control = (
                 <label>
                     {title}
-                    {date ? " · Addis Ababa" : ""}
+                    {date && ctx.zone ? " (" + ctx.zone.replace("_", " ") + " time)" : ""}
                     <input
                         type={
                             date
@@ -927,10 +881,8 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                         }
                         step="any"
                         value={
-                            date && x
-                                ? new Date(Date.parse(x) + 10800000)
-                                      .toISOString()
-                                      .slice(0, 16)
+                            date
+                              ? toLocal(x, ctx.zone || "Africa/Addis_Ababa")
                                 : (x ?? (t === "color" ? "#ffffff" : ""))
                         }
                         onChange={(e) => {
@@ -939,7 +891,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 !s
                                     ? undefined
                                     : date
-                                      ? new Date(s + "+03:00").toISOString()
+                                      ? fromLocal(s, ctx.zone || "Africa/Addis_Ababa")
                                       : num
                                         ? +s
                                         : s,
@@ -959,7 +911,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     <small>Shown with the F4 design or its Orbit &amp; reveal animation.</small>
                 )}
                 {!f.required && x != null && k !== "banner_mode" && (
-                    <button className="reset" onClick={() => change(undefined)}>
+                    <button className="k-link" onClick={() => change(undefined)}>
                         Reset {navigation ? navigationResetLabels[k] ?? label(k) : label(k)}
                     </button>
                 )}

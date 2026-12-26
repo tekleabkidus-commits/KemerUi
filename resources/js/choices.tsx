@@ -44,7 +44,7 @@ export function useChoices(path: string, title: string, generation = 0) {
     }, [url, generation, epoch]);
     const current = result.url === url && !error;
     const controls = (
-        <div className="choice-window">
+        <div className="k-choice">
             <label>
                 Search {title}
                 <input
@@ -96,16 +96,6 @@ export function useChoices(path: string, title: string, generation = 0) {
             find(term);
         },
     };
-}
-
-export function Choices({ path, title, children, generation }: Data) {
-    const { items, controls } = useChoices(path, title, generation);
-    return (
-        <>
-            {controls}
-            {children(items)}
-        </>
-    );
 }
 
 // Fetch referenced records only. Follow the selected graph (including the

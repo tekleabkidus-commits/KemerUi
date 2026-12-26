@@ -138,7 +138,10 @@ export function navigateAccount(slot: string, add = false) {
     if (slot && !slotPattern.test(slot)) return;
     if (
         !window.dispatchEvent(
-            new CustomEvent("studio:before-navigate", { cancelable: true }),
+            new CustomEvent("studio:before-navigate", {
+                cancelable: true,
+                detail: { retry: () => navigateAccount(slot, add) },
+            }),
         )
     )
         return;

@@ -53,7 +53,6 @@ $fixture = DB::transaction(function () {
     $module = json_decode(file_get_contents(base_path('contracts/examples/modules/M10_rich_text.json')));
     $module->id = (string) Str::uuid();
     $module->content->body->en->children[0]->children[0]->text = 'Archived Studio example';
-    $module->content->body->am = json_decode(json_encode($module->content->body->en));
     DB::table('documents')->insert(['id' => $archived, 'brand' => $own['brand'], 'kind' => 'modules',
         'name' => 'Archived Studio sample', 'document' => json_encode($module), 'archived' => true, 'disabled' => true]);
 

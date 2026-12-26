@@ -9,7 +9,7 @@
         "browser": "node tests/browser.mjs"
     },
     "dependencies": {
-        "@fontsource/noto-sans-ethiopic": "^5.3.1",
+        "@fontsource-variable/geist": "^6.0.0",
         "@resvg/resvg-js": "^2.6.2",
         "@types/node": "^26.6.12",
         "@types/qrcode": "^1.5.6",

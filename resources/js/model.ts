@@ -3,15 +3,11 @@ import { seedNode, designGroup } from "./starter-content";
 import { accountHeaders, accountUrl } from "./account-context";
 export type Data = Record<string, any>;
 export const modules: Data[] = editorialModules;
-export const uid = () => crypto.randomUUID();
+export const uid = (): string => crypto.randomUUID();
 const plainLabel = (s: string) =>
     s.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
-/** Number the seven edited families while retaining original names elsewhere. */
-export function moduleName(value: string | Data): string {
-    return moduleDisplayName(value);
-}
 export const label = (s: string) =>
-    modules.some((m) => m.type_key === s) ? moduleName(s) : plainLabel(s);
+    modules.some((m) => m.type_key === s) ? moduleDisplayName(s) : plainLabel(s);
 export function defaults(fields: Data[]) {
     const v: Data = {};
     for (const f of fields) {
@@ -61,7 +57,8 @@ export function copy(doc: Data) {
     collect(doc);
     return JSON.parse(JSON.stringify(doc, (_, v) => map.get(v) ?? v));
 }
-export function blank(kind: string, name: string, type: string, locale = "en") {
+/** The first draft of anything the Studio can create. */
+export function blank(kind: string, name = "", type = ""): Data {
     if (kind === "modules") return node(type);
     if (kind === "datasets") return { kind: type, records: [] };
     if (kind === "form-definitions")
@@ -78,30 +75,14 @@ export function blank(kind: string, name: string, type: string, locale = "en") {
         };
     return {
         schema_version: "1.0",
-        default_locale: locale,
-        locales: [locale],
+        default_locale: "en",
+        locales: ["en"],
         settings: {
-            title: { [locale]: name },
-            locale_fallback: { enabled: false, fallback_locale: locale },
+            title: { en: name },
+            locale_fallback: { enabled: false, fallback_locale: "en" },
         },
         footer: { mode: kind === "pages" ? "brand_default" : "none" },
-        nodes:
-            type === "home"
-                ? [
-                      "icon_navigation",
-                      "social_strip",
-                      "hero",
-                      "payment_actions",
-                      "step_guide",
-                      "promotion_collection",
-                      "game_showcase",
-                  ].map((k) => {
-                      const v = node(k);
-                      if (k === "promotion_collection")
-                          v.variant = "cards_carousel";
-                      return v;
-                  })
-                : [],
+        nodes: [],
     };
 }
 export async function api(
@@ -112,13 +93,10 @@ export async function api(
     key = uid(),
 ): Promise<any> {
     const file = body instanceof FormData;
+    // A leading slash asks the management API, everything else the Studio API.
+    const studio = path.startsWith("brands") || (path === "session" && method === "GET");
     const r = await fetch(
-        accountUrl("/api/v1/" +
-            (path.startsWith("brands") ||
-            (path === "session" && method === "GET")
-                ? "studio/"
-                : "") +
-            path),
+        accountUrl("/api/v1/" + (studio ? "studio/" : "") + path.replace(/^\//, "")),
         {
             method,
             headers: {
@@ -142,7 +120,7 @@ export async function api(
                     ? "Session expired. Reload to sign in."
                     : data?.message || "Request failed (" + r.status + ")",
             ),
-            { status: r.status },
+            { status: r.status, needs: data?.needs, problem: data?.problem },
         );
     return data;
 }

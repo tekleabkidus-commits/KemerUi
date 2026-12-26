@@ -1,212 +1,203 @@
-import { useState, useEffect, useRef } from "react";
-import { api, type Data } from "./model";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Trash2, Upload } from "lucide-react";
 import { accountUrl } from "./account-context";
+import { api, type Data } from "./model";
+import { Button, Dialog, Empty, Problem } from "./studio/ui";
 
-export function MediaChoices({ ctx, title, video, value, onChange }: Data) {
-    const [feedback, set] = useState(""),
-        [busy, pending] = useState(false);
-    const active = useRef(true);
+export const picture = (asset: Data, large = false) =>
+    accountUrl(
+        "/media/" + asset.id + "/" + asset.variants[large ? asset.variants.length - 1 : 0]?.file,
+    );
+export const isPicture = (asset: Data) => !!asset.mime?.startsWith("image/");
+export const size = (asset: Data) => {
+    const largest = asset.variants?.at(-1) || {};
+    const width = asset.width ?? largest.width;
+    const height = asset.height ?? largest.height;
+    return width && height ? width + " × " + height : "";
+};
+
+/** Upload one file and wait until it is ready to use. */
+export async function upload(
+    base: string,
+    file: File,
+    active: () => boolean = () => true,
+): Promise<Data | null> {
+    const data = new FormData();
+    data.append("file", file);
+    const { id } = await api(base + "media/uploads", "POST", data);
+    for (let i = 0; i < 90 && active(); i++) {
+        await new Promise((done) => setTimeout(done, i < 5 ? 400 : 1500));
+        const { items } = await api(base + "media?page=1&ids[]=" + id);
+        const asset = items.find((item: Data) => item.id === id);
+        if (asset?.state === "ready") return asset;
+        if (asset?.state === "failed")
+            throw Error("“" + file.name + "” could not be processed. Try again in Images.");
+    }
+    return null;
+}
+
+/** Choose a file from the library or upload a new one, in one window. */
+function MediaDialog({
+    ctx,
+    video,
+    value,
+    choose,
+    close,
+}: {
+    ctx: Data;
+    video?: boolean;
+    value?: string;
+    choose: (asset: Data) => void;
+    close: () => void;
+}) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const input = useRef<HTMLInputElement>(null);
+    const open = useRef(true);
     useEffect(() => {
-        active.current = true;
+        open.current = true;
         return () => {
-            active.current = false;
+            open.current = false;
         };
     }, []);
-    const list = ctx.media.filter(
-        (m: Data) =>
-            m.state === "ready" &&
-            (video ? m.mime === "video/mp4" : m.mime.startsWith("image/")),
+    const files = ctx.files.items.filter(
+        (asset: Data) =>
+            asset.state === "ready" && (video ? asset.mime === "video/mp4" : isPicture(asset)),
     );
-    const item = list.find((m: Data) => m.id === value);
-    async function upload(file: File) {
-        pending(true);
+    const add = async (file?: File) => {
+        if (!file) return;
+        setBusy(true);
+        setError("");
         try {
-            const data = new FormData();
-            data.append("file", file);
-            set("Transferring file…");
-            const { id } = await api(ctx.base + "media/uploads", "POST", data);
-            set("Processing media…");
-            for (let i = 0; i < 45 && active.current; i++) {
-                await new Promise((r) => setTimeout(r, 1500));
-                if (!active.current) return;
-                const { items: assets } = await api(
-                    ctx.base + "media?page=1&ids[]=" + id,
-                );
-                const result = assets.find((x: Data) => x.id === id);
-                if (result?.state === "ready") {
-                    ctx.files.find(id);
-                    set("Ready. Select " + result.name + " from the list.");
-                    return;
-                }
-                if (result?.state === "failed")
-                    throw Error(
-                        "Failed to " + result.failed_step + ". Retry in Media.",
-                    );
-            }
-            set("Check processing status in Media.");
-        } catch (e) {
-            set(String(e));
+            const asset = await upload(ctx.base, file, () => open.current);
+            if (asset && open.current) choose(asset);
+            else if (open.current) setError("The file is still being prepared. Find it in Images.");
+        } catch (reason) {
+            setError((reason as Error).message);
         } finally {
-            pending(false);
+            setBusy(false);
         }
-    }
+    };
     return (
-        <>
-            <label>
-                {title}
-                <select
-                    value={value || ""}
-                    onChange={(e) => onChange(e.target.value || undefined)}
-                >
-                    <option value="">Choose…</option>
-                    {value && !item && (
-                        <option value={value} disabled>
-                            Unavailable · {value}
-                        </option>
-                    )}
-                    {list.map((x: Data) => (
-                        <option key={x.id} value={x.id}>
-                            {x.name} · {x.width ?? x.variants.at(-1)?.width} ×{" "}
-                            {x.height ?? x.variants.at(-1)?.height} ·{" "}
-                            {Math.ceil(x.bytes / 1024)} KiB
-                        </option>
-                    ))}
-                </select>
-            </label>
-            <details>
-                <summary>Find or upload {video ? "video" : "image"}</summary>
-                {ctx.files.controls}
-                {item && !video && (
-                    <img
-                        alt={item.name}
-                        width={96}
-                        src={accountUrl(
-                            "/media/" + item.id + "/" + item.variants[0].file,
-                        )}
-                    />
-                )}
-                <label>
-                    Upload file
+        <Dialog
+            title={video ? "Choose a video" : "Choose an image"}
+            size="wide"
+            close={close}
+        >
+            <div
+                className="k-media-dialog"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                    event.preventDefault();
+                    void add(event.dataTransfer.files[0]);
+                }}
+            >
+                <div className="k-toolbar">
+                    {ctx.files.controls}
                     <input
+                        ref={input}
                         type="file"
-                        disabled={busy}
-                        accept={
-                            video
-                                ? "video/mp4"
-                                : ".png,.jpg,.jpeg,.avif,.webp,.svg"
-                        }
-                        onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) upload(f);
-                            e.target.value = "";
+                        hidden
+                        aria-label="Upload file"
+                        accept={video ? "video/mp4" : ".png,.jpg,.jpeg,.avif,.webp,.svg"}
+                        onChange={(event) => {
+                            void add(event.target.files?.[0]);
+                            event.target.value = "";
                         }}
                     />
-                </label>
-                <p role="status">{feedback}</p>
-            </details>
-        </>
+                    <Button
+                        kind="primary"
+                        icon={Upload}
+                        busy={busy}
+                        onClick={() => input.current?.click()}
+                    >
+                        {busy ? "Uploading…" : "Upload"}
+                    </Button>
+                </div>
+                <Problem>{error}</Problem>
+                <div className="k-media-grid">
+                    {files.map((asset: Data) => (
+                        <button
+                            type="button"
+                            key={asset.id}
+                            aria-label={"Use " + asset.name}
+                            aria-pressed={asset.id === value}
+                            onClick={() => choose(asset)}
+                        >
+                            {video ? (
+                                <video src={picture(asset)} muted preload="metadata" />
+                            ) : (
+                                <img alt="" src={picture(asset)} loading="lazy" />
+                            )}
+                            <strong>{asset.name}</strong>
+                            <small>{size(asset)}</small>
+                        </button>
+                    ))}
+                </div>
+                {!files.length && !busy && (
+                    <Empty icon={ImagePlus} title={video ? "No videos here" : "No images here"}>
+                        Upload one, or drop it on this window.
+                    </Empty>
+                )}
+            </div>
+        </Dialog>
     );
 }
 
-export function MediaMetadata({ asset, path, save }: Data) {
-    const m = asset.metadata;
+/** An image or video field: what is chosen now, and one button to change it. */
+export function MediaField({
+    ctx,
+    title,
+    video,
+    value,
+    onChange,
+}: {
+    ctx: Data;
+    title: string;
+    video?: boolean;
+    value?: string;
+    onChange: (asset?: Data) => void;
+}) {
+    const [open, show] = useState(false);
+    const asset = value && ctx.media.find((item: Data) => item.id === value);
     return (
-        <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                const tags = [
-                    ...new Set(
-                        String(form.get("tags"))
-                            .split(",")
-                            .map((s) => s.trim())
-                            .filter(Boolean),
-                    ),
-                ];
-                const body: Data = {
-                    rights: form.get("rights"),
-                    folder: form.get("folder"),
-                    tags,
-                };
-                if (asset.mime.startsWith("image/")) {
-                    const alt = Object.fromEntries(
-                        ["en"]
-                            .map((k) => [k, form.get(k)])
-                            .filter(([, v]) => v),
-                    );
-                    if (Object.keys(alt).length) body.alt = alt;
-                    body.focal_point = {
-                        x: Number(form.get("x")),
-                        y: Number(form.get("y")),
-                    };
-                    if (form.has("linked")) {
-                        if (
-                            !confirm(
-                                "Apply alt text and focal position to all linked drafts? Published revisions stay unchanged.",
-                            )
-                        )
-                            return;
-                        body.replacement_scope = "linked_uses";
-                    }
-                }
-                save(() =>
-                    api(path, "PATCH", body, '"v' + asset.version + '"'),
-                );
-            }}
-        >
-            <h2>{asset.name}</h2>
-            <p>
-                {asset.mime} · {asset.bytes} bytes · {asset.usage_count} drafts
-            </p>
-            <label>
-                Folder
-                <input name="folder" maxLength={120} defaultValue={m.folder} />
-            </label>
-            <label>
-                Tags separated by commas
-                <input name="tags" defaultValue={m.tags?.join(", ")} />
-            </label>
-            <label>
-                Rights and attribution
-                <textarea
-                    name="rights"
-                    maxLength={1000}
-                    defaultValue={m.rights}
+        <div className="k-media-field">
+            <span className="k-label">{title}</span>
+            <div>
+                {asset && !video && <img alt={asset.name} src={picture(asset)} />}
+                {value && (
+                    <span>
+                        <strong>{asset ? asset.name : "This file is not available"}</strong>
+                        <small>{asset && size(asset)}</small>
+                    </span>
+                )}
+                <Button icon={ImagePlus} onClick={() => show(true)}>
+                    {value ? "Change" : video ? "Choose video" : "Choose image"}
+                </Button>
+                {value && (
+                    <button
+                        type="button"
+                        className="k-icon"
+                        title={"Remove " + title}
+                        aria-label={"Remove " + title}
+                        onClick={() => onChange(undefined)}
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                )}
+            </div>
+            {open && (
+                <MediaDialog
+                    ctx={ctx}
+                    video={video}
+                    value={value}
+                    close={() => show(false)}
+                    choose={(next) => {
+                        show(false);
+                        onChange(next);
+                    }}
                 />
-            </label>
-            {asset.mime.startsWith("image/") && (
-                <>
-                    {["en"].map((lang) => (
-                        <label key={lang}>
-                            Alt text
-                            <input
-                                name={lang}
-                                maxLength={250}
-                                defaultValue={m.alt?.[lang]}
-                            />
-                        </label>
-                    ))}
-                    {["x", "y"].map((axis) => (
-                        <label key={axis}>
-                            Focal {axis}
-                            <input
-                                type="number"
-                                min={0}
-                                max={1}
-                                step={0.01}
-                                required
-                                name={axis}
-                                defaultValue={m.focal_point?.[axis] ?? 0.5}
-                            />
-                        </label>
-                    ))}
-                    <label>
-                        <input type="checkbox" name="linked" />
-                        Also update linked drafts
-                    </label>
-                </>
             )}
-            <button className="primary">Save details</button>
-        </form>
+        </div>
     );
 }

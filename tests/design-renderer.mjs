@@ -15,7 +15,7 @@ import { fastGames } from "../resources/js/bundled-icons.ts";
 import {
     fillMissingSampleImages,
     populate,
-} from "../resources/js/gallery-content.ts";
+} from "./gallery-content.ts";
 import {
     designGroups,
     designFamilies,

@@ -144,6 +144,8 @@ final class GoLive
         return [
             'version' => $target->version,
             'live_version' => $entries[$id]->version ?? null,
+            'schedule' => DB::table('operations')->whereBrand($brand)->whereStatus('scheduled')
+                ->whereRaw("candidate::jsonb->'entry'->>'id' = ?", [$id])->orderBy('due')->first(['id', 'due']),
             'disabled' => $review['disabled'], 'pinned' => $review['pinned'], 'requires_reason' => $review['requires_reason'],
             'problem' => self::rehearse($brand, $entries, [...array_values($new), $entry]),
             'first' => self::describe($new), 'newer' => self::describe($newer),

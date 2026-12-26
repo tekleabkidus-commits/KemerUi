@@ -1,4 +1,4 @@
-import type { Data } from "./model";
+import type { Data } from "../resources/js/model";
 
 const copy = (en: string) => ({ en });
 const paragraph = (text: string) => ({

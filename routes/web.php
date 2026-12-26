@@ -6,7 +6,6 @@ use App\Api\Gateway;
 use App\AuditDenials;
 use App\BrandCopies;
 use App\BrandLifecycle;
-use App\BrandSetup;
 use App\Delivery;
 use App\DestinationReview;
 use App\Documents;
@@ -53,7 +52,6 @@ Route::prefix('api/v1')->group(function () {
             Route::prefix('brands/{brand}')->whereUuid('brand')->group(function () {
                 Route::match(['get', 'put'], 'workspace', [StudioWorkspace::class, 'workspace'])->middleware('throttle:60,1,workspace-');
                 Route::get('archive', [StudioWorkspace::class, 'archive']);
-                Route::post('archive/{kind}/{id}', [StudioWorkspace::class, 'archiveDraft'])->whereIn('kind', array_diff(Documents::KINDS, ['settings', 'destinations']))->whereUuid('id')->middleware('throttle:30,1,private-archive-');
                 Route::post('archive/{kind}/{id}/restore', [StudioWorkspace::class, 'restore'])->whereIn('kind', array_merge(Documents::KINDS, ['media']))->whereUuid('id')->middleware('throttle:30,1,private-restore-');
                 Route::get('previews', [StudioWorkspace::class, 'previews']);
                 Route::get('integrations/{kind}', [StudioWorkspace::class, 'integrations'])->whereIn('kind', ['placements', 'connectors']);
@@ -65,7 +63,6 @@ Route::prefix('api/v1')->group(function () {
                 Route::post('restore', [BrandLifecycle::class, 'restore'])->middleware('throttle:5,1,brand-restore-');
                 Route::get('destinations/consumers', [DestinationReview::class, 'consumers']);
                 Route::post('destinations/check', [DestinationReview::class, 'check'])->middleware('throttle:60,1,destinations-check-');
-                Route::get('overview', [BrandSetup::class, 'overview']);
                 Route::get('members', [Studio::class, 'staff']);
                 Route::get('invitations', [Invitations::class, 'index']);
                 Route::post('invitations/{id}/renew', [Invitations::class, 'renew'])->whereUuid('id')->middleware('throttle:10,1,invitations-');
@@ -81,11 +78,6 @@ Route::prefix('api/v1')->group(function () {
                 Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
                 Route::post('{kind}/{id}/restore-draft', [Publishing::class, 'restoreDraft'])->whereUuid('id')->whereIn('kind', array_diff(Documents::KINDS, ['pages']));
                 Route::get('{kind}/{id}/revisions', [Publishing::class, 'versions'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
-                Route::get('schedules', function ($brand) {
-                    Scope::check($brand);
-
-                    return DB::table('operations')->whereBrand($brand)->whereNotNull('due')->orderBy('due')->get(['id', 'due', 'status', 'reason']);
-                });
                 Route::get('submissions', [Inbox::class, 'index']);
                 Route::get('releases', [Publishing::class, 'history']);
                 Route::get('jobs/{id}', [Publishing::class, 'job'])->whereUuid('id');

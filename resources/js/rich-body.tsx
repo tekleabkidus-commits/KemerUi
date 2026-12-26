@@ -82,7 +82,7 @@ export function RichBody({ field, value, change, lang, actions }: Data) {
                         <fieldset
                             data-field={pointer}
                             key={i}
-                            className="rich-field"
+                            className="k-rich-field"
                         >
                             <legend>
                                 {label(item.type)} {key}
@@ -193,7 +193,7 @@ export function RichBody({ field, value, change, lang, actions }: Data) {
                                             }}
                                         />
                                     </label>
-                                    <div className="bar">
+                                    <div className="k-inline">
                                         {["strong", "emphasis"].map((mark) => {
                                             const marks: string[] =
                                                 item.marks || [];
@@ -232,7 +232,7 @@ export function RichBody({ field, value, change, lang, actions }: Data) {
                                 group(item, edit, key)
                             )}
                             {rows.length > 1 && (
-                                <div className="bar">
+                                <div className="k-inline">
                                     <button
                                         type="button"
                                         disabled={!i}
@@ -263,7 +263,7 @@ export function RichBody({ field, value, change, lang, actions }: Data) {
                     );
                 })}
                 {rows.length < limit && (
-                    <div className="bar">
+                    <div className="k-inline">
                         {types.map((type) => (
                             <button
                                 type="button"
@@ -297,7 +297,7 @@ export function RichBody({ field, value, change, lang, actions }: Data) {
         );
     }
     return (
-        <fieldset className="rich-body">
+        <fieldset className="k-rich">
             <legend>Body · {lang}</legend>
             <small>
                 Use plain text. Links use the destinations available to this

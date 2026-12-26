@@ -62,14 +62,12 @@ export function moduleChoiceGroups<T extends ModuleIdentity>(families: readonly 
     return [
         {
             key: "updated",
-            label: "Updated modules · 1–7",
-            description: "The seven edited module families, with their design and animation choices.",
+            label: "Most used",
             modules: choices.filter((family) => updatedModuleNumber(family) !== undefined),
         },
         {
             key: "other",
-            label: "Other modules",
-            description: "The remaining original module families.",
+            label: "More sections",
             modules: choices.filter((family) => updatedModuleNumber(family) === undefined),
         },
     ].filter((group) => group.modules.length > 0);

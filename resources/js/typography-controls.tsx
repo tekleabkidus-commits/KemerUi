@@ -82,7 +82,7 @@ export function ModuleTypography({
     const color = value.text_color || n.style?.text_color;
     return (
         <details
-            className="studio-typography"
+            className="k-type"
             data-field="style.typography"
             open={open}
         >
@@ -90,7 +90,7 @@ export function ModuleTypography({
                 Typography by text type
                 {count > 0 && <span>{count} custom</span>}
             </summary>
-            <div className="studio-type-fields" data-field={path}>
+            <div className="k-group" data-field={path}>
                 <small>Applies to all text of this type in this module.</small>
                 <label>
                     Text type
@@ -161,7 +161,7 @@ export function ModuleTypography({
                         <option value="italic">Italic</option>
                     </select>
                 </label>
-                <div className="studio-type-color">
+                <div className="k-type-color">
                     <label>
                         Text color
                         <span>
@@ -193,7 +193,7 @@ export function ModuleTypography({
                         <RotateCcw aria-hidden="true" />
                     </button>
                 </div>
-                <div className="studio-type-toggles">
+                <div className="k-pair">
                     <button
                         type="button"
                         aria-label="Bold"

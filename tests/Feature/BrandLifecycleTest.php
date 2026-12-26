@@ -97,7 +97,7 @@ class BrandLifecycleTest extends BrandCase
         $this->assertDatabaseHas('integrations', ['id' => $placement, 'state' => 'disabled']);
         $this->assertDatabaseHas('brands', ['id' => $this->brand, 'live' => null, 'origins' => '[]']);
         $this->assertDatabaseCount('releases', 3);
-        $this->getJson($this->url.'/overview')->assertNotFound();
+        $this->getJson($this->url.'/workspace')->assertNotFound();
         $this->getJson('/api/v1/brands/'.$this->brand)->assertNotFound();
         $this->getJson("/public/v1/status/$id")->assertJsonPath('state', 'unavailable');
         $this->getJson($actions)->assertGone();
@@ -111,7 +111,7 @@ class BrandLifecycleTest extends BrandCase
         foreach ($routes as $route) {
             $this->get($route)->assertNotFound();
         }
-        $this->actingAs($viewer)->getJson($this->url.'/overview')->assertNotFound();
+        $this->actingAs($viewer)->getJson($this->url.'/workspace')->assertNotFound();
         $this->actingAs(User::factory()->create())->get($media)->assertNotFound();
         $this->actingAs($this->owner);
         $republish = $this->release($path);

@@ -11,16 +11,15 @@ class StudioWorkspace
 {
     public static function defaults(): array
     {
-        return ['timezone' => 'Africa/Addis_Ababa', 'start_page' => 'overview', 'autosave' => true];
+        return ['timezone' => 'Africa/Addis_Ababa', 'autosave' => true];
     }
 
     public function workspace(Request $r, $brand)
     {
         $scope = Scope::check($brand, $r->isMethod('put') ? 'owner' : 'read');
         if ($r->isMethod('put')) {
-            $data = $r->validate(['name' => 'required|string|max:120', 'preferences' => 'required|array:timezone,start_page,autosave',
-                'preferences.timezone' => 'required|timezone',
-                'preferences.start_page' => 'required|in:overview,pages,gallery', 'preferences.autosave' => 'required|boolean']);
+            $data = $r->validate(['name' => 'required|string|max:120', 'preferences' => 'required|array:timezone,autosave',
+                'preferences.timezone' => 'required|timezone', 'preferences.autosave' => 'required|boolean']);
             abort_unless($r->hasHeader('If-Match'), 428, 'Reload workspace settings before saving.');
             DB::transaction(function () use ($r, $scope, $brand, $data) {
                 $w = DB::table('workspaces')->whereId($scope->workspace)->lockForUpdate()->firstOrFail();
@@ -32,7 +31,7 @@ class StudioWorkspace
         }
         $w = DB::table('workspaces')->whereId($scope->workspace)->firstOrFail();
         $result = ['id' => $w->id, 'name' => $w->name, 'version' => $w->version, 'etag' => '"v'.$w->version.'"',
-            'preferences' => (array) json_decode($w->preferences) + self::defaults(), 'can_manage' => $scope->role === 'Owner', 'origins' => json_decode($scope->origins)];
+            'preferences' => array_intersect_key((array) json_decode($w->preferences), self::defaults()) + self::defaults(), 'can_manage' => $scope->role === 'Owner', 'origins' => json_decode($scope->origins)];
         if (in_array($scope->role, ['Owner', 'Administrator'], true)) {
             $result['delivery'] = [
                 'mail_driver' => config('mail.default'), 'mail_from_name' => config('mail.from.name'), 'mail_from_address' => config('mail.from.address'),
