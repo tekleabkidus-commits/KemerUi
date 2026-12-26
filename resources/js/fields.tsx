@@ -65,6 +65,11 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
         </details>
     );
 }
+const navigationResetLabels: Record<string, string> = {
+    autoplay: "auto slide",
+    interval_ms: "slide interval",
+    image_treatment: "image shape",
+};
 const navigationIcons = [
     ...glyphKeys,
     ...fastGames.map(({ key, name }, i) => ({
@@ -72,6 +77,37 @@ const navigationIcons = [
         name: `Fast Games · ${i + 1}. ${name}`,
     })),
 ];
+
+function SlideInterval({ field, value, change }: Data) {
+    // Keep partial input local so typing "2.5" never saves a 2-second delay.
+    const [editing, edit] = useState<string | null>(null);
+    const min = field.limits.min / 1000;
+    const max = field.limits.max / 1000;
+    return (
+        <>
+            <label>
+                Slide interval (seconds)
+                <input
+                    type="number"
+                    inputMode="decimal"
+                    min={min}
+                    max={max}
+                    step={0.001}
+                    value={editing ?? (value ?? field.default) / 1000}
+                    onChange={(event) => {
+                        const input = event.target;
+                        edit(input.value);
+                        if (input.value && input.validity.valid)
+                            change(Math.round(input.valueAsNumber * 1000));
+                    }}
+                    onBlur={() => edit(null)}
+                />
+            </label>
+            <small>Choose {min} to {max} seconds between slides.</small>
+        </>
+    );
+}
+
 function PromotionPresetTools({ items, change, max = 30 }: Data) {
     const [selected, choose] = useState(promotionPresets[0].id);
     return (
@@ -120,6 +156,7 @@ function PromotionPresetTools({ items, change, max = 30 }: Data) {
 }
 export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
     const { lang, media, actions } = ctx;
+    const navigation = ctx.node?.type_key === "icon_navigation";
     return fields.map((f: Data) => {
         const k = f.key,
             path = prefix + k,
@@ -176,6 +213,11 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         );
         let control;
         if (k === "id") return null;
+        if (
+            navigation &&
+            prefix &&
+            ["design_preset", "animation_style", "image_treatment"].includes(k)
+        ) return null;
         if (k === "provider_video_id" && v.source_kind !== "approved_provider")
             return null;
         if (k === "video_asset" && v.source_kind === "approved_provider")
@@ -397,8 +439,9 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         } else if (t === "media_ref" || t === "icon_ref") {
             const icon = t === "icon_ref",
                 ref = icon ? x?.media : x;
-            const navigation = icon && ctx.node?.type_key === "icon_navigation";
-            const preset = navigation && !ref && x?.key ? bundledIcon(x.key) : undefined;
+            const preset = icon && navigation && !ref && x?.key
+                ? bundledIcon(x.key)
+                : undefined;
             const apply = (m: any) =>
                 change(icon ? { source: "asset", media: m } : m);
             const brandLogo = ctx.settings?.theme?.logo;
@@ -692,7 +735,48 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                         })),
                     });
             });
-        else if (k === "design_preset" || k === "animation_style") {
+        else if (navigation && k === "autoplay") {
+            control = (
+                <>
+                    <label>
+                        <input
+                            type="checkbox"
+                            aria-describedby={"slide-help-" + ctx.node.id}
+                            checked={ctx.node.variant === "rail" && !!x}
+                            onChange={(event) => change(event.target.checked)}
+                        />
+                        Auto slide
+                    </label>
+                    <small id={"slide-help-" + ctx.node.id}>
+                        {ctx.node.variant === "rail"
+                            ? "Slides automatically when more cards are available. Pauses during interaction."
+                            : "Turning this on switches the entire module to the Rail layout."}
+                    </small>
+                </>
+            );
+        } else if (navigation && k === "interval_ms") {
+            control = (
+                <SlideInterval
+                    key={ctx.node.id}
+                    field={f}
+                    value={x}
+                    change={change}
+                />
+            );
+        } else if (navigation && k === "image_treatment") {
+            control = (
+                <label>
+                    Image shape
+                    <select
+                        value={x ?? f.default}
+                        onChange={(event) => change(event.target.value)}
+                    >
+                        <option value="circle">Circle</option>
+                        <option value="full_image">Full image</option>
+                    </select>
+                </label>
+            );
+        } else if (k === "design_preset" || k === "animation_style") {
             const group = designGroup(ctx.node?.type_key);
             const inherited = !!prefix;
             const motion = k === "animation_style";
@@ -861,7 +945,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                 {control}
                 {!f.required && x != null && (
                     <button className="reset" onClick={() => change(undefined)}>
-                        Reset {label(k)}
+                        Reset {navigation ? navigationResetLabels[k] ?? label(k) : label(k)}
                     </button>
                 )}
             </div>
@@ -897,7 +981,7 @@ export function Style({ v, set, ctx }: Data) {
           ]
         : [
               ...[
-                  "background_color",
+                  ...(v.type_key === "icon_navigation" ? [] : ["background_color"]),
                   "text_color",
                   "accent_color",
                   "border_color",

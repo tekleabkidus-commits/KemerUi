@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
+import { useRailDrag } from "./rail-drag";
 import { designGroup } from "./design-options";
 import artwork from "../../contracts/promotion_presets.json";
 import type { Data } from "./model";
@@ -14,10 +15,13 @@ const artworkById: Data = Object.fromEntries(
 );
 export function presentation(type: string, content: Data, item: Data = {}) {
   const group = designGroup(type);
+  // Existing M03 snapshots can contain legacy per-card overrides.
+  // Keep those records intact but always present one style across the module.
+  const override = type === "icon_navigation" ? undefined : item;
   const selectedDesign =
-    item.design_preset ?? content.design_preset ?? "standard";
+    override?.design_preset ?? content.design_preset ?? "standard";
   const selectedMotion =
-    item.animation_style ?? content.animation_style ?? "none";
+    override?.animation_style ?? content.animation_style ?? "none";
   return {
     design: group?.designs.some((d: Data) => d.key === selectedDesign)
       ? selectedDesign
@@ -25,7 +29,7 @@ export function presentation(type: string, content: Data, item: Data = {}) {
     motion: group?.animations.some((a: Data) => a.key === selectedMotion)
       ? selectedMotion
       : "none",
-    treatment: item.image_treatment ?? content.image_treatment ?? "circle",
+    treatment: override?.image_treatment ?? content.image_treatment ?? "circle",
   };
 }
 export function hasPresentation(type: string, content: Data) {
@@ -197,7 +201,9 @@ export function DesignRail({
   label,
   t,
   enabled = true,
+  showControls = false,
 }: Data) {
+  const drag = useRailDrag(!showControls);
   const outer = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLDivElement>(null);
@@ -260,6 +266,7 @@ export function DesignRail({
     };
     measure();
     const observer = new ResizeObserver(measure);
+    observer.observe(el);
     observer.observe(group);
     let cooling = 0;
     const wheel = () => {
@@ -365,7 +372,13 @@ export function DesignRail({
       data-auto={runningRail ? "true" : "false"}
     >
       <div
+        {...drag}
         className="kd-viewport"
+        aria-keyshortcuts={
+          runningRail && !reduced
+            ? "ArrowLeft ArrowRight Space"
+            : "ArrowLeft ArrowRight"
+        }
         ref={viewport}
         tabIndex={0}
         aria-label={label}
@@ -379,9 +392,14 @@ export function DesignRail({
         }}
         onKeyDown={(event) => {
           if (
-            event.target === event.currentTarget &&
-            ["ArrowLeft", "ArrowRight"].includes(event.key)
-          ) {
+            event.target !== event.currentTarget ||
+            event.altKey || event.metaKey || event.ctrlKey
+          ) return;
+          if (event.key === " " && runningRail && !reduced) {
+            event.preventDefault();
+            if (!event.repeat) stop((value) => !value);
+          }
+          if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
             event.preventDefault();
             move(event.key === "ArrowLeft" ? -1 : 1);
           }
@@ -393,7 +411,7 @@ export function DesignRail({
           </div>
         </div>
       </div>
-      {items.length > 1 && overflowing && (
+      {showControls && items.length > 1 && overflowing && (
         <div className="kd-controls">
           <button
             type="button"

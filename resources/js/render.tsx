@@ -1,3 +1,4 @@
+import { useRailDrag } from "./rail-drag";
 import { accountUrl } from "./account-context";
 import { VideoPlayer } from "./video-player";
 import {
@@ -75,7 +76,28 @@ function style(v: Data = {}): CSSProperties {
         Object.entries(result).filter(([, x]) => x != null),
     ) as CSSProperties;
 }
-function Carousel({ items, render, c, t }: Data) {
+function navigationInk(color: string) {
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return undefined;
+    const [red, green, blue] = [1, 3, 5].map((index) => {
+        const channel = parseInt(color.slice(index, index + 2), 16) / 255;
+        return channel <= 0.04045
+            ? channel / 12.92
+            : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return red * 0.2126 + green * 0.7152 + blue * 0.0722 > 0.179
+        ? "#000000"
+        : "#ffffff";
+}
+
+function scrollRail(track: HTMLElement | null, direction: number) {
+    if (!track) return;
+    track.scrollBy({
+        left: direction * Math.max(1, track.clientWidth * 0.8),
+        behavior: "instant",
+    });
+}
+
+function Carousel({ items, render, c, t, showControls = false }: Data) {
     const [id, set] = useState(items[0]?.id || ""),
         [pause, stop] = useState(false),
         [hover, hovering] = useState(false),
@@ -88,6 +110,7 @@ function Carousel({ items, render, c, t }: Data) {
         if (items.length)
             set(items[(i + delta + items.length) % items.length].id);
     }
+    const drag = useRailDrag(!showControls, go);
     const [reduced, motion] = useState(false);
     const [background, backgrounded] = useState(false);
     useEffect(() => {
@@ -145,7 +168,18 @@ function Carousel({ items, render, c, t }: Data) {
     if (items.length === 1) return <>{render(items[0], 0)}</>;
     return (
         <div
+            {...drag}
             role="region"
+            className="cms-carousel"
+            tabIndex={showControls ? undefined : 0}
+            aria-keyshortcuts={
+                c.autoplay && !reduced
+                    ? "ArrowLeft ArrowRight Space"
+                    : "ArrowLeft ArrowRight"
+            }
+            data-playback-state={
+                c.autoplay && !reduced ? (pause ? "paused" : "playing") : undefined
+            }
             aria-label={
                 c.ticker
                     ? t("Notices", "ማስታወቂያዎች")
@@ -174,13 +208,18 @@ function Carousel({ items, render, c, t }: Data) {
             }}
             onKeyDown={(e) => {
                 if (
-                    !(e.target instanceof HTMLButtonElement) ||
-                    e.target.classList.contains("thumbnail") ||
+                    (e.target !== e.currentTarget &&
+                        (!(e.target instanceof HTMLButtonElement) ||
+                            e.target.classList.contains("thumbnail"))) ||
                     e.altKey ||
                     e.ctrlKey ||
                     e.metaKey
                 )
                     return;
+                if (e.target === e.currentTarget && e.key === " " && c.autoplay && !reduced) {
+                    e.preventDefault();
+                    if (!e.repeat) stop((value) => !value);
+                }
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                     e.preventDefault();
                     go(e.key === "ArrowRight" ? 1 : -1);
@@ -208,44 +247,46 @@ function Carousel({ items, render, c, t }: Data) {
             >
                 {render(items[i], i)}
             </div>
-            <div className="row">
-                <button
-                    aria-label={t("Previous", "ቀዳሚ")}
-                    onClick={() => go(-1)}
-                >
-                    ‹
-                </button>
-                {c.show_dots ? (
-                    items.map((x: Data, j: number) => (
-                        <button
-                            aria-label={
-                                t("Slide", "ተንሸራታች ምስል") +
-                                " " +
-                                (j + 1) +
-                                " / " +
-                                items.length
-                            }
-                            aria-current={i === j}
-                            key={x.id}
-                            onClick={() => set(x.id)}
-                        >
-                            {j + 1}
-                        </button>
-                    ))
-                ) : (
-                    <span>
-                        {i + 1} / {items.length}
-                    </span>
-                )}
-                <button aria-label={t("Next", "ቀጣይ")} onClick={() => go(1)}>
-                    ›
-                </button>
-                {c.autoplay && !reduced && items.length > 1 && (
-                    <button data-playback onClick={() => stop(!pause)}>
-                        {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
+            {showControls && (
+                <div className="row">
+                    <button
+                        aria-label={t("Previous", "ቀዳሚ")}
+                        onClick={() => go(-1)}
+                    >
+                        ‹
                     </button>
-                )}
-            </div>
+                    {c.show_dots ? (
+                        items.map((x: Data, j: number) => (
+                            <button
+                                aria-label={
+                                    t("Slide", "ተንሸራታች ምስል") +
+                                    " " +
+                                    (j + 1) +
+                                    " / " +
+                                    items.length
+                                }
+                                aria-current={i === j}
+                                key={x.id}
+                                onClick={() => set(x.id)}
+                            >
+                                {j + 1}
+                            </button>
+                        ))
+                    ) : (
+                        <span>
+                            {i + 1} / {items.length}
+                        </span>
+                    )}
+                    <button aria-label={t("Next", "ቀጣይ")} onClick={() => go(1)}>
+                        ›
+                    </button>
+                    {c.autoplay && !reduced && items.length > 1 && (
+                        <button data-playback onClick={() => stop(!pause)}>
+                            {pause ? t("Play", "አጫውት") : t("Pause", "አቁም")}
+                        </button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
@@ -288,8 +329,11 @@ export function Page({ snapshot, lang, selected, select }: Data) {
         ...(surfaceRadius !== undefined ? { borderRadius: surfaceRadius } : {}),
         ...style(d.settings?.theme_overrides),
     };
+    if (d.type_key === "icon_navigation" && d.style?.background_color === "transparent")
+        css.backgroundColor = "transparent";
     const ctx = {
         root,
+        studio: !!select,
         snapshot,
         lang: locale,
         selected,
@@ -346,7 +390,7 @@ export function Page({ snapshot, lang, selected, select }: Data) {
     }, [select]);
     const render = (n: Data) => <Block key={n.id} n={n} ctx={ctx} />;
     return (
-        <div ref={root} style={css} className="cms" lang={locale}>
+        <div ref={root} style={css} className="cms" data-live={!select || undefined} lang={locale}>
             {(d.nodes || [d]).map(render)}
             {snapshot.footer && (
                 <footer>{snapshot.footer.nodes.map(render)}</footer>
@@ -476,6 +520,10 @@ function Block({ n, ctx }: Data) {
         r = n.responsive?.[band] || {},
         vis = n.visibility || {},
         key = n.type_key || n.kind;
+    const horizontal = v === "rail" || v === "horizontal_rail" || r.stacking === "horizontal";
+    const drag = useRailDrag(horizontal && !ctx.studio);
+    const navBackground =
+        key === "icon_navigation" && n.style?.background_color;
     const custom = hasPresentation(key, c);
     const motion = moduleMotion(key, c);
     const ModuleSection = motion ? ModuleMotionSection : "section";
@@ -788,10 +836,19 @@ function Block({ n, ctx }: Data) {
         render: (x: Data, i: number) => ReactNode,
     ) =>
         ["carousel", "cards_carousel"].includes(v) ? (
-            <Carousel items={a} render={render} c={c} t={t} />
+            <Carousel showControls={ctx.studio} items={a} render={render} c={c} t={t} />
         ) : (
             <div
+                {...drag}
                 className="collection"
+                tabIndex={horizontal && !ctx.studio ? 0 : undefined}
+                onKeyDown={(e) => {
+                    if (!horizontal || e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
+                    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        scrollRail(e.currentTarget, e.key === "ArrowRight" ? 1 : -1);
+                    }
+                }}
                 ref={v === "horizontal_rail" ? rail : undefined}
                 role={key === "leaderboard" ? "list" : undefined}
                 onFocus={(e) => {
@@ -985,7 +1042,7 @@ function Block({ n, ctx }: Data) {
                             )}
                         </p>
                     );
-                return <Carousel items={slides} c={c} render={banner} t={t} />;
+                return <Carousel showControls={ctx.studio} items={slides} c={c} render={banner} t={t} />;
             case "icon_navigation":
                 if (!items.length)
                     return <p role="status">Add a navigation item.</p>;
@@ -998,6 +1055,7 @@ function Block({ n, ctx }: Data) {
                             }
                         >
                             <DesignRail
+                                showControls={ctx.studio}
                                 family={key}
                                 items={items}
                                 content={c}
@@ -1075,6 +1133,7 @@ function Block({ n, ctx }: Data) {
                         <>
                             {heading(c.heading)}
                             <DesignRail
+                                showControls={ctx.studio}
                                 family={key}
                                 items={items}
                                 content={c}
@@ -1169,30 +1228,22 @@ function Block({ n, ctx }: Data) {
                     </>
                 );
             case "game_showcase": {
-                const move = (direction: number) => {
-                    const track = rail.current;
-                    if (!track) return;
-                    track.scrollBy({
-                        left: direction * Math.max(1, track.clientWidth * 0.8),
-                        behavior: "instant",
-                    });
-                };
                 return (
                     <>
                         {heading(c.heading)}
-                        {v === "horizontal_rail" &&
+                        {ctx.studio && v === "horizontal_rail" &&
                             items.length > 1 &&
                             items.some((item: Data) => find(item.action)) && (
                                 <div className="row rail-controls">
                                     <button
                                         type="button"
-                                        onClick={() => move(-1)}
+                                        onClick={() => scrollRail(rail.current, -1)}
                                     >
                                         {t("Previous", "ቀዳሚ")}
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => move(1)}
+                                        onClick={() => scrollRail(rail.current, 1)}
                                     >
                                         {t("Next", "ቀጣይ")}
                                     </button>
@@ -2238,6 +2289,10 @@ function Block({ n, ctx }: Data) {
             data-band={band}
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
+            data-nav-background={
+                !navBackground ? undefined
+                    : navBackground === "transparent" ? "transparent" : "solid"
+            }
             className={[key, v, c.tone, n.id === selected ? "chosen" : ""].join(
                 " ",
             )}
@@ -2250,6 +2305,9 @@ function Block({ n, ctx }: Data) {
                         ? { borderRadius: ctx.surfaceRadius }
                         : {}),
                     ...style(n.layout),
+                    ...(navBackground && !n.style.text_color
+                        ? { color: navigationInk(navBackground) }
+                        : {}),
                     ...style({ ...n.style, ...r }),
                     "--item-width": r.item_width
                         ? r.item_width + "px"

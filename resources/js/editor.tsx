@@ -11,7 +11,9 @@ import { designGroup } from "./starter-content";
 import {
     EditableCanvas,
     fieldTab,
-    tabFields,
+    inspectorScope,
+    navigationLayout,
+    NavigationBackground,
     inspectorTabs,
     writeInline,
     type InlineField,
@@ -667,7 +669,15 @@ export function Editor({ initial, ctx, close, release }: Data) {
     const cards: Data[] = Array.isArray(n?.content?.[cardCollection])
         ? n.content[cardCollection]
         : [];
-    const chosenCard = cards.find((card: Data) => card.id === selectedCard);
+    const navigation = n?.type_key === "icon_navigation";
+    const { moduleOnly, chosenCard, activeFields } = m
+        ? inspectorScope(
+              m,
+              inspectorTab,
+              cardCollection,
+              cards.find((card: Data) => card.id === selectedCard),
+          )
+        : { moduleOnly: false, chosenCard: undefined, activeFields: [] };
     const cardTitle = (card: Data, index: number) =>
         card.title?.[lang] ||
         card.label?.[lang] ||
@@ -675,16 +685,6 @@ export function Editor({ initial, ctx, close, release }: Data) {
         card.question?.[lang] ||
         card.name?.[lang] ||
         `Item ${index + 1}`;
-    const activeFields = m
-        ? tabFields(
-              chosenCard
-                  ? m.fields.filter(
-                        (field: Data) => field.key === cardCollection,
-                    )
-                  : m.fields,
-              inspectorTab,
-          )
-        : [];
     const patch = (
         a: Data[],
         key: string,
@@ -711,6 +711,47 @@ export function Editor({ initial, ctx, close, release }: Data) {
         );
     const replace = (next: Data) =>
         modify(target!.parent, (a) => a.map((v) => (v === n ? next : v)));
+    const changeVariant = (variant: string) => {
+        if (!variant) return;
+        if (navigation) {
+            replace({ ...n, ...navigationLayout(variant, n.content) });
+            return;
+        }
+        const content = { ...n.content };
+        if (variant === "single_open")
+            content.initially_open_ids = (
+                content.initially_open_ids || []
+            ).slice(0, 1);
+        if (variant === "qr") content.show_qr = true;
+        if (variant === "dismissible") content.dismissible = true;
+        replace({ ...n, variant, content });
+    };
+    const navigationMotion = navigation && inspectorTab === "motion";
+    // Legacy Grid/Pill drafts may carry an inactive autoplay flag. Show the
+    // effective value so only switching on Auto slide changes the layout.
+    const inspectorContent = navigationMotion
+        ? navigationLayout(n.variant, n.content).content
+        : n?.content;
+    const changeContent = (content: Data) => {
+        if (navigationMotion) {
+            replace({
+                ...n,
+                ...navigationLayout(n.variant, content, "motion"),
+            });
+            return;
+        }
+        const changeLayout =
+            !navigation &&
+            design &&
+            content.design_preset &&
+            content.design_preset !== "standard" &&
+            content.design_preset !== n.content.design_preset;
+        replace({
+            ...n,
+            content,
+            ...(changeLayout ? { variant: design.variant } : {}),
+        });
+    };
     const add = (v: Data) => {
         modify(n?.children ? n.id : "", (a) => [...a, v]);
         inspect(v.id, "", "content");
@@ -833,6 +874,10 @@ export function Editor({ initial, ctx, close, release }: Data) {
         const locatedFields = modules.find(
             (family) => family.type_key === locatedNode?.type_key,
         )?.fields;
+        if (
+            locatedNode?.type_key === "icon_navigation" &&
+            parts[0] === "style" && parts[1] === "background_color"
+        ) setInspectorTab("design");
         if (parts[0] === "content" && locatedFields) {
             let fields = locatedFields;
             for (let at = 1; at < parts.length; at++) {
@@ -1509,8 +1554,9 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                 <MousePointer2 />
                                 <strong>Click text to edit</strong>
                                 <p>
-                                    Select a card to change its design or
-                                    animation.{" "}
+                                    {navigation
+                                        ? "Choose a card to edit its content and image. Design and motion apply to all cards."
+                                        : "Select a card to change its design or animation."}{" "}
                                     {ctx.workspace?.preferences?.autosave ===
                                     false
                                         ? "Use Save or Ctrl / ⌘ S to save your draft."
@@ -1735,7 +1781,7 @@ export function Editor({ initial, ctx, close, release }: Data) {
                             ))}
                         </div>
                     )}
-                    {cards.length > 0 && (
+                    {cards.length > 0 && !moduleOnly && (
                         <label className="studio-card-selector">
                             Editing
                             <select
@@ -1977,72 +2023,28 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                         name: v.label,
                                                     }),
                                                 )}
-                                                onChange={(variant: string) =>
-                                                    variant &&
-                                                    replace({
-                                                        ...n,
-                                                        variant,
-                                                        content: {
-                                                            ...n.content,
-                                                            ...(variant ===
-                                                            "single_open"
-                                                                ? {
-                                                                      initially_open_ids:
-                                                                          (
-                                                                              n
-                                                                                  .content
-                                                                                  .initially_open_ids ||
-                                                                              []
-                                                                          ).slice(
-                                                                              0,
-                                                                              1,
-                                                                          ),
-                                                                  }
-                                                                : {}),
-                                                            ...(variant === "qr"
-                                                                ? {
-                                                                      show_qr: true,
-                                                                  }
-                                                                : {}),
-                                                            ...(variant ===
-                                                            "dismissible"
-                                                                ? {
-                                                                      dismissible: true,
-                                                                  }
-                                                                : {}),
-                                                        },
-                                                    })
-                                                }
+                                                onChange={changeVariant}
                                             />
+                                            {navigation && n.content.autoplay && (
+                                                <small>
+                                                    Switching to Grid or Pill turns off auto slide.
+                                                </small>
+                                            )}
                                         </div>
                                         {design && (
                                             <p className="studio-setting-hint">
-                                                {chosenCard
-                                                    ? "This card inherits the module’s settings until you choose an override."
-                                                    : design.label +
-                                                      " · Choose design and motion independently."}
+                                                {navigation
+                                                    ? "Design, image shape and motion apply to all cards. Edit each card’s text, image and destination separately."
+                                                    : chosenCard
+                                                      ? "This card inherits the module’s settings until you choose an override."
+                                                      : design.label +
+                                                        " · Choose design and motion independently."}
                                             </p>
                                         )}
                                         <Fields
                                             fields={activeFields}
-                                            v={n.content}
-                                            set={(content: Data) =>
-                                                replace({
-                                                    ...n,
-                                                    content,
-                                                    ...(design &&
-                                                    content.design_preset &&
-                                                    content.design_preset !==
-                                                        "standard" &&
-                                                    content.design_preset !==
-                                                        n.content.design_preset
-                                                        ? {
-                                                              variant:
-                                                                  design.variant,
-                                                          }
-                                                        : {}),
-                                                })
-                                            }
+                                            v={inspectorContent}
+                                            set={changeContent}
                                             ctx={fx}
                                         />
                                         {!activeFields.length &&
@@ -2090,6 +2092,15 @@ export function Editor({ initial, ctx, close, release }: Data) {
                                                 !!chosenCard
                                             }
                                         >
+                                            {navigation && (
+                                                <NavigationBackground
+                                                    key={n.id}
+                                                    style={n.style}
+                                                    set={(style: Data) =>
+                                                        replace({ ...n, style })
+                                                    }
+                                                />
+                                            )}
                                             <Style
                                                 v={n}
                                                 set={replace}

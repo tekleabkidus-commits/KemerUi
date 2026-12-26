@@ -28,7 +28,7 @@ await page.route("**/*", (route) => {
     }
     return route.abort();
 });
-function fixture(motion) {
+function fixture(motion, standalone) {
     const node = read("contracts/examples/modules/M01_hero.json");
     node.variant = "text_only";
     delete node.content.image;
@@ -37,7 +37,8 @@ function fixture(motion) {
     node.actions = [{id: "motion-focus", type: "open_url", target: "new_tab", label: {en: "Motion focus target"}, payload: {url: "https://example.org/motion-fixture"}}];
     const snapshot = {
         revision: "studio-motion-fixture",
-        document: {
+        settings: {default_locale: "en", theme: {colors: {background: "#e7edf6"}}},
+        document: standalone || {
             default_locale: "en",
             locales: ["en", "am"],
             settings: {locale_fallback: {enabled: true, fallback_locale: "en"}},
@@ -123,6 +124,55 @@ try {
     assert.equal(await page.locator(".hero > .banner").evaluate((element) => getComputedStyle(element).animationName), "none");
     assert.deepEqual(errors, []);
     console.log("Studio five module motions: production CSS and explicit none PASS");
+
+    const navigation = read("contracts/examples/modules/M03_icon_navigation.json");
+    const original = navigation.content.items[0];
+    Object.assign(navigation.content, {
+        items: Array.from({length: 20}, (_, i) => ({...original, id: "card-" + i})),
+        design_preset: "flip_cards",
+        animation_style: "swing",
+        autoplay: true,
+        interval_ms: 2500,
+    });
+    navigation.style.background_color = "transparent";
+    const loadNavigation = async () => {
+        html = fixture("none", navigation);
+        await page.goto("http://127.0.0.1:8000/studio-motion-test?locale=en");
+        await page.locator(".cms .icon_navigation .kd-viewport").waitFor();
+    };
+    await loadNavigation();
+    await page.mouse.move(1, 1);
+    const track = page.locator(".kd-viewport");
+    const offset = () => track.evaluate((element) => element.scrollLeft);
+    assert.equal(await page.locator(".kd-controls, .rail-controls, [data-kd-play]").count(), 0);
+    assert.equal(await page.locator(".kd-navigation a").count(), 20);
+    assert.equal(await track.evaluate((el) => getComputedStyle(el).scrollbarWidth), "none");
+    for (const selector of [".cms", ".icon_navigation", "nav", ".kd-navigation a"]) {
+        const surface = page.locator(selector).first();
+        assert.equal(await surface.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)", selector);
+    }
+    await page.waitForFunction(() => document.querySelector(".kd-viewport").scrollLeft > 30);
+    await page.emulateMedia({reducedMotion: "reduce"});
+    await page.waitForFunction(() => !document.querySelector(".kd-viewport").getAttribute("aria-keyshortcuts").includes("Space"));
+    await track.focus();
+    await track.press("ArrowLeft");
+    assert.equal(await offset(), 0);
+    await track.press("ArrowRight");
+    assert.ok(await offset() > 40);
+    await track.press("ArrowLeft");
+    const box = await track.boundingBox();
+    await page.mouse.move(box.x + 220, box.y + 52);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 54, box.y + 52, { steps: 10 });
+    await page.mouse.up();
+    assert.ok(await offset() > 100);
+    assert.equal(page.context().pages().length, 1, "Dragging must not activate a card");
+    navigation.style.background_color = "#f4f8ff";
+    await loadNavigation();
+    assert.equal(await page.locator(".icon_navigation").evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(244, 248, 255)");
+    assert.equal(await page.locator(".kd-navigation a").first().evaluate((el) => getComputedStyle(el).color), "rgb(0, 0, 0)");
+    assert.deepEqual(errors, []);
+    console.log("Public navigation: transparent embed, solid color, auto slide, keyboard and drag PASS");
 } finally {
     await browser.close();
 }

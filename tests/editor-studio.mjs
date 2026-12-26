@@ -2,12 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { node, modules, defaults } from "../resources/js/model.ts";
 import { Fields, Select } from "../resources/js/fields.tsx";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
     editableFields,
     writeInline,
     tabFields,
     inspectorTabs,
+    inspectorScope,
+    navigationLayout,
+    NavigationBackground,
 } from "../resources/js/studio-editor.tsx";
 
 test("Studio inline edits change only the selected locale and preserve the module identity", () => {
@@ -329,4 +333,76 @@ test("A newly selected image without a fit value renders safely and keeps media 
     fit.props.onChange("");
     assert.deepEqual(changed.logo, logo);
     assert.equal(Object.hasOwn(changed.logo, "fit"), false);
+});
+
+test("Navigation settings stay module-wide while a card is selected", () => {
+    const family = modules.find((m) => m.type_key === "icon_navigation");
+    const draft = node(family.type_key, "grid", "soft_pulse", "swing");
+    const card = draft.content.items[0];
+    Object.assign(card, {
+        design_preset: "flip_cards",
+        animation_style: "pulse",
+        image_treatment: "full_image",
+    });
+    const before = structuredClone(draft);
+    const ctx = { node: draft, selectedCard: card.id, lang: "en", studio: true };
+    for (const [tab, names] of [
+        ["design", ["design_preset", "image_treatment"]],
+        ["motion", ["animation_style", "autoplay", "interval_ms"]],
+    ]) {
+        const scope = inspectorScope(family, tab, "items", card);
+        assert.equal(scope.moduleOnly, true);
+        assert.equal(scope.chosenCard, undefined);
+        assert.deepEqual(scope.activeFields.map((f) => f.key), names);
+        const controls = Fields({ fields: scope.activeFields, v: draft.content, ctx });
+        const html = renderToStaticMarkup(controls);
+        assert.doesNotMatch(html, /Use module default|items\.0\.|this card/);
+        if (tab === "design") {
+            assert.match(html, /Image shape/);
+            assert.match(html, /value="soft_pulse" selected/);
+            assert.match(html, /value="circle" selected/);
+        } else {
+            assert.match(html, /Auto slide/);
+            assert.match(html, /switches the entire module to the Rail layout/);
+            assert.match(html, /Slide interval \(seconds\)/);
+            assert.match(html, /min="2.5" max="20"/);
+            assert.match(html, /value="swing" selected/);
+        }
+    }
+    const image = inspectorScope(family, "image", "items", card);
+    assert.equal(image.chosenCard, card);
+    assert.deepEqual(image.activeFields[0].item_fields.map((f) => f.key), ["icon"]);
+    const content = inspectorScope(family, "content", "items", card);
+    assert.equal(content.chosenCard, card);
+    assert.ok(content.activeFields[0].item_fields.some((f) => f.key === "label"));
+    const promotion = modules.find((m) => m.type_key === "promotion_collection");
+    assert.equal(inspectorScope(promotion, "design", "items", card).moduleOnly, false);
+    assert.deepEqual(draft, before);
+});
+
+test("Auto slide switches to Rail and turning it off retains the interval and cards", () => {
+    const draft = node("icon_navigation", "pill", "gentle_swing", "swing");
+    const initial = { ...draft.content, interval_ms: 3750, autoplay: true };
+    const running = navigationLayout(draft.variant, initial, "motion");
+    assert.equal(running.variant, "rail");
+    assert.equal(running.content.autoplay, true);
+    assert.equal(running.content.items, draft.content.items);
+    for (const variant of ["grid", "pill"]) {
+        const next = navigationLayout(variant, running.content);
+        assert.equal(next.variant, variant);
+        assert.deepEqual(next.content, { ...initial, autoplay: false });
+        assert.equal(navigationLayout("rail", next.content).content.autoplay, false);
+    }
+    assert.equal(initial.autoplay, true);
+});
+
+test("Navigation offers theme, transparent or solid background independently of other style values", () => {
+    const render = (background_color) => renderToStaticMarkup(
+        createElement(NavigationBackground, { style: { background_color, text_color: "#123456" } }),
+    );
+    assert.match(render(), /selected="">Theme default/);
+    assert.match(render("transparent"), /value="transparent" selected/);
+    assert.doesNotMatch(render("transparent"), /type="color"/);
+    assert.match(render("#123abc"), /type="color" value="#123abc"/);
+    assert.match(render("#123abc"), /Reset background/);
 });

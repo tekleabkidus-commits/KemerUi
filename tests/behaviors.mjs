@@ -155,17 +155,20 @@ try {
         "none",
     );
     pass("02-02");
-    await loc('[aria-label="Next"]').focus();
+    assert.equal(await loc(".banner_slider .cms-carousel > .row").count(), 0);
+    await loc(".banner_slider .cms-carousel").focus();
     for (const i of [1, 2, 0, 1]) {
-        await key("Enter");
+        await key("ArrowRight");
         assert.equal(await text(".banner_slider h2"), "Slide " + i);
     }
     console.log("M02 all slides reachable via keyboard");
     assert.equal(await loc(".promotion_collection .tile").count(), 2);
     await page.clock.runFor(4000);
     assert.equal(await text(".banner_slider h2"), "Slide 1");
-    assert.equal(await loc(".banner_slider [aria-current]").count(), 2);
-    assert.equal(await text("[aria-current=true]"), "1");
+    assert.equal(
+        await loc('.banner_slider [role="group"]').getAttribute("aria-label"),
+        "Slide 1 / 2",
+    );
     assert.equal(await loc(".promotion_collection .tile").count(), 1);
     assert.equal(
         await loc(".promotion_collection .tile").getAttribute("data-item"),
@@ -183,6 +186,13 @@ try {
         x.label.en = "Multi-line navigation label " + x.id;
     game.content.items = repeat(game.content.items[0], 7);
     await render([nav, game]);
+    assert.equal(await loc(".rail-controls").count(), 0);
+    assert.ok(await loc(".collection").evaluateAll((tracks) =>
+        tracks.every((track) => getComputedStyle(track).scrollbarWidth === "none"),
+    ));
+    await loc(".game_showcase .collection").focus();
+    await key("ArrowRight");
+    assert.ok(await loc(".game_showcase .collection").evaluate((track) => track.scrollLeft > 0));
     for (const [selector, count] of [
         [".icon_navigation", 20],
         [".game_showcase", 7],

@@ -190,7 +190,7 @@ async function exercise() {
     const a = p.frameLocator("#m0 iframe"),
         b = p.frameLocator("#m1 iframe");
     const title = (f) => f.getByRole("heading", { level: 3 });
-    const next = (f) => f.getByRole("button", { name: "Next", exact: true });
+    const carousel = (f) => f.locator(".cms-carousel");
     const heights = () =>
         p.locator("iframe").evaluateAll((fs) => fs.map((f) => f.offsetHeight));
     const settle = async () => {
@@ -201,7 +201,7 @@ async function exercise() {
     };
     await title(a).waitFor();
     await title(b).waitFor();
-    await next(a).focus();
+    await carousel(a).focus();
     await settle();
     const initial = await heights();
     assert.equal(initial.length, 2);
@@ -241,8 +241,8 @@ async function exercise() {
     await p.clock.runFor(5100);
     assert.equal(await title(a).innerText(), "Slide 1");
     assert.equal(await title(b).innerText(), "Slide 2");
-    assert.ok(await next(a).evaluate((n) => n === document.activeElement));
-    await next(b).press("Enter");
+    assert.ok(await carousel(a).evaluate((n) => n === document.activeElement));
+    await carousel(b).press("ArrowRight");
     assert.equal(await title(b).innerText(), "Slide 3");
     assert.equal(await title(a).innerText(), "Slide 1");
     assert.deepEqual(
@@ -263,7 +263,7 @@ async function exercise() {
     await act("destroy", ids[0]);
     await settle();
     assert.equal(await p.locator("iframe").count(), 1);
-    assert.ok(await next(b).evaluate((n) => n === document.activeElement));
+    assert.ok(await carousel(b).evaluate((n) => n === document.activeElement));
     await act("remount");
     await title(a).waitFor();
     await settle();

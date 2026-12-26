@@ -938,3 +938,33 @@
 .cms .sticky_actions[data-custom-design=true].floating .row{padding:0;background:transparent;border:0;box-shadow:none}
 .cms .icon_navigation[data-custom-design=true] .kd-navigation :is(a,button,.kd-unconfigured){gap:12px;padding:12px 5px;background:var(--kd-bg,transparent);color:inherit}
 .cms .kd-countdown .kd-countdown-copy>a{background:var(--kd-accent,#d8c2ef);color:var(--kd-button-ink,#322241)}
+
+/* A chosen M03 surface belongs to the whole section, including the spaces
+   between cards. Leave the artwork, badges and focus rings intact. */
+.cms .icon_navigation[data-nav-background] > nav,
+.cms .icon_navigation[data-nav-background] .kd-navigation,
+.cms .icon_navigation[data-nav-background] :is(.tile, .kd-navigation) :is(a, button, .kd-unconfigured, .kd-nav-disabled) {
+    background: transparent;
+    color: inherit;
+}
+.cms .icon_navigation[data-nav-background="transparent"] > nav,
+.cms .icon_navigation[data-nav-background="transparent"].pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button, .kd-unconfigured) {
+    border-color: transparent;
+}
+
+/* Keep horizontal scrolling native on touch devices without displaying
+   editing chrome. Page, dialog and other vertical scrollbars are unaffected. */
+.cms[data-live] :is(.kd-viewport, .collection, [role="tablist"][aria-orientation="horizontal"]) {
+    scrollbar-width: none;
+}
+.cms[data-live] :is(.kd-viewport, .collection, [role="tablist"][aria-orientation="horizontal"])::-webkit-scrollbar {
+    display: none;
+}
+.cms[data-live] :is(.kd-viewport, .collection, .cms-carousel) {
+    -webkit-user-drag: none;
+}
+.cms[data-live] [data-dragging] {
+    scroll-snap-type: none;
+    user-select: none;
+    cursor: grabbing;
+}

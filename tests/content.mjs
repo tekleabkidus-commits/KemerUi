@@ -126,9 +126,9 @@ async function exercise(page, block, group, variant, am) {
         const carousel = variant === "carousel";
         assert.equal(await thumbs.count(), carousel ? 1 : 30);
         if (carousel) {
-            await block
-                .getByRole("button", { name: am ? "ቀዳሚ" : "Previous" })
-                .press("Enter");
+            const region = block.locator(".cms-carousel");
+            assert.equal(await region.locator(":scope > .row").count(), 0);
+            await region.press("ArrowLeft");
             assert.equal(
                 await thumbs.first().getAttribute("aria-label"),
                 (am ? "ምስል አጉላ " : "Enlarge image ") + "30",
@@ -455,15 +455,18 @@ async function timing(f, locale, selector) {
         assert.equal(await current.count(), 1);
         await page.clock.fastForward(6100);
         assert.match(await current.innerText(), / 2$/);
-        const pause = block.locator("[data-playback]");
-        await pause.press("Enter");
+        const ticker = block.locator(".cms-carousel");
+        const playback = () => ticker.getAttribute("data-playback-state");
+        assert.equal(await ticker.locator("button").count(), 0);
+        assert.equal(await playback(), "playing");
+        await ticker.focus();
+        assert.equal(await playback(), "paused");
         await page.clock.fastForward(6500);
         assert.match(await current.innerText(), / 2$/);
-        await block
-            .getByRole("button", { name: am ? "ቀጣይ" : "Next" })
-            .press("Enter");
+        await page.keyboard.press("ArrowRight");
         assert.match(await current.innerText(), / 3$/);
-        await pause.press("Enter");
+        await page.keyboard.press("Space");
+        assert.equal(await playback(), "playing");
         await page.clock.fastForward(6100);
         assert.match(await current.innerText(), / 4$/);
         await page.emulateMedia({ reducedMotion: "reduce" });

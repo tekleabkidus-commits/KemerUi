@@ -375,15 +375,25 @@ try {
                             locale === "am" ? /የመንገድ ስቱዲዮ/ : /Trail studio/,
                         );
                         if (variant === "horizontal_rail") {
+                            const rail = block.locator(".collection");
                             const offset = () =>
-                                block
-                                    .locator(".collection")
-                                    .evaluate((el) => el.scrollLeft);
-                            await block
-                                .getByRole("button", {
-                                    name: locale === "am" ? "ቀጣይ" : "Next",
-                                })
-                                .tap();
+                                rail.evaluate((el) => el.scrollLeft);
+                            assert.equal(
+                                await block.locator(".rail-controls").count(),
+                                0,
+                            );
+                            assert.equal(
+                                await rail.getAttribute("tabindex"),
+                                "0",
+                            );
+                            assert.equal(
+                                await rail.evaluate(
+                                    (el) => getComputedStyle(el).scrollbarWidth,
+                                ),
+                                "none",
+                            );
+                            await rail.focus();
+                            await page.keyboard.press("ArrowRight");
                             await page.waitForFunction(
                                 () =>
                                     document.querySelector(
@@ -391,11 +401,7 @@ try {
                                     ).scrollLeft > 0,
                             );
                             const after = await offset();
-                            await block
-                                .getByRole("button", {
-                                    name: locale === "am" ? "ቀዳሚ" : "Previous",
-                                })
-                                .click();
+                            await page.keyboard.press("ArrowLeft");
                             assert.ok((await offset()) < after);
                         }
                     } else {
@@ -468,16 +474,18 @@ try {
                         f.expires,
                     );
                     if (carousel) {
-                        const next = block.getByRole("button", {
-                            name: locale === "am" ? "ቀጣይ" : "Next",
-                        });
-                        await next.focus();
-                        await page.keyboard.press("Enter");
+                        const region = block.locator(".cms-carousel");
+                        assert.equal(
+                            await region.locator(":scope > .row").count(),
+                            0,
+                        );
+                        await region.focus();
+                        await page.keyboard.press("ArrowRight");
                         assert.equal(
                             await links.first().getAttribute("href"),
                             "https://demo.example/information",
                         );
-                        await next.tap();
+                        await page.keyboard.press("ArrowRight");
                         assert.equal(
                             await block
                                 .locator("[data-promotion]")

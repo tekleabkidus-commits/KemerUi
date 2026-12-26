@@ -846,8 +846,8 @@ export function StudioDesignLibrary({ edit, onAdd, lang = "en" }: Data) {
                     </p>
                     <h1>One design. Your kind of movement.</h1>
                     <p>
-                        Choose design and animation independently. Individual
-                        cards can override their module’s choices.
+                        Choose design and animation independently. Icon
+                        navigation uses one design and animation for all cards.
                     </p>
                 </div>
                 <span className="studio-count-pill">

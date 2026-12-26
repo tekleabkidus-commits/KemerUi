@@ -14,9 +14,10 @@ export const inspectorTabs: [InspectorTab, string][] = [
 const motionKeys =
     /^(animation_style|autoplay|interval_ms|transition|transition_ms|duration_ms|pause_on_hover|pause_on_focus|animate|speed|show_dots)$/;
 const imageKeys =
-    /^(sample_artwork|artwork_preset|image_treatment|image_ratio|overlay_opacity)$/;
+    /^(sample_artwork|artwork_preset|image_ratio|overlay_opacity)$/;
 export function fieldTab(field: Data): InspectorTab {
-    if (field.key === "design_preset") return "design";
+    if (field.key === "design_preset" || field.key === "image_treatment")
+        return "design";
     if (motionKeys.test(field.key)) return "motion";
     if (
         imageKeys.test(field.key) ||
@@ -33,6 +34,89 @@ export function fieldTab(field: Data): InspectorTab {
     )
         return "content";
     return "more";
+}
+
+// A card selection stays active for content and images. Navigation's Design
+// and Motion tabs always edit the module, including on legacy drafts.
+export function inspectorScope(
+    family: Data,
+    tab: InspectorTab,
+    collection: string,
+    card?: Data,
+) {
+    const moduleOnly =
+        family.type_key === "icon_navigation" &&
+        (tab === "design" || tab === "motion");
+    const fields = family.fields.filter((field: Data) =>
+        moduleOnly
+            ? field.key !== collection
+            : !card || field.key === collection,
+    );
+    return {
+        moduleOnly,
+        chosenCard: moduleOnly ? undefined : card,
+        activeFields: tabFields(fields, tab),
+    };
+}
+
+/** Changing layout or starting auto slide is one undoable module update. */
+export function navigationLayout(
+    variant: string,
+    content: Data,
+    control: "layout" | "motion" = "layout",
+) {
+    if (control === "motion" && content.autoplay) variant = "rail";
+    return {
+        variant,
+        content: variant !== "rail" && content.autoplay
+            ? { ...content, autoplay: false }
+            : content,
+    };
+}
+
+export function NavigationBackground({ style, set }: Data) {
+    const [lastSolid, remember] = useState("#142a3e");
+    const color = style?.background_color;
+    const solid = typeof color === "string" && color.startsWith("#");
+    const change = (value?: string) => {
+        if (solid) remember(color.slice(0, 7));
+        const next = { ...style };
+        if (value) next.background_color = value;
+        else delete next.background_color;
+        set(next);
+    };
+    return (
+        <div data-field="style.background_color">
+            <label>
+                Background
+                <select
+                    value={solid ? "solid" : color || ""}
+                    onChange={(e) => change(
+                        e.target.value === "solid" ? lastSolid : e.target.value,
+                    )}
+                >
+                    <option value="">Theme default</option>
+                    <option value="transparent">Transparent</option>
+                    <option value="solid">Solid color</option>
+                </select>
+            </label>
+            {solid && (
+                <label>
+                    Background color
+                    <input
+                        type="color"
+                        value={color.slice(0, 7)}
+                        onChange={(e) => change(e.target.value)}
+                    />
+                </label>
+            )}
+            {color && (
+                <button type="button" className="reset" onClick={() => change()}>
+                    Reset background
+                </button>
+            )}
+        </div>
+    );
 }
 
 /** A field appears in exactly one tab; arrays retain their original field paths. */

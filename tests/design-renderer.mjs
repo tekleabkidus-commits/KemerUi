@@ -68,6 +68,36 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
     }
 });
 
+test("M03 always applies module design, motion and image shape to every existing card", () => {
+    for (const variant of ["rail", "grid", "pill"]) {
+        const draft = node("icon_navigation", variant, "flip_cards", "swing");
+        draft.content.image_treatment = "full_image";
+        const first = draft.content.items[0];
+        Object.assign(first, {design_preset: "soft_pulse", animation_style: "none", image_treatment: "circle"});
+        const original = structuredClone(draft);
+        const html = render(draft, { select: undefined });
+        assert.equal((html.match(/data-design="flip_cards" data-motion="swing"/g) || []).length, 20);
+        assert.equal((html.match(/kd-treatment-full_image/g) || []).length, 20);
+        assert.deepEqual(draft, original);
+        assert.equal(hasPresentation("icon_navigation", {items: [first]}), false);
+        assert.doesNotMatch(html, /kd-controls|data-kd-play/);
+    }
+});
+
+test("transparent M03 embeds clear the wrapper while full pages keep their own color", () => {
+    const draft = node("icon_navigation", "rail", "flip_cards");
+    draft.style = { background_color: "transparent" };
+    const settings = {theme: { colors: {background: "#ff0000"} }};
+    const output = (document) => render(draft, {select: undefined, snapshot: {document, settings}});
+    assert.match(output(draft), /<div style="[^"]*background-color:transparent" class="cms"/);
+    assert.match(output({nodes: [draft]}), /background-color:#ff0000/);
+    assert.match(output(draft), /data-nav-background="transparent"/);
+    draft.style = { background_color: "#eeeeee" };
+    assert.match(output(draft), /color:#000000;background-color:#eeeeee/);
+    draft.style.text_color = "#101935";
+    assert.match(output(draft), /color:#101935;background-color:#eeeeee/);
+});
+
 test("M03 resolves only registered artwork and retains uploaded icons and glyphs", () => {
     const draft = node("icon_navigation", "rail", "flip_cards");
     const [game, glyph, uploaded, invalid] = draft.content.items;
@@ -615,6 +645,9 @@ test("auto rails keep one original actionable card set without inert duplicates"
     assert.ok(!html.includes("kd-duplicate"));
     assert.ok(!html.includes("inert"));
     assert.ok(html.includes("Pause"));
+    const live = render(draft, {select: undefined});
+    assert.doesNotMatch(live, /kd-controls|data-kd-play|Pause|13 cards/);
+    assert.equal((live.match(/data-promotion=/g) || []).length, 13);
 });
 
 test("countdown motion has real current and prior digit layers and a stable deadline", () => {
