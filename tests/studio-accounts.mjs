@@ -28,7 +28,6 @@ await run("accounts", async (passed, shot) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
     const a = await context.newPage();
     watch(a);
-    await a.goto(origin + "/admin/brands/" + fixture.brand + "/pages");
     await signIn(a, fixture.credentials.owner);
     await identity(a, fixture.credentials.owner.id);
     const policy = await read(a, "/api/v1/mfa");

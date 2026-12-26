@@ -112,17 +112,9 @@ await run("brands", async (passed, shot) => {
         .getByLabel(/password/i)
         .fill(fixture.credentials.owner.password);
     await dialog(page).locator("button[type=submit]").click();
-    await page.waitForFunction(
-        async (brand) =>
-            (
-                await (
-                    await fetch("/api/v1/studio/session", {
-                        headers: { Accept: "application/json" },
-                    })
-                ).json()
-            ).brands.some((item) => item.id === brand),
-        second,
-    );
+    // The Studio opens the brand by itself.
+    await page.waitForURL("**/admin/brands/" + second + "/pages*");
+    await ready(page);
     passed("a brand is closed and opened again");
 
     // A named place on a website

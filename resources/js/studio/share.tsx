@@ -38,7 +38,8 @@ export function Websites() {
     const save = (next: string[]) =>
         run(async () => {
             await api(base + "origins", "PUT", { origins: next });
-            setValue("");
+            // Keep an address that was typed meanwhile.
+            setValue((now) => (now === value ? "" : now));
             refresh();
         });
     return (

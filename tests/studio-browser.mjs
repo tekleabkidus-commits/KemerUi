@@ -64,7 +64,9 @@ export async function pick(scope, menu, item) {
 }
 
 export async function signIn(page, credentials) {
-    if (!page.url().startsWith(origin)) await page.goto(origin + "/admin");
+    // Other checks may have made more brands, so open the one under test.
+    if (!page.url().startsWith(origin))
+        await page.goto(origin + "/admin/brands/" + fixture.brand + "/pages");
     await page.getByLabel("Email address", { exact: true }).fill(credentials.email);
     await page.getByLabel("Password", { exact: true }).fill(credentials.password);
     await button(page, "Sign in").click();
