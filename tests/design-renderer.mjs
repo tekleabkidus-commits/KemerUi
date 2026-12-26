@@ -393,7 +393,7 @@ test("absent presentation fields preserve ordinary registered rendering", () => 
 });
 
 test("each requested promotion remains visible and has its bundled artwork in both languages", () => {
-    for (const design of ["neon", "ticket", "depth", "panorama"]) {
+    for (const design of ["neon", "ticket", "depth", "panorama", "pocket"]) {
         const draft = node(
             "promotion_collection",
             "cards_carousel",
@@ -417,6 +417,72 @@ test("each requested promotion remains visible and has its bundled artwork in bo
                 assert.ok(html.includes("ከመደቦ"));
             }
         }
+    }
+});
+
+test("Pocket Tiles presents all thirteen original cards once with each independent motion and numbered captions", () => {
+    const motions = designGroup("promotion_collection").animations;
+    assert.equal(motions.length, 5);
+    for (const { key } of motions) {
+        const draft = node("promotion_collection", "cards_carousel", "pocket", key);
+        for (const lang of ["en", "am"]) {
+            const html = render(draft, { lang });
+            assert.equal((html.match(/data-design="pocket"/g) || []).length, 13);
+            assert.equal((html.match(new RegExp(`data-motion="${key}"`, "g")) || []).length, 13);
+            assert.equal((html.match(/data-promotion=/g) || []).length, 13);
+            assert.equal((html.match(/class="kd-promo-index"/g) || []).length, 13);
+            assert.equal((html.match(/class="kd-promo-kicker"/g) || []).length, 13);
+            for (let i = 0; i < promotionPresets.length; i++) {
+                assert.ok(html.includes(`${String(i + 1).padStart(2, "0")} / 13`));
+                assert.ok(html.includes(promotionPresets[i].kicker));
+            }
+            assert.ok(!html.includes("aria-hidden=\"true\" inert"));
+        }
+    }
+});
+
+test("Pocket Tiles numbering follows visible promotions and per-card design overrides remain independent", () => {
+    const draft = node("promotion_collection", "cards_carousel", "pocket", "shine");
+    draft.content.items = draft.content.items.slice(0, 4);
+    draft.content.items[0].design_preset = "depth";
+    draft.content.items[0].animation_style = "cascade";
+    draft.content.items[1].ends_at = "2001-01-01T00:00:00Z";
+    draft.content.items[2].design_preset = "panorama";
+    draft.content.items[2].animation_style = "tilt";
+    const html = render(draft);
+    const options = [...html.matchAll(/data-design="([^"]+)" data-motion="([^"]+)"/g)]
+        .map((match) => match.slice(1));
+    assert.deepEqual(options, [["depth", "cascade"], ["panorama", "tilt"], ["pocket", "shine"]]);
+    assert.equal((html.match(/class="kd-promo-index"/g) || []).length, 1);
+    assert.ok(html.includes("03 / 03"));
+    assert.ok(!html.includes("04 / 04"));
+    assert.ok(!html.includes("2 Million Birr Daily Gifts"));
+});
+
+test("Pocket Tiles uses editor-selected images and existing focal and fit settings ahead of sample artwork", () => {
+    const draft = node("promotion_collection", "cards_carousel", "pocket", "shine");
+    draft.content.items = [draft.content.items[0]];
+    draft.content.items[0].image = {
+        asset_id: "pocket-upload",
+        alt: { en: "Custom campaign", am: "የእኔ ዘመቻ" },
+        focal_point: { x: 0.25, y: 0.75 },
+        fit: "contain",
+        ratio: "4:3",
+    };
+    for (const lang of ["en", "am"]) {
+        const html = render(draft, {
+            lang,
+            snapshot: {
+                document: { nodes: [draft] },
+                media: { "pocket-upload": [{ file: "campaign.webp", width: 800, height: 600 }] },
+            },
+        });
+        assert.ok(html.includes("/media/pocket-upload/campaign.webp"));
+        assert.ok(html.includes(`alt="${draft.content.items[0].image.alt[lang]}"`));
+        assert.ok(html.includes("object-fit:contain"));
+        assert.ok(html.includes("object-position:25% 75%"));
+        assert.ok(!html.includes('class="kd-promo-atlas"'));
+        assert.ok(html.includes("01 / 01"));
     }
 });
 

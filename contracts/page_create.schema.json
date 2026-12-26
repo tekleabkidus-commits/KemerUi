@@ -4784,7 +4784,8 @@
                           "neon",
                           "ticket",
                           "depth",
-                          "panorama"
+                          "panorama",
+                          "pocket"
                         ]
                       },
                       {
@@ -5016,7 +5017,8 @@
                 "neon",
                 "ticket",
                 "depth",
-                "panorama"
+                "panorama",
+                "pocket"
               ]
             },
             {

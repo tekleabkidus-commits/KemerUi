@@ -8,6 +8,8 @@ import {
     StudioDesignLibrary,
 } from "../resources/js/studio-shell.tsx";
 import { StudioCreate } from "../resources/js/studio-create.tsx";
+import { Fields, Select } from "../resources/js/fields.tsx";
+import { modules, node } from "../resources/js/model.ts";
 const brand = { id: "brand-test", name: "Kemer", role: "Owner", inbox: true };
 const session = {
     user: {
@@ -86,7 +88,76 @@ test("Design collection overview preserves all approved presets and six groups",
         createElement(StudioDesignLibrary, { edit: false, onAdd() {} }),
     );
     assert.equal((html.match(/class="studio-design-group"/g) || []).length, 6);
-    assert.equal((html.match(/class="studio-design-tile"/g) || []).length, 29);
+    assert.equal((html.match(/class="studio-design-tile"/g) || []).length, 30);
+    for (const name of ["3. Stacked Depth", "4. Panorama Rail", "5. Pocket Tiles"])
+        assert.ok(html.includes(`<strong>${name}</strong>`), name);
+    assert.ok(html.includes("<small>D10</small>"));
+});
+test("promotion design controls expose Pocket Tiles for module defaults and individual cards without changing their motion", () => {
+    const draft = node("promotion_collection", "cards_carousel", "depth", "cascade");
+    const family = modules.find((family) => family.type_key === draft.type_key);
+    const designFields = (fields) => fields.filter((field) =>
+        ["design_preset", "animation_style"].includes(field.key),
+    );
+    const findSelect = (element, title) => {
+        if (Array.isArray(element))
+            return element.map((child) => findSelect(child, title)).find(Boolean);
+        if (!element || typeof element !== "object") return undefined;
+        if (element.type === Select && element.props.title === title) return element;
+        return findSelect(element.props?.children, title);
+    };
+    const renderFields = (fields, value, prefix, set) => Fields({
+        fields: designFields(fields),
+        v: value,
+        prefix,
+        set,
+        ctx: { lang: "am", node: draft, studio: true },
+    });
+    const original = structuredClone(draft);
+    let updatedModule;
+    const moduleControls = renderFields(family.fields, draft.content, "", (value) => {
+        updatedModule = value;
+    });
+    const moduleDesign = findSelect(moduleControls, "Design");
+    assert.ok(moduleDesign.props.items.some((choice) =>
+        choice.id === "pocket" && choice.name === "5. Pocket Tiles · D10",
+    ));
+    moduleDesign.props.onChange("pocket");
+    assert.equal(updatedModule.design_preset, "pocket");
+    assert.equal(updatedModule.animation_style, "cascade");
+    assert.deepEqual(updatedModule.items, original.content.items);
+    assert.equal(updatedModule.items.length, 13);
+    assert.equal(new Set(updatedModule.items.map((item) => item.artwork_preset)).size, 13);
+
+    let updatedCard;
+    const cardFields = family.fields.find((field) => field.key === "items").item_fields;
+    const cardControls = renderFields(cardFields, draft.content.items[0], "items.0.", (value) => {
+        updatedCard = value;
+    });
+    const cardDesign = findSelect(cardControls, "Design");
+    const cardMotion = findSelect(cardControls, "Animation");
+    assert.equal(cardDesign.props.emptyLabel, "Use module default");
+    assert.equal(cardMotion.props.emptyLabel, "Use module default");
+    assert.ok(cardDesign.props.items.some((choice) => choice.id === "pocket"));
+    assert.deepEqual(cardMotion.props.items.map((choice) => choice.id),
+        ["none", "slide", "float", "cascade", "tilt", "shine"]);
+    cardDesign.props.onChange("pocket");
+    assert.equal(updatedCard.design_preset, "pocket");
+    assert.equal(updatedCard.animation_style, undefined);
+    assert.deepEqual({ ...updatedCard, design_preset: undefined },
+        { ...original.content.items[0], design_preset: undefined });
+
+    const chosenCard = { ...updatedCard, animation_style: "shine" };
+    const chosenControls = renderFields(cardFields, chosenCard, "items.0.", (value) => {
+        updatedCard = value;
+    });
+    const chosenHtml = renderToStaticMarkup(chosenControls);
+    assert.ok(chosenHtml.includes('<option value="pocket" selected="">5. Pocket Tiles · D10</option>'));
+    assert.ok(chosenHtml.includes('<option value="shine" selected="">5. Light Sweep</option>'));
+    findSelect(chosenControls, "Design").props.onChange("");
+    assert.equal(updatedCard.design_preset, undefined);
+    assert.equal(updatedCard.animation_style, "shine");
+    assert.deepEqual(draft, original, "Changing a control must not mutate its input or sibling cards");
 });
 test("Create wizard starts with actual enabled brand languages", () => {
     const html = renderToStaticMarkup(

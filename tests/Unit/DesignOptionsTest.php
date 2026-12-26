@@ -119,6 +119,10 @@ class DesignOptionsTest extends TestCase
         $this->rejects($node);
         $node->content->design_preset = 'editorial'; // D03 was not approved.
         $this->rejects($node);
+        $navigation = $this->example('M03');
+        $navigation->content->design_preset = 'pocket'; // D10 belongs to promotions only.
+        $this->rejects($navigation);
+        $this->rejects($navigation, 'page_draft');
     }
 
     public function test_promotion_artwork_is_an_allowlisted_preset_not_a_media_id(): void
@@ -216,7 +220,8 @@ class DesignOptionsTest extends TestCase
         }
         $this->assertSame(9, $found);
         $promotions = array_values(array_filter($this->designOptionGroups(), fn ($g) => $g['module_id'] === 'M04'))[0];
-        $this->assertSame(['D04', 'D06', 'D08', 'D09'], array_column($promotions['designs'], 'preview'));
+        $this->assertSame(['D04', 'D06', 'D08', 'D09', 'D10'], array_column($promotions['designs'], 'preview'));
+        $this->assertSame(['neon', 'ticket', 'depth', 'panorama', 'pocket'], array_column($promotions['designs'], 'key'));
         $this->assertCount(5, $promotions['animations']);
     }
 }

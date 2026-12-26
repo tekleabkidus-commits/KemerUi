@@ -12,7 +12,7 @@ The samples are editorial starting points. Configure destinations, uploaded medi
 
 All 28 original module family display names now begin with **1.** (for example, **1. Hero banner** and **1. Support/contact panel**). The prefix is used by the module picker, gallery, editor labels and module selectors. Stable module IDs, type keys and the 86 layout keys are unchanged. User-created resource names and page titles are not rewritten.
 
-These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 29 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
+These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 30 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
 
 | Number and name | Existing module | Preferred layout | New designs | Animation choices |
 | --- | --- | --- | ---: | ---: |
@@ -21,7 +21,7 @@ These are presentation presets within existing modules. They do not replace the 
 | 3. Countdowns | M14 · `countdown` | `inline` | 5 | 5 |
 | 4. Social Banners | M16 · `social_strip`; also M15 · `support_panel` | `single_strip`; support `large_card` | 5 shared | 5 shared |
 | 5. Floating Sticky Banners | M28 · `sticky_actions` | `floating` | 5 | 5 |
-| 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 4 | 5 |
+| 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 5 | 5 |
 
 ### 1. Category Navigation
 
@@ -93,11 +93,11 @@ The two columns are independent choices; an animation can be used with any desig
 | 2. Champions Ticket | D06 | 2. Floating Glide |
 | 3. Stacked Depth | D08 | 3. Cascade Reveal |
 | 4. Panorama Rail | D09 | 4. Gentle 3D |
-| — | — | 5. Light Sweep |
+| 5. Pocket Tiles | D10 | 5. Light Sweep |
 
 The two columns are independent choices; an animation can be used with any design in this group.
 
-Only the four selected promotion designs are added. Their labels are numbered 1–4, with D04/D06/D08/D09 retained for identification. A fifth animation is available for each of those four designs.
+The five approved promotion designs are numbered 1–5, with D04/D06/D08/D09/D10 retained for identification. Pocket Tiles adds the compact tile layout with a rounded artwork window. Stacked Depth and Panorama Rail remain options 3 and 4. Every design works with all five animations and all 13 promotion samples; design and motion can also be chosen independently for each card.
 
 ## Module defaults and individual cards
 
@@ -186,6 +186,6 @@ The supplied Amharic copy is retained on Auto Cash Out, Partial Cash Out and Bet
 
 Optional settings are allowlisted in the existing draft/publication contracts and all mirrored module schemas. Unconfigured existing modules retain their previous rendering. The deployment contains no database migration, dependency lockfile change or change to application keys.
 
-New tests cover starter drafts for all 86 variants, all 145 unique design/animation combinations, plus all 25 combinations on Support/contact panels, inherited and overridden card choices, the 13 promotion samples, exact supplied Amharic copy, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
+New tests cover starter drafts for all 86 variants, all 150 unique design/animation combinations, plus all 25 combinations on Support/contact panels, inherited and overridden card choices, the 13 promotion samples, exact supplied Amharic copy, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
 
 This update does not change the global product acceptance or production-readiness registers.
