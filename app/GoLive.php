@@ -254,20 +254,25 @@ final class GoLive
         return ['status' => $op->status, 'job' => $op->id, 'release' => $op->release];
     }
 
-    /** Stop showing a page at once. Its script stays valid and works again after the next publish. */
-    public function offline(Request $r, string $brand, string $id)
+    /**
+     * Stop showing a page at once, or show the same version again. Its script
+     * stays valid, and the draft is not touched.
+     */
+    public function delivery(Request $r, string $brand, string $id, string $state)
     {
         Scope::check($brand, 'publish');
         abort_unless($r->hasHeader('If-Match'), 428, 'Reload the page first.');
+        $offline = $state === 'offline';
 
-        return DB::transaction(function () use ($r, $brand, $id) {
+        return DB::transaction(function () use ($r, $brand, $id, $state, $offline) {
             DB::table('brands')->whereId($brand)->lockForUpdate()->firstOrFail();
             Scope::check($brand, 'publish');
             $page = Documents::find($brand, 'pages', $id);
             abort_unless($r->header('If-Match') === $page->etag, 412, 'This page changed in another window. Reload it first.');
-            abort_if($page->disabled, 409, 'This page is already offline.');
-            DB::table('documents')->whereId($id)->update(['disabled' => true, 'version' => $page->version + 1]);
-            Scope::audit($brand, 'page.disabled', $id, $page->version + 1);
+            abort_if($page->archived, 409, 'This page is in the trash.');
+            abort_if((bool) $page->disabled === $offline, 409, "This page is already $state.");
+            DB::table('documents')->whereId($id)->update(['disabled' => $offline]);
+            Scope::audit($brand, $offline ? 'page.disabled' : 'page.enabled', $id, $page->version);
 
             return (new Documents)->read($brand, 'pages', $id);
         });

@@ -45,7 +45,6 @@ test("Studio inline edits change only the selected locale and preserve the modul
         changed.content.headline.en,
         "A headline edited on the canvas",
     );
-    assert.equal(changed.content.headline.am, original.content.headline.am);
     assert.equal(changed.id, original.id);
     assert.equal(changed.variant, original.variant);
     assert.deepEqual(original, before);
@@ -55,18 +54,14 @@ test("Studio individual-card inline edits do not change sibling cards or card de
     const original = node("promotion_collection");
     original.content.items[0].design_preset = "ticket";
     original.content.items[0].animation_style = "shine";
-    const field = editableFields(original, "am").find(
+    const field = editableFields(original, "en").find(
         (f) =>
             f.cardId === original.content.items[0].id &&
             f.path.at(-2) === "title",
     );
     assert.ok(field);
-    const changed = writeInline(original, field, "የሙከራ ርዕስ");
-    assert.equal(changed.content.items[0].title.am, "የሙከራ ርዕስ");
-    assert.equal(
-        changed.content.items[0].title.en,
-        original.content.items[0].title.en,
-    );
+    const changed = writeInline(original, field, "A new title");
+    assert.equal(changed.content.items[0].title.en, "A new title");
     assert.equal(changed.content.items[0].design_preset, "ticket");
     assert.equal(changed.content.items[0].animation_style, "shine");
     assert.deepEqual(
@@ -114,7 +109,6 @@ test("Studio rich inline edits retain rich formatting, links and surrounding par
         changed.content.body.en.children[1],
         original.content.body.en.children[1],
     );
-    assert.deepEqual(changed.content.body.am, original.content.body.am);
 });
 
 test("Studio respects field length limits and does not convert text into HTML", () => {
@@ -139,21 +133,6 @@ test("Every catalogue field remains reachable through the Studio inspector tabs"
             .sort();
         assert.deepEqual(tabs, all, family.type_key);
     }
-});
-
-test("Studio never synthesizes missing translations from another locale", () => {
-    const original = node("hero");
-    delete original.content.headline.am;
-    assert.ok(
-        editableFields(original, "en").some(
-            (f) => f.path.join(".") === "content.headline.en",
-        ),
-    );
-    assert.ok(
-        !editableFields(original, "am").some(
-            (f) => f.path.join(".") === "content.headline.am",
-        ),
-    );
 });
 
 test("Adding an item from a filtered inspector tab retains identity and defaults from its complete schema", () => {
@@ -192,10 +171,10 @@ test("Adding an item from a filtered inspector tab retains identity and defaults
     }
 });
 
-test("Localized metadata fields retain the other language and sibling metadata when editing or clearing a translation", () => {
+test("Editing or clearing one text keeps the texts beside it", () => {
     const source = {
-        title: { en: "Original search title", am: "የቀድሞ ርዕስ" },
-        description: { en: "Retained English description", am: "መግለጫ" },
+        title: { en: "Original search title" },
+        description: { en: "Retained English description" },
     };
     const before = structuredClone(source);
     let result;
@@ -210,7 +189,7 @@ test("Localized metadata fields retain the other language and sibling metadata w
         ],
         v: source,
         prefix: "metadata.",
-        ctx: { lang: "am", media: [], actions: [] },
+        ctx: { lang: "en", media: [], actions: [] },
         set: (value) => {
             result = value;
         },
@@ -229,12 +208,11 @@ test("Localized metadata fields retain the other language and sibling metadata w
         undefined,
         "Displaying optional settings must not create or modify stored metadata",
     );
-    input.props.onChange({ target: { value: "አዲስ የፍለጋ ርዕስ" } });
-    assert.equal(result.title.am, "አዲስ የፍለጋ ርዕስ");
-    assert.equal(result.title.en, source.title.en);
+    input.props.onChange({ target: { value: "New search title" } });
+    assert.equal(result.title.en, "New search title");
     assert.deepEqual(result.description, source.description);
     input.props.onChange({ target: { value: "" } });
-    assert.deepEqual(result.title, { en: source.title.en });
+    assert.ok(!result.title?.en);
     assert.deepEqual(result.description, source.description);
     assert.deepEqual(source, before);
 });
@@ -244,7 +222,7 @@ test("Brand logo reuse is explicit, checks ready image media and copies the refe
         kind: "image",
         asset_id: "c4111111-1111-4111-8111-111111111111",
         decorative: false,
-        alt: { en: "Brand logo", am: "የምርት ምልክት" },
+        alt: { en: "Brand logo" },
         focal_point: { x: 0.4, y: 0.6 },
     };
     const source = { headline: { en: "Retained headline" } };
@@ -300,7 +278,7 @@ test("A newly selected image without a fit value renders safely and keeps media 
         asset_id: "c4111111-1111-4111-8111-111111111111",
         kind: "image",
         decorative: false,
-        alt: { en: "Studio test logo", am: "የስቱዲዮ ሙከራ አርማ" },
+        alt: { en: "Studio test logo" },
     };
     let changed;
     const fields = Fields({
@@ -378,7 +356,7 @@ test("Navigation settings stay module-wide while a card is selected", () => {
             assert.match(html, /value="circle" selected/);
         } else {
             assert.match(html, /Auto slide/);
-            assert.match(html, /switches the entire module to the Rail layout/);
+            assert.match(html, /switches the whole section to the Rail layout/);
             assert.match(html, /Slide interval \(seconds\)/);
             assert.match(html, /min="2.5" max="20"/);
             assert.match(html, /value="swing" selected/);
@@ -427,7 +405,7 @@ test("All 20 banner references are searchable and start with the same pairing in
             assert.ok(controls.includes(code + " · " + description.replaceAll("&", "&amp;")));
             assert.match(controls, /Combined banner/);
             const starter = previewModule(type_key, settings);
-            assert.ok(starter.content.banner_kicker.en && starter.content.banner_kicker.am);
+            assert.ok(starter.content.banner_kicker.en);
             const draft = node(type_key);
             delete draft.content.banner_mode;
             const existing = withBannerSelection(draft, { ...draft.content, design_preset: design });

@@ -9,7 +9,7 @@ import {
     hasPresentation,
     presentation,
 } from "../resources/js/design-renderer.tsx";
-import { node, modules, label, moduleName } from "../resources/js/model.ts";
+import { node, modules, label } from "../resources/js/model.ts";
 import { textRoles, textStyles } from "../resources/js/typography.ts";
 import { fastGames } from "../resources/js/bundled-icons.ts";
 import {
@@ -56,7 +56,7 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
     for (const variant of ["rail", "grid", "pill"]) {
         for (const design of ["standard", ...group.designs.map((d) => d.key)]) {
             const draft = node("icon_navigation", variant, design);
-            for (const lang of ["en", "am"]) {
+            for (const lang of ["en"]) {
                 const html = render(draft, { lang });
                 assert.deepEqual(draft.content.items.map((item) => item.label[lang]), names);
                 const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
@@ -179,7 +179,7 @@ test("all twelve previously unillustrated standard gallery layouts show the supp
                 assert.equal(item.image.kind, "image");
                 assert.equal(Object.hasOwn(item.image, "asset_id"), false);
             }
-            for (const lang of ["en", "am"]) {
+            for (const lang of ["en"]) {
                 const html = render(sample, {
                     lang,
                     snapshot: {
@@ -224,7 +224,7 @@ test("gallery gap filling preserves exact existing image references, icons and m
             asset_id: "existing-ready-image",
             kind: "image",
             decorative: false,
-            alt: { en: "Retained English alt", am: "የተጠበቀ አማርኛ" },
+            alt: { en: "Retained English alt" },
             fit: "contain",
             focal_point: { x: 0.2, y: 0.7 },
         };
@@ -281,7 +281,7 @@ test("a reusable brand logo never inserts a header or changes unplaced legacy mo
             );
             for (const variant of family.variants) {
                 sample.variant = variant.key;
-                for (const lang of ["en", "am"]) {
+                for (const lang of ["en"]) {
                     const snapshot = {
                         document: { nodes: [sample] },
                         settings: {
@@ -297,7 +297,7 @@ test("a reusable brand logo never inserts a header or changes unplaced legacy mo
                         asset_id: "brand-logo",
                         kind: "image",
                         decorative: false,
-                        alt: { en: "Brand logo", am: "የብራንድ አርማ" },
+                        alt: { en: "Brand logo" },
                     };
                     branded.media = {
                         "brand-logo": [
@@ -404,7 +404,7 @@ test("the brand image is displayed only after an explicit ordinary media-field p
         kind: "image",
         decorative: false,
         fit: "contain",
-        alt: { en: "Brand logo", am: "የብራንድ አርማ" },
+        alt: { en: "Brand logo" },
     };
     const snapshot = {
         document: { nodes: [draft] },
@@ -417,7 +417,7 @@ test("the brand image is displayed only after an explicit ordinary media-field p
     };
     assert.ok(!render(draft, { snapshot }).includes("/media/brand-logo/1"));
     draft.content.image = structuredClone(logo);
-    for (const lang of ["en", "am"]) {
+    for (const lang of ["en"]) {
         const html = render(draft, { lang, snapshot });
         assert.ok(html.includes("/media/brand-logo/1"));
         assert.ok(html.includes(`alt="${logo.alt[lang]}"`));
@@ -519,7 +519,7 @@ test("each requested promotion remains visible and has its bundled artwork in bo
             "shine",
         );
         draft.content.autoplay = false;
-        for (const lang of ["en", "am"]) {
+        for (const lang of ["en"]) {
             const html = render(draft, { lang });
             assert.equal((html.match(/data-promotion=/g) || []).length, 13);
             assert.equal(
@@ -530,10 +530,6 @@ test("each requested promotion remains visible and has its bundled artwork in bo
                 assert.ok(html.includes(preset.title));
             assert.ok(html.includes("first-promotions.webp"));
             assert.ok(html.includes("expanded-promotions.webp"));
-            if (lang === "am") {
-                assert.ok(html.includes("ስንት ብር"));
-                assert.ok(html.includes("ከመደቦ"));
-            }
         }
     }
 });
@@ -543,7 +539,7 @@ test("Pocket Tiles presents all thirteen original cards once with each independe
     assert.equal(motions.length, 5);
     for (const { key } of motions) {
         const draft = node("promotion_collection", "cards_carousel", "pocket", key);
-        for (const lang of ["en", "am"]) {
+        for (const lang of ["en"]) {
             const html = render(draft, { lang });
             assert.equal((html.match(/data-design="pocket"/g) || []).length, 13);
             assert.equal((html.match(new RegExp(`data-motion="${key}"`, "g")) || []).length, 13);
@@ -582,12 +578,12 @@ test("Pocket Tiles uses editor-selected images and existing focal and fit settin
     draft.content.items = [draft.content.items[0]];
     draft.content.items[0].image = {
         asset_id: "pocket-upload",
-        alt: { en: "Custom campaign", am: "የእኔ ዘመቻ" },
+        alt: { en: "Custom campaign" },
         focal_point: { x: 0.25, y: 0.75 },
         fit: "contain",
         ratio: "4:3",
     };
-    for (const lang of ["en", "am"]) {
+    for (const lang of ["en"]) {
         const html = render(draft, {
             lang,
             snapshot: {
@@ -655,7 +651,7 @@ test("editor samples retain labels without creating destinations and colors rema
     };
     const markup = render(draft);
     assert.ok(markup.includes("Deposit"));
-    assert.ok(markup.includes("Choose a destination"));
+    assert.match(markup, /<a [^>]*aria-disabled="true"/);
     assert.ok(!markup.includes("href="));
     assert.ok(markup.includes("--kd-bg:#204030"));
     assert.ok(markup.includes("--kd-ink:#fffccc"));
@@ -690,7 +686,7 @@ test("countdown motion has real current and prior digit layers and a stable dead
     assert.ok(markup.includes('aria-live="off"'));
 });
 
-test("numbered family display names keep one prefix and stable catalogue identifiers", () => {
+test("only the seven most used families are numbered", () => {
     assert.equal(modules.length, 28);
     assert.equal(
         modules.reduce((sum, m) => sum + m.variants.length, 0),
@@ -698,15 +694,11 @@ test("numbered family display names keep one prefix and stable catalogue identif
     );
     const edited = { M03: 1, M07: 2, M14: 3, M16: 4, M28: 5, M04: 6, M15: 7 };
     for (const family of modules) {
-        assert.ok(family.name.startsWith(String(edited[family.id] || 1) + ". "));
-        assert.doesNotMatch(family.name, /^\d+\. \d+\. /);
-        assert.equal(moduleName(family), family.name);
-        assert.equal(moduleName(family.id), family.name);
-        assert.equal(moduleName(family.type_key), family.name);
+        assert.equal(/^(\d+)\. \D/.exec(family.name)?.[1], edited[family.id]?.toString());
         assert.equal(label(family.type_key), family.name);
     }
     assert.equal(label("publication-history"), "Publication history");
-    assert.equal(moduleName("section"), "Section");
+    assert.equal(label("section"), "Section");
 });
 
 test("contact banners reuse approved social designs without losing service hours or response notes", () => {
@@ -717,7 +709,7 @@ test("contact banners reuse approved social designs without losing service hours
     assert.equal(contact.variant, "large_card");
     assert.deepEqual(contact.designs, social.designs);
     assert.deepEqual(contact.animations, social.animations);
-    for (const lang of ["en", "am"]) {
+    for (const lang of ["en"]) {
         const draft = node(
             "support_panel",
             "large_card",
@@ -726,11 +718,9 @@ test("contact banners reuse approved social designs without losing service hours
         );
         draft.content.channels[0].hours = {
             en: "Monday–Friday 09:00–17:00",
-            am: "ከሰኞ እስከ አርብ",
         };
         draft.content.response_note = {
             en: "Response times vary by channel.",
-            am: "የመልስ ጊዜዎች ይለያያሉ።",
         };
         draft.content.channels[1].design_preset = "signal_ripple";
         draft.content.channels[1].animation_style = "none";
@@ -761,7 +751,7 @@ test("all original families expose five opt-in motions while standard output sta
         const group = designGroup(family.type_key);
         assert.equal(group.designs.length, 0);
         const base = node(family.type_key);
-        for (const lang of ["en", "am"]) {
+        for (const lang of ["en"]) {
             const unconfigured = render(base, { lang });
             assert.ok(!unconfigured.includes("data-module-motion"), family.id);
             const none = structuredClone(base);
@@ -836,13 +826,13 @@ test("Role changes apply to every card of a single module and cannot inject arbi
     const draft = node("icon_navigation", "rail", "flip_cards");
     const sibling = structuredClone(draft);
     sibling.id = "unchanged";
-    for (const item of draft.content.items) item.badge = {en: "New", am: "አዲስ"};
+    for (const item of draft.content.items) item.badge = {en: "New"};
     draft.style = { typography: {
         label: {font_weight: 800, text_color: "#234578"},
         badge: {font_style: "italic", text_color: "#763309"},
         button: {font_size: 32},
     }};
-    for (const lang of ["en", "am"]) {
+    for (const lang of ["en"]) {
         const html = render(draft, {lang, snapshot: {document: {nodes: [draft, sibling]}}});
         assert.equal((html.match(/data-text-role="label" style="font-weight:800;color:#234578"/g) || []).length, 20);
         assert.equal((html.match(/data-text-role="badge" style="font-style:italic;color:#763309"/g) || []).length, 20);
@@ -880,7 +870,7 @@ test("The 20 reference banners match their original motions and all 100 independ
                 current.style = { background_color: "transparent", typography: Object.fromEntries(
                     roles.map(key => [key, {font_weight: 700, text_color: "#214365", font_style: "italic"}]),
                 ) };
-                for (const lang of ["en", "am"]) {
+                for (const lang of ["en"]) {
                     const html = render(current, {lang});
                     assert.equal((html.match(/kd-frame kb-banner/g) || []).length, 1);
                     assert.match(html, new RegExp('class="' + selector + " "));

@@ -1,0 +1,175 @@
+// From the eye and one press on Publish to the script on another website.
+import assert from "node:assert/strict";
+import http from "node:http";
+import {
+    browser,
+    button,
+    dialog,
+    fixture,
+    headline as headlineOf,
+    hero,
+    newPage,
+    outline as outlineOf,
+    pick,
+    read,
+    request,
+    run,
+    saved,
+    signIn,
+    watch,
+} from "./studio-browser.mjs";
+
+const api = "/api/v1/studio/brands/" + fixture.brand + "/";
+await run("publish", async (passed, picture) => {
+    const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        permissions: ["clipboard-read", "clipboard-write"],
+    });
+    const page = watch(await context.newPage());
+    await signIn(page, fixture.credentials.owner);
+    const draft = (id) => read(page, api + "pages/" + id + "/draft");
+    const outline = outlineOf(page);
+    const headline = headlineOf(page);
+
+    const id = await newPage(page, "Summer offers", "Homepage");
+    await headline.fill("Win more this summer");
+    await headline.press("Enter");
+
+    // The eye
+    await button(page, "View").click();
+    const finished = dialog(page).frameLocator("iframe");
+    await finished.getByText("Win more this summer").first().waitFor();
+    const frame = dialog(page).locator("iframe");
+    await button(dialog(page), "Phone").click();
+    await page.waitForFunction(() => document.querySelector("dialog[open] iframe").clientWidth <= 400);
+    await picture(page, "view-phone");
+    await button(dialog(page), "Desktop").click();
+    await page.waitForFunction(() => document.querySelector("dialog[open] iframe").clientWidth > 900);
+    assert.equal(await frame.count(), 1);
+    await button(dialog(page), "Close").click();
+    passed("the eye shows the finished page on a phone and a desktop");
+
+    // Publish: only the open links are asked about
+    await button(page, "Publish").click();
+    await dialog(page).getByText(/have no link yet/).waitFor();
+    await dialog(page).getByRole("textbox").fill("https://example.com/play");
+    await button(dialog(page), "Use this link and publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await picture(page, "live");
+    await button(dialog(page), "Copy script").click();
+    const script = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(script, new RegExp('^<script async src="[^"]+/embed/v1/loader\\.js\\?page=' + id + '"></script>$'));
+    await button(dialog(page), "Close").click();
+    await page.locator(".k-bar .k-pill.live", { hasText: /^Live$/ }).waitFor();
+    passed("one press publishes and hands over the script of this page");
+
+    // The script on another website
+    const host = http.createServer((_, response) =>
+        response
+            .setHeader("Content-Type", "text/html")
+            .end("<!doctype html><h1>Host website</h1>" + script + "<footer>End</footer>"),
+    );
+    await new Promise((done) => host.listen(8599, done));
+    const visitor = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    const site = watch(await visitor.newPage());
+    await site.goto("http://localhost:8599/");
+    await site.frameLocator("iframe").getByText("Win more this summer").first().waitFor();
+    await site.waitForFunction(() => document.querySelector("iframe").clientHeight > 1000);
+    assert.equal(
+        await site.evaluate(() => {
+            const all = [...document.body.children].map((el) => el.tagName);
+            return all.indexOf("FOOTER") === all.length - 1;
+        }),
+        true,
+        "The page appears where the script is",
+    );
+    const link = site.frameLocator("iframe").locator('a[href="https://example.com/play"]').first();
+    assert.equal(await link.getAttribute("target"), "_blank");
+    await picture(site, "on-a-website");
+    // The same script on a website that is not allowed.
+    await site.goto("http://127.0.0.1:8599/");
+    await site.waitForTimeout(1500);
+    assert.equal(
+        await site.frames().at(-1).evaluate(() => document.body?.innerText.includes("Win more")).catch(() => false),
+        false,
+    );
+    passed("the script shows the page on an allowed website only, at its full height");
+
+    // Change it again: visitors see the new text without a new script
+    await headline.fill("Win even more");
+    await headline.press("Enter");
+    await saved(page);
+    await page.getByText("Live, with unpublished changes").waitFor();
+    await button(page, "Publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await button(dialog(page), "Close").click();
+    await site.goto("http://localhost:8599/");
+    await site.frameLocator("iframe").getByText("Win even more").first().waitFor();
+    passed("publishing again changes the website without a new script");
+
+    // Later
+    await pick(page, "More ways to publish", "Publish later");
+    await dialog(page).getByLabel("Date and time").fill("2099-01-02T10:30");
+    await button(dialog(page), "Schedule").click();
+    await page.getByText(/^Goes live Jan 2, 2099/).waitFor();
+    await pick(page, "More ways to publish", "Cancel the plan");
+    await page.locator(".k-bar .k-pill.live", { hasText: /^Live$/ }).waitFor();
+    passed("publishing can be planned and cancelled");
+
+    // Someone else edits the same page
+    const other = await draft(id);
+    hero(other.document).content.headline.en = "Typed by someone else";
+    assert.equal(
+        (await request(page, api + "pages/" + id + "/draft", "PUT", { name: other.name, slug: other.slug, document: other.document }, other.etag)).status,
+        200,
+    );
+    await headline.fill("Typed here");
+    await headline.press("Enter");
+    await dialog(page).getByText("Someone else changed this too").waitFor();
+    await picture(page, "conflict");
+    await button(dialog(page), "Use their version").click();
+    await headline.filter({ hasText: "Typed by someone else" }).waitFor();
+    assert.equal(hero((await draft(id)).document).content.headline.en, "Typed by someone else");
+    passed("two people editing one page are asked which version to keep");
+
+    // The list: versions, offline, copy, trash
+    await button(page, "Back to Pages").click();
+    const item = (name) => page.locator(name === "Summer offers" ? `[data-item="${id}"]` : `[data-item="${copy}"]`);
+    let copy = "";
+    await item("Summer offers").waitFor();
+    await pick(item("Summer offers"), "More for Summer offers", "Published versions");
+    await dialog(page).locator(".k-versions > *").nth(1).waitFor();
+    await button(dialog(page), "Use in draft").last().click();
+    await button(dialog(page), "Use this version").click();
+    await page.getByText("The earlier version is back in your draft.").waitFor();
+    await button(item("Summer offers"), "Summer offers").click();
+    await outline.first().waitFor();
+    await headline.filter({ hasText: "Win more this summer" }).waitFor();
+    await button(page, "Back to Pages").click();
+    passed("an earlier version can be brought back to the draft");
+
+    await pick(item("Summer offers"), "More for Summer offers", "Take offline");
+    await button(dialog(page), "Take offline").click();
+    await item("Summer offers").getByText("Offline").waitFor();
+    await site.goto("http://localhost:8599/");
+    await site.waitForTimeout(1200);
+    assert.equal(await site.frameLocator("iframe").getByText("Win even more").count(), 0);
+    await pick(item("Summer offers"), "More for Summer offers", "Put back online");
+    await item("Summer offers").getByText("Offline").waitFor({ state: "detached" });
+    await site.goto("http://localhost:8599/");
+    await site.frameLocator("iframe").getByText("Win even more").first().waitFor();
+    passed("a page can be taken offline and put back, with the same script");
+
+    await pick(item("Summer offers"), "More for Summer offers", "Duplicate");
+    await dialog(page).getByLabel("Name", { exact: true }).fill("Winter offers");
+    await button(dialog(page), "Duplicate").click();
+    await outline.first().waitFor();
+    copy = page.url().match(/[0-9a-f-]{36}/g).at(-1);
+    assert.notEqual(copy, id);
+    await button(page, "Back to Pages").click();
+    await pick(item("Winter offers"), "More for Winter offers", "Move to trash");
+    await button(dialog(page), "Move to trash").click();
+    await item("Winter offers").waitFor({ state: "detached" });
+    passed("a page is duplicated and moved to the trash");
+    host.close();
+});

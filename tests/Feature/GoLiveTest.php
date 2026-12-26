@@ -151,6 +151,15 @@ class GoLiveTest extends BrandCase
         $etag = $this->getJson($path.'/draft')->json('etag');
         $this->postJson($path.'/offline', [], ['If-Match' => $etag])->assertOk()->assertJsonPath('disabled', true);
         $this->get('/p/'.$id)->assertStatus(410);
+        $this->postJson($path.'/offline', [], ['If-Match' => $etag])->assertConflict();
+        // Back online shows the same version, whatever happened to the draft.
+        $this->save($path, $page);
+        $etag = $this->getJson($path.'/draft')->json('etag');
+        $this->postJson($path.'/online', [], ['If-Match' => '"v1"'])->assertStatus(412);
+        $this->postJson($path.'/online', [], ['If-Match' => $etag])->assertOk()->assertJsonPath('disabled', false);
+        $this->get('/p/'.$id)->assertOk();
+        $this->assertSame(1, $this->getJson($path.'/publish')->json('live_version'));
+        $this->postJson($path.'/offline', [], ['If-Match' => $etag])->assertOk();
         $this->publish($path)->assertConflict()->assertJsonPath('needs', 'restore');
         $this->publish($path, ['restore' => true])->assertOk();
         $this->get('/p/'.$id)->assertOk();

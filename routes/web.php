@@ -76,7 +76,7 @@ Route::prefix('api/v1')->group(function () {
                 Route::get('audit-events/export', [Studio::class, 'audit'])->middleware('throttle:10,1,audit-export-');
                 // brand routes
                 Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
-                Route::post('{kind}/{id}/restore-draft', [Publishing::class, 'restoreDraft'])->whereUuid('id')->whereIn('kind', array_diff(Documents::KINDS, ['pages']));
+                Route::post('{kind}/{id}/restore-draft', [Publishing::class, 'restoreDraft'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
                 Route::get('{kind}/{id}/revisions', [Publishing::class, 'versions'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
                 Route::get('submissions', [Inbox::class, 'index']);
                 Route::get('releases', [Publishing::class, 'history']);
@@ -90,7 +90,7 @@ Route::prefix('api/v1')->group(function () {
                 Route::post('{kind}/{id}/publish', [GoLive::class, 'publish'])->middleware('throttle:60,1,publish-')->whereIn('kind', Documents::KINDS)->whereUuid('id');
                 Route::post('pages/{id}/back', [GoLive::class, 'back'])->whereUuid('id');
                 Route::post('releases/back', [GoLive::class, 'back']);
-                Route::post('pages/{id}/offline', [GoLive::class, 'offline'])->whereUuid('id');
+                Route::post('pages/{id}/{state}', [GoLive::class, 'delivery'])->whereUuid('id')->whereIn('state', ['offline', 'online']);
                 Route::post('{kind}/{id}/remove', [GoLive::class, 'remove'])->whereUuid('id')->whereIn('kind', array_diff(Documents::KINDS, ['settings', 'destinations']))->middleware('throttle:30,1,private-archive-');
                 Route::post('{kind}/{id}/{action}', [Publishing::class, 'submit'])->whereIn('kind', Documents::KINDS)->whereUuid('id')->whereIn('action', ['archive', 'publications', 'rollbacks']);
                 Route::get('{kind}', [Documents::class, 'index'])->whereIn('kind', array_diff(Documents::KINDS, ['destinations', 'settings']));

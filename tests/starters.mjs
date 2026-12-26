@@ -127,7 +127,7 @@ test("sample images do not satisfy required publication media or provider fields
     }
 });
 
-test("all thirteen bonus samples and the supplied Amharic copy are preserved", () => {
+test("all thirteen bonus samples are preserved", () => {
     const draft = node("promotion_collection", "cards_carousel");
     const items = draft.content.items;
     const ids = [
@@ -153,15 +153,6 @@ test("all thirteen bonus samples and the supplied Amharic copy are preserved", (
     assert.equal(items[6].highlight_value.en, "1000%");
     assert.equal(items[11].highlight_prefix.en, "UP TO");
     assert.equal(items[11].highlight_value.en, "1000");
-    assert.equal(
-        items[4].summary.am,
-        "ስንት ብር ላይ cashout ማድረግ እንደፈለጉ ቀድመው ይሙሉት እራሱ ያወጣሎታል",
-    );
-    assert.equal(
-        items[5].summary.am,
-        "ከመደቦ ላይ ግማሹን ውይም ደስ ያሎትን ኣውጥተው በቀረው መደቡን ይቀጥሉ",
-    );
-    assert.equal(items[11].summary.am, "በ1 ጨዋታ ብቻ እስከ 1000 ኦድ ይስሩ");
     assertDraft(draft, "all promotion samples");
 });
 

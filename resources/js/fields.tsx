@@ -373,7 +373,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                                 ])
                             }
                         >
-                            + Add item
+                            {k === "buttons" ? "+ Add button" : "+ Add item"}
                         </button>
                     )}
                 </details>

@@ -40,15 +40,12 @@ export function History({
     const state = useQuery(path + "/publish");
     const { busy, error, run } = useAction();
     const pages = item.kind === "pages";
-    const may = pages
-        ? can.publish
-        : ["settings", "destinations"].includes(item.kind)
-          ? can.manage
-          : can.edit;
-    async function restore(row: Data) {
+    const may = ["settings", "destinations"].includes(item.kind) ? can.manage : can.edit;
+    /** Put it in the draft, or show a page's version to visitors at once. */
+    async function restore(row: Data, live: boolean) {
         const date = showDate(row.at, zone);
         const yes = await ask(
-            pages
+            live
                 ? {
                       title: "Show this version again?",
                       text: `Visitors see the version from ${date} at once. Your draft stays as it is.`,
@@ -62,7 +59,7 @@ export function History({
         );
         if (!yes) return;
         await run(async () => {
-            if (pages) {
+            if (live) {
                 await api(path + "/back", "POST", { release_id: row.release });
                 say("Visitors now see the version from " + date + ".");
                 restored(null);
@@ -112,9 +109,14 @@ export function History({
                                     <small>Version {row.entry.version}</small>
                                 </span>
                                 {live && <Pill tone="live">Live</Pill>}
-                                {may && !(pages && live) && (
-                                    <Button disabled={busy} onClick={() => restore(row)}>
-                                        {pages ? "Show this version" : "Use in draft"}
+                                {may && (
+                                    <Button disabled={busy} onClick={() => restore(row, false)}>
+                                        Use in draft
+                                    </Button>
+                                )}
+                                {pages && can.publish && !live && (
+                                    <Button disabled={busy} onClick={() => restore(row, true)}>
+                                        Show this version
                                     </Button>
                                 )}
                             </div>
@@ -234,7 +236,7 @@ export function ItemMenu({
                         onClick={async () => {
                             const yes = await ask({
                                 title: "Take this page offline?",
-                                text: "Visitors stop seeing it at once. The script stays the same and works again when you publish.",
+                                text: "Visitors stop seeing it at once. The script stays the same, and you can put the page back at any time.",
                                 action: "Take offline",
                                 danger: true,
                             });
@@ -255,10 +257,10 @@ export function ItemMenu({
                         icon={Power}
                         onClick={() =>
                             run(async () => {
-                                const { version } = await current();
-                                await api(path + "/publish", "POST", { version, restore: true });
-                                say("The page is online.");
-                                changed(await api(path + "/draft"));
+                                const { etag } = await current();
+                                const next = await api(path + "/online", "POST", undefined, etag);
+                                say("Visitors see the page again.");
+                                changed(next);
                             })
                         }
                     >

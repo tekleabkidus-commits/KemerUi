@@ -13,7 +13,7 @@ import {
     updatedModuleNumber,
 } from "../resources/js/module-labels.ts";
 import { ModulePicker } from "../resources/js/module-picker.tsx";
-import { label, moduleName, modules, node } from "../resources/js/model.ts";
+import { label, modules, node } from "../resources/js/model.ts";
 
 const catalogue = JSON.parse(fs.readFileSync("contracts/module_catalogue.json", "utf8"));
 const expected = [
@@ -37,7 +37,7 @@ test("seven edited families have unique numbers and stable module identities", (
         assert.equal(moduleDisplayName({ type_key: type }), name);
         assert.equal(updatedModuleNumber(type), Number(name[0]));
     }
-    assert.equal(moduleDisplayName("M01"), "1. Hero banner");
+    assert.equal(moduleDisplayName("M01"), "Hero banner");
     assert.equal(moduleDisplayName("divider"), "Divider");
     assert.equal(updatedModuleNumber("hero"), undefined);
 });
@@ -48,7 +48,10 @@ test("editorial ordering puts the seven edited families first without modifying 
     assert.equal(choices.length, 28);
     assert.deepEqual(choices.slice(0, 7).map((family) => [family.id, family.type_key, family.name]), expected);
     const others = before.filter((family) => !expected.some(([id]) => family.id === id));
-    assert.deepEqual(choices.slice(7), others);
+    assert.deepEqual(
+        choices.slice(7),
+        others.map((family) => ({ ...family, name: family.name.replace(/^\d+\. /, "") })),
+    );
     assert.deepEqual(choices, editorialModules);
     assert.deepEqual(catalogue.modules, before);
     for (const choice of choices) {
@@ -77,11 +80,9 @@ test("the shared editor model uses the same seven names and order without changi
     assert.deepEqual(modules.slice(0, 7).map((family) => [family.id, family.type_key, family.name]), expected);
     for (const [id, type, name] of expected) {
         assert.equal(label(type), name);
-        assert.equal(moduleName(id), name);
-        assert.equal(moduleName(modules.find((family) => family.id === id)), name);
         assert.equal(node(type).type_key, type);
     }
-    assert.equal(label("hero"), "1. Hero banner");
+    assert.equal(label("hero"), "Hero banner");
     assert.equal(label("divider"), "Divider");
 });
 
@@ -95,7 +96,7 @@ test("module groups retain all families while filtered groups contain no empty h
 });
 
 test("the shared visual picker displays the numbered updated group first and preserves other modules", () => {
-    const html = renderToStaticMarkup(createElement(ModulePicker, { lang: "en", onAdd() {}, readOnly: true }));
+    const html = renderToStaticMarkup(createElement(ModulePicker, { onAdd() {}, readOnly: true }));
     assert.equal((html.match(/class="module-choice"/g) || []).length, 28);
     assert.equal((html.match(/class="module-library"/g) || []).length, 2);
     assert.ok(html.indexOf('data-module-group="updated"') < html.indexOf('data-module-group="other"'));
@@ -103,13 +104,13 @@ test("the shared visual picker displays the numbered updated group first and pre
     assert.deepEqual(Array.from(html.matchAll(/data-updated-number="([^"]+)"/g), ([, number]) => Number(number)), [1, 2, 3, 4, 5, 6, 7]);
     assert.ok(html.includes('aria-label="Preview 1. Animated icon navigation"'));
     assert.ok(html.includes('aria-label="Preview 7. Support &amp; contact panels"'));
-    assert.ok(html.includes('aria-label="Preview 1. Hero banner"'));
+    assert.ok(html.includes('aria-label="Preview Hero banner"'));
     assert.ok(!html.includes("1. 2."));
 });
 
 test("picker search finds renamed modules by original or new wording", () => {
     for (const [query, type] of [["deposit and withdrawal", "payment_actions"], ["6. Promotion cards", "promotion_collection"], ["Contact us", "support_panel"], ["D10", "promotion_collection"]]) {
-        const html = renderToStaticMarkup(createElement(ModulePicker, { filter: query, lang: "en", onAdd() {} }));
+        const html = renderToStaticMarkup(createElement(ModulePicker, { filter: query, onAdd() {} }));
         assert.ok(html.includes(`data-module-family="${type}"`), query);
         assert.equal((html.match(/class="module-choice"/g) || []).length, 1, query);
         assert.ok(!html.includes('data-module-group="other"'));

@@ -29,7 +29,9 @@ class ProcessMedia implements ShouldQueue
     {
         $limits = app()->environment('testing') ? config('cms.test_processor_limits') : null;
 
-        return new Process(['python3', '-I', base_path('scripts/processor.py'), ...($limits ?? [20, 512, 25]), ...$command], timeout: 30);
+        return new Process(['python3', '-I', base_path('scripts/processor.py'), ...($limits ?? [20, 512, 25]), ...$command],
+            // A web server request does not pass PATH on by itself.
+            env: ['PATH' => getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin'], timeout: 30);
     }
 
     private function convert(): ?\Throwable
