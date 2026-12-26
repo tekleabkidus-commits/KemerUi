@@ -30,7 +30,7 @@ const plainLabel = (value: string) =>
 
 export function moduleDisplayName(value: string | ModuleIdentity): string {
     const family = original(value);
-    return updated(value)?.name || family?.name || plainLabel(
+    return updated(value)?.name || family?.name?.replace(/^\d+\. /, "") || plainLabel(
         typeof value === "string" ? value : value.type_key || value.id || "Module",
     );
 }

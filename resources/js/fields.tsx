@@ -151,7 +151,7 @@ function PromotionPresetTools({ items, change, max = 30 }: Data) {
                 </button>
             </div>
             <small>
-                New sample cards inherit this module’s design and animation.
+                New sample cards get this section’s design and animation.
                 Existing cards stay unchanged.
             </small>
         </div>
@@ -702,7 +702,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     <small id={"slide-help-" + ctx.node.id}>
                         {ctx.node.variant === "rail"
                             ? "Slides automatically when more cards are available. Pauses during interaction."
-                            : "Turning this on switches the entire module to the Rail layout."}
+                            : "Turning this on switches the whole section to the Rail layout."}
                     </small>
                 </>
             );
@@ -759,17 +759,17 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                             banner
                                 ? null
                                 : inherited
-                                ? "Use module default"
+                                ? "Same as the section"
                                 : motion
                                   ? "No animation"
-                                  : "Existing standard design"
+                                  : "Standard"
                         }
                         items={[
                             {
                                 id: motion ? "none" : "standard",
                                 name: motion
                                     ? "No animation"
-                                    : "Existing standard design",
+                                    : "Standard",
                             },
                             ...choices.map((option: Data) => ({
                                 id: option.key,

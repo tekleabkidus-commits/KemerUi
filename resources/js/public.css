@@ -521,6 +521,9 @@
     overflow: visible;
     position: relative;
 }
+.cms .hero .banner > div {
+    border-radius: inherit;
+}
 .cms .banner-description {
     position: absolute;
     width: 1px;
@@ -627,11 +630,6 @@
 .cms .icon_navigation.grid .tile:has(.game-icon) :is(a, button) {
     justify-content: flex-start;
 }
-.cms .icon_navigation .tile:has(.game-icon) > .kd-unconfigured {
-    width: 100%;
-    padding-inline: 4px;
-    text-align: center;
-}
 .cms .icon_navigation .tile:has(.game-icon) [aria-hidden="true"] {
     max-width: 100%;
 }
@@ -683,7 +681,7 @@
 .cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-navigation {
     width: auto;
 }
-.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button, .kd-unconfigured) {
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button) {
     flex-flow: row wrap;
     border: 1px solid #7193ae55;
     border-radius: 2em;
@@ -935,7 +933,7 @@
 .cms :is(.payment_actions,.social_strip)[data-custom-design=true] .tile{display:block;border:0;background:transparent;padding:0;min-width:0}
 .cms .sticky_actions[data-custom-design=true] .row>span{flex:1 1 auto;min-width:0;max-width:100%}
 .cms .sticky_actions[data-custom-design=true].floating .row{padding:0;background:transparent;border:0;box-shadow:none}
-.cms .icon_navigation[data-custom-design=true] .kd-navigation :is(a,button,.kd-unconfigured){gap:12px;padding:12px 5px;background:var(--kd-bg,transparent);color:inherit}
+.cms .icon_navigation[data-custom-design=true] .kd-navigation :is(a,button){gap:12px;padding:12px 5px;background:var(--kd-bg,transparent);color:inherit}
 .cms .kd-countdown .kd-countdown-copy>a{background:var(--kd-accent,#d8c2ef);color:var(--kd-button-ink,#322241)}
 
 /* Explicit module backgrounds apply to the outer surface only. A banner
@@ -976,12 +974,12 @@
 .cms .icon_navigation[data-module-background] > nav,
 .cms .icon_navigation[data-module-background] .tile,
 .cms .icon_navigation[data-module-background] .kd-navigation,
-.cms .icon_navigation[data-module-background] :is(.tile, .kd-navigation) :is(a, button, .kd-unconfigured, .kd-nav-disabled) {
+.cms .icon_navigation[data-module-background] :is(.tile, .kd-navigation) :is(a, button, .kd-nav-disabled) {
     background: transparent;
     color: inherit;
 }
 .cms .icon_navigation[data-module-background="transparent"] > nav,
-.cms .icon_navigation[data-module-background="transparent"].pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button, .kd-unconfigured) {
+.cms .icon_navigation[data-module-background="transparent"].pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button) {
     border-color: transparent;
 }
 

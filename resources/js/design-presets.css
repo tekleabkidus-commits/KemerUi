@@ -204,29 +204,13 @@
   z-index: 1;
   min-width: 0;
 }
-.cms .kd-action-copy > :is(a, button, .kd-unconfigured) {
+.cms .kd-action-copy > :is(a, button) {
   width: auto;
   background: var(--kd-accent-resolved);
   color: var(--kd-button-ink, #16372c);
   font-size: 1rem;
   font-weight: 700;
   text-align: center;
-}
-.cms .kd-unconfigured {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  line-height: 1.45;
-  max-width: 100%;
-}
-.cms .kd-unconfigured > small {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 400;
-  opacity: 0.85;
 }
 /* 1. Category navigation */
 .cms .kd-navigation {
@@ -237,7 +221,7 @@
   color: var(--kd-ink, #dceaf7);
   border-radius: 16px;
 }
-.cms .kd-navigation :is(a, button, .kd-nav-disabled, .kd-unconfigured) {
+.cms .kd-navigation :is(a, button, .kd-nav-disabled) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -252,10 +236,6 @@
 }
 .cms .kd-navigation .kd-nav-disabled {
   min-height: 44px;
-}
-.cms .kd-navigation .kd-unconfigured > small {
-  font-size: 0.75rem;
-  line-height: 1.4;
 }
 .cms .kd-nav-stage {
   width: 70px;
@@ -724,7 +704,7 @@
 .cms .kd-sticky_actions .symbol {
   font-size: 1.4rem;
 }
-.cms .kd-sticky_actions .kd-action-copy > :is(a, button, .kd-unconfigured) {
+.cms .kd-sticky_actions .kd-action-copy > :is(a, button) {
   font-size: 0.875rem;
   min-height: 44px;
   padding: 10px 12px;
@@ -1137,13 +1117,6 @@
 .cms .kd-promo-copy h3 > a:hover {
   text-decoration: underline;
 }
-.cms .kd-promo-copy .kd-unconfigured {
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  display: block;
-}
 .cms .kd-promo-copy p {
   font-size: 1rem;
   line-height: 1.65;
@@ -1541,7 +1514,7 @@
     padding: 9px;
     gap: 8px;
   }
-  .cms .kd-sticky_actions .kd-action-copy > :is(a, button, .kd-unconfigured) {
+  .cms .kd-sticky_actions .kd-action-copy > :is(a, button) {
     padding: 9px 10px;
   }
 }

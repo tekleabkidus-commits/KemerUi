@@ -91,7 +91,7 @@ export function ModuleTypography({
                 {count > 0 && <span>{count} custom</span>}
             </summary>
             <div className="k-group" data-field={path}>
-                <small>Applies to all text of this type in this module.</small>
+                <small>Applies to all text of this type in this section.</small>
                 <label>
                     Text type
                     <select

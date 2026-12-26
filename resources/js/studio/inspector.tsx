@@ -147,10 +147,14 @@ export function SectionSettings({
     const { key, cards, limits } = cardsOf(n);
     const banner = n.content?.banner_mode === true;
     const navigation = n.type_key === "icon_navigation";
-    const scope = (at: InspectorTab) =>
-        family
-            ? inspectorScope(family, at, key!, cards.find((item) => item.id === card), banner)
-            : { moduleOnly: false, chosenCard: undefined, activeFields: [] };
+    const scope = (at: InspectorTab) => {
+        if (!family) return { moduleOnly: false, chosenCard: undefined, activeFields: [] };
+        const found = inspectorScope(family, at, key!, cards.find((item) => item.id === card), banner);
+        // Settings of one card appear when that card is chosen, not as a second list of cards.
+        if (cards.length > 1 && !found.chosenCard && ["design", "motion", "more"].includes(at))
+            found.activeFields = found.activeFields.filter((field: Data) => field.key !== key);
+        return found;
+    };
     // Only offer tabs that have something in them for this section.
     const tabs = inspectorTabs.filter(
         ([at]) => ["design", "more"].includes(at) || scope(at).activeFields.length > 0,

@@ -613,26 +613,13 @@ function Block({ n, ctx }: Data) {
             href = variant ? "/media/" + asset_id + "/" + variant.file : null;
         }
         if (!href) {
-            // Published before a link was chosen: visitors see it but cannot press it.
-            if (!select && id === UNLINKED)
+            // No link chosen yet: it looks finished, but it cannot be pressed.
+            if (id === UNLINKED || (select && id))
                 return title ? (
-                    <span className={treatment} {...typography}>
+                    <a className={treatment} aria-disabled="true" {...typography}>
                         {title}
-                    </span>
+                    </a>
                 ) : null;
-            if (select && id && combined && treatment.startsWith("faux-cta "))
-                return (
-                    <span className={treatment} aria-disabled="true" title={t("No link yet")}>
-                        {title}
-                    </span>
-                );
-            if (select && id)
-                return (
-                    <span className="kd-unconfigured" {...typography}>
-                        {title || t("Button")}
-                        <small>{t("No link yet")}</small>
-                    </span>
-                );
             if (
                 id &&
                 [

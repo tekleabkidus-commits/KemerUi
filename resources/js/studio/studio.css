@@ -647,6 +647,9 @@ body {
     .k-form [aria-invalid="true"] {
         border-color: var(--red);
     }
+    .k-form > .k-btn {
+        justify-self: start;
+    }
     .k-form input:is([type="checkbox"], [type="radio"]) {
         width: 17px;
         height: 17px;
@@ -805,7 +808,7 @@ body {
     }
     .k-colors {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 16px;
     }
     .k-label {
@@ -911,11 +914,12 @@ body {
         border-radius: 12px;
         pointer-events: none;
         container-type: inline-size;
+        display: grid;
+        align-content: safe center;
     }
     .k-thumb > div {
         width: 1000px;
-        transform-origin: 0 0;
-        transform: scale(tan(atan2(100cqw, 1000px)));
+        zoom: tan(atan2(100cqw, 1000px));
     }
     .k-thumb > span {
         position: absolute;
@@ -1836,6 +1840,7 @@ body {
         border: 0;
         outline: 0;
         resize: none;
+        field-sizing: content;
         background: none;
         color: #c9f5da;
         font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace;
@@ -1992,6 +1997,7 @@ body {
         margin-top: 12px;
     }
     .k-door-card .k-form .k-btn {
+        justify-self: stretch;
         min-height: 46px;
     }
     .k-others {
@@ -2046,7 +2052,7 @@ body {
             grid-template-columns: 210px minmax(0, 1fr) 300px;
         }
         .k-look {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
         }
         .k-bar .k-saving,
         .k-bar-actions > .k-pill {
@@ -2179,6 +2185,16 @@ body {
         }
         .k-editor .k-bar-actions > .k-btn span {
             display: none;
+        }
+        .k-editor .k-bar-actions > .k-pill {
+            display: none;
+        }
+        .k-editor .k-split > .k-btn {
+            padding: 0 10px;
+        }
+        .k-starters,
+        .module-library {
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         }
         .k-name {
             flex: 1 1 60px;
