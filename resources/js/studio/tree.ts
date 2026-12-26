@@ -1,4 +1,4 @@
-import { copy, label, type Data } from "../model";
+import { copy, label, UNLINKED, type Data } from "../model";
 
 /** One section in the outline, with the list it belongs to. */
 export interface Row {
@@ -87,4 +87,55 @@ export function describe(n: Data): { name: string; hint: string } {
         .map((value) => text(value?.en))
         .find(Boolean);
     return { name, hint: hint || "" };
+}
+
+const linkField = (field: string) =>
+    field !== "expiry_action" && /(^action$|^action_id$|_action$|_action_id$|^action_ref$)/.test(field);
+
+/**
+ * Give every button that has no link yet the same one. A shared link is only
+ * named; a new one is stored in each section that uses it.
+ */
+export function fillLinks(value: any, link: Data, shared: boolean): any {
+    if (Array.isArray(value)) return value.map((item) => fillLinks(item, link, shared));
+    if (!value || typeof value !== "object") return value;
+    let used = false;
+    const next = Object.fromEntries(
+        Object.entries(value).map(([key, item]) => {
+            if (item === UNLINKED && linkField(key)) return [key, link.id];
+            return [key, fillLinks(item, link, shared)];
+        }),
+    );
+    if (value.kind === "module" && !shared)
+        used =
+            JSON.stringify({ ...next, children: 0 }) !== JSON.stringify({ ...value, children: 0 });
+    return used ? { ...next, actions: [...(value.actions || []), link] } : next;
+}
+
+/** A sentence for a message about one field: which section, which field, what to do. */
+export function explain(message: string, document?: Data): string {
+    const [, pointer, text] = message.match(/^(\/\S+)\s*·?\s*([\s\S]*)$/) || [];
+    if (!pointer) return message;
+    if (pointer === "/nodes") return "Add a section to the page first.";
+    const parts = pointer.slice(1).split("/");
+    let at: any = document;
+    let section = "";
+    while (["nodes", "children"].includes(parts[0]) && parts.length > 1) {
+        at = at?.[parts.shift()!]?.[Number(parts.shift())];
+        if (at?.kind) section = describe(at).name;
+    }
+    if (at?.type_key && !section) section = describe(at).name;
+    const item = parts.map(Number).find((part) => !Number.isNaN(part));
+    const field = label(parts.filter((part) => Number.isNaN(Number(part)) && part !== "en").at(-1) || "");
+    const count = text.match(/at least (\d+)/)?.[1];
+    const most = text.match(/(?:at most|Maximum string length is) (\d+)/)?.[1];
+    const problem = count
+        ? "needs at least " + count
+        : most
+          ? "can have at most " + most
+          : /required|Minimum string|type: string|null/.test(text)
+            ? "is empty"
+            : "is not right yet";
+    const place = [section, item === undefined ? "" : "item " + (item + 1)].filter(Boolean).join(", ");
+    return (place ? place + ": " : "") + (place ? field.toLowerCase() : field) + " " + problem + ".";
 }

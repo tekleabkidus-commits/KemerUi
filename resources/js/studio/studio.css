@@ -488,8 +488,8 @@ body {
         border-radius: 99px;
         background: var(--green);
         color: #fff;
-        font: 600 12px/20px inherit;
         font-style: normal;
+        font-weight: 600;
         font-size: 12px;
         line-height: 20px;
         text-align: center;
@@ -710,6 +710,13 @@ body {
     .k-share > details[open] > summary::after,
     .k-dialog details[open] > summary::after {
         transform: rotate(225deg) translate(-2px, -2px);
+    }
+    .k-form .k-link {
+        justify-self: start;
+        margin-top: -9px;
+        font-size: 12.5px;
+        font-weight: 450;
+        color: var(--soft);
     }
     .k-form details > :not(summary) {
         margin-bottom: 13px;
@@ -1432,7 +1439,9 @@ body {
         z-index: 20;
     }
     .k-name {
-        flex: 0 1 260px;
+        flex: 0 1 auto;
+        width: auto;
+        max-width: 340px;
         min-width: 90px;
         field-sizing: content;
         height: var(--control);
@@ -1530,6 +1539,7 @@ body {
     }
     .k-outline {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 2px;
     }
     .k-outline-row {

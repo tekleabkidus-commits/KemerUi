@@ -86,9 +86,43 @@ class Contract
         return $id;
     }
 
+    /**
+     * Fill every empty picture where the section uses the built-in artwork: the
+     * renderer draws that artwork, so nothing is missing. Returns what to empty again.
+     */
+    private static function pictured(object $doc): array
+    {
+        $filled = [];
+        $art = (object) ['asset_id' => '00000000-0000-4000-8000-000000000000', 'kind' => 'image', 'decorative' => true];
+        self::visit($doc, function ($node) use ($art, &$filled) {
+            $c = $node->content ?? null;
+            if (! is_object($c) || ($c->sample_artwork ?? null) !== 'stadium') {
+                return;
+            }
+            $places = match ($node->type_key ?? '') {
+                'hero' => ($node->variant ?? '') === 'text_only' ? [] : [$c],
+                'video' => [$c],
+                'banner_slider' => $c->slides ?? [],
+                'game_showcase', 'image_gallery' => $c->items ?? [],
+                default => [],
+            };
+            $field = $node->type_key === 'video' ? 'poster' : 'image';
+            foreach ($places as $place) {
+                if (is_object($place) && ! isset($place->$field)) {
+                    $place->$field = $art;
+                    $filled[] = [$place, $field];
+                }
+            }
+        });
+
+        return $filled;
+    }
+
     public static function check($kind, $doc, $brand, $strict = false)
     {
         abort_unless(is_object($doc), 422, 'Supply a document.');
+        // The schema check also writes default values into the document.
+        $filled = $strict && in_array($kind, ['pages', 'modules', 'footers', 'templates'], true) ? self::pictured($doc) : [];
         match ($kind) {
             'settings' => self::schema('brand_settings', $doc, 'BrandSettingsInput'),
             'destinations' => self::schema('destinations', (object) ['version' => 1, 'etag' => 'v1', 'actions' => $doc->actions ?? null]),
@@ -98,6 +132,9 @@ class Contract
             'footers' => self::schema($strict ? 'footer' : 'page_draft', $doc),
             default => self::schema($strict ? 'page' : 'page_draft', $doc)
         };
+        foreach ($filled as [$place, $field]) {
+            unset($place->$field);
+        }
         if ($strict && $kind === 'datasets') {
             Provider::records($doc);
         }
@@ -190,7 +227,7 @@ class Contract
                     $c = $n->content;
                     if ($type === 'hero' || $type === 'banner_slider') {
                         foreach ($type === 'hero' ? [$c] : $c->slides as $banner) {
-                            abort_if($n->variant !== 'text_only' && ! isset($banner->image), 422, 'Choose artwork or the text-only variant.');
+                            abort_if($n->variant !== 'text_only' && ! isset($banner->image) && ! isset($c->sample_artwork), 422, 'Choose a picture for the banner, or its text-only layout.');
                             foreach ([$banner->headline ?? [], ...array_column($banner->buttons, 'label')] as $translation) {
                                 foreach ($translation as $text) {
                                     abort_if(trim($text) === '', 422, 'Enter a headline and label each button.');

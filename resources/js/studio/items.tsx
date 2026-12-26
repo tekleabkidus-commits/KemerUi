@@ -53,10 +53,10 @@ export const starters: { id: string; name: string; note: string; icon: Icon; sec
     },
     {
         id: "event",
-        name: "Event and winners",
-        note: "Tournament, ranking, rules",
+        name: "Tournament",
+        note: "Banner, prizes, countdown, rules",
         icon: Trophy,
-        sections: ["hero", "tournament_showcase", "leaderboard", "legal"],
+        sections: ["hero", "tournament_showcase", "countdown", "legal"],
     },
     {
         id: "support",
@@ -246,16 +246,18 @@ export function Items({ kind, heading = true }: { kind: string; heading?: boolea
         </Button>
     );
     const cards = visual(kind);
+    // The empty place shows the same words and button in its middle.
+    const empty = !!data && !data.total && !window.search;
     return (
         <>
             {heading ? (
-                <Head title={many} text={about[kind]}>
-                    {create}
+                <Head title={many} text={empty ? undefined : about[kind]}>
+                    {!empty && create}
                 </Head>
             ) : (
                 <div className="k-lead">
-                    <p>{about[kind]}</p>
-                    {create}
+                    <p>{!empty && about[kind]}</p>
+                    {!empty && create}
                 </div>
             )}
             {(window.search || (data && data.total > 0)) && (

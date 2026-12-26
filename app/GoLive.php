@@ -158,7 +158,7 @@ final class GoLive
         $scope = Scope::check($brand, 'publish');
         $data = $r->validate(['version' => 'required|integer|min:1', 'reason' => 'nullable|string|max:500', 'restore' => 'sometimes|boolean',
             'preview_grant' => 'nullable|uuid', 'scheduled_at' => 'nullable|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.v\Z|after:now', 'timezone' => 'nullable|timezone',
-            'include' => 'sometimes|array|max:50', 'include.*' => 'uuid']);
+            'unlinked' => 'sometimes|boolean', 'include' => 'sometimes|array|max:50', 'include.*' => 'uuid']);
         $key = $r->header('Idempotency-Key');
         abort_unless(is_string($key) && $key !== '' && strlen($key) <= 128, 400, 'Provide Idempotency-Key.');
         $prior = DB::table('operations')->whereBrand($brand)->whereActor(auth()->id())
@@ -195,6 +195,10 @@ final class GoLive
             $own = $problem['id'] === $id;
 
             return response()->json(['message' => ($own ? '' : $problem['label'].': ').$problem['message'], 'problem' => $problem], 422);
+        }
+        $open = array_sum(array_map(fn ($part) => Resolver::unlinked($part->document), [...$steps, $entry]));
+        if ($open && ! ($data['unlinked'] ?? false)) {
+            return $need('links', $open === 1 ? 'One button has no link yet.' : $open.' buttons have no link yet.');
         }
         foreach ($steps as $step) {
             $this->run($brand, $step->kind, $step->id, 'publications', $key, [

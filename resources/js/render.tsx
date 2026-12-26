@@ -26,7 +26,7 @@ import {
     type CSSProperties,
     type ReactNode,
 } from "react";
-import type { Data } from "./model";
+import { UNLINKED, type Data } from "./model";
 import QRCode from "qrcode";
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
@@ -613,17 +613,24 @@ function Block({ n, ctx }: Data) {
             href = variant ? "/media/" + asset_id + "/" + variant.file : null;
         }
         if (!href) {
+            // Published before a link was chosen: visitors see it but cannot press it.
+            if (!select && id === UNLINKED)
+                return title ? (
+                    <span className={treatment} {...typography}>
+                        {title}
+                    </span>
+                ) : null;
             if (select && id && combined && treatment.startsWith("faux-cta "))
                 return (
-                    <span className={treatment} aria-disabled="true" title={t("Choose a destination")}>
+                    <span className={treatment} aria-disabled="true" title={t("No link yet")}>
                         {title}
                     </span>
                 );
             if (select && id)
                 return (
                     <span className="kd-unconfigured" {...typography}>
-                        {title || t("Configure destination")}
-                        <small>{t("Choose a destination")}</small>
+                        {title || t("Button")}
+                        <small>{t("No link yet")}</small>
                     </span>
                 );
             if (
@@ -766,7 +773,7 @@ function Block({ n, ctx }: Data) {
                     src="/design-presets/stadium.webp"
                     width={960}
                     height={540}
-                    alt={t("Sample stadium artwork")}
+                    alt=""
                     style={{ aspectRatio: "16/9", objectFit: "cover" }}
                 />
             ) : null;

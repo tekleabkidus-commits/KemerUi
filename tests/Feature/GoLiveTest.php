@@ -63,6 +63,29 @@ class GoLiveTest extends BrandCase
         $this->getJson($this->url.'/pages?page=1')->assertJsonPath('items.0.published_version', '1')->assertJsonPath('items.0.schedule', null);
     }
 
+    public function test_a_new_page_with_the_built_in_picture_and_open_links_can_go_live(): void
+    {
+        $page = $this->page('M01_hero');
+        $page->footer = (object) ['mode' => 'brand_default'];
+        $hero = $page->nodes[0];
+        $hero->content->sample_artwork = 'stadium';
+        unset($hero->content->image);
+        $hero->content->buttons = [(object) ['id' => (string) Str::uuid(), 'label' => (object) ['en' => 'Join now'], 'action' => Resolver::UNLINKED, 'treatment' => 'primary']];
+        $hero->actions = [];
+        $path = $this->make('pages', $page);
+        $this->postJson($path.'/previews')->assertOk();
+        $this->publish($path)->assertStatus(409)->assertJsonPath('needs', 'links')->assertJsonPath('message', 'One button has no link yet.');
+        $this->assertDatabaseCount('releases', 0);
+        $this->publish($path, ['unlinked' => true])->assertOk()->assertJsonPath('status', 'published');
+        // The stand-in used for the check never reaches the published page.
+        $this->get('/p/'.basename($path))->assertOk()->assertSee('Join now')->assertDontSee('00000000-0000-4000-8000-000000000000');
+
+        // Without the built-in picture a banner still needs its own.
+        unset($hero->content->sample_artwork);
+        $this->save($path, $page);
+        $this->publish($path, ['unlinked' => true])->assertStatus(422);
+    }
+
     public function test_parts_visitors_have_never_seen_are_shown_in_view_and_published_with_the_page(): void
     {
         $registry = $this->getJson($this->url.'/destinations')->json();

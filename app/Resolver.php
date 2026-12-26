@@ -8,6 +8,9 @@ use Ramsey\Uuid\Uuid;
 
 class Resolver
 {
+    /** The key of a button whose link nobody has chosen yet. It is shown, but it cannot be pressed. */
+    public const UNLINKED = 'choose_destination';
+
     private array $deps = [];
 
     private array $frozen = [];
@@ -93,6 +96,19 @@ class Resolver
         $this->media[$id] = json_decode(DB::table('media')->whereId($id)->whereBrand($this->brand)->value('variants'));
     }
 
+    /** How many buttons in this document still wait for a link. */
+    public static function unlinked($document): int
+    {
+        $count = 0;
+        Contract::visit($document, function ($o) use (&$count) {
+            foreach ($o as $field => $value) {
+                $count += (int) ($value === self::UNLINKED && self::actionField((string) $field));
+            }
+        });
+
+        return $count;
+    }
+
     public static function actionField(string $field): bool
     {
         return $field !== 'expiry_action' && preg_match('/(^action$|^action_id$|_action$|_action_id$|^action_ref$)/', $field);
@@ -111,6 +127,11 @@ class Resolver
         }
         foreach ($o as $k => $id) {
             if (! is_string($id) || ! self::actionField($k)) {
+                continue;
+            }
+            if ($id === self::UNLINKED) {
+                abort_if($k === 'privacy_action', 422, 'Choose the privacy link of the form.');
+
                 continue;
             }
             $a = $actions[$id] ?? null;
@@ -372,9 +393,11 @@ class Resolver
                 $d->nodes = $this->expand($d->nodes, $locales, 1, [$entry->id]);
                 if ($kind === 'pages' && $d->footer->mode !== 'none') {
                     $fid = $d->footer->mode === 'selected' ? $d->footer->footer_id : $settings->default_footer_id;
-                    abort_unless($fid, 422, 'Publish a brand default footer or select another footer mode.');
-                    $footer = clone $this->dependency($fid, 'footers')->document;
-                    $footer->nodes = $this->expand($footer->nodes, $locales);
+                    // A brand without a standard footer simply has none.
+                    if ($fid) {
+                        $footer = clone $this->dependency($fid, 'footers')->document;
+                        $footer->nodes = $this->expand($footer->nodes, $locales);
+                    }
                 }
             }
         }

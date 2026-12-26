@@ -3,7 +3,7 @@ import { ArrowLeft, Check, CircleAlert, CloudOff, LoaderCircle, Redo2, Save, Und
 import { api, copy, type Data } from "../model";
 import { ago } from "../zone";
 import { kinds, useStudio } from "./context";
-import { plain } from "./publish";
+import { explain } from "./tree";
 import { Button, Dialog, IconButton, Problem } from "./ui";
 import type { Draft } from "./use-draft";
 
@@ -112,7 +112,7 @@ export function DraftBar({
             </header>
             {phase === "error" && (
                 <div className="k-strip bad" role="alert">
-                    <span>{plain(draft.error)}</span>
+                    <span>{explain(draft.error, item.document)}</span>
                     {locate && /^\//.test(draft.error) && (
                         <Button onClick={() => locate(draft.error)}>Take me there</Button>
                     )}
@@ -207,7 +207,7 @@ export function DraftBar({
                         </>
                     }
                 >
-                    <Problem>{plain(draft.error)}</Problem>
+                    <Problem>{explain(draft.error, item.document)}</Problem>
                 </Dialog>
             )}
         </>

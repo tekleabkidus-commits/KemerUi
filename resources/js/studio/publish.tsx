@@ -1,10 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import { CalendarClock, ChevronDown, PowerOff, Rocket } from "lucide-react";
+import { linkName } from "../links";
 import { api, uid, type Data } from "../model";
 import { fromLocal, showDate, toLocal } from "../zone";
 import { useStudio } from "./context";
 import { useAction, useQuery } from "./hooks";
 import { SharePanel } from "./share";
+import { explain } from "./tree";
 import { Button, Dialog, Menu, MenuItem, Pill, Problem } from "./ui";
 import { Viewer } from "./viewer";
 
@@ -41,6 +43,7 @@ export const rowStanding = (row: Data, zone?: string) =>
 type Step =
     | { kind: "live"; result: Data }
     | { kind: "problem"; problem: Data; message: string }
+    | { kind: "links"; extra: Data; message: string }
     | { kind: "review"; extra: Data }
     | { kind: "schedule" };
 
@@ -51,7 +54,12 @@ type Step =
 export function usePublish(
     item: Data,
     save: () => Promise<Data | null>,
-    options: { locate?: (message: string) => void; changed?: () => void } = {},
+    options: {
+        locate?: (message: string) => void;
+        /** Give every button without a link this one. */
+        fill?: (link: Data, shared: boolean) => void;
+        changed?: () => void;
+    } = {},
 ) {
     const { base, ask, zone, say, refresh, open } = useStudio();
     const { busy, error, run, setError } = useAction();
@@ -102,7 +110,8 @@ export function usePublish(
                         action: "Publish",
                     });
                     if (answer) return send({ ...extra, restore: true });
-                } else if (needs === "review") setStep({ kind: "review", extra });
+                } else if (needs === "links") setStep({ kind: "links", extra, message });
+                else if (needs === "review") setStep({ kind: "review", extra });
                 else if (problem) setStep({ kind: "problem", problem, message });
                 else throw reason;
             }
@@ -140,8 +149,20 @@ export function usePublish(
                         )
                     }
                 >
-                    <Problem>{plain(step.problem.message)}</Problem>
+                    <Problem>
+                        {explain(step.problem.message, own ? item.document : undefined)}
+                    </Problem>
                 </Dialog>
+            )}
+            {step?.kind === "links" && (
+                <Unlinked
+                    message={step.message}
+                    busy={busy}
+                    error={error}
+                    fill={options.fill}
+                    publish={() => publish({ ...step.extra, unlinked: true })}
+                    close={() => setStep(null)}
+                />
             )}
             {step?.kind === "review" && (
                 <Viewer
@@ -243,8 +264,96 @@ export function usePublish(
     return { state, busy, publish, schedule: () => setStep({ kind: "schedule" }), dialogs };
 }
 
-/** Schema messages start with a path. People only need the sentence. */
-export const plain = (message: string) => message.replace(/^\/\S+\s*·?\s*/, "") || message;
+/** Buttons without a link: choose one for all of them now, or publish and do it later. */
+function Unlinked({
+    message,
+    busy,
+    error,
+    fill,
+    publish,
+    close,
+}: {
+    message: string;
+    busy: boolean;
+    error: string;
+    fill?: (link: Data, shared: boolean) => void;
+    publish: () => void;
+    close: () => void;
+}) {
+    const { actions } = useStudio();
+    const [choice, choose] = useState("");
+    const [url, setUrl] = useState("");
+    const shared = actions.find((link) => link.id === choice);
+    return (
+        <Dialog
+            title={message}
+            text="Until you choose a link, visitors see these buttons but cannot press them."
+            close={close}
+            foot={
+                <>
+                    <Button busy={busy} onClick={publish}>
+                        Publish without links
+                    </Button>
+                    {fill && (
+                        <Button type="submit" form="k-links-form" kind="go" busy={busy}>
+                            Use this link and publish
+                        </Button>
+                    )}
+                </>
+            }
+        >
+            {fill && (
+                <form
+                    id="k-links-form"
+                    className="k-form"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        fill(
+                            shared || {
+                                id: "link-" + uid().slice(0, 8),
+                                type: "open_url",
+                                target: "new_tab",
+                                label: { en: "Open" },
+                                payload: { url: url.trim() },
+                            },
+                            !!shared,
+                        );
+                        publish();
+                    }}
+                >
+                    {actions.length > 0 && (
+                        <label>
+                            One link for all of them
+                            <select value={choice} onChange={(event) => choose(event.target.value)}>
+                                <option value="">A new address</option>
+                                {actions.map((link) => (
+                                    <option key={link.id} value={link.id}>
+                                        {linkName(link)}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                    {!shared && (
+                        <label>
+                            {actions.length > 0 ? "Address" : "One address for all of them"}
+                            <input
+                                type="url"
+                                required
+                                pattern="https://.+"
+                                title="An address that starts with https://"
+                                placeholder="https://example.com"
+                                value={url}
+                                onChange={(event) => setUrl(event.target.value)}
+                            />
+                        </label>
+                    )}
+                </form>
+            )}
+            <Problem>{error}</Problem>
+        </Dialog>
+    );
+}
 
 export function PublishButton({
     version,

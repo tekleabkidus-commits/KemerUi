@@ -3,9 +3,16 @@ import { seedNode, designGroup } from "./starter-content";
 import { accountHeaders, accountUrl } from "./account-context";
 export type Data = Record<string, any>;
 export const modules: Data[] = editorialModules;
+/** The key of a button whose link nobody has chosen yet. The server knows it too. */
+export const UNLINKED = "choose_destination";
 export const uid = (): string => crypto.randomUUID();
+const names: Record<string, string> = {
+    dataset_id: "Table",
+    form_definition_id: "Form",
+    video_asset: "Video",
+};
 const plainLabel = (s: string) =>
-    s.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
+    names[s] || s.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
 export const label = (s: string) =>
     modules.some((m) => m.type_key === s) ? moduleDisplayName(s) : plainLabel(s);
 export function defaults(fields: Data[]) {

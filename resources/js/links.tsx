@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
-import { api, label, type Data } from "./model";
+import { api, label, UNLINKED, type Data } from "./model";
 import { Button, Dialog, Pill, Problem } from "./studio/ui";
 
 const types = [
@@ -321,9 +321,13 @@ export function LinkField({
         <div className="k-link-field">
             <label>
                 {title}
-                <select value={value || ""} onChange={(event) => onChange(event.target.value || undefined)}>
-                    <option value="">No link</option>
-                    {value && !actions.some((link) => link.id === value) && (
+                <select
+                    value={value === UNLINKED ? "" : value || ""}
+                    onChange={(event) => onChange(event.target.value || undefined)}
+                >
+                    <option value="">{value === UNLINKED ? "Choose a link" : "No link"}</option>
+                    {value &&
+                        value !== UNLINKED && !actions.some((link) => link.id === value) && (
                         <option value={value}>Missing link: {value}</option>
                     )}
                     {own.length > 0 && (
@@ -392,7 +396,7 @@ export function LinkList({
     const [dialog, show] = useState<{ at?: number } | null>(null);
     const limit = uses ? 100 : 50;
     const missing = uses
-        ? Object.keys(uses).filter((key) => !actions.some((link) => link.id === key))
+        ? Object.keys(uses).filter((key) => key !== UNLINKED && !actions.some((link) => link.id === key))
         : [];
     return (
         <div className="k-links">

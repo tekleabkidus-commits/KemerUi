@@ -38,6 +38,7 @@ import {
     change,
     describe,
     duplicate,
+    fillLinks,
     groupsFor,
     insert,
     move,
@@ -555,7 +556,10 @@ function VisualEditor({ initial }: { initial: Data }) {
         if (id === selected && at === tab) chooseCard((old) => (old === cardId ? cardId + " " : cardId));
     };
 
-    const flow = usePublish(item, draft.flush, { locate });
+    const flow = usePublish(item, draft.flush, {
+        locate,
+        fill: (link, shared) => draft.setDocument(fillLinks(draft.item.document, link, shared)),
+    });
     const state = flow.state.data;
     const now = state
         ? standing({

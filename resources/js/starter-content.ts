@@ -29,7 +29,7 @@ import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
 import { fastGames } from "./bundled-icons";
 export { designGroups, designFamilies, designGroup, moduleAnimations } from "./design-options";
-import type { Data } from "./model";
+import { UNLINKED, type Data } from "./model";
 
 const examples: Data[] = [m01,m02,m03,m04,m05,m06,m07,m08,m09,m10,m11,m12,m13,m14,m15,m16,m17,m18,m19,m20,m21,m22,m23,m24,m25,m26,m27,m28];
 
@@ -54,7 +54,7 @@ export function promotionItem(preset: Data) {
         highlight_value: localized(preset.value),
         highlight_unit: localized(preset.unit),
         ...(preset.prefix ? { highlight_prefix: localized(preset.prefix) } : {}),
-        action: "choose_destination",
+        action: UNLINKED,
     };
 }
 
@@ -70,7 +70,7 @@ export function seedNode(base: Data, now = Date.now()): Data {
         const result: Data = {};
         for (const [key, child] of Object.entries(value)) {
             if (["actions", "dataset_id", "form_definition_id", "connector_id", "map_provider_id", "captions"].includes(key)) continue;
-            if (["action", "download_action", "privacy_action", "action_ref", "action_id"].includes(key)) result[key] = "choose_destination";
+            if (["action", "download_action", "privacy_action", "action_ref", "action_id"].includes(key)) result[key] = UNLINKED;
             else {
                 const cleaned = removeReferences(child);
                 if (cleaned !== undefined) result[key] = cleaned;
@@ -87,7 +87,7 @@ export function seedNode(base: Data, now = Date.now()): Data {
     };
     const c = n.content;
     const item = (label: any, icon = "information") => ({ id: crypto.randomUUID(), label,
-        icon: { source: "bundled", key: icon }, action: "choose_destination" });
+        icon: { source: "bundled", key: icon }, action: UNLINKED });
     const sampleBody = rich("Make this space your own. Replace this sample with your campaign details.");
     switch (n.type_key) {
         case "hero":
@@ -124,7 +124,7 @@ export function seedNode(base: Data, now = Date.now()): Data {
             break;
         case "game_showcase":
             c.heading = localized("Explore the games");
-            c.items = ["Featured game", "New arrival", "Matchday favourite", "Spotlight"].map((en) => ({ id: crypto.randomUUID(), title: localized(en), action: "choose_destination" }));
+            c.items = ["Featured game", "New arrival", "Matchday favourite", "Spotlight"].map((en) => ({ id: crypto.randomUUID(), title: localized(en), action: UNLINKED }));
             break;
         case "payment_actions":
             c.heading = localized("Your balance. Your control.");
