@@ -578,3 +578,23 @@ test("Typography changes affect a single role in the module and omit inherited p
     assert.deepEqual(withModuleTypography(cleared, "heading"), before);
     assert.deepEqual(draft, before);
 });
+
+test("Studio icon and caption fields stay usable when only part of their value is set", () => {
+    const icon = { key: "icon", type: "icon_ref" };
+    const asset = { id: "a", name: "logo.webp", mime: "image/webp", state: "ready", variants: [{ file: 320 }] };
+    const draw = (field, value, type) =>
+        renderToStaticMarkup(
+            createElement(Fields, {
+                fields: [field],
+                v: { [field.key]: value },
+                set() {},
+                ctx: { node: node(type), lang: "en", media: [asset], files: { items: [asset] }, settings: {}, actions: [] },
+            }),
+        );
+    for (const type of ["icon_navigation", "payment_actions", "sticky_actions"]) {
+        const html = draw(icon, { source: "asset", media: { asset_id: "a", kind: "icon", decorative: true } }, type);
+        assert.match(html, /logo\.webp/);
+        assert.doesNotMatch(html, /Unavailable/);
+    }
+    assert.doesNotMatch(draw({ key: "captions", type: "locale_asset_map" }, {}, "video"), /Unavailable/);
+});

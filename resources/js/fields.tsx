@@ -208,6 +208,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
             else n[k] = y;
             set(n);
         };
+        // An undefined value means the whole field. Pass "" for a part that is not set.
         const pick = (items: any[], value: any = x, onChange = change) => (
             <Select
                 {...{ items, value, title }}
@@ -436,7 +437,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
             control = (
                 <fieldset>
                     {icon &&
-                        pick(navigation ? navigationIcons : glyphKeys, x?.key, (key: string) =>
+                        pick(navigation ? navigationIcons : glyphKeys, x?.key ?? "", (key: string) =>
                             change(
                                 key ? { source: "bundled", key } : undefined,
                             ),
@@ -821,7 +822,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                         m.state === "ready" &&
                         m.variants?.[0]?.type === "text/vtt",
                 ),
-                x?.[lang],
+                x?.[lang] ?? "",
                 (id?: string) => {
                     const captions = { ...x };
                     if (id) captions[lang] = id;
