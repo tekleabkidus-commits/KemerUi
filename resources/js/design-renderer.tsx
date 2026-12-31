@@ -123,9 +123,10 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       timer = setTimeout(update, 2250);
       update();
     };
-    // Any part in view counts: of a long section a phone never shows much.
-    const intersection = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    // Any part in view counts: of a long section a phone never shows much. A busy
+    // phone tells several changes at once, the oldest first: only the last one holds.
+    const intersection = new IntersectionObserver((entries) => {
+      visible = entries.at(-1)!.isIntersecting;
       update();
     });
     intersection.observe(host);

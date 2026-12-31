@@ -116,6 +116,23 @@ for (const [name, engine, device, options] of [
     await Promise.all(
         runs.map(async ([way, motion]) => {
             const context = await browser.newContext({ ...device, reducedMotion: motion });
+            // A busy phone tells several changes of what is in view at once, the oldest first.
+            await context.addInitScript(() => {
+                const Real = window.IntersectionObserver;
+                window.IntersectionObserver = class extends Real {
+                    constructor(tell, options) {
+                        super((entries, self) => {
+                            const { target, isIntersecting, intersectionRatio } = entries[0];
+                            const older = {
+                                target,
+                                isIntersecting: !isIntersecting,
+                                intersectionRatio: 1 - intersectionRatio,
+                            };
+                            tell([older, ...entries], self);
+                        }, options);
+                    }
+                };
+            });
             const page = await context.newPage();
             page.setDefaultTimeout(15000);
             const errors = [];

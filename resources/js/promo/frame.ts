@@ -205,10 +205,11 @@ function look() {
     const one = shown.find((bonus) => bonus.id === (at || names()[0]));
     if (visible && one && !(one.kind === "live" && one.test)) count("seen", one.id);
 }
+// A busy phone tells several changes at once, the oldest first: only the last one holds.
 if (kind === "widget")
     new IntersectionObserver(
-        ([one]) => {
-            visible = one.isIntersecting;
+        (all) => {
+            visible = all.at(-1)!.isIntersecting;
             look();
         },
         { threshold: 0.5 },
@@ -217,8 +218,8 @@ if (kind === "widget")
 /** The moving background rests while the widget is out of view, and until a pop-up opens. */
 root.toggleAttribute("data-rest", true);
 if (kind === "widget")
-    new IntersectionObserver(([one]) =>
-        root.toggleAttribute("data-rest", !one.isIntersecting),
+    new IntersectionObserver((all) =>
+        root.toggleAttribute("data-rest", !all.at(-1)!.isIntersecting),
     ).observe(root);
 
 /** The website keeps in mind which parts this visitor has looked at. */
