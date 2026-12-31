@@ -4,6 +4,8 @@ php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 4 ? 0 : 1);'
 node -e 'if(process.versions.node.split(".")[0]!=="24") process.exit(1)'
 composer install --no-interaction --no-dev --prefer-dist --optimize-autoloader
 composer check-platform-reqs --no-dev
+# The contract as PHP: reading the YAML in every request keeps a busy server from answering.
+php scripts/build-management.php
 npm ci --include=dev --include=optional
 npm run build
 # Laravel Cloud deletes the root node_modules after this script, and the media
