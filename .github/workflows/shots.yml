@@ -13,4 +13,4 @@ jobs:
       - run: npm i --no-save --ignore-scripts playwright@1.66.1 && npx playwright install chromium
       - run: node shots.mjs
         env:
-          ONLY: 'desk-(holiday|other|football)-widget-phone|desk-personal|desk-holiday-popup-desk'
+          ONLY: 'football'
