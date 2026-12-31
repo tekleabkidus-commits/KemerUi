@@ -145,4 +145,10 @@ class DeliveryMetadataTest extends BrandCase
         $this->assertSame('Kemer', $missing->evaluate('string(/html/head/title)'));
         $this->assertSame('noindex', $missing->evaluate('string(/html/head/meta[@name="robots"]/@content)'));
     }
+
+    public function test_a_browser_can_be_told_to_drop_an_old_loader(): void
+    {
+        $this->get('/embed/v1/refresh')->assertNoContent()
+            ->assertHeader('Clear-Site-Data', '"cache"')->assertHeaderMissing('Set-Cookie');
+    }
 }

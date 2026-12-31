@@ -4,6 +4,10 @@
     // stands, or at the end of the body when the script is in the head. Without
     // either, the script fills the data-modular-cms elements of the website, also
     // those that appear later. Once for a whole website is enough.
+    // Raise this with every change, here and in resources/js/loader-version.ts.
+    // Browsers keep a copy of this file. The page in the frame is always new, and
+    // has the browser fetch the file again when an older version introduces itself.
+    const version = 3;
     const script = document.currentScript;
     const source = new URL(script.src);
     const origin = source.origin;
@@ -84,8 +88,10 @@
         frame.title = d.title || "Embedded content";
         frame.src = url.href;
         // A frame whose color scheme differs from its document is painted opaque.
+        // A percentage alone means 300 pixels in a block that takes the width of
+        // its content, as many websites have on phones.
         frame.style.cssText =
-            "width:100%;border:0;height:400px;vertical-align:top;color-scheme:light";
+            "width:100vw;max-width:100%;border:0;height:400px;vertical-align:top;color-scheme:light";
         const initial = Number(d.initialHeight);
         if (Number.isInteger(initial) && initial >= 32 && initial <= 20000)
             frame.style.height = initial + "px";
@@ -174,7 +180,7 @@
                 send("host.init", ++outgoing, {
                     placement_id: d.placementId || id,
                     locale: "en",
-                    capabilities: ["resize"],
+                    capabilities: ["resize", "loader-" + version],
                 });
                 if (m.payload.capabilities.includes("host-tone")) follow();
             } else if (

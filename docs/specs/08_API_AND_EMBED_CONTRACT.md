@@ -107,6 +107,7 @@ API-010. Templates are reusable authoring starting points. They have scoped draf
 | GET /embed/pages/{pagePublicId} | Frame document for a whole page | Published and placement policy checked |
 | GET /embed/modules/{modulePublicId} | Frame document for one shared module | No automatic standard footer |
 | GET /embed/v1/loader.js | Versioned loader API | Public immutable software artifact |
+| GET /embed/v1/refresh | Has a browser drop its kept copies of our files | Used by the frame when a website runs an older loader |
 | GET /preview/{grant} | Frozen unpublished preview | Expiring/revocable grant; no-store |
 | POST /public/v1/forms/{formPublicId}/submissions | Submit allowed M26 fields | Only after form module's release gate |
 | POST /public/v1/events | Optional consent-aware interaction event | Minimal allowlisted envelope |
