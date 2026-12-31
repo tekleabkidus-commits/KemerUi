@@ -50,6 +50,20 @@ sudo systemctl set-property --runtime php8.4-fpm CPUQuota=100%
 at="http://127.0.0.1:8080"
 page="$at/embed/promo/$brand"
 curl -fsS -i -H 'Origin: https://betting.example' "$page/state" | head -40
+cat > public/look.php <<'P'
+<?php
+$s = opcache_get_status(false);
+echo json_encode(['on' => $s['opcache_enabled'] ?? false, 'jit' => $s['jit']['enabled'] ?? null, 'files' => $s['opcache_statistics']['num_cached_scripts'] ?? 0, 'hits' => $s['opcache_statistics']['opcache_hit_rate'] ?? 0, 'used' => $s['memory_usage']['used_memory'] ?? 0, 'xdebug' => extension_loaded('xdebug'), 'pcov' => extension_loaded('pcov')]);
+P
+cat > public/time.php <<'P'
+<?php
+$t = [microtime(true)]; $n = ['autoload', 'app', 'config', 'boot'];
+require __DIR__.'/../vendor/autoload.php'; $t[] = microtime(true);
+$app = require __DIR__.'/../bootstrap/app.php'; $t[] = microtime(true);
+$app->bootstrapWith([Illuminate\\Foundation\\Bootstrap\\LoadEnvironmentVariables::class, Illuminate\\Foundation\\Bootstrap\\LoadConfiguration::class]); $t[] = microtime(true);
+$app->bootstrapWith([Illuminate\\Foundation\\Bootstrap\\HandleExceptions::class, Illuminate\\Foundation\\Bootstrap\\RegisterFacades::class, Illuminate\\Foundation\\Bootstrap\\RegisterProviders::class, Illuminate\\Foundation\\Bootstrap\\BootProviders::class]); $t[] = microtime(true);
+foreach ($n as $i => $name) echo $name, ' ', round(($t[$i + 1] - $t[$i]) * 1000, 1), 'ms ';
+P
 sleep 1
 row() { # name, visitors at once, seconds, more arguments of ab
   local name=$1 many=$2 time=$3; shift 3
@@ -68,4 +82,5 @@ row 'admin page' 5 8 "$at/admin"
 row 'up' 5 5 "$at/up"
 curl -s -o /dev/null -w 'ROW player %{http_code} %{time_total}s\n' -H "$o" -H 'Content-Type: application/json' -d '{"player":"made-up-7"}' "$page/player"
 curl -s -o /dev/null -w 'ROW player again %{http_code} %{time_total}s\n' -H "$o" -H 'Content-Type: application/json' -d '{"player":"made-up-7"}' "$page/player"
+for i in 1 2 3; do curl -s $at/time.php; echo; done | sed 's/^/ROW /'; curl -s $at/look.php | sed 's/^/ROW /'; echo
 tail -5 storage/logs/laravel.log 2> /dev/null || true

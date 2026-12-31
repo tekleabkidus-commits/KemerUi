@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [before, after]
+        ref: [before, first]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.ref == 'before' && 'c9934a1' || '' }}
+          ref: ${{ matrix.ref == 'before' && 'c9934a1825365f383ac41cd9ede446307c05d916' || matrix.ref == 'first' && '43419cd510b3e7832871026af49aa486d98309e5' || '' }}
       - uses: actions/checkout@v4
         with: {path: tool}
       - uses: shivammathur/setup-php@v2
