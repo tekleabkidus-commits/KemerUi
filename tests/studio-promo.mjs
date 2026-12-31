@@ -36,6 +36,20 @@ await run("promo", async (passed, picture) => {
     };
     const row = (code) => page.locator(`article[data-code="${code}"]`);
 
+    // Every preview stays inside the panel that holds it, and the page inside the screen.
+    const fits = async (name) => {
+        const wide = await page.evaluate(() => {
+            const out = [...document.querySelectorAll(".k-drawing")].filter((one) => {
+                const [a, b] = [one, one.parentElement.closest("div, article")].map((el) =>
+                    el.getBoundingClientRect(),
+                );
+                return a.right > b.right + 1 || a.right > innerWidth;
+            }).length;
+            return out + Math.max(0, document.documentElement.scrollWidth - innerWidth);
+        });
+        assert.equal(wide, 0, name + " is too wide at " + page.viewportSize().width);
+    };
+
     // Schedule
     await place(page, "Promo codes");
     await page.getByText("No codes yet").waitFor();
@@ -128,6 +142,14 @@ await run("promo", async (passed, picture) => {
         .locator('.wart img[src*="' + fixture.logo + '"]')
         .first()
         .waitFor({ state: "attached" });
+    await page.waitForFunction((logo) => {
+        const drawings = [...document.querySelectorAll(".k-drawing > div")];
+        const images = drawings.flatMap((one) => [
+            ...one.shadowRoot.querySelectorAll('img[src*="' + logo + '"]'),
+        ]);
+        return images.length && images.every((image) => image.naturalWidth > 0);
+    }, fixture.logo);
+    await fits("Design editor");
     await picture(page, "design-editor");
     await save();
     const design = (await promo()).document.designs[0];
@@ -175,8 +197,13 @@ await run("promo", async (passed, picture) => {
     await tab(page, "Notice");
     const notice = page.getByRole("switch", { name: /The notice is/ });
     assert.equal(await notice.isDisabled(), true, "no account, no notice");
-    await page.getByLabel("New Telegram account").fill("https://t.me/Test_support1");
-    assert.equal(await page.getByLabel("New Telegram account").inputValue(), "@Test_support1");
+    await page
+        .getByRole("textbox", { name: "New Telegram account" })
+        .fill("https://t.me/Test_support1");
+    assert.equal(
+        await page.getByRole("textbox", { name: "New Telegram account" }).inputValue(),
+        "@Test_support1",
+    );
     assert.equal(await notice.isDisabled(), true, "not saved yet");
     await save();
     await page.waitForFunction(
@@ -285,22 +312,23 @@ await run("promo", async (passed, picture) => {
 
     // The Studio on a phone.
     await page.goto(origin + "/admin/brands/" + fixture.brand + "/promo");
-    await page.setViewportSize({ width: 390, height: 800 });
-    for (const name of [
-        "Schedule",
-        "Rules",
-        "Designs",
-        "Waiting messages",
-        "Notice",
-        "Settings",
-        "Embed codes",
-    ]) {
-        await tab(page, name);
-        await page.waitForTimeout(250);
-        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-        assert.ok(over <= 0, name + " is " + over + " pixels too wide on a phone");
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const name of [
+            "Schedule",
+            "Rules",
+            "Designs",
+            "Waiting messages",
+            "Notice",
+            "Settings",
+            "Embed codes",
+        ]) {
+            await tab(page, name);
+            await page.waitForTimeout(250);
+            await fits(name);
+        }
     }
     await picture(page, "studio-phone");
     await page.setViewportSize({ width: 1440, height: 900 });
-    passed("every part of the place fits a phone");
+    passed("every part of the place fits a phone and a computer");
 });

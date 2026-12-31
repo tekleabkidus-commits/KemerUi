@@ -46,13 +46,18 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
     const visit = (
         name,
         steps,
-        { kind = "plain", width = 1280, touch, first = 900, unclosed } = {},
+        { kind = "plain", width = 1280, touch, first = 900, unclosed, slow } = {},
     ) =>
         jobs.push(async () => {
             const context = await browser.newContext({
                 viewport: { width, height: 800 },
                 hasTouch: !!touch,
             });
+            if (slow)
+                await context.route(kemer.address + "/state", async (route) => {
+                    await new Promise((done) => setTimeout(done, slow));
+                    await route.continue();
+                });
             const page = await context.newPage();
             page.on("pageerror", (error) => failures.push(name + ": " + error.message));
             try {
@@ -151,6 +156,11 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
     );
     await all("the pop-up closes by X, a tap outside and Esc, on a phone and a computer");
 
+    visit(
+        "a tap before Kemer UI has answered",
+        closes((page) => page.keyboard.press("Escape")),
+        { slow: 3000 },
+    );
     visit("scroll opens it", async (page) => {
         await page.mouse.move(600, 500);
         await page.mouse.wheel(0, 400);

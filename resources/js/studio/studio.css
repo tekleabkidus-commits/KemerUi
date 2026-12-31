@@ -1615,11 +1615,15 @@ body {
     .k-promo-two .k-drawing:has([style*="680"]) {
         border-radius: 12px;
     }
+    /* A drawing is as wide as its place, whatever the width that it shows. */
     .k-drawing {
+        position: relative;
         overflow: hidden;
-        max-width: 100%;
+        width: 100%;
     }
     .k-drawing > div {
+        position: absolute;
+        inset: 0 auto auto 0;
         transform-origin: 0 0;
     }
     .k-promo-cards {
