@@ -145,7 +145,8 @@ class PromoPersonalTest extends BrandCase
         $save($body, $now->json('etag'))->assertOk()->assertJsonPath('days', 3);
         $save($body, $now->json('etag'))->assertStatus(412);
         $this->player('10000001')->assertJsonPath('mine.0.words.title', 'አዲስ ርዕስ')->assertJsonPath('mine.0.ends_at', '2027-02-08T10:00:00Z');
-        $this->upload([$this->row('10000002', 'GIFT2')])->assertJsonPath('rows.0.ends_at', '2027-02-04T10:00:00Z');
+        $this->upload([$this->row('10000002', 'GIFT2')])->assertOk();
+        $this->getJson($this->url.'/promo/personal?q=GIFT2')->assertJsonPath('rows.0.ends_at', '2027-02-04T10:00:00Z');
         $save(['enabled' => false] + $body, $this->getJson($this->url.'/promo/personal')->json('etag'))->assertOk();
         $this->assertDatabaseHas('audit', ['event' => 'promo.personal_off']);
         $this->player('10000001')->assertJsonPath('mine', [])->assertJsonPath('own', false);

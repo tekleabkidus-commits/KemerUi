@@ -69,6 +69,11 @@ await run("promo", async (passed, picture) => {
     await phone.getByText(/250/).first().waitFor();
     await phone.getByText("ለዚህ ኮድ ብቻ").waitFor();
     await button(dialog(page), "2 hours").click();
+    const under = () =>
+        dialog(page)
+            .locator("#k-promo-code")
+            .evaluate((form) => form.scrollWidth - form.clientWidth);
+    assert.equal(await under(), 0, "the form lies under its preview");
     await picture(page, "add-code");
     await button(dialog(page), "Add code").click();
     await row("STUDIO1").waitFor();
@@ -291,7 +296,7 @@ await run("promo", async (passed, picture) => {
     await page.reload();
     await button(warning, "Not this time").click();
     await warning.waitFor({ state: "detached" });
-    assert.deepEqual((await promo()).document.settings.dismissed, ["love:" + soon]);
+    assert.deepEqual((await read(page, api + "promo/holidays")).items, []);
     passed("a holiday that is near is a warning, which fills in a code or a banner");
 
     // An announcement: a picture, a note and a button with one full link.
@@ -303,17 +308,20 @@ await run("promo", async (passed, picture) => {
     await button(page, "Edit Support account").click();
     const on = page.getByRole("switch", { name: /This announcement is/ });
     assert.equal(await on.isDisabled(), true);
-    await page.getByLabel("Link", { exact: true }).fill("t.me/Test_support1");
+    await page.getByLabel(/^Link(?! for)/).fill("t.me/Test_support1");
     await page.getByText("Paste the full link. It starts with https://.").waitFor();
-    await page.getByRole("switch", { name: "Button", exact: true }).click();
+    await page.getByRole("switch", { name: /^Button/ }).click();
     assert.equal(await on.isDisabled(), false, "without a button it needs no link");
-    await page.getByRole("switch", { name: "Button", exact: true }).click();
-    await page.getByLabel("Link", { exact: true }).fill("https://t.me/Test_support1");
+    await page.getByRole("switch", { name: /^Button/ }).click();
+    await page.getByLabel(/^Link(?! for)/).fill("https://t.me/Test_support1");
     const note = page.getByRole("textbox", { name: "Note", exact: true });
     await note.click();
     await page.keyboard.press("Control+a");
     await page.keyboard.type("Big news");
     await page.keyboard.press("Control+a");
+    // The first line was a big one already. The same button makes it an ordinary line, and big again.
+    if (await note.locator("h3").count()) await button(page, "Big line").click();
+    assert.equal(await note.locator("h3").count(), 0);
     await button(page, "Big line").click();
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
@@ -330,9 +338,9 @@ await run("promo", async (passed, picture) => {
     await note.evaluate((box) => {
         const data = new DataTransfer();
         data.setData("text/html", "<img src=x onerror=window.bad=1><h1>loud</h1>");
-        data.setData("text/plain", " pasted");
+        data.setData("text/plain", "pasted ");
         getSelection().selectAllChildren(box);
-        getSelection().collapseToEnd();
+        getSelection().collapseToStart();
         box.dispatchEvent(
             new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
         );
@@ -351,7 +359,7 @@ await run("promo", async (passed, picture) => {
     assert.equal(saved_.url, "https://t.me/Test_support1");
     assert.equal(saved_.background, "dark");
     assert.equal(saved_.image, fixture.logo);
-    assert.deepEqual(saved_.note[0].runs[0].t, "Big news");
+    assert.match(saved_.note[0].runs.map((run) => run.t).join(""), /^pasted\s+Big news$/);
     assert.equal(saved_.note[0].big, true);
     const link = saved_.note.flatMap((one) => one.runs).find((run) => run.a);
     assert.deepEqual([link.t.trim(), link.b, link.a], ["here", true, "https://example.com/news"]);
@@ -438,6 +446,8 @@ await run("promo", async (passed, picture) => {
     for (let i = 0; i < 9; i++) await post("count", { code: now_, step: "seen" });
     for (let i = 0; i < 7; i++) await post("count", { code: now_, step: "pressed" });
     await post("redeemed", { player: "20000100", code: "LIVE1", result: "ok" });
+    // The server keeps whole seconds.
+    await page.waitForTimeout(1100);
     for (let i = 1; i < 7; i++)
         await post("redeemed", { player: "2000010" + i, code: "LIVE1", result: "fail" });
     await page.reload();

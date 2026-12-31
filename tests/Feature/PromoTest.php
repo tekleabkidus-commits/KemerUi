@@ -56,7 +56,7 @@ class PromoTest extends BrandCase
     public function test_a_brand_starts_with_ready_designs_and_saves_whole_settings_by_version(): void
     {
         $start = $this->getJson($this->url.'/promo')->assertOk()->assertHeader('ETag', '"v0"')
-            ->assertJsonCount(28, 'document.designs')->assertJsonPath('document.notices.0.enabled', false)
+            ->assertJsonCount(32, 'document.designs')->assertJsonPath('document.notices.0.enabled', false)
             ->assertJsonPath('document.notices.0.url', '')->assertJsonPath('codes', []);
         $this->putJson($this->url.'/promo', ['document' => $start->json('document')])->assertStatus(428);
         $this->change(fn ($doc) => $doc->rules[0]->text = 'አዲስ ደንብ')->assertOk()->assertJsonPath('version', 1)->assertJsonPath('document.rules.0.text', 'አዲስ ደንብ');
@@ -333,11 +333,12 @@ class PromoTest extends BrandCase
         }
         $old->designs[0]->title = 'My title';
         $old->holidays = array_values(array_filter($old->holidays, fn ($one) => $one->id === 'genna-2027'));
-        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->settings->dismissed);
+        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->redeem->dialog);
         $old->notice = (object) ['enabled' => true, 'title' => 'Title', 'text' => "One\n\nTwo", 'image' => null, 'footer' => 'Foot', 'account' => 'Test_support1', 'button' => 'Open', 'popup' => 'once'];
         DB::table('promos')->insert(['brand' => $this->brand, 'document' => json_encode($old), 'version' => 4, 'updated_at' => now()]);
         $now = $this->getJson($this->url.'/promo')->assertOk()->assertJsonPath('version', 4);
         $doc = json_decode($now->getContent())->document;
+        $this->assertTrue($doc->redeem->dialog);
         $this->assertObjectNotHasProperty('notice', $doc);
         $this->assertCount(1, $doc->notices);
         $notice = $doc->notices[0];

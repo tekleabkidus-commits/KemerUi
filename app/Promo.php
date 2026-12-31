@@ -76,7 +76,6 @@ final class Promo
         unset($doc->notice);
         $doc->redeem->dialog ??= $ready->redeem->dialog;
         $doc->settings->warn_days ??= $ready->settings->warn_days;
-        $doc->settings->dismissed ??= [];
         $today = CarbonImmutable::now('+03:00')->format('Y-m-d');
         $known = self::known()->days;
         foreach ($doc->holidays as $day) {
@@ -116,13 +115,14 @@ final class Promo
         $doc = self::of($brand)->document;
         $today = CarbonImmutable::now('+03:00')->startOfDay();
         $known = self::known();
+        $dismissed = PromoPersonal::of($brand)->dismissed;
         $designs = array_column($doc->designs, null, 'id');
         $near = [];
         foreach ($doc->holidays as $day) {
             $from = CarbonImmutable::parse($day->from.'T00:00:00+03:00');
             $end = CarbonImmutable::parse($day->to.'T00:00:00+03:00')->addDay();
             $days = (int) round($today->diffInDays($from));
-            if ($end->lte($today) || $days > $doc->settings->warn_days || ! $doc->settings->warn_days || in_array("$day->id:$day->from", $doc->settings->dismissed, true)) {
+            if ($end->lte($today) || $days > $doc->settings->warn_days || ! $doc->settings->warn_days || in_array("$day->id:$day->from", $dismissed, true)) {
                 continue;
             }
             $design = $designs[$day->design];
@@ -142,12 +142,11 @@ final class Promo
     public function dismiss(string $brand, string $holiday)
     {
         self::change($brand, function () use ($brand, $holiday) {
-            $saved = self::of($brand);
-            $day = array_column($saved->document->holidays, null, 'id')[$holiday] ?? abort(404);
-            $list = &$saved->document->settings->dismissed;
-            $list = array_slice(array_values(array_unique([...$list, "$day->id:$day->from"])), -100);
-            self::put($brand, $saved->document, $saved->version + 1);
-            Scope::audit($brand, 'promo.holiday_dismissed', $brand, $saved->version + 1);
+            $day = array_column(self::of($brand)->document->holidays, null, 'id')[$holiday] ?? abort(404);
+            // Beside the settings, so that somebody who is changing those can still save them.
+            $list = array_slice(array_values(array_unique([...PromoPersonal::of($brand)->dismissed, "$day->id:$day->from"])), -100);
+            DB::table('promo_personal')->upsert(['brand' => $brand, 'dismissed' => json_encode($list)], ['brand'], ['dismissed']);
+            Scope::audit($brand, 'promo.holiday_dismissed', $brand);
         });
 
         return $this->holidays($brand);
@@ -205,8 +204,8 @@ final class Promo
     {
         $rows = DB::select("select c.id, count(*) as players, max(w.at) as worked from promo_codes c join promo_redeemed r on r.code = c.id
             left join (select code, max(created_at) as at from promo_redeemed where result = 'ok' group by code) w on w.code = c.id
-            where c.brand = ? and c.enabled and c.starts_at <= now() and c.ends_at > now() and r.result <> 'ok' and (w.at is null or r.created_at > w.at)
-            group by c.id having count(*) >= ?", [$brand, self::FAILING]);
+            where c.brand = ? and c.enabled and c.starts_at <= ? and c.ends_at > ? and r.result <> 'ok' and (w.at is null or r.created_at > w.at)
+            group by c.id having count(*) >= ?", [$brand, now(), now(), self::FAILING]);
 
         return array_column(array_map(fn ($one) => ['id' => $one->id, 'players' => $one->players, 'worked' => $one->worked ? self::time($one->worked) : null], $rows), null, 'id');
     }

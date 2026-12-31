@@ -9,7 +9,7 @@ return new class extends Migration
     {
         DB::unprepared(<<<'SQL'
 CREATE TABLE promo_personal(brand uuid primary key references brands, enabled boolean not null default true, days int not null default 7 check(days between 1 and 60),
-    words jsonb not null default '{}', testers jsonb not null default '[]', file text, uploaded_at timestamptz, version int not null default 1);
+    words jsonb not null default '{}', testers jsonb not null default '[]', dismissed jsonb not null default '[]', file text, uploaded_at timestamptz, version int not null default 1);
 CREATE TABLE promo_players(id uuid primary key, brand uuid not null references brands, player text not null check(char_length(player) between 3 and 32),
     code text not null check(char_length(code) between 1 and 24), key text not null, amount int not null check(amount > 0), design text not null check(design in ('vip', 'gift', 'gem')),
     message text, rule text, starts_at timestamptz, ends_at timestamptz not null, state text not null default 'wait' check(state in ('wait', 'ok', 'fail', 'used', 'end')),

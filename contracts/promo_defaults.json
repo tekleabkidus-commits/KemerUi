@@ -958,8 +958,7 @@
     "show_end": true,
     "show_amount_before": true,
     "popup": "new_code",
-    "warn_days": 7,
-    "dismissed": []
+    "warn_days": 7
   },
   "redeem": {
     "mode": "site",
