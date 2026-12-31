@@ -275,6 +275,7 @@ await run("promo", async (passed, picture) => {
     await outline(page).filter({ hasText: "Promo code" }).waitFor();
     await canvas(page).frameLocator('iframe[title="Promo code"]').getByText("ONPAGE1").waitFor();
     await button(page, "Open Promo codes").waitFor();
+    await canvas(page).locator('iframe[title="Promo code"]').scrollIntoViewIfNeeded();
     await picture(page, "page-editor");
     await saved(page);
     const { document: made } = await read(page, api + "pages/" + id + "/draft");
@@ -299,6 +300,7 @@ await run("promo", async (passed, picture) => {
     await live("ONPAGE2");
     await seen.reload();
     await seen.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE2").waitFor();
+    await frame.scrollIntoViewIfNeeded();
     await picture(seen, "page-phone");
     await visitor.close();
     passed(
