@@ -18,6 +18,7 @@ use App\Ownership;
 use App\PageCopies;
 use App\Promo;
 use App\PromoDelivery;
+use App\PromoKept;
 use App\PromoPersonal;
 use App\PromoTests;
 use App\PublicApi;
@@ -164,10 +165,12 @@ foreach (['p', 'embed/pages', 'embed/modules'] as $prefix) {
     Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web');
 }
 Route::withoutMiddleware('web')->prefix('embed/promo/{id}')->whereUuid('id')->group(function () {
-    Route::get('state', [PromoDelivery::class, 'state']);
-    Route::get('view', [PromoDelivery::class, 'view']);
-    Route::get('{kind}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['widget', 'popup', 'own', 'notice']);
-    Route::get('{kind}/{name}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['notice'])->where('name', '[A-Za-z0-9_-]{1,60}');
+    Route::middleware(PromoKept::class)->group(function () {
+        Route::get('state', [PromoDelivery::class, 'state']);
+        Route::get('view', [PromoDelivery::class, 'view']);
+        Route::get('{kind}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['widget', 'popup', 'own', 'notice']);
+        Route::get('{kind}/{name}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['notice'])->where('name', '[A-Za-z0-9_-]{1,60}');
+    });
     Route::post('player', [PromoDelivery::class, 'mine']);
     Route::post('redeemed', [PromoDelivery::class, 'redeemed']);
     Route::post('count', [PromoDelivery::class, 'count']);

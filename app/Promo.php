@@ -238,6 +238,7 @@ final class Promo
             Scope::check($brand, 'publish');
             $change();
         });
+        PromoKept::forget($brand);
     }
 
     public function save(Request $r, string $brand)

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Promo;
+use App\PromoKept;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -18,6 +19,12 @@ class PromoTest extends BrandCase
         // 13:00 in Ethiopia, on a day without a holiday.
         $this->travelTo('2027-02-01T10:00:00Z');
         DB::table('brands')->whereId($this->brand)->update(['origins' => json_encode([self::SITE])]);
+    }
+
+    protected function tearDown(): void
+    {
+        \Illuminate\Support\Facades\File::deleteDirectory(storage_path("framework/cache/promo/$this->brand"));
+        parent::tearDown();
     }
 
     private function member(string $role): User
@@ -459,5 +466,134 @@ class PromoTest extends BrandCase
         \App\Contract::schema('promo', $doc);
         $this->assertSame([false], array_column($doc->notices, 'enabled'));
         $this->assertSame([''], array_column($doc->notices, 'url'));
+    }
+
+    /** What public/index.php does before the application starts. */
+    private function kept(string $page, ?string $origin = null, string $method = 'GET'): ?array
+    {
+        return PromoKept::answer(['REQUEST_METHOD' => $method, 'REQUEST_URI' => "/embed/promo/$this->brand/$page", 'HTTP_ORIGIN' => $origin], now()->getTimestampMs());
+    }
+
+    public function test_many_visitors_get_one_kept_answer(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T10:00:20Z')])->assertOk();
+        $this->assertNull($this->kept('state'));
+        $first = $this->open('state', ['Origin' => self::SITE])->assertJsonPath('codes', ['NOW1']);
+
+        // The same text and headers for the next visitor, with the clock of that moment.
+        $this->travelTo('2027-02-01T10:00:02.500Z');
+        [$headers, $text] = $this->kept('state', self::SITE);
+        $this->assertSame(['now' => '2027-02-01T10:00:02.500Z'] + $first->json(), json_decode($text, true));
+        $sent = [];
+        foreach ($headers as $header) {
+            [$name, $value] = explode(': ', $header, 2);
+            $sent[strtolower($name)] = $value;
+        }
+        foreach (['content-type', 'cache-control', 'vary', 'x-robots-tag', 'referrer-policy', 'x-content-type-options', 'access-control-allow-origin'] as $name) {
+            $this->assertSame($first->headers->get($name), $sent[$name], $name);
+        }
+        foreach ([null, 'https://other.example'] as $origin) {
+            $this->assertStringNotContainsStringIgnoringCase('Allow-Origin', implode(' ', $this->kept('state', $origin)[0]));
+        }
+        foreach (['view', 'widget', 'popup', 'own'] as $page) {
+            $first = $this->open($page)->assertOk();
+            [$headers, $text] = $this->kept($page);
+            $this->assertSame($first->getContent(), $text);
+            $this->assertStringContainsString('NOW1', $text);
+            $policy = $first->headers->get('Content-Security-Policy');
+            $this->assertSame((bool) $policy, in_array(strtolower("content-security-policy: $policy"), array_map(strtolower(...), $headers), true));
+        }
+
+        // Nothing else is kept.
+        $this->assertNull($this->kept('state', null, 'POST'));
+        $this->assertNull($this->kept('state', null, 'HEAD'));
+        $this->assertNull($this->kept('player'));
+        $this->assertNull($this->kept('state?x=1'));
+        $this->assertNull($this->kept('../../state'));
+
+        // A change that didn't come through this server shows after three seconds.
+        DB::table('promo_codes')->whereBrand($this->brand)->update(['code' => 'NOW2']);
+        $this->assertStringContainsString('NOW1', $this->kept('state')[1]);
+        $this->travelTo('2027-02-01T10:00:03.100Z');
+        $this->assertNull($this->kept('state'));
+        // One visitor waits for the new answer. The others get the last one meanwhile.
+        $this->assertStringContainsString('NOW1', $this->kept('state')[1]);
+        $this->open('state')->assertJsonPath('codes', ['NOW2']);
+        $this->assertStringContainsString('NOW2', $this->kept('state')[1]);
+
+        // A change in the Studio shows at once.
+        $this->change(fn ($doc) => $doc->enabled = false)->assertOk();
+        $this->assertNull($this->kept('state'));
+        $this->open('state')->assertJsonPath('codes', []);
+        $this->change(fn ($doc) => $doc->enabled = true)->assertOk();
+
+        // A code ends on time, also between two answers.
+        $this->travelTo('2027-02-01T10:00:19Z');
+        $this->open('state')->assertJsonPath('codes', ['NOW2']);
+        $this->assertStringContainsString('NOW2', $this->kept('state')[1]);
+        $this->travelTo('2027-02-01T10:00:20Z');
+        $this->assertNull($this->kept('state'));
+        $this->open('state')->assertJsonPath('codes', []);
+
+        // An answer of more than a minute ago is never given.
+        $this->travelTo('2027-02-01T10:01:30Z');
+        $this->assertNull($this->kept('state'));
+        $this->assertNull($this->kept('state'));
+        DB::table('brands')->whereId($this->brand)->update(['archived_at' => now()]);
+        $this->open('state')->assertNotFound();
+        $this->assertNull($this->kept('state'));
+        config(['cms.promo_keep' => 0]);
+    }
+
+    public function test_only_addresses_that_name_messages_of_now_are_kept(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->change(function ($doc) {
+            $one = $doc->notices[0];
+            $doc->notices = [];
+            foreach (['a1', 'b2'] as $id) {
+                $doc->notices[] = (object) (['id' => $id, 'enabled' => true, 'has_button' => false] + (array) $one);
+            }
+        })->assertOk();
+        $names = array_column($this->open('state')->json('popups'), 'info');
+        $this->assertCount(2, $names);
+        $good = 'notice?info='.implode(',', $names);
+        $this->open($good)->assertOk();
+        $this->assertNotNull($this->kept($good));
+        $this->open('notice/'.$names[0])->assertOk();
+        $this->assertNotNull($this->kept('notice/'.$names[0]));
+        foreach (['notice?info='.implode(',', array_reverse($names)), $good.',made-up', $good.','.$names[1], $good.',t-1234-a1', str_replace(',', ',,', $good), 'widget?info='.$names[0], 'state?info='.$names[0]] as $other) {
+            $this->open($other)->assertOk();
+            $this->assertNull($this->kept($other), $other);
+        }
+    }
+
+    public function test_personal_codes_never_enter_a_kept_answer(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z')])->assertOk();
+        DB::table('promo_players')->insert(['id' => (string) Str::uuid(), 'brand' => $this->brand, 'player' => 'made-up-1', 'code' => 'ONLYMINE', 'key' => 'onlymine',
+            'amount' => 50, 'design' => 'vip', 'ends_at' => '2027-02-08T10:00:00Z']);
+        $this->post("/embed/promo/$this->brand/player", ['player' => 'made-up-1'], ['Origin' => self::SITE])->assertOk()->assertSee('ONLYMINE');
+        foreach (['state', 'view', 'widget', 'popup', 'own'] as $page) {
+            $this->open($page)->assertOk()->assertDontSee('ONLYMINE')->assertDontSee('made-up-1');
+        }
+        $files = glob(storage_path("framework/cache/promo/$this->brand/*"));
+        $this->assertCount(5, array_filter($files, fn ($file) => ! str_ends_with($file, '.new')));
+        foreach ($files as $file) {
+            $this->assertStringNotContainsString('ONLYMINE', file_get_contents($file));
+            $this->assertStringNotContainsString('made-up-1', file_get_contents($file));
+        }
+    }
+
+    public function test_a_change_in_the_studio_gives_another_mark(): void
+    {
+        $mark = fn () => $this->open('state')->json('mark');
+        $first = $mark();
+        $this->assertSame($first, $mark());
+        $this->assertSame($first, $this->open('view')->json('mark'));
+        $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z')])->assertOk();
+        $this->assertNotSame($first, $mark());
     }
 }

@@ -118,6 +118,8 @@ For websites, under `/embed/promo/{brand}/`, never stored by a cache:
 - `count`: one more browser has seen a code or pressed Redeem.
 - `widget`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
 
+What every visitor gets (`state`, `view` and the frames) is worked out at most once in three seconds and kept in a file, which `public/index.php` gives to everybody else before the application starts (`app/PromoKept.php`). So a busy website hardly ever asks the application or the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. Personal codes are never kept: `player` always asks the database, and a browser uses that answer for five minutes at most, or until `mark` changes. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing. When Kemer UI is slow or down, a browser waits 30 seconds, and then longer each time, before it asks again.
+
 ## Going live
 
 Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
