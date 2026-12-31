@@ -70,7 +70,10 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
 }
 const navigationResetLabels: Record<string, string> = {
     autoplay: "auto slide",
+    slide_mode: "way of sliding",
     interval_ms: "slide interval",
+    box_space_px: "box height",
+    box_width_percent: "box width",
     image_treatment: "image shape",
 };
 const navigationIcons = [
@@ -81,7 +84,29 @@ const navigationIcons = [
     })),
 ];
 
-function SlideInterval({ field, value, change }: Data) {
+/** Larger or smaller, for the box behind the cards. */
+function BoxSize({ field, value, start, title, unit, note, change }: Data) {
+    const now = value ?? start;
+    return (
+        <>
+            <label>
+                {title}: {now}
+                {unit}
+                <input
+                    type="range"
+                    min={field.limits.min}
+                    max={field.limits.max}
+                    value={now}
+                    aria-valuetext={now + unit}
+                    onChange={(event) => change(+event.target.value)}
+                />
+            </label>
+            <small>{note}</small>
+        </>
+    );
+}
+
+function SlideInterval({ field, value, change, flow }: Data) {
     // Keep partial input local so typing "2.5" never saves a 2-second delay.
     const [editing, edit] = useState<string | null>(null);
     const min = field.limits.min / 1000;
@@ -89,7 +114,7 @@ function SlideInterval({ field, value, change }: Data) {
     return (
         <>
             <label>
-                Slide interval (seconds)
+                {flow ? "Seconds for one card to pass" : "Slide interval (seconds)"}
                 <input
                     type="number"
                     inputMode="decimal"
@@ -106,7 +131,11 @@ function SlideInterval({ field, value, change }: Data) {
                     onBlur={() => edit(null)}
                 />
             </label>
-            <small>Choose {min} to {max} seconds between slides.</small>
+            <small>
+                {flow
+                    ? `Choose ${min} to ${max} seconds. Less is faster.`
+                    : `Choose ${min} to ${max} seconds between slides.`}
+            </small>
         </>
     );
 }
@@ -694,6 +723,45 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     key={ctx.node.id}
                     field={f}
                     value={x}
+                    change={change}
+                    flow={v.slide_mode === "flow"}
+                />
+            );
+        } else if (navigation && k === "slide_mode") {
+            control = (
+                <Select
+                    title="How it slides"
+                    path={path}
+                    value={x ?? "step"}
+                    emptyLabel={null}
+                    items={[
+                        { id: "step", name: "One card at a time" },
+                        { id: "flow", name: "Steady flow, like water" },
+                    ]}
+                    onChange={change}
+                />
+            );
+        } else if (navigation && k === "box_space_px") {
+            control = (
+                <BoxSize
+                    field={f}
+                    value={x}
+                    start={boxSpace(ctx.node)}
+                    title="Box height"
+                    unit=" px"
+                    note="The space above and below the cards."
+                    change={change}
+                />
+            );
+        } else if (navigation && k === "box_width_percent") {
+            control = (
+                <BoxSize
+                    field={f}
+                    value={x}
+                    start={100}
+                    title="Box width"
+                    unit="%"
+                    note="How much of the available width the box takes, on every screen."
                     change={change}
                 />
             );

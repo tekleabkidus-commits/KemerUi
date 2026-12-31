@@ -606,6 +606,10 @@ function Block({ n, ctx }: Data) {
             ? <span {...fonts[role]}>{value}</span>
             : value;
     const custom = hasPresentation(key, c);
+    const box: Data =
+        key === "icon_navigation"
+            ? { space: c.box_space_px, width: c.box_width_percent }
+            : {};
     const combined = activeBanner(n);
     const motion = moduleMotion(key, c);
     const ModuleSection = motion ? ModuleMotionSection : "section";
@@ -2420,6 +2424,8 @@ function Block({ n, ctx }: Data) {
             data-band={band}
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
+            data-box-space={box.space ? "" : undefined}
+            data-box-width={box.width ? "" : undefined}
             data-module-background={
                 !background
                     ? undefined
@@ -2456,6 +2462,8 @@ function Block({ n, ctx }: Data) {
                         ? r.item_width + "px"
                         : undefined,
                     "--offset": (c.offset_px || 0) + "px",
+                    "--box-space": box.space ? box.space + "px" : undefined,
+                    "--box-width": box.width ? box.width + "%" : undefined,
                     "--columns": columns,
                 } as CSSProperties
             }

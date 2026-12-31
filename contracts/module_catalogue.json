@@ -896,15 +896,28 @@
           "description": "Automatically move the rail when it is visible and not being read or interacted with."
         },
         {
+          "key": "slide_mode",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "step",
+              "flow"
+            ]
+          },
+          "description": "Automatic movement one card at a time, or as a steady flow that goes round without an end. One card at a time when unset."
+        },
+        {
           "key": "interval_ms",
           "type": "integer",
           "required": false,
           "default": 5000,
           "limits": {
-            "min": 2500,
+            "min": 1000,
             "max": 20000
           },
-          "description": "Time between automatic card movements, in milliseconds."
+          "description": "Time for one card, in milliseconds: between two steps, or for one card to pass in the flow."
         },
         {
           "key": "image_treatment",
@@ -918,6 +931,28 @@
             ]
           },
           "description": "Show the image in a circle or as a full image card."
+        },
+        {
+          "key": "box_space_px",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "limits": {
+            "min": 8,
+            "max": 80
+          },
+          "description": "Space above and below the cards inside the box. The layout decides when unset."
+        },
+        {
+          "key": "box_width_percent",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "limits": {
+            "min": 40,
+            "max": 100
+          },
+          "description": "Width of the box as a part of the available width. It never gets too narrow for one card. The whole width when unset."
         }
       ],
       "responsive_behavior": "Grid wraps into configured columns; rail uses a labelled horizontal scroll region on small containers. Labels wrap without shrinking below the type minimum; pills grow to their text.",

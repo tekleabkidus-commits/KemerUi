@@ -1,6 +1,7 @@
 import { accountUrl } from "./account-context";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "./render";
+import { hasPresentation } from "./design-renderer";
 import { label, modules, type Data } from "./model";
 import { applyBanner, bannerOption, bannerOptions } from "./banner-options";
 
@@ -13,11 +14,19 @@ export const inspectorTabs: [InspectorTab, string][] = [
     ["more", "More"],
 ];
 const motionKeys =
-    /^(animation_style|autoplay|interval_ms|transition|transition_ms|duration_ms|pause_on_hover|pause_on_focus|animate|speed|show_dots)$/;
+    /^(animation_style|autoplay|slide_mode|interval_ms|transition|transition_ms|duration_ms|pause_on_hover|pause_on_focus|animate|speed|show_dots)$/;
 const imageKeys =
     /^(sample_artwork|artwork_preset|image_ratio|overlay_opacity)$/;
 export function fieldTab(field: Data): InspectorTab {
-    if (["design_preset", "image_treatment", "banner_mode"].includes(field.key))
+    if (
+        [
+            "design_preset",
+            "image_treatment",
+            "banner_mode",
+            "box_space_px",
+            "box_width_percent",
+        ].includes(field.key)
+    )
         return "design";
     if (motionKeys.test(field.key)) return "motion";
     if (
@@ -133,6 +142,14 @@ export function withModuleBackground(module: Data, color?: string) {
     if (color) style.background_color = color;
     else delete style.background_color;
     return { ...module, style };
+}
+
+/** The space in the box of a navigation section while nobody has chosen one. */
+export function boxSpace(n: Data): number {
+    if (!hasPresentation(n.type_key, n.content)) return 18;
+    const own: Data = { rail: 35, grid: 20, pill: 8 };
+    // A color of its own fills the section up to its edge.
+    return own[n.variant] + (n.style?.background_color?.startsWith("#") ? 18 : 0);
 }
 
 export function ModuleBackground({
@@ -383,7 +400,7 @@ export function EditableCanvas({
                 for (const el of elements) {
                     if (
                         el.closest("section[data-band]") !== section ||
-                        el.closest("svg,canvas,video,.kd-ornaments") ||
+                        el.closest("svg,canvas,video,.kd-ornaments,[data-rail-copy]") ||
                         el.querySelector(
                             "input,button,a,img,svg,[data-studio-inline]",
                         )

@@ -107,7 +107,9 @@ All 28 module types have a **Background** setting in **Design**. Choose **Transp
 
 This setting applies to the whole module, even while a card is selected. Cards, buttons and images retain their own artwork. For a solid background, text on the module uses black or white unless a text color is set. In Studio, a checkerboard shows transparency in standalone previews. Published modules never display the checkerboard.
 
-In **Animated icon navigation → Motion**, turn on **Auto slide** to switch to Rail and set the interval from 2.5 to 20 seconds. Switching to Grid or Pill turns off Auto slide. Automatic motion pauses when hidden, outside the viewport, hovered or focused. Reduced motion disables autoplay and decorative animation.
+In **Animated icon navigation → Motion**, turn on **Auto slide** to switch to Rail and set the interval from 1 to 20 seconds. **How it slides** offers one card at a time, or a steady flow that goes round without an end, where the seconds are the time one card takes to pass. Switching to Grid or Pill turns off Auto slide. Automatic motion pauses when hidden, outside the viewport, hovered or focused. Reduced motion disables autoplay and decorative animation.
+
+In **Animated icon navigation → Design**, **Box height** sets the space above and below the cards and **Box width** the part of the available width that the box takes, never less than 240 pixels. **Reset box height** and **Reset box width** return to the size of the design. With a chosen box height, the star of a featured card moves to the corner of its picture.
 
 Studio previews retain the navigation controls. Published pages and embeds omit the arrows, counts, dots, playback buttons and horizontal scrollbars. Visitors can swipe or drag horizontally and use the left and right arrow keys on a focused rail or slideshow. Space toggles autoplay on a focused slideshow or sets whether a rail resumes after focus leaves.
 
