@@ -2866,17 +2866,19 @@ body {
         .k-side-places {
             display: flex;
             justify-content: space-around;
+            min-width: 0;
             padding: 0;
         }
+        /* Each place is as wide as its name needs, so seven of them fit. */
         .k-side-places button {
-            flex: 1;
+            flex: 1 1 auto;
             flex-direction: column;
             justify-content: center;
             gap: 2px;
             min-width: 0;
             min-height: 48px;
-            padding: 0 2px;
-            font-size: 11.5px;
+            padding: 0 1px;
+            font-size: clamp(9px, 2.75vw, 11.5px);
             position: relative;
         }
         .k-side-places button span {

@@ -768,7 +768,7 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     assert.ok(await opens(other));
     await other.waitForTimeout(700);
     await promo(other).locator(".gbt[data-redeem]").first().click();
-    await promo(other).getByText("ይህ ኮድ አልሰራም").waitFor({ timeout: 15000 });
+    await promo(other).getByText("ኮዱ አልሰራም").waitFor({ timeout: 15000 });
     await other.locator(overlay).waitFor({ state: "visible", timeout: 10000 });
     await picture?.(other, "personal-refused");
     await visit(other);
