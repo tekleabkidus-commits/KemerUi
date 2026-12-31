@@ -72,6 +72,9 @@ body{margin:0;background:#f3f4f6;color:#111;font:600 16px system-ui}.top{backgro
 
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+    // The same sharpness for the screen and the phone. Where they differ, Chrome
+    // draws a frame of another website too narrow in its view of a phone.
+    args: ["--force-device-scale-factor=2"],
 });
 const errors = [];
 const visitor = async (options) => {
@@ -103,6 +106,8 @@ const open = async (page, document_, way = script) => {
     await page.goto(site);
     await frame(page).locator(".icon_navigation").waitFor();
     await page.waitForTimeout(400);
+    const { width } = await page.locator("iframe").boundingBox();
+    assert.equal(await frame(page).locator("html").evaluate(() => innerWidth), width);
 };
 const left = (page) => rail(page).evaluate((el) => el.scrollLeft);
 // Where the cards are, in every drawn picture, for some time.
@@ -163,12 +168,12 @@ try {
             "phone",
             {
                 viewport: { width: 390, height: 800 },
-                deviceScaleFactor: 3,
+                deviceScaleFactor: 2,
                 hasTouch: true,
                 isMobile: true,
             },
         ],
-        ["computer", { viewport: { width: 1440, height: 900 } }],
+        ["computer", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }],
     ]) {
         const page = await visitor(options);
         const phone = device === "phone";
