@@ -19,6 +19,7 @@ const kept = current
     .replace("width:100vw;max-width:100%", "width:100%");
 assert.equal(kept.length < current.length, true);
 let loader = kept;
+let refreshing = false;
 let html = "";
 let requests = [];
 let site;
@@ -46,7 +47,7 @@ const cmsServer = await listen((request, response) => {
             })
             .end(body);
     if (url.pathname === "/embed/v1/loader.js") return file(loader, "text/javascript");
-    if (url.pathname === "/embed/v1/refresh")
+    if (url.pathname === "/embed/v1/refresh" && refreshing)
         return response
             .writeHead(204, { "Clear-Site-Data": '"cache"', "Cache-Control": "no-store" })
             .end();
@@ -123,14 +124,15 @@ try {
     await shown(visitor);
     await visitor.waitForTimeout(700);
     // As before this version: the copy stays, whatever the server has.
-    await inner(visitor).evaluate(() => localStorage.setItem("loader-refreshed", "never"));
-    const second = await visit();
     loader = current;
+    const second = await visit();
+    refreshing = true;
     await inner(visitor).evaluate(() => localStorage.clear());
     const third = await visit();
     const fourth = await visit();
     const fifth = await visit();
     console.log("::notice::visits " + JSON.stringify({ second, third, fourth, fifth }));
+    assert.equal(second.width, "100%", "a browser keeps the copy without asking");
     assert.equal(third.width, "100%", "the kept copy still runs");
     assert.equal(third.refreshed, true, "the frame notices the old copy");
     assert.equal(fourth.width, "100vw", "the next visit has the current loader");
