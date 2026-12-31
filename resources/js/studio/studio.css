@@ -1563,7 +1563,7 @@ body {
     }
     .k-promo-when {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
     .k-promo-edit {
@@ -1632,6 +1632,13 @@ body {
         gap: 18px;
         align-items: start;
         margin-top: 14px;
+    }
+    .k-promo-cards > *,
+    .k-promo-cards .k-code textarea {
+        min-width: 0;
+    }
+    .k-promo .k-card {
+        grid-template-columns: minmax(0, 1fr);
     }
     .k-promo-cards .k-code {
         align-items: flex-start;

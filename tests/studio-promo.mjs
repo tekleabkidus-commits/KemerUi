@@ -39,15 +39,18 @@ await run("promo", async (passed, picture) => {
     // Every preview stays inside the panel that holds it, and the page inside the screen.
     const fits = async (name) => {
         const wide = await page.evaluate(() => {
-            const out = [...document.querySelectorAll(".k-drawing")].filter((one) => {
-                const [a, b] = [one, one.parentElement.closest("div, article")].map((el) =>
-                    el.getBoundingClientRect(),
+            const inside = ".k-card, .k-promo-stage, .k-item, .k-promo";
+            const out = [...document.querySelectorAll(".k-promo *")].filter((one) => {
+                const edge = one.parentElement.closest(inside).getBoundingClientRect().right;
+                return (
+                    !one.parentElement.closest(".k-drawing, svg") &&
+                    one.getBoundingClientRect().right > Math.min(edge, innerWidth) + 1
                 );
-                return a.right > b.right + 1 || a.right > innerWidth;
-            }).length;
-            return out + Math.max(0, document.documentElement.scrollWidth - innerWidth);
+            });
+            if (out.length) return out.slice(0, 5).map((one) => one.outerHTML.slice(0, 120));
+            return Math.max(0, document.documentElement.scrollWidth - innerWidth);
         });
-        assert.equal(wide, 0, name + " is too wide at " + page.viewportSize().width);
+        assert.deepEqual(wide, 0, name + " is too wide at " + page.viewportSize().width);
     };
 
     // Schedule
