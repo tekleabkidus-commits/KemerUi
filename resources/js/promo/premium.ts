@@ -5,6 +5,7 @@
  */
 import words from "../../../contracts/promo_personal.json";
 import { esc, inside, poly, rnd, svg } from "./art";
+import { moving } from "./moving";
 import {
     action,
     countdown,
@@ -35,6 +36,7 @@ export interface Own {
     message: string | null;
     rule: string | null;
     ends_at: string;
+    backdrop?: string | null;
 }
 type Seen = Pick<Own, "player" | "amount">;
 export interface Premium {
@@ -143,12 +145,12 @@ const until = (view: Own, show: Show) =>
 export function ownPopup(view: Own, show: Show, more = true): string {
     const end = over(view, show);
     const off = end && end !== "ok" ? " off" : "";
-    return `<div class="g g-${esc(view.design)}${off}" lang="am"><div class="gin"><div class="gart">${art(view, 0)}</div><div class="gbody">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show, true, more)}<p class="gmeta"><span>የተጫዋች መለያ <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
+    return `<div class="g g-${esc(view.design)}${off}" lang="am"><div class="gin"><div class="gart">${art(view, 0)}</div>${moving(view.design, view.backdrop, true)}<div class="gbody">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show, true, more)}<p class="gmeta"><span>የተጫዋች መለያ <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
 }
 
 export function ownWidget(view: Own, show: Show, more = true): string {
     const end = over(view, show);
     const off = end && end !== "ok" ? " off" : "";
     const rule = end ? "" : ruleOf(view);
-    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${off}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div><div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}</div>${rule}</div></div>`;
+    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${off}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}</div>${rule}</div></div>`;
 }
