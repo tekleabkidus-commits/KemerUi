@@ -446,6 +446,8 @@ await run("promo", async (passed, picture) => {
     for (let i = 0; i < 9; i++) await post("count", { code: now_, step: "seen" });
     for (let i = 0; i < 7; i++) await post("count", { code: now_, step: "pressed" });
     await post("redeemed", { player: "20000100", code: "LIVE1", result: "ok" });
+    // The server keeps whole seconds.
+    await page.waitForTimeout(1100);
     for (let i = 1; i < 7; i++)
         await post("redeemed", { player: "2000010" + i, code: "LIVE1", result: "fail" });
     await page.reload();
