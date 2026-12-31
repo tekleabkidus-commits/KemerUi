@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [before, first]
+        ref: [before, first, busy]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: tool}
       - uses: shivammathur/setup-php@v2
-        with: {php-version: '8.4', extensions: 'gd, pgsql, mbstring, opcache'}
+        with: {php-version: '8.4', extensions: 'gd, pgsql, mbstring, opcache', coverage: none}
         env: {fpm: 'true'}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}

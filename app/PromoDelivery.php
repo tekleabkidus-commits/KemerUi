@@ -8,8 +8,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use PDOException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * What players see of the Promo codes place. Everything follows the clock of
@@ -105,7 +103,7 @@ final class PromoDelivery
         }
         $views = array_map(fn ($c) => self::code($brand, $doc, $c), $live);
 
-        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand),
+        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand), 'mark' => self::mark($brand),
             'show_end' => $doc->settings->show_end, 'redeem' => ['mode' => $doc->redeem->mode, 'url' => $doc->redeem->url, 'open' => $doc->redeem->open]], $live];
     }
 
@@ -113,6 +111,14 @@ final class PromoDelivery
     private static function waiting(string $brand): bool
     {
         return PromoPersonal::of($brand)->enabled && self::own($brand)->exists() || PromoTests::active($brand);
+    }
+
+    /** Another word after each change in the Studio, so that a browser knows when to ask about its player again. */
+    private static function mark(string $brand): string
+    {
+        $last = DB::table('audit')->whereBrand($brand)->where('event', 'like', 'promo.%')->orderByDesc('id')->value('id');
+
+        return substr(hash('sha256', "$brand $last"), 0, 10);
     }
 
     private static function own(string $brand)
@@ -308,64 +314,16 @@ final class PromoDelivery
     }
 
     /**
-     * What every visitor of a brand gets: one answer, made at most once in a few
-     * seconds and kept on this server. So a busy website asks this server, and
-     * hardly ever the database. Nothing about one player is ever in it.
+     * For the code on the betting website: which pop-ups may open now, the most
+     * important first, and how the website's own form is filled in.
      */
-    private static function shared(string $id): object
-    {
-        $keep = config('cms.promo_keep') * 1000;
-        if (! $keep) {
-            return json_decode(self::fresh($id)[0]);
-        }
-        $store = Cache::store('file');
-        $kept = $store->get("promo-shared:$id");
-        if ($kept && now()->getTimestampMs() < $kept[1]) {
-            return json_decode($kept[0]);
-        }
-        // One visitor waits for the new answer. The others get the last one meanwhile.
-        $lock = $store->lock("promo-shared-new:$id", 10);
-        if ($kept && ! $lock->get()) {
-            return json_decode($kept[0]);
-        }
-        try {
-            $now = now()->getTimestampMs();
-            [$text, $changes] = self::fresh($id);
-            // A code starts and ends on time.
-            $until = min($now + $keep, $changes ? CarbonImmutable::parse($changes)->getTimestampMs() : PHP_INT_MAX);
-            $store->put("promo-shared:$id", [$text, $until], 60);
-        } catch (PDOException $e) {
-            // The database is away for a moment.
-            if (! $kept) {
-                throw $e;
-            }
-            report($e);
-            $text = $kept[0];
-        } catch (HttpException $e) {
-            self::forget($id);
-            throw $e;
-        } finally {
-            $lock->release();
-        }
-
-        return json_decode($text);
-    }
-
-    /** After a change in the Studio the next visitor gets a new answer. */
-    public static function forget(string $id): void
-    {
-        Cache::store('file')->forget("promo-shared:$id");
-    }
-
-    /** @return array{0: string, 1: ?string} */
-    private static function fresh(string $id): array
+    public function state(Request $r, string $id)
     {
         $brand = self::brand($id);
         $doc = Promo::of($id)->document;
         [$state, $live] = self::now($id, $doc);
-        $on = self::notices($id, $doc);
         $popups = [];
-        foreach ($on as $name => $notice) {
+        foreach (self::notices($id, $doc) as $name => $notice) {
             // Players see a changed notice again.
             $popups[] = ['id' => 'n'.substr(hash('sha256', json_encode([$name, $notice])), 0, 16), 'once' => $notice['popup'] === 'once', 'page' => "/notice/$name", 'info' => $name];
         }
@@ -377,32 +335,16 @@ final class PromoDelivery
         $redeem = $doc->redeem;
         $form = ['route' => $redeem->route, 'box' => $redeem->box, 'button' => $redeem->button, 'message' => $redeem->message, 'answers' => $redeem->answers, 'dialog' => $redeem->dialog];
         // `code` and `redeem` are for the scripts that were pasted before two codes could be live.
-        $site = ['changes_at' => $state['changes_at'], 'popups' => $popups, 'own' => $state['own'],
-            'code' => $live[0]->code ?? null, 'codes' => array_column($live, 'code'), 'redeem' => $redeem->mode === 'site' ? $form : null, 'form' => $form];
-        unset($state['now']);
+        $response = response()->json(['now' => $state['now'], 'changes_at' => $state['changes_at'], 'popups' => $popups, 'own' => $state['own'], 'mark' => $state['mark'],
+            'code' => $live[0]->code ?? null, 'codes' => array_column($live, 'code'), 'redeem' => $redeem->mode === 'site' ? $form : null, 'form' => $form]);
 
-        return [json_encode(['origins' => $brand->origins, 'site' => $site, 'view' => $state, 'on' => (object) $on], JSON_THROW_ON_ERROR), $state['changes_at']];
-    }
-
-    private static function clock(): array
-    {
-        return ['now' => now()->utc()->format('Y-m-d\TH:i:s.v\Z')];
-    }
-
-    /**
-     * For the code on the betting website: which pop-ups may open now, the most
-     * important first, and how the website's own form is filled in.
-     */
-    public function state(Request $r, string $id)
-    {
-        $shared = self::shared($id);
-
-        return self::open($r, $shared, response()->json(self::clock() + (array) $shared->site));
+        return self::open($r, $brand, $response);
     }
 
     /** Only the websites of this brand may read an answer. */
     private static function open(Request $r, object $brand, $response)
     {
+        $r->attributes->set('promo_origins', $brand->origins);
         $origin = $r->header('Origin');
         if ($origin && in_array($origin, $brand->origins, true)) {
             $response->header('Access-Control-Allow-Origin', $origin);
@@ -414,7 +356,9 @@ final class PromoDelivery
     /** The same facts for the frames of Kemer UI itself. */
     public function view(string $id)
     {
-        return self::guard(response()->json(self::clock() + (array) self::shared($id)->view));
+        self::brand($id);
+
+        return self::guard(response()->json(self::now($id, Promo::of($id)->document)[0]));
     }
 
     /**
@@ -424,12 +368,12 @@ final class PromoDelivery
      */
     public function frame(Request $r, string $id, string $kind, string $name = '')
     {
-        $shared = self::shared($id);
-        $state = self::clock() + (array) $shared->view;
-        $on = (array) $shared->on;
-        $names = $name !== '' ? [$name] : ($kind === 'widget' ? [] : explode(',', substr((string) $r->query('info'), 0, 2000)));
+        $brand = self::brand($id);
+        $doc = Promo::of($id)->document;
+        [$state] = self::now($id, $doc);
+        $on = self::notices($id, $doc);
+        $names = $name !== '' ? [$name] : ($kind === 'widget' ? [] : array_filter(explode(',', substr((string) $r->query('info'), 0, 2000)), strlen(...)));
         if (preg_grep('/^t-/', $names)) {
-            $doc = Promo::of($id)->document;
             $all = array_column($doc->notices, null, 'id');
             foreach (array_intersect_key(PromoTests::active($id), $all) as $item => $test) {
                 $on[PromoTests::name($test)] = self::notice($id, $doc, $all[$item]);
@@ -437,15 +381,17 @@ final class PromoDelivery
         }
         $state['infos'] = [];
         foreach (array_intersect(array_unique($names), array_map(strval(...), array_keys($on))) as $one) {
-            $state['infos'][] = ['name' => $one] + (array) $on[$one];
+            $state['infos'][] = ['name' => $one] + $on[$one];
         }
+        // Only an address that names messages of now, in their order, is worth keeping.
+        $r->attributes->set('promo_infos', $names === array_values(array_intersect(array_map(strval(...), array_keys($on)), $names)));
         // A pop-up with nothing to show never opens.
         abort_if($kind === 'notice' && ! $state['infos'], 410);
         abort_if($kind === 'popup' && ! $state['views'] && ! $state['infos'], 410);
         // This one waits until the website says which player is there.
         $state['waits'] = $kind === 'own';
         $kind = $kind === 'own' ? 'popup' : $kind;
-        $ancestors = implode(' ', ["'self'", ...$shared->origins]);
+        $ancestors = implode(' ', ["'self'", ...$brand->origins]);
 
         return self::guard(response()->view('promo', ['data' => $state + ['frame' => $kind, 'base' => "/embed/promo/$id"]]))->withHeaders([
             'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors $ancestors; base-uri 'none'; object-src 'none'; form-action 'none'",

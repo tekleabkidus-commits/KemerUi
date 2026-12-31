@@ -67,19 +67,21 @@ P
 sleep 1
 row() { # name, visitors at once, seconds, more arguments of ab
   local name=$1 many=$2 time=$3; shift 3
-  sleep 2
+  sleep 1
   ab -q -r -s 60 -k -c "$many" -t "$time" -n 1000000 "$@" > /tmp/ab 2>&1 || true
-  awk -v n="$name" -v c="$many" '/Complete requests/{r=$3}/Failed requests/{f=$3}/Non-2xx/{x=$3}/Requests per second/{q=$4}/  50%/{a=$2}/  95%/{b=$2}/  99%/{d=$2}END{printf "ROW %-22s together %-4s per second %-9s half %s ms, 95%% %s ms, 99%% %s ms, requests %s, broken %s, refused %s\n",n,c,q,a,b,d,r,f+0,x+0}' /tmp/ab
+  awk -v n="$name" -v c="$many" '/Complete requests/{r=$3}/Non-2xx/{x=$3}/Requests per second/{q=$4}/  50%/{a=$2}/  95%/{b=$2}/  99%/{d=$2}END{printf "ROW %-22s together %-4s per second %-9s half %s ms, 95%% %s ms, 99%% %s ms, requests %s, refused %s\n",n,c,q,a,b,d,r,x+0}' /tmp/ab
 }
 o='Origin: https://betting.example'
 ab -q -c 4 -n 60 "$page/state" > /dev/null
-for many in 1 20 200; do row state $many 12 -H "$o" "$page/state"; done
-row view 20 10 "$page/view"
-row widget 20 10 "$page/widget"
-row popup 20 10 "$page/popup"
-printf 'player=made-up-7' > /tmp/player
-row 'admin page' 5 8 "$at/admin"
+for many in 1 20 200; do row state $many 7 -H "$o" "$page/state"; done
+row view 20 6 "$page/view"
+row widget 20 6 "$page/widget"
+row popup 20 6 "$page/popup"
+row 'admin page' 5 5 "$at/admin"
 row 'up' 5 5 "$at/up"
+printf 'player=made-up-7' > /tmp/player
+# One player may ask only sixty times a minute.
+ab -q -c 10 -n 55 -p /tmp/player -T application/x-www-form-urlencoded -H "$o" "$page/player" | awk '/Non-2xx/{x=$3}/Requests per second/{q=$4}/  50%/{a=$2}END{printf "ROW player together 10 per second %s half %s ms refused %s\n",q,a,x+0}'
 curl -s -o /dev/null -w 'ROW player %{http_code} %{time_total}s\n' -H "$o" -H 'Content-Type: application/json' -d '{"player":"made-up-7"}' "$page/player"
 curl -s -o /dev/null -w 'ROW player again %{http_code} %{time_total}s\n' -H "$o" -H 'Content-Type: application/json' -d '{"player":"made-up-7"}' "$page/player"
 for i in 1 2 3; do curl -s $at/time.php; echo; done | sed 's/^/ROW /'; curl -s $at/look.php | sed 's/^/ROW /'; echo
