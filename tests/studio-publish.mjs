@@ -246,6 +246,9 @@ await run("publish", async (passed, picture) => {
     await saved(page);
     const again = (await draft(id)).document.nodes[0].content;
     assert.deepEqual([again.box_space_px, again.box_width_percent], [undefined, undefined]);
+    await button(page, "Publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await button(dialog(page), "Close").click();
     passed("the box of the games changes size, and the games flow, in the Studio and live");
 
     // Later
