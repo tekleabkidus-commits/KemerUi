@@ -67,6 +67,7 @@
         "shadow",
         "max_width",
         "brand_frame",
+        "backdrop",
         "min_height",
         "density"
       ],

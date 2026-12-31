@@ -8,9 +8,11 @@ import { designGroup } from "../starter-content";
 import {
     inspectorScope,
     inspectorTabs,
+    ModuleBackdrop,
     ModuleBackground,
     navigationLayout,
     withBannerSelection,
+    withModuleBackdrop,
     withModuleBackground,
     type InspectorTab,
 } from "../studio-editor";
@@ -329,6 +331,12 @@ export function SectionSettings({
                             ctx={fx}
                             prefix=""
                         />
+                        {open === "motion" && !chosenCard && (
+                            <ModuleBackdrop
+                                name={n.style?.backdrop}
+                                set={(name) => set(withModuleBackdrop(n, name))}
+                            />
+                        )}
                         {open === "design" && (
                             <>
                                 {chosenCard && (

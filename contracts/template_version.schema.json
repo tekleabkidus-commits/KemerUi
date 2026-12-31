@@ -2777,6 +2777,35 @@
         "brand_frame": {
           "type": "boolean"
         },
+        "backdrop": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "fireworks",
+                "lanterns",
+                "stars",
+                "confetti",
+                "rain",
+                "lights",
+                "coins",
+                "flowers",
+                "petals",
+                "hearts",
+                "snow",
+                "water",
+                "candles",
+                "sparks",
+                "steam",
+                "shine"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "min_height": {
           "anyOf": [
             {

@@ -1,5 +1,6 @@
 import { activeBanner } from "./banner-options";
 import { CountdownBanner, FloatingBanner, PaymentBanner, SocialBanner } from "./banner-collection";
+import { BackdropLayer } from "./backdrop-layer";
 import { textStyles } from "./typography";
 import { useRailDrag } from "./rail-drag";
 import { accountUrl } from "./account-context";
@@ -2479,6 +2480,9 @@ function Block({ n, ctx }: Data) {
             }}
         >
             {content()}
+            {n.kind === "module" && n.style?.backdrop && n.style.backdrop !== "none" && (
+                <BackdropLayer name={n.style.backdrop} />
+            )}
         </ModuleSection>
     );
 }

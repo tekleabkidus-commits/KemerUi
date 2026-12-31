@@ -1,7 +1,7 @@
 /* The moving backgrounds of backdrop.ts. A card gives its own colours as --f1,
    --f2 and --f3. Only transform and opacity move, so nothing is painted again. */
-.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;contain:strict;--fh:320px;--c1:var(--f1,#ffd75e);--c2:var(--f2,#fff);--c3:var(--f3,#ff8a5c)}
-.fx-big{--fh:760px}
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;contain:strict;--fh:var(--fx-height,320px);--c1:var(--f1,#ffd75e);--c2:var(--f2,#fff);--c3:var(--f3,#ff8a5c)}
+.fx-big{--fh:var(--fx-height,760px)}
 .fx i,.fx b{position:absolute;display:block}
 .fx i{left:var(--x,0);animation:0s linear var(--d,0s) infinite}
 .fx svg{display:block;width:100%;height:100%;overflow:visible}
@@ -67,3 +67,8 @@
 @keyframes fx-calm{0%,100%{opacity:.12}50%{opacity:.75}}
 @keyframes fx-calm-swing{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
 @keyframes fx-calm-beam{0%,100%{opacity:.12}50%{opacity:.28}}
+
+/* In a section of Kemer UI the movement lies on the panel that paints the background. */
+:where([data-backdrop]:not(dialog)){position:relative}
+[data-backdrop]{isolation:isolate}
+.fx-place{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;--f1:var(--kd-accent,#ffd75e);--f2:currentColor}

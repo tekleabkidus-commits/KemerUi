@@ -1,3 +1,4 @@
+import { backdrops } from "./backdrop";
 import { accountUrl } from "./account-context";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "./render";
@@ -180,6 +181,30 @@ export function ModuleBackground({
             )}
         </div>
     );
+}
+
+/** What moves in the background of a section, for every kind of section. */
+export function ModuleBackdrop({ name, set }: { name?: string | null; set: (name?: string) => void }) {
+    return (
+        <div className="k-group" data-field="style.backdrop">
+            <label>
+                Moving background
+                <select value={name || "none"} onChange={(e) => set(e.target.value)}>
+                    {backdrops.map(([key, label]) => (
+                        <option key={key} value={key}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <small>It moves behind the words and pictures, for the whole section.</small>
+        </div>
+    );
+}
+
+export function withModuleBackdrop(module: Data, name?: string) {
+    const { backdrop: _, ...style } = module.style || {};
+    return { ...module, style: name && name !== "none" ? { ...style, backdrop: name } : style };
 }
 
 /** Saved sections may still hold these counts. The space now decides. */
