@@ -171,13 +171,13 @@ for (const [name, engine, device, options] of [
             // A row that slides by itself is too much for people who asked for less
             // motion. The decoration of the cards moves for everybody, only calmer.
             const slides = motion === "no-preference";
-            // What a visitor sees first, before any touch: pictures of the first card. A busy
-            // test machine can give the same picture twice, so two in a row aren't enough.
+            // What a visitor sees first, before any touch: pictures of the first card. The
+            // iPhone engine needs up to two seconds for its first ones when it has just started.
             const card = await frame.locator(".kd-navigation").first().boundingBox();
             const clip = { x: card.x, y: card.y, width: card.width, height: card.height };
             const before = await page.screenshot({ clip });
             let still = true;
-            for (let i = 0; i < 4 && still; i++) {
+            for (let i = 0; i < 12 && still; i++) {
                 await page.waitForTimeout(350);
                 still = before.equals(await page.screenshot({ clip }));
             }
