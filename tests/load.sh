@@ -60,8 +60,8 @@ cat > public/time.php <<'P'
 $t = [microtime(true)]; $n = ['autoload', 'app', 'config', 'boot'];
 require __DIR__.'/../vendor/autoload.php'; $t[] = microtime(true);
 $app = require __DIR__.'/../bootstrap/app.php'; $t[] = microtime(true);
-$app->bootstrapWith([Illuminate\\Foundation\\Bootstrap\\LoadEnvironmentVariables::class, Illuminate\\Foundation\\Bootstrap\\LoadConfiguration::class]); $t[] = microtime(true);
-$app->bootstrapWith([Illuminate\\Foundation\\Bootstrap\\HandleExceptions::class, Illuminate\\Foundation\\Bootstrap\\RegisterFacades::class, Illuminate\\Foundation\\Bootstrap\\RegisterProviders::class, Illuminate\\Foundation\\Bootstrap\\BootProviders::class]); $t[] = microtime(true);
+$app->bootstrapWith([Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables::class, Illuminate\Foundation\Bootstrap\LoadConfiguration::class]); $t[] = microtime(true);
+$app->bootstrapWith([Illuminate\Foundation\Bootstrap\HandleExceptions::class, Illuminate\Foundation\Bootstrap\RegisterFacades::class, Illuminate\Foundation\Bootstrap\RegisterProviders::class, Illuminate\Foundation\Bootstrap\BootProviders::class]); $t[] = microtime(true);
 foreach ($n as $i => $name) echo $name, ' ', round(($t[$i + 1] - $t[$i]) * 1000, 1), 'ms ';
 P
 sleep 1
