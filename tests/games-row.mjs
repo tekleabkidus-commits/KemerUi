@@ -35,7 +35,8 @@ const row = (content = {}, { variant = "rail", style = {} } = {}) => ({
         ...example.content,
         items: icons.map(([key, icon], i) => ({
             id: key,
-            label: { en: icon.name },
+            // Two words fit below every picture, so all cards are equally wide.
+            label: { en: icon.name.split(" ").slice(0, 2).join(" ") },
             icon: { source: "bundled", key },
             action: key,
             highlight: i === 1,
@@ -385,8 +386,10 @@ try {
         };
         // On its own the row is compact in both shapes: the games stand close
         // together, the box ends below the names, and there is no star.
-        for (const [shape, apart, tall] of [["full_image", pitch, 160], ["circle", 94, 136]]) {
-            const size = await box(row({ image_treatment: shape }));
+        for (const [shape, apart, tall] of [["full_image", pitch, 138], ["circle", 94, 116]]) {
+            const full = row({ image_treatment: shape });
+            icons.forEach(([, icon], i) => (full.content.items[i].label.en = icon.name));
+            const size = await box(full);
             await picture("box-" + shape);
             const look = await frame(page).locator(".icon_navigation").evaluate((section) => {
                 const cards = [...section.querySelectorAll(".kd-rail-item")];
@@ -395,9 +398,10 @@ try {
                     apart: b.left - a.left,
                     stars: section.querySelectorAll(".kd-nav-highlight").length,
                     room: section.querySelector("nav").getBoundingClientRect().top - section.getBoundingClientRect().top,
+                    // Every name stays on one line, however long.
                     broken: cards
                         .map((el) => el.querySelector(".kd-nav-label"))
-                        .filter((el) => !/\s/.test(el.textContent) && el.getBoundingClientRect().height > 25)
+                        .filter((el) => el.getBoundingClientRect().height > 25)
                         .map((el) => el.textContent),
                 };
             });
