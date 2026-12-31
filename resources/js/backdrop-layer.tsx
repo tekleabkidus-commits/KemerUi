@@ -25,7 +25,8 @@ export function BackdropLayer({ name }: { name: string }) {
     useLayoutEffect(() => {
         if (!place) return;
         place.setAttribute("data-backdrop", "");
-        const view = new IntersectionObserver(([entry]) => see(entry.isIntersecting));
+        // Several changes can come at once, the oldest first.
+        const view = new IntersectionObserver((all) => see(all.at(-1)!.isIntersecting));
         const size = new ResizeObserver(() => measure(place.offsetHeight));
         view.observe(place);
         size.observe(place);
