@@ -1,0 +1,29 @@
+name: Motion
+on: push
+permissions:
+  contents: read
+jobs:
+  phones:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: motion-phones, ref: '' }
+          - { check: timeline, ref: '' }
+          - { check: timeline, ref: 43419cd }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - if: matrix.ref
+        run: git checkout ${{ matrix.ref }} -- resources
+      - run: npm ci && npx vite build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          export CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')
+          node tests/${{ matrix.check }}.mjs
