@@ -244,7 +244,7 @@ final class PromoDelivery
         $live = DB::table('promo_codes')->whereBrand($id)->whereRaw('lower(code) = ?', [$key])->where('starts_at', '<=', now())->where('ends_at', '>', now()->subHour())->pluck('id');
         foreach ($live as $one) {
             $known = true;
-            DB::table('promo_redeemed')->insertOrIgnore(['code' => $one, 'player' => $player, 'result' => $result]);
+            DB::table('promo_redeemed')->insertOrIgnore(['code' => $one, 'player' => $player, 'result' => $result, 'created_at' => now()]);
             if ($result !== 'fail') {
                 DB::table('promo_redeemed')->whereCode($one)->wherePlayer($player)->whereResult('fail')->update(['result' => $result, 'created_at' => now()]);
             }

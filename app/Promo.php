@@ -205,8 +205,8 @@ final class Promo
     {
         $rows = DB::select("select c.id, count(*) as players, max(w.at) as worked from promo_codes c join promo_redeemed r on r.code = c.id
             left join (select code, max(created_at) as at from promo_redeemed where result = 'ok' group by code) w on w.code = c.id
-            where c.brand = ? and c.enabled and c.starts_at <= now() and c.ends_at > now() and r.result <> 'ok' and (w.at is null or r.created_at > w.at)
-            group by c.id having count(*) >= ?", [$brand, self::FAILING]);
+            where c.brand = ? and c.enabled and c.starts_at <= ? and c.ends_at > ? and r.result <> 'ok' and (w.at is null or r.created_at > w.at)
+            group by c.id having count(*) >= ?", [$brand, now(), now(), self::FAILING]);
 
         return array_column(array_map(fn ($one) => ['id' => $one->id, 'players' => $one->players, 'worked' => $one->worked ? self::time($one->worked) : null], $rows), null, 'id');
     }

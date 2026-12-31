@@ -56,7 +56,7 @@ class PromoTest extends BrandCase
     public function test_a_brand_starts_with_ready_designs_and_saves_whole_settings_by_version(): void
     {
         $start = $this->getJson($this->url.'/promo')->assertOk()->assertHeader('ETag', '"v0"')
-            ->assertJsonCount(28, 'document.designs')->assertJsonPath('document.notices.0.enabled', false)
+            ->assertJsonCount(32, 'document.designs')->assertJsonPath('document.notices.0.enabled', false)
             ->assertJsonPath('document.notices.0.url', '')->assertJsonPath('codes', []);
         $this->putJson($this->url.'/promo', ['document' => $start->json('document')])->assertStatus(428);
         $this->change(fn ($doc) => $doc->rules[0]->text = 'አዲስ ደንብ')->assertOk()->assertJsonPath('version', 1)->assertJsonPath('document.rules.0.text', 'አዲስ ደንብ');
