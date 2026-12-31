@@ -1368,6 +1368,9 @@ body {
     .k-lead > p {
         flex: 1 1 260px;
     }
+    .k-promo p + .k-cards-grid {
+        margin-top: 18px;
+    }
     .k-cards-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));

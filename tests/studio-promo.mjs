@@ -117,9 +117,9 @@ await run("promo", async (passed, picture) => {
     await picture(page, "designs");
     await button(page, "Edit Everyday bonus").click();
     await page.getByRole("textbox", { name: "Title", exact: true }).fill("አዲስ ርዕስ");
-    await page.getByRole("textbox", { name: /^Button/ }).fill("{amount} ብር ይውሰዱ");
+    await page.getByLabel(/turns into the money of each code/).fill("{amount} ብር ይውሰዱ");
     await page.getByLabel("Shape of the widget").selectOption("fasika");
-    await page.getByLabel("Background", { exact: true }).fill("#203040");
+    await page.getByLabel("Background color").fill("#203040");
     const wide = page.getByRole("img", { name: "Widget on a computer" });
     await wide.getByText("100 ብር ይውሰዱ").waitFor();
     assert.equal(await wide.locator(".w-fasika").count(), 1);
