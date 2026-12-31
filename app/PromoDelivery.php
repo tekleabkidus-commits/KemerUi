@@ -239,7 +239,8 @@ final class PromoDelivery
         }
         $own = fn () => DB::table('promo_players')->whereBrand($id)->where('key', $key);
         $known = $own()->exists();
-        $own()->whereIn('state', $result === 'ok' ? ['wait', 'fail'] : ['wait'])->update(['state' => $result === 'expired' ? 'end' : $result]);
+        // A code belongs to whoever redeems it first. That another player's try failed says nothing about its owner.
+        $own()->when($result === 'fail', fn ($q) => $q->wherePlayer($player))->whereIn('state', $result === 'ok' ? ['wait', 'fail'] : ['wait'])->update(['state' => $result === 'expired' ? 'end' : $result]);
         // The answer can come a moment after the end of the code.
         $live = DB::table('promo_codes')->whereBrand($id)->whereRaw('lower(code) = ?', [$key])->where('starts_at', '<=', now())->where('ends_at', '>', now()->subHour())->pluck('id');
         foreach ($live as $one) {
