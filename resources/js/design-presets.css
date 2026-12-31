@@ -175,7 +175,7 @@
 }
 .cms .kd-grid {
   display: grid;
-  grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--item-width, var(--card-min))), 1fr));
   gap: 18px;
 }
 .cms .kd-grid > .kd-rail-item {
@@ -1383,9 +1383,6 @@
   outline-offset: 3px;
 }
 @container (max-width:650px) {
-  .cms .kd-grid {
-    grid-template-columns: 1fr;
-  }
   .cms .kd-countdown {
     grid-template-columns: 46px minmax(0, 1fr);
     padding: 22px 20px;

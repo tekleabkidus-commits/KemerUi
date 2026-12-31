@@ -67,7 +67,7 @@ await run("places", async (passed, picture) => {
     await new Promise((done) => host.listen(8598, done));
     const visitor = await browser.newContext();
     const site = watch(await visitor.newPage());
-    for (const width of [1870, 1000, 390]) {
+    for (const width of [1870, 1000, 430, 390, 360, 320]) {
         await site.setViewportSize({ width, height: 900 });
         await site.goto("http://localhost:8598/");
         const box = site.frameLocator("iframe").locator(".cms");
@@ -81,7 +81,7 @@ await run("places", async (passed, picture) => {
         }));
         assert.equal(inside.width, width);
         assert.equal(inside.background, "rgba(0, 0, 0, 0)");
-        assert.equal(inside.hidden, 0, width + " hides " + inside.hidden);
+        assert.ok(inside.hidden <= 0, width + " hides " + inside.hidden);
         assert.ok(inside.spare < 80, width + " leaves " + inside.spare);
     }
     await picture(site, "section-on-a-website");

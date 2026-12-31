@@ -104,8 +104,6 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
-            c.mobile_columns = 2;
-            c.desktop_columns = 5;
             c.items = fastGames.map(({ name, key }, i) => ({
                 ...item(localized(name), key),
                 highlight: i === 0,

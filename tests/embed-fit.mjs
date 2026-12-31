@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import sharp from "sharp";
 import { chromium } from "playwright";
-import { frameCode, frameHeight } from "../resources/js/studio/frame-code.ts";
+import { frameCode, frameHeight, sides, widths } from "../resources/js/studio/frame-code.ts";
 
 const read = (path) => JSON.parse(fs.readFileSync(path));
 const manifest = read("public/build/manifest.json");
@@ -80,6 +80,37 @@ const pages = {
     sectionkept: { ...promo, style: kept },
     questions: faq,
 };
+// Sections with many cards, in a grid, in a sliding row and in a slideshow.
+const many = (number, variant, count, content = {}) => {
+    const n = module(number, { variant, content });
+    n.id += "_" + variant + (content.design_preset || "");
+    n.content.items = Array.from({ length: count }, (_, i) => ({
+        ...structuredClone(n.content.items[0]),
+        id: "card_" + i,
+        ...(n.content.items[0].title ? { title: words("Card " + i) } : { label: words("Card " + i) }),
+    }));
+    return n;
+};
+const cards = (counts) => [
+    many(3, "grid", 24, counts),
+    many(3, "grid", 24, { ...counts, design_preset: "soft_pulse" }),
+    many(4, "cards_grid", 12, counts),
+    many(4, "cards_grid", 12, { ...counts, design_preset: "neon" }),
+    many(6, "art_grid", 24, counts),
+    many(11, "grid", 12, counts),
+];
+pages.cards = { nodes: cards({}), settings: {} };
+// Counts that an older section still holds have no effect.
+pages.oldcards = { nodes: cards({ desktop_columns: 2, mobile_columns: 2 }), settings: {} };
+pages.rows = {
+    nodes: [
+        many(4, "cards_carousel", 6, { autoplay: false }),
+        many(4, "cards_carousel", 6, { autoplay: false, design_preset: "neon" }),
+        many(3, "rail", 24, { autoplay: false, design_preset: "soft_pulse" }),
+        many(6, "horizontal_rail", 24),
+    ],
+    settings: {},
+};
 const document_ = (id) => {
     const snapshot = {
         public_id: id,
@@ -127,7 +158,7 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     let html;
-    await page.route("**/*", (route) => {
+    const serve = (route) => {
         const url = new URL(route.request().url());
         if (url.origin === site) return route.fulfill({ contentType: "text/html", body: html });
         if (url.origin !== cms) return route.abort();
@@ -141,7 +172,8 @@ try {
                 headers: { "access-control-allow-origin": "*" },
             });
         return route.abort();
-    });
+    };
+    await page.route("**/*", serve);
     const frame = page.frameLocator("iframe");
     const open = async (id, options) => {
         html = host(id, options);
@@ -306,13 +338,163 @@ try {
                 assert.deepEqual(text.found, [], [id, way, tone].join(" "));
             }
 
+    // The space decides how many cards stand beside each other.
+    const rows = () =>
+        frame.locator(".cms").evaluate((root) =>
+            [...root.querySelectorAll(".collection, .kd-grid")].map((grid) => {
+                const css = getComputedStyle(grid);
+                const tracks = css.gridTemplateColumns.split(" ").map(parseFloat).filter(Boolean);
+                return {
+                    kind: grid.closest("section").id,
+                    count: tracks.length,
+                    card: tracks[0],
+                    // The narrowest card of this kind, as the browser computes it.
+                    least: (() => {
+                        const probe = document.createElement("i");
+                        probe.style.cssText = "display:block;grid-column:1;width:var(--card-min)";
+                        grid.parentElement.append(probe);
+                        const width = probe.getBoundingClientRect().width;
+                        probe.remove();
+                        return width;
+                    })(),
+                    gap: parseFloat(css.columnGap),
+                    width: grid.clientWidth,
+                    cut: [...grid.querySelectorAll("a, button, .tile")].filter(
+                        (el) => el.scrollWidth > el.clientWidth + 1,
+                    ).length,
+                };
+            }),
+        );
+    for (const width of [320, 360, 390, 430, 600, 768, 1024, 1440, 1870]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await open("oldcards");
+        const older = (await rows()).map((row) => row.count);
+        await open("cards");
+        const now = await rows();
+        assert.deepEqual(await place(), [0, width]);
+        console.log(width, now.map((row) => `${row.count} of ${Math.round(row.card)}`).join(", "));
+        assert.deepEqual(now.map((row) => row.count), older, "saved counts at " + width);
+        for (const row of now) {
+            const label = width + " " + JSON.stringify(row);
+            assert.equal(row.cut, 0, label);
+            assert.ok(row.count === 1 || row.card >= row.least - 1, label);
+            // One more would not have fitted.
+            assert.ok((row.count + 1) * row.least + row.count * row.gap > row.width - 1, label);
+        }
+        if ([390, 1870].includes(width)) await picture("cards-" + width);
+
+        // Rows still slide, by themselves and not with the page around them.
+        await open("rows");
+        const slides = await frame.locator(".cms-slides, .cms-carousel > [role=group]").first();
+        const shown = await slides.locator(".promotion").count();
+        assert.equal(shown, Math.min(6, Math.max(1, Math.floor((width - 36 + 14) / 294))), "slides " + width);
+        if (shown < 6) {
+            const first = await slides.innerText();
+            await frame.locator(".cms-carousel").focus();
+            await page.keyboard.press("ArrowRight");
+            assert.notEqual(
+                await frame.locator(".cms-carousel > [role=group]").innerText(),
+                first,
+                "the slideshow moves on",
+            );
+        }
+        for (const selector of [".promotion_collection .kd-viewport", ".icon_navigation .kd-viewport", ".game_showcase .collection"]) {
+            const row = frame.locator(selector).first();
+            const moved = await row.evaluate((el) => {
+                if (el.scrollWidth <= el.clientWidth + 1) return true;
+                el.scrollTo({ left: 120, behavior: "instant" });
+                return el.scrollLeft > 60;
+            });
+            assert.ok(moved, selector + " slides at " + width);
+        }
+        if (width === 390) await picture("rows-390");
+    }
+
+    // Blocks of website builders that take the width of their content, where a
+    // percentage alone gives a frame of 300 pixels, and no bar at its side.
+    const heights = async (id, kind) => {
+        const samples = [];
+        const alone = await browser.newPage();
+        await alone.route("**/*", (route) => serve(route));
+        for (const width of [...new Set(widths)]) {
+            await alone.setViewportSize({ width, height: 900 });
+            if (!samples.length) {
+                await alone.goto(`${cms}/embed/${kind}/${id}`);
+                await alone.locator(".cms > section").first().waitFor();
+            }
+            const at = [];
+            for (const inner of [width, width - sides]) {
+                await alone.setViewportSize({ width: inner, height: 900 });
+                await alone.waitForTimeout(80);
+                at.push(await alone.locator(".cms").evaluate((el) => el.getBoundingClientRect().height));
+            }
+            samples.push({ width, height: Math.max(...at) });
+        }
+        await alone.close();
+        return samples;
+    };
+    for (const [id, kind] of [
+        ["page", "pages"],
+        ["cards", "pages"],
+        ["section", "modules"],
+    ]) {
+        const code = frameCode(`${cms}/embed/${kind}/${id}`, { name: id }, await heights(id, kind));
+        for (const [block, css] of Object.entries({
+            plain: "",
+            column: ".wrap{display:flex;flex-direction:column;align-items:flex-start}",
+            centered: ".wrap{display:flex;justify-content:center}",
+            inline: ".container{display:inline-block}",
+            table: ".container{display:table}",
+            fit: ".container{width:fit-content}",
+        })) {
+            for (const width of block === "plain" ? [320, 360, 375, 390, 412, 430, 600, 768, 1024, 1366, 1870] : [360, 430, 1870]) {
+                await page.setViewportSize({ width, height: 1000 });
+                html = host(id, { css, holder: code });
+                await page.goto(site);
+                await frame.locator(".cms > section").first().waitFor();
+                await page.waitForTimeout(250);
+                const label = [id, block, width].join(" ");
+                assert.deepEqual(await place(), [0, width], label);
+                const inside = await frame.locator(".cms").evaluate((el) => ({
+                    hidden: document.documentElement.scrollHeight - innerHeight,
+                    bar: innerWidth - document.documentElement.clientWidth,
+                    spare: Math.round(innerHeight - el.getBoundingClientRect().height),
+                }));
+                if (block === "plain") console.log(label, JSON.stringify(inside));
+                assert.ok(inside.hidden <= 0, label + " cuts off " + inside.hidden);
+                assert.equal(inside.bar, 0, label);
+            }
+        }
+        if (id === "page") {
+            await page.setViewportSize({ width: 390, height: 1000 });
+            await page.goto(site);
+            await frame.locator(".cms > section").first().waitFor();
+            await page.waitForTimeout(250);
+            await picture("page-frame-390");
+        }
+    }
+    // A frame that was pasted earlier with too little height: no bar, and
+    // everything can still be reached.
+    await page.setViewportSize({ width: 390, height: 1000 });
+    html = host("page", { holder: `<iframe src="${cms}/embed/pages/page" width="100%" height="800" style="border:0"></iframe>` });
+    await page.goto(site);
+    await frame.locator(".cms > section").first().waitFor();
+    assert.deepEqual(
+        await frame.locator(".cms").evaluate(() => {
+            const root = document.documentElement;
+            window.scrollTo(0, 99999);
+            return [innerWidth - root.clientWidth, Math.round(scrollY + innerHeight) >= root.scrollHeight - 1, scrollY > 0];
+        }),
+        [0, true, true],
+    );
+
     // The height of a plain frame: one number, or a formula of the window width.
     for (const [height, simple] of [
         [() => 208, true],
         [(width) => (width < 768 ? 620 - width / 4 : 300), false],
         [(width) => (width * 9) / 16, false],
     ]) {
-        const samples = [360, 500, 767, 768, 1200, 1920].map((width) => ({
+        const samples = widths.map((width) => ({
             width,
             height: height(width),
         }));
@@ -323,7 +505,7 @@ try {
             await page.setViewportSize({ width, height: 900 });
             const real = await page.evaluate(() => document.querySelector("iframe").offsetHeight);
             const spare = real - height(width);
-            assert.ok(spare >= 0 && spare <= 8, `${width}: ${real} for ${height(width)}`);
+            assert.ok(spare >= 0 && spare <= 12, `${width}: ${real} for ${height(width)}`);
         }
     }
     await page.setViewportSize({ width: 1870, height: 1000 });

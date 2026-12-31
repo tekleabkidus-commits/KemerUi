@@ -1,13 +1,15 @@
 import type { Data } from "../model";
 
-/** Below this width of the window a section shows its phone layout. */
-const phone = 768;
-/** Window widths at which a published section is measured. */
-export const widths = [360, 390, 430, 500, 600, 680, 767, 768, 900, 1024, 1200, 1440, 1920];
+/** Pages change their arrangement around these widths of the window. */
+const steps = [0, 480, 768, 1200, Infinity];
+/** Window widths at which a published page or section is measured. */
+export const widths = [
+    320, 360, 390, 430, 479, 480, 560, 640, 767, 768, 900, 1024, 1199, 1200, 1366, 1600, 1920,
+];
 /** The space that a website may keep at the sides of the frame. */
 export const sides = 48;
 
-/** The height of a section, in pixels, for windows of one width. */
+/** The height of the content, in pixels, for windows of one width. */
 export type Sample = { width: number; height: number };
 
 /** The lowest straight line that hides nothing at any measured width. */
@@ -26,33 +28,47 @@ function line(samples: Sample[]): string {
 
 /**
  * A plain frame cannot grow with its content. Give it one height when that is
- * enough, and otherwise a formula of the window width: one part for phones and
- * one for larger windows. Browsers use the attribute where a website editor
- * removes the formula.
+ * enough, and otherwise a formula of the window width with a part for phones,
+ * large phones, tablets and larger windows. Browsers use the attribute where a
+ * website editor removes the formula.
  */
 export function frameHeight(measured: Sample[]): { height: number; formula?: string } {
     const samples = measured.map((item) => ({ ...item, height: Math.ceil(item.height) + 2 }));
     const all = samples.map((item) => item.height);
     const height = Math.max(...all);
     if (height - Math.min(...all) <= 8) return { height };
-    const small = line(samples.filter((item) => item.width < phone)),
-        large = line(samples.filter((item) => item.width >= phone));
-    return {
-        height,
-        formula: `max(min(${small},(${phone}px - 100vw)*99999),min(${large},(100vw - ${phone - 0.1}px)*99999))`,
-    };
+    const parts = steps.slice(0, -1).flatMap((from, i) => {
+        const to = steps[i + 1];
+        const inside = samples.filter((item) => item.width >= from && item.width < to);
+        if (!inside.length) return [];
+        // Each part counts only between its own two widths.
+        return [
+            "min(" +
+                [
+                    line(inside),
+                    from && `(100vw - ${from - 0.1}px)*99999`,
+                    to < Infinity && `(${to}px - 100vw)*99999`,
+                ]
+                    .filter(Boolean)
+                    .join(",") +
+                ")",
+        ];
+    });
+    return { height, formula: `max(${parts.join(",")})` };
 }
 
 export function frameCode(address: string, item: Data, measured: Sample[]): string {
     const { height, formula } = frameHeight(measured);
     return (
         `<iframe src="${address}" title="${item.name.replace(/[&"<>]/g, "")}" width="100%" height="${height}"` +
-        // A frame that declares light stays transparent on a dark website.
-        ` style="display:block;border:0;color-scheme:light${formula ? ";height:" + formula : ""}"></iframe>`
+        // A percentage alone means 300 pixels in a block that takes the width of
+        // its content, as many website builders have on phones. A frame that
+        // declares light stays transparent on a dark website.
+        ` style="display:block;width:100vw;max-width:100%;border:0;color-scheme:light${formula ? ";height:" + formula : ""}"></iframe>`
     );
 }
 
-/** Measure the published section where nobody sees it, at every width. */
+/** Measure the published page or section where nobody sees it, at every width. */
 export async function measure(address: string, place: HTMLElement): Promise<Sample[]> {
     const frame = document.createElement("iframe");
     const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -68,7 +84,7 @@ export async function measure(address: string, place: HTMLElement): Promise<Samp
         const page = () => frame.contentDocument?.querySelector<HTMLElement>(".cms");
         while (!page()?.getBoundingClientRect().height) {
             if (Date.now() > until || !frame.isConnected)
-                throw Error("The published section could not be measured. Try again.");
+                throw Error("The published version could not be measured. Try again.");
             await wait(100);
         }
         const pictures = Date.now() + 4000;

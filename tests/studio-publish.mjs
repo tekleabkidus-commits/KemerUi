@@ -148,6 +148,44 @@ await run("publish", async (passed, picture) => {
     // The browser's own margin of 8 pixels around this bare website.
     assert.deepEqual(await look(), [1854, "rgba(0, 0, 0, 0)"]);
     await picture(site, "fills-a-website");
+    // The code for website builders that do not run scripts: the height of the
+    // published page at every width, and no bar beside it.
+    await button(page, "Share").click();
+    await dialog(page).getByText("Other ways to share").click();
+    const code = await dialog(page).getByLabel("Frame code").inputValue();
+    await button(dialog(page), "Close").click();
+    const plain = http.createServer((_, response) =>
+        response
+            .setHeader("Content-Type", "text/html")
+            .end('<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"><div style="display:flex;flex-direction:column;align-items:flex-start"><div>' + code),
+    );
+    await new Promise((done) => {
+        host.closeAllConnections();
+        host.close(done);
+    });
+    await new Promise((done) => plain.listen(8599, done));
+    for (const width of [320, 360, 390, 430, 768, 1870]) {
+        await site.setViewportSize({ width, height: 900 });
+        await site.goto("http://localhost:8599/");
+        const cms = site.frameLocator("iframe").locator(".cms");
+        await cms.locator("section").first().waitFor();
+        await site.waitForTimeout(400);
+        const inside = await cms.evaluate((el) => ({
+            width: el.getBoundingClientRect().width,
+            hidden: document.documentElement.scrollHeight - innerHeight,
+            spare: Math.round(innerHeight - el.getBoundingClientRect().height),
+        }));
+        console.log("frame of a page", JSON.stringify(inside));
+        assert.equal(inside.width, width);
+        assert.ok(inside.hidden <= 0, width + " cuts off " + inside.hidden);
+    }
+    await picture(site, "frame-on-a-website");
+    await new Promise((done) => {
+        plain.closeAllConnections();
+        plain.close(done);
+    });
+    await new Promise((done) => host.listen(8599, done));
+    await site.setViewportSize({ width: 1870, height: 900 });
     await button(page, "Page settings").click();
     await page.locator('[data-field="brand_frame"] input').check();
     await saved(page);

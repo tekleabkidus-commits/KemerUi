@@ -1,5 +1,13 @@
 @import "./design-presets.css";
 @import "./banner-collection.css";
+/* Inside another website only the website has a scroll bar. Content taller than
+   its frame still scrolls by touch, wheel and keyboard. */
+html[data-embedded] {
+    scrollbar-width: none;
+}
+html[data-embedded]::-webkit-scrollbar {
+    display: none;
+}
 .cms {
     container-type: inline-size;
     margin: auto;
@@ -40,11 +48,55 @@
     margin: 0.45em 0;
 }
 .cms .row,
-.cms .collection,
 .cms .columns > .structure,
 .cms .row > .structure {
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--gap);
+}
+/* As many cards in a row as the space really has, on any screen. --card-min is
+   the narrowest a card of that kind may be. It grows a little with the page,
+   so a large screen shows more cards and also larger ones. */
+.cms {
+    --card-min: 240px;
+}
+.cms .collection {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, var(--item-width, var(--card-min))), 1fr)
+    );
+    gap: var(--gap);
+}
+.cms .promotion_collection {
+    --card-min: max(280px, 18cqi);
+}
+.cms .icon_navigation {
+    --card-min: max(92px, 7cqi);
+}
+.cms .icon_navigation[data-custom-design="true"] {
+    --card-min: max(104px, 8cqi);
+}
+.cms .game_showcase {
+    --card-min: max(140px, 11cqi);
+}
+.cms .image_gallery {
+    --card-min: max(160px, 18cqi);
+}
+.cms :is(.statistics, .tournament_showcase) {
+    --card-min: 150px;
+}
+/* A few pictures share the row without growing out of proportion. */
+.cms :is(.icon_navigation.grid, .cards_grid, .art_grid, .provider_logos, .image_gallery.grid)
+    :is(.collection, .kd-grid) {
+    max-inline-size: calc(
+        var(--count, 99) * (2 * var(--item-width, var(--card-min)) + var(--gap))
+    );
+}
+/* The cards of a slide that fit beside each other. */
+.cms .cms-slides {
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
     gap: var(--gap);
 }
 .cms div.row,
@@ -198,11 +250,6 @@
     .cms .image_right .banner img {
         order: 1;
     }
-    .cms .cards ol {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 30px;
-    }
 }
 @container (max-width:767px) {
     .cms .columns > .structure,
@@ -239,7 +286,7 @@
     background: #132042a6;
 }
 .cms .masonry .collection {
-    columns: var(--columns);
+    columns: var(--item-width, var(--card-min));
     display: block;
 }
 .cms .masonry .tile {
@@ -492,7 +539,7 @@
 .cms [data-stacking="horizontal"] .tile {
     flex: 0 0 min(var(--item-width, 210px), 90%);
 }
-.cms [data-stacking="vertical"] .collection {
+.cms [data-stacking="vertical"] :is(.collection, .kd-grid, ol) {
     display: grid;
     grid-template-columns: 1fr;
 }
@@ -512,12 +559,9 @@
 }
 .cms .step_guide.cards ol {
     display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
     gap: var(--gap, 1rem);
     padding: 0;
-}
-.cms .step_guide.cards[data-band="mobile"] ol {
-    grid-template-columns: 1fr;
 }
 .cms .step_guide.cards li {
     list-style-position: inside;
@@ -667,7 +711,6 @@
     overflow: clip;
 }
 .cms .icon_navigation.grid .kd-grid:has(.game-icon) {
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     gap: min(12px, 2cqi);
 }
 .cms .icon_navigation .kd-grid:has(.game-icon) .kd-navigation {
@@ -789,7 +832,7 @@
 }
 @container (min-width: 650px) {
     .cms .prize_hero .collection {
-        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
     }
     .cms .tournament_showcase .prize-summary:has(img) {
         display: grid;

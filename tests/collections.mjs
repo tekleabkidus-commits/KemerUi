@@ -126,6 +126,22 @@ try {
                     const band = width < 768 ? "mobile" : width < 1024 ? "tablet" : "desktop";
                     await page.locator(selector + '[data-band="' + band + '"]').waitFor();
                     const metrics = await block.evaluate((el) => ({
+                        // What the cards need at least, and the space they have.
+                        space: (() => {
+                            const grid = el.querySelector(".collection");
+                            if (!grid) return null;
+                            const probe = document.createElement("i");
+                            probe.style.cssText = "display:block;width:var(--card-min)";
+                            grid.parentElement.append(probe);
+                            const least = probe.getBoundingClientRect().width;
+                            probe.remove();
+                            return {
+                                least,
+                                width: grid.clientWidth,
+                                gap: parseFloat(getComputedStyle(grid).columnGap),
+                                cards: grid.children.length,
+                            };
+                        })(),
                         fits:
                             document.documentElement.scrollWidth <= innerWidth + 1 &&
                             [...el.querySelectorAll("a, .tile, .promotion")].every(
@@ -150,7 +166,17 @@ try {
                     if (["grid", "cards_grid", "art_grid", "provider_logos"].includes(variant))
                         assert.equal(
                             metrics.columns,
-                            width < 768 ? (nav ? 3 : game ? 2 : 1) : nav ? 5 : game ? 4 : 3,
+                            // As many as fit, whatever the saved counts say.
+                            Math.min(
+                                metrics.space.cards,
+                                Math.max(
+                                    1,
+                                    Math.floor(
+                                        (metrics.space.width + metrics.space.gap) /
+                                            (metrics.space.least + metrics.space.gap),
+                                    ),
+                                ),
+                            ),
                         );
                     if (editorial) {
                         assert.deepEqual(
@@ -352,12 +378,12 @@ try {
                         );
                         await page.keyboard.press("ArrowRight");
                         assert.equal(
-                            await block.locator("[data-promotion]").getAttribute("data-promotion"),
+                            await block.locator("[data-promotion]").first().getAttribute("data-promotion"),
                             "item_3",
                         );
                         await page.keyboard.press("ArrowRight");
                         assert.equal(
-                            await block.locator("[data-promotion]").getAttribute("data-promotion"),
+                            await block.locator("[data-promotion]").first().getAttribute("data-promotion"),
                             "item_1",
                         );
                     } else {

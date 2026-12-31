@@ -100,7 +100,22 @@ function scrollRail(track: HTMLElement | null, direction: number) {
     });
 }
 
-function Carousel({ items, render, c, t, showControls = false }: Data) {
+/** One slide at a time, or as many cards of this width as fit beside each other. */
+function Carousel({ items, render, c, t, card, showControls = false }: Data) {
+    const region = useRef<HTMLDivElement>(null);
+    const [fitting, fit] = useState(1);
+    useEffect(() => {
+        const el = region.current;
+        if (!card || !el) return;
+        const measure = () =>
+            fit(Math.max(1, Math.floor((el.clientWidth + 14) / (card + 14))));
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        measure();
+        return () => observer.disconnect();
+    }, [card, items.length > 1]);
+    const together = Math.min(fitting, items.length);
+    const rolling = items.length > together;
     const [id, set] = useState(items[0]?.id || ""),
         [pause, stop] = useState(false),
         [hover, hovering] = useState(false),
@@ -110,7 +125,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
         items.findIndex((x: Data) => x.id === id),
     );
     function go(delta: number) {
-        if (items.length)
+        if (rolling)
             set(items[(i + delta + items.length) % items.length].id);
     }
     const drag = useRailDrag(!showControls, go);
@@ -149,7 +164,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
             !background &&
             !hover &&
             !reduced &&
-            items.length > 1 &&
+            rolling &&
             !pause &&
             !matchMedia("(prefers-reduced-motion: reduce)").matches
         ) {
@@ -162,6 +177,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
         c.autoplay,
         c.interval_ms,
         items.length,
+        rolling,
         background,
         hover,
         reduced,
@@ -172,6 +188,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
     return (
         <div
             {...drag}
+            ref={region}
             role="region"
             className="cms-carousel"
             tabIndex={showControls ? undefined : 0}
@@ -236,7 +253,7 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
             }}
         >
             <div
-                key={items[i].id}
+                key={rolling ? items[i].id : "all"}
                 role="group"
                 aria-label={
                     t("Slide") +
@@ -245,12 +262,26 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
                     " / " +
                     items.length
                 }
-                className={c.transition}
-                style={{ animationDuration: c.transition_ms + "ms" }}
+                className={[c.transition, together > 1 && "cms-slides"]
+                    .filter(Boolean)
+                    .join(" ")}
+                style={
+                    {
+                        animationDuration: c.transition_ms + "ms",
+                        ...(together > 1 ? { "--count": together } : {}),
+                    } as CSSProperties
+                }
             >
-                {render(items[i], i)}
+                {together > 1
+                    ? Array.from({ length: together }, (_, k) => {
+                          const at = rolling ? (i + k) % items.length : k;
+                          return (
+                              <div key={items[at].id}>{render(items[at], at)}</div>
+                          );
+                      })
+                    : render(items[i], i)}
             </div>
-            {showControls && (
+            {showControls && rolling && (
                 <div className="row">
                     <button
                         aria-label={t("Previous")}
@@ -898,11 +929,19 @@ function Block({ n, ctx }: Data) {
         render: (x: Data, i: number) => ReactNode,
     ) =>
         ["carousel", "cards_carousel"].includes(v) ? (
-            <Carousel showControls={ctx.studio} items={a} render={render} c={c} t={t} />
+            <Carousel
+                showControls={ctx.studio}
+                items={a}
+                render={render}
+                c={c}
+                t={t}
+                card={v === "cards_carousel" ? r.item_width || 280 : undefined}
+            />
         ) : (
             <div
                 {...drag}
                 className="collection"
+                style={{ "--count": a.length } as CSSProperties}
                 tabIndex={horizontal && !ctx.studio ? 0 : undefined}
                 onKeyDown={(e) => {
                     if (!horizontal || e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1026,14 +1065,10 @@ function Block({ n, ctx }: Data) {
             (c.expiry_action === "hide" && Date.parse(c.ends_at) <= now))
     )
         return null;
+    // Sections side by side. The number of cards in a section follows from the
+    // space, so the column counts that older sections still hold have no effect.
     const columns =
-        r.stacking === "vertical"
-            ? 1
-            : r.columns ||
-              n.layout?.columns ||
-              (band === "mobile"
-                  ? c.mobile_columns || 1
-                  : c.desktop_columns || 3);
+        r.stacking === "vertical" ? 1 : r.columns || n.layout?.columns || 3;
     if (
         ([
             "icon_navigation",

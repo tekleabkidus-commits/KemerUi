@@ -912,7 +912,8 @@ export function Style({ v, set, ctx }: Data) {
     const responsive = band !== "style";
     const fields = responsive
         ? [
-              { key: "columns", type: "integer" },
+              // The cards of a section arrange themselves.
+              ...(v.kind === "module" ? [] : [{ key: "columns", type: "integer" }]),
               { key: "item_width", type: "integer" },
               { key: "visible", type: "boolean", default: true },
               enumField("stacking", ["auto", "horizontal", "vertical"]),

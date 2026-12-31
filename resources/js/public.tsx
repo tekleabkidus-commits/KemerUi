@@ -8,8 +8,12 @@ const p = new URL(location.href).searchParams,
     origin = p.get("parent"),
     instance_id = p.get("instance_id");
 const lang = "en";
-let rendered = snapshot;
 const embedded = location.pathname.startsWith("/embed/");
+document.documentElement.toggleAttribute(
+    "data-embedded",
+    embedded && parent !== window,
+);
+let rendered = snapshot;
 // Whether the website behind a transparent page is dark or light. Opened on
 // its own, the browser shows white.
 let tone: string | undefined = parent === window ? "light" : undefined;

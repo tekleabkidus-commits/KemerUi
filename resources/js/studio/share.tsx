@@ -17,8 +17,7 @@ export const link = (item: Data) =>
 /** For websites whose editor shows an element but never runs a script beside it. */
 const loader = () => `<script async src="${location.origin}/embed/v1/loader.js"></script>`;
 const element = (item: Data) => `<div data-modular-cms data-module-id="${item.id}"></div>`;
-const frame = (item: Data) =>
-    `<iframe src="${location.origin}/embed/${item.kind}/${item.id}" title="${item.name.replace(/[&"<>]/g, "")}" width="100%" height="800" style="border:0;color-scheme:light"></iframe>`;
+const embedded = (item: Data) => `${location.origin}/embed/${item.kind}/${item.id}`;
 
 /** "example.com/page" and "HTTPS://Example.com" both mean https://example.com. */
 export function website(value: string): string {
@@ -107,8 +106,8 @@ export function Websites() {
     );
 }
 
-/** The ready code of a shared section: a frame with the height it really has. */
-function SectionFrame({ item, primary }: { item: Data; primary: boolean }) {
+/** A frame that needs no script, with the height that the published version really has. */
+function FrameCode({ item, label, primary }: { item: Data; label: string; primary?: boolean }) {
     const place = useRef<HTMLDivElement>(null);
     const [code, setCode] = useState("");
     const [error, setError] = useState("");
@@ -116,8 +115,8 @@ function SectionFrame({ item, primary }: { item: Data; primary: boolean }) {
     useEffect(() => {
         let active = true;
         setError("");
-        measure(link(item), place.current!).then(
-            (samples) => active && setCode(frameCode(link(item), item, samples)),
+        measure(embedded(item), place.current!).then(
+            (samples) => active && setCode(frameCode(embedded(item), item, samples)),
             (reason) => active && setError(reason.message),
         );
         return () => {
@@ -129,12 +128,12 @@ function SectionFrame({ item, primary }: { item: Data; primary: boolean }) {
             {code ? (
                 <CodeBox
                     value={code}
-                    label="Section code"
+                    label={label}
                     copy="Copy code"
                     kind={primary ? "primary" : ""}
                 />
             ) : (
-                !error && <Loading what="Measuring the section…" />
+                !error && <Loading what="Measuring the height…" />
             )}
             <Problem>{error}</Problem>
             {error && <Button onClick={() => setTurn(turn + 1)}>Try again</Button>}
@@ -147,6 +146,7 @@ export function SharePanel({ item, live }: { item: Data; live: boolean }) {
     const { workspace } = useStudio();
     const none = workspace.origins && !workspace.origins.length;
     const page = item.kind === "pages";
+    const [other, setOther] = useState(false);
     return (
         <div className="k-share">
             {!live && (
@@ -176,7 +176,7 @@ export function SharePanel({ item, live }: { item: Data; live: boolean }) {
                             show by themselves. Copy the code again only when the section becomes
                             taller.
                         </p>
-                        <SectionFrame item={item} primary={!none} />
+                        <FrameCode item={item} label="Section code" primary={!none} />
                     </section>
                 )
             )}
@@ -189,7 +189,7 @@ export function SharePanel({ item, live }: { item: Data; live: boolean }) {
                 </p>
                 <Websites />
             </section>
-            <details>
+            <details onToggle={(event) => setOther(event.currentTarget.open)}>
                 <summary>Other ways to share</summary>
                 <h3>Direct link</h3>
                 <div className="k-inline">
@@ -206,10 +206,11 @@ export function SharePanel({ item, live }: { item: Data; live: boolean }) {
                     <>
                         <h3>Plain frame</h3>
                         <p>
-                            For websites that do not accept scripts. The height does not adjust
-                            itself.
+                            {live
+                                ? "For website builders that do not run scripts. Its height is that of the published page, so copy it again when the page becomes taller."
+                                : "For website builders that do not run scripts. Publish the page first. The code needs its height."}
                         </p>
-                        <CodeBox value={frame(item)} label="Frame code" copy="Copy frame" />
+                        {live && other && <FrameCode item={item} label="Frame code" />}
                     </>
                 ) : (
                     <>

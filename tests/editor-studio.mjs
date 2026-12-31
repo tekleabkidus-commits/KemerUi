@@ -462,6 +462,22 @@ test("The module background picker separates the theme, transparent and solid st
     assert.match(render("#123abc"), /Reset background/);
 });
 
+test("The Studio does not ask how many cards stand beside each other", () => {
+    for (const family of modules)
+        for (const [tab] of inspectorTabs)
+            assert.doesNotMatch(
+                JSON.stringify(tabFields(family.fields, tab).map((field) => field.key)),
+                /desktop_columns|mobile_columns/,
+                family.type_key,
+            );
+    const markup = renderToStaticMarkup(
+        createElement(Style, { v: node("game_showcase"), ctx: { node: true } }),
+    );
+    assert.doesNotMatch(markup, /data-field="columns"/);
+    // New sections still carry the counts that the contract requires.
+    assert.ok(node("game_showcase").content.desktop_columns);
+});
+
 test("All module layouts can change and reset a background without editing their cards or sibling styles", () => {
     let layouts = 0;
     for (const family of modules) {

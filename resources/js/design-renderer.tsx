@@ -359,7 +359,12 @@ export function DesignRail({
     ));
   if (!enabled)
     return (
-      <div className="kd-grid" role="list" ref={outer}>
+      <div
+        className="kd-grid"
+        role="list"
+        ref={outer}
+        style={{ "--count": items.length } as CSSProperties}
+      >
         {cardNodes()}
       </div>
     );

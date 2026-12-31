@@ -14,6 +14,8 @@ The Studio at `/admin` makes pages and shows them on other websites. It is in En
 
 The script of a page never changes. Later versions appear without touching the website again. A shared section has a ready frame code, because some website builders never run a script inside a block. Its height is measured from the published section at phone and desktop widths, so copy it again after a change that makes the section taller. The one-line script and the two-part script of a section are under **Other ways to share**.
 
+Cards arrange themselves: every grid and slideshow of cards shows as many beside each other as the space really has. There is no setting for a number of cards per screen, and numbers that older sections still hold have no effect. An item width in **Appearance & spacing** sets how narrow a card may be.
+
 On another website a page or a shared section fills the space it gets, and the website shows behind it. The brand's widest size and background apply at its own link and in the Studio. **Keep the brand's width and background on websites**, in the page settings and under **Design** of a shared section, brings them back. A background color or a widest size chosen for the page itself always stays. With the script, text on the website turns light or dark with it. A plain frame cannot see the website, so its text gets a middle tone that is readable on both, unless the section has its own text color.
 
 ## The editor

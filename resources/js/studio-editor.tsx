@@ -182,9 +182,13 @@ export function ModuleBackground({
     );
 }
 
+/** Saved sections may still hold these counts. The space now decides. */
+const automatic = ["desktop_columns", "mobile_columns"];
+
 /** A field appears in exactly one tab; arrays retain their original field paths. */
 export function tabFields(fields: Data[], tab: InspectorTab): Data[] {
     return fields.flatMap((field) => {
+        if (automatic.includes(field.key)) return [];
         if (field.type === "array" && field.item_fields) {
             const item_fields = tabFields(field.item_fields, tab);
             return item_fields.length
