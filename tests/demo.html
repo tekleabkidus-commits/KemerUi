@@ -230,7 +230,7 @@ label{display:grid;font-size:13px;color:#4b5c53}select{font:600 16px system-ui,s
     opacity: 0;
   }
 }
-.fx :is(.bit, .flower, .petal, .flake, .bead, .drop) {
+.fx :is(.bit, .flower, .petal, .flake, .bead, .drop, .note, .mint) {
   top: -44px;
   width: var(--s);
   height: var(--s);
@@ -319,6 +319,67 @@ label{display:grid;font-size:13px;color:#4b5c53}select{font:600 16px system-ui,s
       135deg,
       var(--c2),
       var(--c3));
+}
+.fx .note {
+  height: calc(var(--s)*.5);
+  color: #1c8f55;
+  opacity: 1;
+  animation-name: fx-note;
+  perspective: 220px;
+}
+.fx .note.v1 {
+  color: #6b4bb8;
+}
+.fx .note.v2 {
+  color: #12806f;
+}
+.fx .note.v3 {
+  color: #b8741a;
+}
+@keyframes fx-note {
+  0% {
+    transform: rotate(-16deg);
+  }
+  25% {
+    transform: translate3d(16px, calc((var(--fh) + 60px)*.25), 0) rotate(14deg);
+  }
+  50% {
+    transform: translate3d(-10px, calc((var(--fh) + 60px)*.5), 0) rotate(-12deg);
+  }
+  75% {
+    transform: translate3d(18px, calc((var(--fh) + 60px)*.75), 0) rotate(16deg);
+  }
+  100% {
+    transform: translate3d(-4px, calc(var(--fh) + 60px), 0) rotate(-14deg);
+  }
+}
+.fx .note b {
+  inset: 0;
+  animation: fx-flip calc(var(--t)*.45) ease-in-out var(--d) infinite alternate;
+}
+@keyframes fx-flip {
+  from {
+    transform: rotateX(-58deg);
+  }
+  to {
+    transform: rotateX(52deg);
+  }
+}
+.fx .mint {
+  opacity: 1;
+}
+.fx .mint b {
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      #ffe9a0 0 34%,
+      #d99a1c 36% 44%,
+      #ffd45c 46% 78%,
+      #c98812 80%);
+  box-shadow: inset 0 0 0 1px #a86c08;
+  animation: fx-spin 1.5s linear var(--d) infinite;
 }
 .fx :is(.coin, .heart, .ember, .spark, .wisp) {
   bottom: -60px;
@@ -557,7 +618,7 @@ label{display:grid;font-size:13px;color:#4b5c53}select{font:600 16px system-ui,s
   .fx b {
     animation: none;
   }
-  .fx :is(.bit, .flower, .petal, .flake, .bead, .coin, .heart, .ember, .spark, .star, .burst, .flame) {
+  .fx :is(.bit, .flower, .petal, .flake, .bead, .note, .mint, .coin, .heart, .ember, .spark, .star, .burst, .flame) {
     top: var(--y);
     bottom: auto;
     transform: none;
@@ -4089,6 +4150,7 @@ svg.ic {
     ["rain", "Soft rain"],
     ["lights", "Stadium lights"],
     ["coins", "Floating coins"],
+    ["money", "Money rain"],
     ["flowers", "Yellow flowers"],
     ["petals", "Petals"],
     ["hearts", "Hearts"],
@@ -4145,6 +4207,7 @@ svg.ic {
   }).join("");
   var burst = `<svg viewBox="0 0 100 100"><g stroke="currentColor" stroke-linecap="round" fill="none">${rays(14, 22, 38, 1.7)}${rays(14, 13, 24, 1.1, 0.5)}</g><g fill="currentColor">${dots(14, 45, 2)}${dots(14, 31, 1.4, 0.5)}</g></svg>`;
   var lantern = `<svg viewBox="0 0 60 150"><path d="M30 0V52" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><path d="M30 46a7 7 0 1 1 .1 0ZM30 43a4 4 0 1 0-.1 0Z" fill-rule="evenodd"/><path d="M16 66Q18 54 30 51Q42 54 44 66Z"/><path d="M13 66H47V70H13ZM15 114H45V118H15Z"/><path d="M20 118H40L35 126H25Z"/><circle cx="30" cy="131" r="3"/></g><path d="M17 70H43L46 92L41 114H19L14 92Z" fill="#fff3c4" opacity=".92"/><path d="M17 70H43L46 92L41 114H19L14 92ZM30 70V114M14 92H46M17 70L46 92L30 114L14 92L43 70" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+  var note = `<b><svg viewBox="0 0 80 40"><rect x=".7" y=".7" width="78.6" height="38.6" rx="4" fill="currentColor" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/><rect x="5" y="5" width="70" height="30" rx="2" fill="none" stroke="#fff" stroke-opacity=".6"/><circle cx="40" cy="20" r="11.5" fill="#fff" fill-opacity=".9"/><text x="40" y="24.4" text-anchor="middle" font-family="'Noto Sans Ethiopic',Nyala,sans-serif" font-weight="800" font-size="12" fill="currentColor">ብር</text><path d="M11 12h9M11 16h6M69 28h-9M69 24h-6" stroke="#fff" stroke-opacity=".75" stroke-width="2"/></svg></b>`;
   var high = [
     [16, 20, 1, 0],
     [76, 15, 1.15, 0.36],
@@ -4212,6 +4275,7 @@ svg.ic {
       })
     ).join("") + glow("star", big ? 18 : 11, 3.2, [5, 13], 70),
     coins: (big) => flow("coin", big ? 14 : 9, big ? 11 : 8, [16, 30], "<b></b>", big ? 0 : 6),
+    money: (big) => flow("note", big ? 15 : 9, big ? 8 : 5.6, [34, 54], note, big ? 0 : 7) + flow("mint", big ? 9 : 6, big ? 5.6 : 4, [13, 21], "<b></b>", big ? 0 : 5),
     flowers: (big) => flow("flower", big ? 15 : 10, big ? 11 : 8, [15, 28], "", big ? 0 : 7),
     petals: (big) => flow("petal", big ? 18 : 12, big ? 11 : 8, [11, 20], "", big ? 0 : 8),
     hearts: (big) => flow("heart", big ? 15 : 10, big ? 10 : 7.5, [13, 28], "", big ? 0 : 6),
@@ -4249,7 +4313,7 @@ svg.ic {
     // other codes
     ticket: "coins",
     clock: "coins",
-    cash: "coins",
+    cash: "money",
     coffee: "steam",
     // personal codes
     vip: "shine",
@@ -4697,6 +4761,36 @@ ${coin(70, 92, 34, -18)}${coin(410, 84, 38, 16)}${coin(238, 48, 30, 6)}${coin(40
   }
   var dated = (text, time) => text.replaceAll("{year}", String(yearAt(time)));
 
+  // ../../claude/kemerui/resources/js/promo/fixed.ts
+  var fixed = {
+    ends: "የሚያበቃው በ",
+    starts: "ይጀምራል",
+    days: "ቀን",
+    hours: "ሰዓት",
+    minutes: "ደቂቃ",
+    seconds: "ሰከንድ",
+    copy: "ኮፒ",
+    copy_done: "ኮፒ ሆኗል",
+    copy_hand: "ኮዱን ይጫኑ",
+    enter: "ኮዱን ማስገቢያ",
+    load: "በማስገባት ላይ…",
+    ok: "ተሳክቷል!",
+    ok_line: "ቦነስዎ ገብቷል።",
+    used: "ይህን ኮድ አስቀድመው ተጠቅመዋል።",
+    expired: "ይህ ኮድ አብቅቷል።",
+    fail: "ኮዱ አልሰራም።",
+    fail_line: "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።",
+    login: "መጀመሪያ ይግቡ።",
+    login_line: "ከገቡ በኋላ እንደገና ሪደም ይጫኑ።",
+    site: "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።",
+    copied: "ኮዱ ኮፒ ተደርጓል።",
+    copied_line: "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።",
+    manual: "ኮዱን ተጭነው ኮፒ ያድርጉ።",
+    player: "የተጫዋች መለያ"
+  };
+  var own2 = {};
+  var say = (key) => (own2[key]?.trim() || fixed[key]).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+
   // ../../claude/kemerui/resources/js/promo/view.ts
   var colors = {
     background: "p",
@@ -4718,9 +4812,9 @@ ${coin(70, 92, 34, -18)}${coin(410, 84, 38, 16)}${coin(238, 48, 30, 6)}${coin(40
   var ruleLine = (rule) => rule ? `<p class="rule">${info}<span>${esc(rule)}</span></p>` : "";
   function counted(until3, now2, form) {
     const [d, h, m, s] = left(until3, now2);
-    if (form === "line") return `<b>${d ? d + " ቀን " : ""}${h}:${m}:${s}</b>`;
+    if (form === "line") return `<b>${d ? `${d} ${say("days")} ` : ""}${h}:${m}:${s}</b>`;
     const tile = (n, name) => `<span><b>${n}</b>${name}</span>`;
-    return (d ? tile(d, "ቀን") : "") + tile(h, "ሰዓት") + tile(m, "ደቂቃ") + tile(s, "ሰከንድ");
+    return (d ? tile(d, say("days")) : "") + tile(h, say("hours")) + tile(m, say("minutes")) + tile(s, say("seconds"));
   }
   var countdown = (tag, name, until3, now2, form) => `<${tag} class="${name}" data-until="${Date.parse(until3)}" data-form="${form}">${counted(Date.parse(until3), now2, form)}</${tag}>`;
   function tick(root, now2) {
@@ -4741,29 +4835,29 @@ ${coin(70, 92, 34, -18)}${coin(410, 84, 38, 16)}${coin(238, 48, 30, 6)}${coin(40
     copied: '<path d="M9 9h10v11H9zM15 9V4H5v11h4"/>'
   };
   var results = {
-    load: ["", "በማስገባት ላይ…", ""],
-    ok: ["ok", "ተሳክቷል!", "ቦነስዎ ገብቷል።"],
-    used: ["used", "ይህን ኮድ አስቀድመው ተጠቅመዋል።", ""],
-    expired: ["used", "ይህ ኮድ አብቅቷል።", ""],
+    load: ["", "load"],
+    ok: ["ok", "ok", "ok_line"],
+    used: ["used", "used"],
+    expired: ["used", "expired"],
     // The website has one answer for all of these, so nothing here says which one it is.
-    fail: ["fail", "ኮዱ አልሰራም።", "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።"],
-    login: ["login", "መጀመሪያ ይግቡ።", "ከገቡ በኋላ እንደገና ሪደም ይጫኑ።"],
-    site: ["used", "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።", ""],
-    copied: ["copied", "ኮዱ ኮፒ ተደርጓል።", "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።"],
-    manual: ["used", "ኮዱን ተጭነው ኮፒ ያድርጉ።", ""]
+    fail: ["fail", "fail", "fail_line"],
+    login: ["login", "login", "login_line"],
+    site: ["used", "site"],
+    copied: ["copied", "copied", "copied_line"],
+    manual: ["used", "manual"]
   };
   var shaped = ({ shape, art: art2 }) => esc(shape) + (shape === "ucl" && art2.startsWith("ucl-") ? " " + esc(art2) : "");
   var resultIcon = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || ""}</svg>`;
   function resultBox(result, said = "") {
     const [icon, title, line] = results[result];
-    const small = said || line;
-    return `<div class="res ${result}" role="status"><i>${resultIcon(icon)}</i><span>${title}${small ? `<small>${esc(small)}</small>` : ""}</span></div>`;
+    const small = said ? esc(said) : line ? say(line) : "";
+    return `<div class="res ${result}" role="status"><i>${resultIcon(icon)}</i><span>${say(title)}${small ? `<small>${small}</small>` : ""}</span></div>`;
   }
   var address = (url, code) => url.replaceAll("{code}", encodeURIComponent(code));
   var action = (look, text, code, show2) => show2.link?.url ? `<a class="${look}" data-redeem href="${esc(address(show2.link.url, code))}" target="${show2.link.open === "new" ? "_blank" : "_top"}" rel="noopener">${text}</a>` : `<button type="button" class="${look}" data-redeem>${text}</button>`;
   function actions(view, show2) {
-    const text = show2.copy ? "ኮዱን ማስገቢያ" : buttonText(view.design.button, view.amount);
-    return `<div class="acts">${show2.copy ? '<button type="button" class="cpy" data-copy>ኮፒ</button>' : ""}${action("red", esc(text), view.code, show2)}</div>`;
+    const text = show2.copy ? say("enter") : esc(buttonText(view.design.button, view.amount));
+    return `<div class="acts">${show2.copy ? `<button type="button" class="cpy" data-copy>${say("copy")}</button>` : ""}${action("red", text, view.code, show2)}</div>`;
   }
   var claim = (view, show2, code) => show2.result ? resultBox(show2.result, show2.said) : code + actions(view, show2);
   function widget(view, show2) {
@@ -4773,7 +4867,7 @@ ${coin(70, 92, 34, -18)}${coin(410, 84, 38, 16)}${coin(238, 48, 30, 6)}${coin(40
     const alone = !live && !next;
     const amount2 = live || kind === "soon" ? view.amount : null;
     const title = dated(live ? design.title : view.title, show2.now);
-    const line = live ? design.line : kind === "soon" ? soon(Date.parse(view.starts_at), show2.now) + " ይጀምራል" : view.line;
+    const line = live ? design.line : kind === "soon" ? soon(Date.parse(view.starts_at), show2.now) + " " : view.line;
     const rule = live ? view.rule : null;
     const inside2 = live ? claim(
       view,
@@ -4789,13 +4883,13 @@ ${coin(70, 92, 34, -18)}${coin(410, 84, 38, 16)}${coin(238, 48, 30, 6)}${coin(40
       amount2 && "has",
       rule && "rl"
     ];
-    return `<div class="wf" lang="am"><section class="${names.filter(Boolean).join(" ")}" style="${paint(design)}"><div class="wart">${crop(design, show2.now, alone)}</div>${edge || ""}${moving(design.art, design.backdrop)}<div class="wt" style="--n:${title.length}"><h3>${esc(title)}</h3>${sum(amount2)}${line ? `<p>${esc(line)}</p>` : ""}${live && show2.show_end ? `<div class="cd">የሚያበቃው በ ${countdown("span", "", view.ends_at, show2.now, "line")}</div>` : ""}</div>${inside2 ? `<div class="wc">${inside2}</div>` : ""}${ruleLine(rule)}</section></div>`;
+    return `<div class="wf" lang="am"><section class="${names.filter(Boolean).join(" ")}" style="${paint(design)}"><div class="wart">${crop(design, show2.now, alone)}</div>${edge || ""}${moving(design.art, design.backdrop)}<div class="wt" style="--n:${title.length}"><h3>${esc(title)}</h3>${sum(amount2)}${line ? `<p>${esc(line)}${kind === "soon" ? say("starts") : ""}</p>` : ""}${live && show2.show_end ? `<div class="cd">${say("ends")} ${countdown("span", "", view.ends_at, show2.now, "line")}</div>` : ""}</div>${inside2 ? `<div class="wc">${inside2}</div>` : ""}${ruleLine(rule)}</section></div>`;
   }
   function popup(view, show2) {
     const { design } = view;
     const size = (100 / Math.max(7, view.code.length)).toFixed(1);
     const code = `<div class="code" style="--cf:clamp(16px,${size}cqw,46px)">${esc(view.code)}</div>`;
-    return `<section class="pp pp-${shaped(design)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show2.now, design.backdrop !== "none")}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}${moving(design.art, design.backdrop, true)}<div class="panel"><h3>${esc(dated(design.title, show2.now))}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show2, code)}${show2.show_end ? `<p class="cd">የሚያበቃው በ ${countdown("span", "", view.ends_at, show2.now, "line")}</p>` : ""}</div>${ruleLine(view.rule)}</section>`;
+    return `<section class="pp pp-${shaped(design)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show2.now, design.backdrop !== "none")}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}${moving(design.art, design.backdrop, true)}<div class="panel"><h3>${esc(dated(design.title, show2.now))}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show2, code)}${show2.show_end ? `<p class="cd">${say("ends")} ${countdown("span", "", view.ends_at, show2.now, "line")}</p>` : ""}</div>${ruleLine(view.rule)}</section>`;
   }
 
   // ../../claude/kemerui/resources/js/promo/premium.ts
@@ -4878,17 +4972,27 @@ ${[-1, 1].map((m) => `<g transform="translate(240 236) scale(${m} 1)"><path d="M
     return box2(view, show2, end) + (!end ? "" : more ? '<button type="button" class="gbt" data-next>ሌላ ቦነስም አለዎት፣ ይክፈቱ</button>' : popup2 ? '<button type="button" class="gbt alt" data-close>ዝጋ</button>' : "");
   }
   var ruleOf = (view) => view.rule ? `<p class="grl">${info}<span>${esc(view.rule)}</span></p>` : "";
-  var until = (view, show2) => `የሚያበቃው በ ${countdown("span", "", view.ends_at, show2.now, "line")}`;
+  var until = (view, show2) => `${say("ends")} ${countdown("span", "", view.ends_at, show2.now, "line")}`;
+  var tints = [
+    ["background", "Background", "gb", { vip: "#0d0c0b", gift: "#fffafb", gem: "#04303a" }],
+    ["text", "Text", "gi", { vip: "#f4ecdb", gift: "#48101f", gem: "#e2f8fb" }],
+    ["heading", "Title", "gh", { vip: "#ecd09a", gift: "#a80f3e", gem: "#ffffff" }],
+    ["code_box", "Code box", "gc", { vip: "#171512", gift: "#ffffff", gem: "#e9fcff" }],
+    ["code", "Code", "gct", { vip: "#f6dfae", gift: "#a80f3e", gem: "#06404c" }],
+    ["button_color", "Button", "gf", { vip: "#e2bd78", gift: "#c91a50", gem: "#9be3f3" }],
+    ["button_text", "Button text", "gft", { vip: "#1d1406", gift: "#ffffff", gem: "#04262e" }]
+  ];
+  var tint = (own3) => tints.filter(([key]) => own3[key]).map(([key, , name]) => `--${name}:${key === "button_color" ? `linear-gradient(${esc(own3[key])},${esc(own3[key])})` : esc(own3[key])}`).join(";");
   function ownPopup(view, show2, more = true) {
     const end = over(view, show2);
     const off = end && end !== "ok" ? " off" : "";
-    return `<div class="g g-${esc(view.design)}${off}" lang="am"><div class="gin"><div class="gart">${art(view, 0)}</div>${moving(view.design, view.backdrop, true)}<div class="gbody">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show2, true, more)}<p class="gmeta"><span>የተጫዋች መለያ <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show2)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
+    return `<div class="g g-${esc(view.design)}${off}" lang="am" style="${tint(view.words)}"><div class="gin"><div class="gart">${art(view, 0)}</div>${moving(view.design, view.backdrop || view.words.backdrop, true)}<div class="gbody">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show2, true, more)}<p class="gmeta"><span>${say("player")} <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show2)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
   }
   function ownWidget(view, show2, more = true) {
     const end = over(view, show2);
     const off = end && end !== "ok" ? " off" : "";
     const rule = end ? "" : ruleOf(view);
-    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${off}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show2)}</p></div><div class="yc">${parts(view, show2, false, more)}</div>${rule}</div></div>`;
+    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${off}" style="${tint(view.words)}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop || view.words.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show2)}</p></div><div class="yc">${parts(view, show2, false, more)}</div>${rule}</div></div>`;
   }
 
   // demo.ts
@@ -4928,8 +5032,8 @@ ${[-1, 1].map((m) => `<g transform="translate(240 236) scale(${m} 1)"><path d="M
     const root = box3.shadowRoot || box3.attachShadow({ mode: "open" });
     root.adoptedStyleSheets = [css];
     const big = state.what === "popup";
-    const own2 = one.group === "personal";
-    const [w, h] = own2 && big && state.where === "desk" ? [920, 520] : sizes[state.what + " " + state.where];
+    const own3 = one.group === "personal";
+    const [w, h] = own3 && big && state.where === "desk" ? [920, 520] : sizes[state.what + " " + state.where];
     root.innerHTML = `<div style="width:${w}px;${big ? `height:${h}px;border-radius:14px;overflow:hidden` : ""}">${one.draw(big, chosen.get(one.id) || suggestion(one.art))}</div>`;
     const inner = root.firstElementChild;
     const fit = Math.min(1, box3.clientWidth / w);
