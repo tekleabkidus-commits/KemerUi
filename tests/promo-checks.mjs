@@ -774,6 +774,8 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await visit(other);
     assert.ok(await opens(other));
     assert.deepEqual(await codes(promo(other)), ["OWN-LOYAL-2", "FOR-ALL"]);
+    // The widget keeps it for another try, and a try that works ends it.
+    assert.deepEqual(await codes(inside(other)), ["OWN-GIFT-2", "OWN-LOYAL-2", "FOR-ALL"]);
     // A code for everyone can be one that the website doesn't know yet. It stays in
     // the widget, and the pop-up doesn't open for it again.
     options.form.answers["FOR-ALL"] = [MISSING];

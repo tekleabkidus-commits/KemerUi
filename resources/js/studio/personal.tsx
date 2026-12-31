@@ -55,12 +55,16 @@ export const Known = () => (
             <li>
                 <strong>What we can’t see:</strong> a redeem in a place without our script, like an
                 app, or before the script was added. The player sees that code again, and it goes
-                away when they press Redeem and your site refuses it.
+                away when its time ends.
             </li>
             <li>
-                <strong>Your site’s answers:</strong> its own window means that the code worked.
-                Every failure has the same words there, so a personal code goes away after one, and
-                a code for everyone stays in the widget.
+                <strong>Not accepted:</strong> your site says “The promo code does not exist” for a
+                used code and a wrong code alike. The pop-up stops for that player, and the widget
+                keeps the code until it ends.
+            </li>
+            <li>
+                <strong>Check the list:</strong> a personal code that reads Not accepted was used
+                without our script, or it is written differently on your betting site.
             </li>
         </ul>
     </Card>
@@ -465,7 +469,7 @@ function Excel({
             </div>
             <p>
                 {total} codes for {list.players} players: {counts.wait || 0} waiting,{" "}
-                {counts.ok || 0} redeemed, {(counts.fail || 0) + (counts.used || 0)} didn’t work,{" "}
+                {counts.ok || 0} redeemed, {(counts.fail || 0) + (counts.used || 0)} not accepted,{" "}
                 {counts.end || 0} ended, {counts.soon || 0} not started. {list.seen} players saw
                 their code, and {list.pressed} pressed Redeem.
                 {list.file && ` Last file: ${list.file}, ${moment(Date.parse(list.uploaded_at))}.`}
@@ -572,7 +576,7 @@ function Excel({
 const states = [
     ["wait", "Bonus waiting"],
     ["ok", "Redeemed"],
-    ["fail", "Didn’t work"],
+    ["fail", "Not accepted"],
     ["expired", "Ended"],
     ["two", "Two codes"],
 ] as const;

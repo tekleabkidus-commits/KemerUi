@@ -52,7 +52,7 @@ The website answers in two ways, as it was seen with real codes on December 31, 
 | Answer | A personal code | A code for everyone |
 | --- | --- | --- |
 | It worked | It is over, on every device | It goes away for that player, on every device |
-| It didn't work | It is over too. **Show again** in the list brings it back | It stays in the widget, and the pop-up doesn't open for it again |
+| It didn't work | It stays in the widget until it ends, and the pop-up doesn't open for it again. The list says **Not accepted** | It stays in the widget, and the pop-up doesn't open for it again |
 
 This also works when the player types the code into the website's form without our button. Other words can be filled in under Settings, and an answer that isn't known changes nothing.
 

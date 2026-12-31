@@ -56,11 +56,11 @@
     });
   }
   /* The website has answered. Kemer UI hears it, at the next visit if not now. */
-  function report(code, result, personal, but) {
+  function report(code, result, but) {
     var who = api.player;
     if (who) { keep('kemerPromoTell', keep('kemerPromoTell').concat([[who, code, result]])); send(); }
     else if (result !== 'fail') keep('kemerPromoDone', keep('kemerPromoDone').concat(code));
-    if (result !== 'fail' || personal) each({ kemer: 'promo-gone', code: code }, but);
+    if (result !== 'fail') each({ kemer: 'promo-gone', code: code }, but);
   }
   function send() {
     var one = keep('kemerPromoTell')[0];
@@ -175,7 +175,7 @@
         return own().then(function (mine) {
           function same(text) { return text.toLowerCase() === code.toLowerCase(); }
           var personal = !!mine && mine.mine.some(function (one) { return same(one.code); });
-          if (personal || all.codes.concat(mine && mine.tests || []).some(same)) report(code, result, personal);
+          if (personal || all.codes.concat(mine && mine.tests || []).some(same)) report(code, result);
         });
       }).catch(function () {});
     });
@@ -231,7 +231,7 @@
     function done(result, said) {
       busy = false;
       reply({ kemer: 'promo-result', id: data.id, result: result, said: said || '' });
-      if (final(result) || result === 'fail') report(data.code, result, personal, e.source);
+      if (final(result) || result === 'fail') report(data.code, result, e.source);
     }
     /* Kemer UI says which codes are live for this player and what the form looks like. */
     state(true).then(function (all) {

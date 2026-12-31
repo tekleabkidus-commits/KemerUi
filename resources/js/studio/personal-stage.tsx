@@ -138,7 +138,7 @@ export const ownOf = (row: Data, words: Data): Own => ({
 export const statuses: Record<string, [string, string]> = {
     wait: ["Waiting", "wait"],
     ok: ["Redeemed", "live"],
-    fail: ["Didn’t work", ""],
+    fail: ["Not accepted", "wait"],
     used: ["Already used", ""],
     end: ["Ended", ""],
     soon: ["Not started", ""],
@@ -157,8 +157,8 @@ export const endings: Record<string, [string, string]> = {
         "If a promo for everyone is live too, the button opens it next.",
     ],
     fail: [
-        "Your site gives one answer for a code that is taken, over or wrong, so the player reads one honest message.",
-        "The pop-up stops after it. If you added the code to your site too late, press Show again in the list.",
+        "Your site gives the same answer for a used code and a wrong code, so we don’t say which it was.",
+        "The pop-up stops for this player. The widget keeps the code until its days end, so they can try once more.",
     ],
     expired: [
         "The time ran out while the pop-up was open.",
@@ -221,17 +221,26 @@ export function PlayerStage({
     const key = (id: string, player = who) => player + " " + id;
     /** One code belongs to one player. A code for everyone goes away for each player alone. */
     const mine = signed && list.enabled ? rows.filter((row) => row.player === who) : [];
-    const waits = mine.filter((row) => row.status === "wait" && !gone[row.id]);
-    const live = everyone ? liveNow(promo, images).filter((one) => !gone[key(one.id)]) : [];
-    const own = waits.map((row) => ownOf(row, list.words));
+    /** A code that the site refused stays in the widget, and the pop-up leaves it out. */
+    const stands = (what: string, where: "p" | "w") =>
+        what === "wait" || (what === "fail" && where === "w");
+    const became = (row: Data): string => gone[row.id] || row.status;
+    const slidesOf = (where: "p" | "w"): (Own | Live)[] => [
+        ...mine.filter((row) => stands(became(row), where)).map((row) => ownOf(row, list.words)),
+        ...(everyone ? liveNow(promo, images) : []).filter((one) =>
+            stands(gone[key(one.id)] || "wait", where),
+        ),
+    ];
     const state = (id: string) => ({
         ...show(doc),
         copy: false,
         ...(now_[id] && { result: now_[id] as Result }),
     });
-    const all: (Own | Live)[] = [...own, ...live];
+    const inside = { p: slidesOf("p"), w: slidesOf("w") };
+    const own = inside.p.filter((one) => one.kind === "own");
+    const live = inside.w.filter((one) => one.kind === "live");
     const parts = (where: "p" | "w") =>
-        all.map((one) => {
+        inside[where].map((one, _, all) => {
             if (one.kind === "live") return (where === "p" ? popup : widget)(one, state(one.id));
             const more = all.some((other) => other !== one && !now_[other.id]);
             return (where === "p" ? ownPopup : ownWidget)(one, state(one.id), more);
@@ -287,7 +296,7 @@ export function PlayerStage({
         let what: Sheet["state"] = "fail";
         let text = "";
         if (row) {
-            const left = row.status === "wait" && !gone[row.id] && !now_[row.id];
+            const left = stands(became(row), "w") && now_[row.id] !== "ok";
             what = left ? "ok" : "fail";
             if (left)
                 text =
@@ -295,7 +304,7 @@ export function PlayerStage({
                         ? `Our script saw it. ${row.code} is gone from the pop-up and the widget.`
                         : `Our script saw it. ${row.code} was for player ${row.player}, so it is gone for them.`;
         } else if (code) {
-            what = gone[key(code.id)] || now_[code.id] ? "fail" : "ok";
+            what = gone[key(code.id)] === "ok" || now_[code.id] === "ok" ? "fail" : "ok";
             if (what === "ok")
                 text = `Our script saw it. ${code.code} is gone for this player. Other players still see it.`;
         }
@@ -306,7 +315,9 @@ export function PlayerStage({
                     setSheet({ typed: true, value, state: what });
                     say(text);
                     const id = row ? row.id : code && key(code.id);
-                    if (what === "ok" && id) setGone((old) => ({ ...old, [id]: "ok" }));
+                    if (what !== "ok" || !id) return;
+                    setGone((old) => ({ ...old, [id]: "ok" }));
+                    setNow(({ [row ? row.id : code!.id]: _, ...old }) => old);
                 },
             ],
         ]);
@@ -318,10 +329,10 @@ export function PlayerStage({
         : '<button type="button" class="log" data-act="login">Log in</button>';
     const over = sheet
         ? sheetHtml(sheet)
-        : open && all.length
+        : open && inside.p.length
           ? `<div class="over"><div class="${own.length ? "gpop" : "pop"}${desk && own.length ? " land" : ""}">${x}<div class="pane${desk && own.length ? " land" : ""}">${deck("p", parts("p"))}</div></div></div>`
           : "";
-    const inline = all.length
+    const inline = inside.w.length
         ? deck("w", parts("w"))
         : widget(
               example(
@@ -337,7 +348,9 @@ export function PlayerStage({
     const html = `<div class="stage ${device}"><div class="site"><div class="sbar"><strong>KemerBet</strong>${desk ? "<u></u><u></u><u></u>" : ""}${bar}</div><div class="sin"><div class="hero" aria-hidden="true"><u></u><u></u></div>${inline}<div class="gm" aria-hidden="true">${"<u></u>".repeat(12)}</div></div>${over}</div></div>`;
 
     const act = (name: string, slide: number, root: ShadowRoot) => {
-        if (name === "redeem" && all[slide]) redeem(all[slide]);
+        // The pop-up lies over the widget, so only the one in front can be pressed.
+        const front = inside[open && inside.p.length ? "p" : "w"];
+        if (name === "redeem" && front[slide]) redeem(front[slide]);
         else if (name === "close") {
             stop();
             if (sheet) setSheet(null);
@@ -370,7 +383,7 @@ export function PlayerStage({
                 ? `${own.length > 1 ? own.length + " personal bonuses are" : "A personal bonus is"} waiting${live.length ? `, and ${live.length > 1 ? "two codes for everyone are" : "the code for everyone is"} in the slides too` : ""}. The pop-up opens at every visit until ${own.length > 1 ? "each code" : "the code"} is redeemed or its time ends.`
                 : {
                       ok: "Already redeemed. The personal pop-up no longer opens, and the promo for everyone is back.",
-                      fail: "Your site refused this code. The personal pop-up no longer opens.",
+                      fail: "Your site did not accept this code. The personal pop-up no longer opens, but the widget keeps the code until its days end.",
                       used: "This code was used. The personal pop-up no longer opens.",
                       soon: "This bonus has not started yet. Until then the player sees only the promo for everyone.",
                   }[past as string] ||
@@ -383,9 +396,9 @@ export function PlayerStage({
             ? "not in the list"
             : has.length > 1
               ? `${has.length} codes, ${waiting} waiting`
-              : gone[has[0].id]
+              : gone[has[0].id] === "ok"
                 ? "redeemed here"
-                : statuses[has[0].status][0].toLowerCase();
+                : statuses[became(has[0])][0].toLowerCase();
     };
     return (
         <div className="k-player">
@@ -443,7 +456,7 @@ export function PlayerStage({
                         label="Answer of the site"
                         items={[
                             ["ok", "It worked"],
-                            ["fail", "It didn’t work"],
+                            ["fail", "Not accepted"],
                         ]}
                         active={answer}
                         set={setAnswer}
@@ -461,7 +474,7 @@ export function PlayerStage({
                                 setOpen(false);
                                 setSheet({
                                     typed: true,
-                                    value: all.find((one) => !now_[one.id])?.code || "",
+                                    value: inside.w.find((one) => !now_[one.id])?.code || "",
                                     state: "",
                                 });
                             }}

@@ -40,6 +40,8 @@ interface State {
     /** With a player: the codes of that player, and the live codes that the player has redeemed. */
     mine?: Own[];
     done?: string[];
+    /** The codes of both kinds that the website refused once for this player. */
+    refused?: string[];
 }
 const first = JSON.parse(document.getElementById("data")!.textContent!) as State & {
     frame: string;
@@ -56,11 +58,13 @@ let state: State = first;
 let player: string | null = null;
 /** Codes that this player has redeemed outside this frame, until the server says so too. */
 const gone = new Set<string>();
+/** Codes whose Redeem was pressed here. A pop-up keeps them until it closes. */
+const tried = new Set<string>();
 /** What became of a press on Redeem, by the ID of the code. */
 const results = new Map<string, { name: Result }>();
 /** The answers that end the story of a code. It then stays only until the next visit. */
 const final = (name?: Result) => name === "ok" || name === "used" || name === "expired";
-/** A personal code ends with any answer: the website says the same for one that is taken, over or wrong. */
+/** A personal code keeps any answer until the next visit: the website says the same for one that is taken, over or wrong. */
 const ended = (one: Bonus) => {
     const name = results.get(one.id)?.name;
     return final(name) || (one.kind === "own" && name === "fail");
@@ -77,8 +81,10 @@ const tell = (message: unknown) => parent !== window && parent.postMessage(messa
 /** The player's own codes come first. What the player has just redeemed keeps its place. */
 let shown: Bonus[] = [];
 function bonuses(): Bonus[] {
-    const done = state.done || [];
-    const open = [...(state.mine || []), ...state.views.filter((one) => !done.includes(one.id))];
+    // The website refused these before. The widget keeps them for another try, and the pop-up leaves them out.
+    const refused = kind === "widget" ? [] : (state.refused || []).filter((id) => !tried.has(id));
+    const done = [...(state.done || []), ...refused];
+    const open = [...(state.mine || []), ...state.views].filter((one) => !done.includes(one.id));
     const list: Bonus[] = open.filter((one) => !gone.has(one.code.toLowerCase()));
     shown.forEach((one, i) => {
         const stays =
@@ -334,10 +340,11 @@ addEventListener("message", (event) => {
         // Nothing of one player stays for the next one.
         if (id !== player) {
             results.clear();
+            tried.clear();
             gone.clear();
         }
         player = id;
-        state = { ...state, mine: [], done: [] };
+        state = { ...state, mine: [], done: [], refused: [] };
         return void ask();
     }
     // The player has typed a code in the website's own form.
@@ -406,6 +413,7 @@ root.addEventListener("click", (event) => {
     if (!helper || state.redeem.mode !== "site") return byHand(bonus, false);
     event.preventDefault();
     if (waiting) return;
+    tried.add(bonus.id);
     const id = crypto.randomUUID();
     copy(bonus.code);
     waiting = {

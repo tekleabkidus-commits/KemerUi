@@ -119,7 +119,7 @@
     kemer.state(true).then(function (state) {
       return kemer.own().then(function (mine) {
         from = Date.now();
-        var seen = [], done = mine ? mine.done.concat(mine.refused || []) : [], own = !!mine && mine.mine.length > 0, who = kemer.player;
+        var seen = [], done = mine ? mine.done.concat(mine.refused || []) : [], own = !!mine && mine.mine.some(function (one) { return done.indexOf(one.id) < 0; }), who = kemer.player;
         try { seen = (localStorage.getItem('kemerPromoSeen') || '').split(' '); } catch (e) {}
         /* What this player still has to see: announcements first, and then the codes. */
         parts = state.popups.filter(function (p) {

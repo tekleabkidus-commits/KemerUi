@@ -270,11 +270,13 @@ class PromoPersonalTest extends BrandCase
         $this->report('10000002', 'MINE1', 'fail')->assertNoContent();
         $this->player('10000001')->assertJsonCount(1, 'mine');
         $this->report('10000001', 'MINE1', 'fail')->assertNoContent();
-        $this->player('10000001')->assertJsonPath('mine', [])->assertJsonPath('refused', []);
+        // The widget keeps it for another try, and the pop-up leaves it out.
+        $refused = $this->player('10000001')->assertJsonPath('mine.0.code', 'MINE1')->assertJsonPath('own', true)->json('refused');
+        $this->assertCount(1, $refused);
         $this->getJson($this->url.'/promo/personal')->assertJsonPath('counts.fail', 1)->assertJsonPath('rows.0.status', 'fail');
         $id = $this->one('ALL1')->id;
         $this->report('10000001', 'ALL1', 'fail')->assertNoContent();
-        $this->player('10000001')->assertJsonPath('done', [])->assertJsonPath('refused', [$id])->assertJsonPath('views.0.code', 'ALL1');
+        $this->player('10000001')->assertJsonPath('done', [])->assertJsonPath('refused', [$refused[0], $id])->assertJsonPath('views.0.code', 'ALL1');
         // It works at a second try, and that is the last word.
         $this->report('10000001', 'ALL1')->assertNoContent();
         $this->report('10000001', 'ALL1', 'fail')->assertNoContent();
