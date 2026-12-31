@@ -149,7 +149,7 @@ await run("promo", async (passed, picture) => {
     assert.equal(await cards.count(), total);
     await picture(page, "designs");
     // One category at a time, as in the approved design page.
-    const category = (name) => page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+    const category = (name) => page.getByRole("tab", { name: new RegExp("^" + name + " ?\\d") }).click();
     const names = () => cards.locator("h2").allInnerTexts();
     await category("Football");
     assert.deepEqual(

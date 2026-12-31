@@ -266,7 +266,7 @@ class PromoTest extends BrandCase
         $this->open('notice?info=later')->assertStatus(410);
         // From midnight in Ethiopia, for two days.
         $this->travelTo('2027-02-01T21:00:00Z');
-        $this->assertSame(['support', 'later'], array_column($data('notice?info=later,support')->infos, 'name'));
+        $this->assertSame(['later', 'support'], array_column($data('notice?info=later,support')->infos, 'name'));
         $this->assertSame(['support'], array_column($data('popup?info=support')->infos, 'name'));
         $this->travelTo('2027-02-03T21:00:00Z');
         $this->open('notice/later')->assertStatus(410);

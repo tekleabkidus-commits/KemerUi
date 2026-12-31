@@ -207,10 +207,10 @@ await run("personal", async (passed, picture) => {
     await site.getByLabel("Promo code", { exact: true }).fill("demogem1");
     await site.getByRole("button", { name: "Activate" }).click();
     await page.getByText("Our script saw it. DEMOGEM1 is gone").waitFor();
-    await button(page, "Log out").click();
+    await page.locator(".k-btn").getByText("Log out", { exact: true }).click();
     await page.getByText(/^Not logged in/).waitFor();
     await tab(page, "Computer");
-    await button(page, "Log in").click();
+    await page.locator(".k-btn").getByText("Log in", { exact: true }).click();
     await page.getByLabel("Player ID").selectOption("10000099");
     await page.getByText("This ID is not in your Excel list").waitFor();
     assert.ok(

@@ -1673,6 +1673,17 @@ body {
     .k-label + .k-filter {
         margin-bottom: 8px;
     }
+    .k-promo .k-card .k-tabs {
+        flex-wrap: wrap;
+        margin: 6px 0 0;
+    }
+    .k-card table + .k-inline,
+    .k-card :has(> table) + .k-inline {
+        margin-top: 14px;
+    }
+    p + .k-lead:has(> .k-filter) {
+        margin-top: 14px;
+    }
     /* A holiday is coming. */
     .k-warnings {
         display: grid;

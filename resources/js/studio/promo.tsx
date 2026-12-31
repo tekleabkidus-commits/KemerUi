@@ -1251,7 +1251,7 @@ function Embed() {
             },
             {
                 title: "Redeem script",
-                text: "Paste it where your website runs a script on every page. It fills in the website's own form after a player presses Redeem, and does nothing else.",
+                text: "Paste it where your website runs a script on every page. It fills in the website's own form after a player presses Redeem. It also removes a code that a player redeems in that form, and tells the frames the ID of the player who is signed in, for Personal codes.",
                 value: redeemEmbed(address),
             },
         ],
@@ -1288,15 +1288,21 @@ function Embed() {
                             at once, so nobody sees it empty.
                         </li>
                         <li>
-                            <strong>Then:</strong> if a code is live, the promo opens after the
-                            player's first tap or scroll. The tap still does what the player wanted.
+                            <strong>Then:</strong> if there is something to show, the pop-up opens
+                            after the player's first tap or scroll. The tap still does what the
+                            player wanted.
+                        </li>
+                        <li>
+                            <strong>More than one thing:</strong> announcements come first, then
+                            personal codes, then the codes for everyone. They are slides in one
+                            pop-up, and the player moves them.
                         </li>
                         <li>
                             <strong>Search engines:</strong> they do not tap or scroll, so they read
                             the normal page. The rule is the same for every visitor.
                         </li>
                         <li>
-                            <strong>No code, or no answer:</strong> nothing opens.
+                            <strong>Nothing to show, or no answer:</strong> nothing opens.
                         </li>
                         <li>
                             <strong>Closing:</strong> X, a tap anywhere outside it, or Esc.

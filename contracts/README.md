@@ -22,6 +22,7 @@ The module catalogue is authoritative for the 28 module type keys, 86 registered
 | brand_settings.schema.json | Versioned theme, locale and default-footer draft | Theme registration and resolved contrast still need validation |
 | dataset_draft.schema.json | Typed manual leaderboard, result or agent dataset draft | Saving does not approve public display |
 | dataset_snapshot.schema.json | Immutable approved dataset snapshot encoding | Approval and public projection are real server workflows |
+| promo_personal.json, promo_ready.json, holidays.json | Words of the personal designs, the rounds in which ready designs were added, and the dates of holidays | Fixed files of the product, without any player |
 | promo.schema.json | Settings of the Promo codes place, with promo_defaults.json as the start of every brand | Codes are rows of their own; a code that has not started never travels with these settings |
 | form_definition_draft.schema.json | Versioned form-definition draft | Empty initial field sets are allowed before approval |
 | form_definition.schema.json | Approved immutable form revision | Field policy, privacy review and consumer agreement remain mandatory |
