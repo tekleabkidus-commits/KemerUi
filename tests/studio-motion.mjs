@@ -148,6 +148,67 @@ try {
     );
     await page.mouse.move(2, 2);
     console.log("Studio module motion: hover, focus, offscreen pause and calm version PASS");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+
+    // A moving background plays behind the words of a section, and rests out of view.
+    for (const [file, name, part] of [
+        ["M01_hero", "fireworks", ".burst"],
+        ["M07_payment_actions", "coins", ".coin"],
+        ["M14_countdown", "lanterns", ".lantern"],
+    ]) {
+        const module = read("contracts/examples/modules/" + file + ".json");
+        if (file === "M01_hero") {
+            module.variant = "text_only";
+            delete module.content.image;
+        }
+        module.style = { ...module.style, backdrop: name };
+        html = fixture("none", {
+            default_locale: "en",
+            locales: ["en"],
+            settings: { locale_fallback: { enabled: true, fallback_locale: "en" } },
+            nodes: [module],
+        });
+        await page.goto("http://127.0.0.1:8000/studio-motion-test?locale=en");
+        const layer = page.locator(".cms [data-backdrop] > .fx-place");
+        await layer.locator(part).first().waitFor({ state: "attached" });
+        assert.equal(await layer.count(), 1, file);
+        const playing = () =>
+            layer
+                .locator(part)
+                .first()
+                .evaluate((element) => getComputedStyle(element).animationPlayState);
+        await page.waitForFunction(
+            () => !document.querySelector(".fx-place").classList.contains("fx-rest"),
+        );
+        assert.equal(await playing(), "running", file);
+        const behind = await layer.evaluate((element) => {
+            const box = element.parentElement.getBoundingClientRect();
+            const own = element.getBoundingClientRect();
+            const words = [...element.parentElement.querySelectorAll("h1,h2,h3,p,a,button,time")]
+                .filter((one) => one.getClientRects().length);
+            return {
+                fills: Math.abs(own.width - box.width) <= 4 && Math.abs(own.height - box.height) <= 4,
+                free: words.every((one) => {
+                    const { left, top, width, height } = one.getBoundingClientRect();
+                    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+                    return !hit?.closest(".fx-place");
+                }),
+                words: words.length,
+            };
+        });
+        assert.ok(behind.fills && behind.free && behind.words, file + JSON.stringify(behind));
+        assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            file,
+        );
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForFunction(() =>
+            document.querySelector(".fx-place").classList.contains("fx-rest"),
+        );
+        assert.equal(await playing(), "paused", file);
+    }
+    console.log("Moving backgrounds of sections: behind the words, and at rest out of view PASS");
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     for (const [motion, name] of [

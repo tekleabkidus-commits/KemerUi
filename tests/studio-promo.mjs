@@ -179,6 +179,8 @@ await run("promo", async (passed, picture) => {
     const wide = page.getByRole("img", { name: "Widget on a computer" });
     await wide.getByText("100 ብር ይውሰዱ").waitFor();
     assert.equal(await wide.locator(".w-fasika").count(), 1);
+    await page.getByLabel("Moving background").selectOption({ label: "Snow" });
+    await wide.locator(".fx .flake").first().waitFor({ state: "attached" });
     await button(page, "Choose image").click();
     await dialog(page).getByRole("button", { name: "Use Studio brand logo.webp" }).click();
     await wide
@@ -197,8 +199,8 @@ await run("promo", async (passed, picture) => {
     await save();
     const design = (await promo()).document.designs[0];
     assert.deepEqual(
-        [design.title, design.shape, design.colors.background, design.image],
-        ["አዲስ ርዕስ", "fasika", "#203040", fixture.logo],
+        [design.title, design.shape, design.colors.background, design.image, design.backdrop],
+        ["አዲስ ርዕስ", "fasika", "#203040", fixture.logo, "snow"],
     );
     await button(page, "Reset to the ready design").click();
     await save();

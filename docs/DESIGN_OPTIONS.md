@@ -23,6 +23,10 @@ These are presentation presets within existing modules. They do not replace the 
 | 5. Floating Sticky Banners | M28 · `sticky_actions` | `floating` | 5 | 5 |
 | 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 5 | 5 |
 
+### Moving background
+
+Every section that paints a panel of its own has **Moving background** in the Motion tab, with the same choices as the promo designs. It is off until one is chosen, stays behind the words and pictures, rests while the section is out of view, and is calm for visitors who asked for less motion.
+
 ### Colors and picture of the ready-made banners
 
 The ready-made versions of Payment, Countdown, Social and Floating Sticky Banners keep their own colors until the section chooses a background, text or accent color. The accent color is used for the main button, the small line and the emblem, with black or white ink chosen for contrast. **Banner icon** in the Image tab replaces the drawing in the emblem with a bundled icon or an uploaded picture.

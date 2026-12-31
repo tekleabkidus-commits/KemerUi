@@ -13,6 +13,9 @@ import {
 import { arts, picture } from "../resources/js/promo/art.ts";
 import { check, columns } from "../resources/js/promo/excel.ts";
 import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
+import { backdrops } from "../resources/js/backdrop.ts";
+import { suggestion } from "../resources/js/promo/moving.ts";
+import { ownPopup, ownWidget, premium } from "../resources/js/promo/premium.ts";
 import { address, buttonText, message, notice, popup, widget } from "../resources/js/promo/view.ts";
 
 const HOUR = 3600000;
@@ -224,4 +227,45 @@ test("an Excel sheet is checked row by row before anything is saved", () => {
     assert.match(rows[3].mistakes[0], /Same code as row 3/);
     assert.throws(() => check([["Name", "Code"]], now), /Player ID/);
     assert.throws(() => check([columns], now), /no players/);
+});
+
+test("every design moves in its own way, or not at all when that is chosen", () => {
+    const kinds = backdrops.map(([key]) => key);
+    const css = fs.readFileSync("resources/js/promo/promo.css", "utf8");
+    for (const one of defaults.designs) {
+        assert.ok(kinds.includes(suggestion(one.art)) && suggestion(one.art) !== "none", one.id);
+        const football = one.group === "football";
+        for (const draw of [widget, popup]) {
+            const html = draw(live({ design: one }), show);
+            assert.match(html, /class="fx/, one.id);
+            // The ball or the fans are a second drawing on top of the picture.
+            assert.equal(/<svg[^>]*class="act/.test(html), football, one.id);
+            const names = [...html.matchAll(/<g class="([a-z-]+)"/g)].map((x) => x[1]);
+            if (football) for (const name of names) assert.ok(css.includes("." + name), name);
+            assert.equal((html.match(/<svg/g) || []).length, (html.match(/<\/svg>/g) || []).length);
+            assert.doesNotMatch(html, /undefined|NaN/, one.id);
+            const still = draw(live({ design: { ...one, backdrop: "none" } }), show);
+            assert.doesNotMatch(still, /class="fx|<svg[^>]*class="act/, one.id);
+            const other = draw(live({ design: { ...one, backdrop: "hearts" } }), show);
+            assert.match(other, /class="heart/, one.id);
+        }
+        // A small picture in the Studio stays still, with everything in its place.
+        const small = picture(one, show.now);
+        assert.equal((small.match(/<svg/g) || []).length, 1);
+    }
+    for (const one of premium) {
+        const own = { kind: "own", id: "1", player: "1001", code: "A1", amount: 10, design: one.id, words: one.words, message: null, rule: null, ends_at: "2027-01-01T10:00:00Z" };
+        for (const draw of [ownWidget, ownPopup]) assert.match(draw(own, show), /class="fx/);
+    }
+});
+
+test("the moving parts ask for no motion library and move only what is cheap", () => {
+    for (const file of ["backdrop.css", "promo/promo.css"]) {
+        const css = fs.readFileSync("resources/js/" + file, "utf8");
+        for (const [, name, body] of css.matchAll(/@keyframes ((?:fx|act)-[\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g))
+            for (const [, property] of body.matchAll(/[{;]([a-z-]+):/g))
+                assert.ok(["transform", "opacity", "animation-timing-function"].includes(property), name + " " + property);
+        assert.match(css, /prefers-reduced-motion:\s*reduce/);
+        assert.match(css, /animation-play-state:\s*paused/);
+    }
 });
