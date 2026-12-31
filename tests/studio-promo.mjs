@@ -69,6 +69,11 @@ await run("promo", async (passed, picture) => {
     await phone.getByText(/250/).first().waitFor();
     await phone.getByText("ለዚህ ኮድ ብቻ").waitFor();
     await button(dialog(page), "2 hours").click();
+    const under = () =>
+        dialog(page)
+            .locator("#k-promo-code")
+            .evaluate((form) => form.scrollWidth - form.clientWidth);
+    assert.equal(await under(), 0, "the form lies under its preview");
     await picture(page, "add-code");
     await button(dialog(page), "Add code").click();
     await row("STUDIO1").waitFor();

@@ -1577,6 +1577,13 @@ body {
         gap: 26px;
         align-items: start;
     }
+    .k-promo-edit > .k-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .k-promo-edit .k-filter .k-tabs {
+        flex-wrap: wrap;
+        margin: 0;
+    }
     .k-promo-stage {
         display: grid;
         gap: 18px;
