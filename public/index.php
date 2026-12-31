@@ -10,6 +10,17 @@ if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php'))
     require $maintenance;
 }
 
+// What every visitor of a promo code gets is given without starting the application...
+require __DIR__.'/../app/PromoKept.php';
+if ($kept = App\PromoKept::answer($_SERVER)) {
+    foreach ($kept[0] as $header) {
+        header($header);
+    }
+    echo $kept[1];
+
+    return;
+}
+
 // Register the Composer autoloader...
 require __DIR__.'/../vendor/autoload.php';
 

@@ -103,7 +103,7 @@ final class PromoDelivery
         }
         $views = array_map(fn ($c) => self::code($brand, $doc, $c), $live);
 
-        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand),
+        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand), 'mark' => self::mark($brand),
             'show_end' => $doc->settings->show_end, 'redeem' => ['mode' => $doc->redeem->mode, 'url' => $doc->redeem->url, 'open' => $doc->redeem->open]], $live];
     }
 
@@ -111,6 +111,14 @@ final class PromoDelivery
     private static function waiting(string $brand): bool
     {
         return PromoPersonal::of($brand)->enabled && self::own($brand)->exists() || PromoTests::active($brand);
+    }
+
+    /** Another word after each change in the Studio, so that a browser knows when to ask about its player again. */
+    private static function mark(string $brand): string
+    {
+        $last = DB::table('audit')->whereBrand($brand)->where('event', 'like', 'promo.%')->orderByDesc('id')->value('id');
+
+        return substr(hash('sha256', "$brand $last"), 0, 10);
     }
 
     private static function own(string $brand)
@@ -327,7 +335,7 @@ final class PromoDelivery
         $redeem = $doc->redeem;
         $form = ['route' => $redeem->route, 'box' => $redeem->box, 'button' => $redeem->button, 'message' => $redeem->message, 'answers' => $redeem->answers, 'dialog' => $redeem->dialog];
         // `code` and `redeem` are for the scripts that were pasted before two codes could be live.
-        $response = response()->json(['now' => $state['now'], 'changes_at' => $state['changes_at'], 'popups' => $popups, 'own' => $state['own'],
+        $response = response()->json(['now' => $state['now'], 'changes_at' => $state['changes_at'], 'popups' => $popups, 'own' => $state['own'], 'mark' => $state['mark'],
             'code' => $live[0]->code ?? null, 'codes' => array_column($live, 'code'), 'redeem' => $redeem->mode === 'site' ? $form : null, 'form' => $form]);
 
         return self::open($r, $brand, $response);
@@ -336,6 +344,7 @@ final class PromoDelivery
     /** Only the websites of this brand may read an answer. */
     private static function open(Request $r, object $brand, $response)
     {
+        $r->attributes->set('promo_origins', $brand->origins);
         $origin = $r->header('Origin');
         if ($origin && in_array($origin, $brand->origins, true)) {
             $response->header('Access-Control-Allow-Origin', $origin);
@@ -363,7 +372,7 @@ final class PromoDelivery
         $doc = Promo::of($id)->document;
         [$state] = self::now($id, $doc);
         $on = self::notices($id, $doc);
-        $names = $name !== '' ? [$name] : ($kind === 'widget' ? [] : explode(',', substr((string) $r->query('info'), 0, 2000)));
+        $names = $name !== '' ? [$name] : ($kind === 'widget' ? [] : array_filter(explode(',', substr((string) $r->query('info'), 0, 2000)), strlen(...)));
         if (preg_grep('/^t-/', $names)) {
             $all = array_column($doc->notices, null, 'id');
             foreach (array_intersect_key(PromoTests::active($id), $all) as $item => $test) {
@@ -374,6 +383,9 @@ final class PromoDelivery
         foreach (array_intersect(array_unique($names), array_map(strval(...), array_keys($on))) as $one) {
             $state['infos'][] = ['name' => $one] + $on[$one];
         }
+        // Only an address that names messages of now, in their order, is worth keeping.
+        $r->attributes->set('promo_infos', $names === array_values(array_intersect(array_map(strval(...), array_keys($on)), $names))
+            && ($name !== '' || implode(',', $names) === (string) $r->query('info')));
         // A pop-up with nothing to show never opens.
         abort_if($kind === 'notice' && ! $state['infos'], 410);
         abort_if($kind === 'popup' && ! $state['views'] && ! $state['infos'], 410);

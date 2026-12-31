@@ -13,7 +13,7 @@
   /* An older copy of this code may already answer to Redeem. */
   var older = window.kemerRedeemOn, home = new URL(KEMER).origin, busy = false, acting = false, frames = [], heard = [];
   window.kemerRedeemOn = true;
-  var api = window.kemerPlayer = { cover: null, player: null, state: state, own: own, change: function (then) { heard.push(then); } };
+  var api = window.kemerPlayer = { cover: null, player: null, state: state, own: own, open: open, change: function (then) { heard.push(then); } };
 
   function find(selector) { try { return document.querySelector(selector); } catch (e) { return null; } }
   function texts(selector) {
@@ -35,10 +35,20 @@
 
   /* ---- Kemer UI ---- */
   var last = null, asked = 0;
+  /* When Kemer UI is slow or down, this browser leaves it alone for a while: 30 seconds, then longer each time, at most 10 minutes. */
+  function rest(add) {
+    try {
+      var now = Date.now(), old = JSON.parse(sessionStorage.getItem('kemerPromoRest')) || [0, 0];
+      if (add === undefined) return now < old[0] && old[0] - now < 9e5;
+      if (add) { old[1] = Math.min(6e5, old[1] * 2 || 3e4); sessionStorage.setItem('kemerPromoRest', JSON.stringify([now + old[1], old[1]])); } else if (old[1]) sessionStorage.removeItem('kemerPromoRest');
+    } catch (e) {}
+    return false;
+  }
   function get(path, body) {
-    var limit = new AbortController(), late = setTimeout(function () { limit.abort(); }, 8000);
+    var limit = new AbortController(), late = setTimeout(function () { late = 0; limit.abort(); }, 8000);
     return fetch(KEMER + path, { method: body ? 'POST' : 'GET', body: body && new URLSearchParams(body), credentials: 'omit', cache: 'no-store', signal: limit.signal })
-      .then(function (r) { clearTimeout(late); if (!r.ok) throw r.status; return r.status === 204 ? null : r.json(); });
+      .then(function (r) { clearTimeout(late); if (r.status < 500) rest(false); if (!r.ok) throw r.status; return r.status === 204 ? null : r.json(); })
+      .catch(function (why) { if (!late || why >= 500) rest(true); throw why; });
   }
   /* What is live for everybody, and how the website's own form is filled in. */
   function state(fresh) {
@@ -56,9 +66,30 @@
       return who && (all.own || all.codes.length) ? get('/player', { player: who }).catch(function () { return null; }) : null;
     });
   }
+  /*
+   * The same for the pop-up, at every page of a visit. It needs no codes, only
+   * what is still open. So one answer serves five minutes, unless something has
+   * changed in Kemer UI meanwhile, a code starts or ends, or this player redeems one.
+   */
+  function open() {
+    if (rest()) return Promise.reject();
+    return state(true).then(function (all) {
+      var who = api.player, now = Date.now(), kept = null;
+      try { kept = JSON.parse(sessionStorage.getItem('kemerPromoMine')); } catch (e) {}
+      if (kept && kept.who === who && kept.mark === all.mark && now >= kept.from && now < kept.until) return [all, kept.mine];
+      return own().then(function (mine) {
+        if (!mine || !all.mark || mine.tests) return [all, mine];
+        var brief = { mine: mine.mine.map(function (one) { return { id: one.id }; }), done: mine.done, refused: mine.refused },
+          left = mine.changes_at ? Date.parse(mine.changes_at) - Date.parse(mine.now) : 3e5;
+        try { sessionStorage.setItem('kemerPromoMine', JSON.stringify({ who: who, mark: all.mark, from: now, until: now + Math.min(3e5, left), mine: brief })); } catch (e) {}
+        return [all, brief];
+      });
+    });
+  }
   /* The website has answered. Kemer UI hears it, at the next visit if not now. */
   function report(code, result, but) {
     var who = api.player;
+    try { sessionStorage.removeItem('kemerPromoMine'); } catch (e) {}
     if (who) { keep('kemerPromoTell', keep('kemerPromoTell').concat([[who, code, result]])); send(); }
     else if (result !== 'fail') keep('kemerPromoDone', keep('kemerPromoDone').concat(code));
     if (result !== 'fail') each({ kemer: 'promo-gone', code: code }, but);
@@ -247,8 +278,8 @@
   });
 
   api.player = look();
-  send();
-  state().then(function (all) { form = all.form; }).catch(function () {});
+  if (!rest()) send();
+  if (!rest()) state().then(function (all) { form = all.form; }).catch(function () {});
   /* The ID appears after login and goes away after logout. */
   setInterval(function () {
     var now = look();

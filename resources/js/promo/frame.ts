@@ -37,11 +37,15 @@ interface State {
     redeem: { mode: string; url: string; open: string };
     /** Some player has a personal code now. */
     own: boolean;
+    /** Another word after each change in the Studio. */
+    mark: string;
     /** With a player: the codes of that player, and the live codes that the player has redeemed. */
     mine?: Own[];
     done?: string[];
     /** The codes of both kinds that the website refused once for this player. */
     refused?: string[];
+    /** Only a test player gets these. */
+    tests?: string[];
 }
 const first = JSON.parse(document.getElementById("data")!.textContent!) as State & {
     frame: string;
@@ -232,7 +236,10 @@ function plan() {
     const due = state.changes_at ? Date.parse(state.changes_at) - now() : Infinity;
     // A little later than the change itself, and not all players in the same instant.
     const change = due + 250 + Math.random() * 1200;
-    const wait = failures ? Math.min(30000, 1500 * 2 ** failures) : 45000 + Math.random() * 15000;
+    // A server that doesn't answer gets more time after each try, and not all players at once.
+    const wait = failures
+        ? Math.min(300000, 2000 * 2 ** failures) * (0.6 + Math.random() * 0.4)
+        : 45000 + Math.random() * 15000;
     timer = window.setTimeout(ask, Math.max(300, failures ? wait : Math.min(change, wait)));
 }
 /** One player at a time, and only while there is something that is about a player. */
@@ -244,13 +251,23 @@ const load = (path: string, body?: URLSearchParams) =>
         cache: "no-store",
         signal: AbortSignal.timeout(10000),
     });
+/**
+ * The last answer about the player. Everybody's answer costs the server nearly
+ * nothing, and this one asks its database. So it serves five minutes, unless
+ * something has changed in the Studio meanwhile, a code starts or ends, or the
+ * player redeems one.
+ */
+let own: { state: State; who: string; until: number } | null = null;
+const fits = (next: State) =>
+    !!own && own.who === player && own.state.mark === next.mark && now() < own.until;
 let turn = 0;
 async function ask() {
     clearTimeout(timer);
     const mine = ++turn;
     const who = player;
     try {
-        const personal = who && (state.own || state.views.length || state.mine?.length);
+        const about = who && (state.own || state.views.length || state.mine?.length);
+        const personal = about && !fits(state);
         let response = await load(
             personal ? "/player" : "/view",
             personal ? new URLSearchParams({ player: who }) : undefined,
@@ -258,12 +275,22 @@ async function ask() {
         // Without an answer about the player, everybody's code still shows.
         if (personal && !response.ok) response = await load("/view");
         if (!response.ok) throw Error(String(response.status));
-        const next: State = await response.json();
+        let next: State = await response.json();
         if (mine !== turn) return;
-        const news = who && !personal && (next.own || next.views.length);
         failures = 0;
         base = Date.parse(next.now);
         started = performance.now();
+        if (who && next.mine) {
+            const change = next.changes_at ? Date.parse(next.changes_at) : Infinity;
+            // A test starts and stops at any moment.
+            own = { state: next, who, until: Math.min(change, now() + (next.tests ? 0 : 300000)) };
+        }
+        const news = who && !personal && (next.own || next.views.length) && !fits(next);
+        if (who && !next.mine && own && fits(next)) {
+            const { mine: codes, done, refused, changes_at } = own.state;
+            const soon = [next.changes_at, changes_at].filter((time) => time !== null).sort()[0];
+            next = { ...next, mine: codes, done, refused, changes_at: soon ?? null };
+        }
         state = next;
         if (news) return void ask();
     } catch {
@@ -344,12 +371,14 @@ addEventListener("message", (event) => {
             gone.clear();
         }
         player = id;
+        own = null;
         state = { ...state, mine: [], done: [], refused: [] };
         return void ask();
     }
     // The player has typed a code in the website's own form.
     if (data.kemer === "promo-gone" && typeof data.code === "string") {
         gone.add(data.code.toLowerCase());
+        own = null;
         const found = shown.find((one) => one.code.toLowerCase() === data.code.toLowerCase());
         if (found) results.delete(found.id);
         if (kind === "popup" && !infos.length && !bonuses().length)
@@ -368,6 +397,7 @@ addEventListener("message", (event) => {
     if (data.kemer === "promo-result") {
         clearTimeout(waiting.timer);
         waiting = null;
+        own = null;
         // The form did not open.
         if (data.result === "none") return byHand(bonus, true);
         // This code has just made way for the next one, or the script on the
