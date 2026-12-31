@@ -174,6 +174,7 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
         }),
     );
     await all("the pop-up closes by X, a tap outside and Esc, on a phone and a computer");
+    if (process.env.ONLY_FIRST) return void server.close();
 
     visit(
         "a tap before Kemer UI has answered",
