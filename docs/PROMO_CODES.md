@@ -65,4 +65,4 @@ Migration `000016` adds the tables `promos` and `promo_codes`. It changes no oth
 
 ## Checks
 
-`tests/Feature/PromoTest.php` covers roles, times, secrecy and refusals. `tests/promo.mjs` covers the rules of the Studio without a browser. `tests/studio-promo.mjs` works through the Studio, and then shows the three codes on a made-up betting website (`tests/promo-site.mjs`), on phones and computers.
+`tests/Feature/PromoTest.php` covers roles, times, secrecy and refusals. `tests/promo.mjs` covers the rules of the Studio without a browser. `tests/studio-promo.mjs` works through the Studio. `tests/studio-promo-site.mjs` pastes the three codes into a made-up betting website (`tests/promo-site.mjs`), on phones and computers.

@@ -1,6 +1,5 @@
-// Promo codes: the place in the Studio, and what players then see on another website.
+// Promo codes: the place in the Studio, and the widget on a page of Kemer UI.
 import assert from "node:assert/strict";
-import { checkPopup, checkRedeem, checkWidget } from "./promo-checks.mjs";
 import {
     browser,
     button,
@@ -37,6 +36,23 @@ await run("promo", async (passed, picture) => {
     };
     const row = (code) => page.locator(`article[data-code="${code}"]`);
 
+    // Every preview stays inside the panel that holds it, and the page inside the screen.
+    const fits = async (name) => {
+        const wide = await page.evaluate(() => {
+            const inside = ".k-card, .k-promo-stage, .k-item, .k-promo";
+            const out = [...document.querySelectorAll(".k-promo *")].filter((one) => {
+                const edge = one.parentElement.closest(inside).getBoundingClientRect().right;
+                return (
+                    !one.parentElement.closest(".k-drawing, svg") &&
+                    one.getBoundingClientRect().right > Math.min(edge, innerWidth) + 1
+                );
+            });
+            if (out.length) return out.slice(0, 5).map((one) => one.outerHTML.slice(0, 120));
+            return Math.max(0, document.documentElement.scrollWidth - innerWidth);
+        });
+        assert.deepEqual(wide, 0, name + " is too wide at " + page.viewportSize().width);
+    };
+
     // Schedule
     await place(page, "Promo codes");
     await page.getByText("No codes yet").waitFor();
@@ -50,8 +66,8 @@ await run("promo", async (passed, picture) => {
     await dialog(page).getByRole("button", { name: "Match day", exact: true }).click();
     const phone = dialog(page).getByRole("img", { name: "Widget on a phone" });
     await phone.getByText("STUDIO1").waitFor();
-    assert.match(await phone.innerText(), /250/);
-    assert.match(await phone.innerText(), /ለዚህ ኮድ ብቻ/);
+    await phone.getByText(/250/).first().waitFor();
+    await phone.getByText("ለዚህ ኮድ ብቻ").waitFor();
     await button(dialog(page), "2 hours").click();
     await picture(page, "add-code");
     await button(dialog(page), "Add code").click();
@@ -117,9 +133,9 @@ await run("promo", async (passed, picture) => {
     await picture(page, "designs");
     await button(page, "Edit Everyday bonus").click();
     await page.getByRole("textbox", { name: "Title", exact: true }).fill("አዲስ ርዕስ");
-    await page.getByRole("textbox", { name: /^Button/ }).fill("{amount} ብር ይውሰዱ");
+    await page.getByLabel(/turns into the money of each code/).fill("{amount} ብር ይውሰዱ");
     await page.getByLabel("Shape of the widget").selectOption("fasika");
-    await page.getByLabel("Background", { exact: true }).fill("#203040");
+    await page.getByLabel("Background color").fill("#203040");
     const wide = page.getByRole("img", { name: "Widget on a computer" });
     await wide.getByText("100 ብር ይውሰዱ").waitFor();
     assert.equal(await wide.locator(".w-fasika").count(), 1);
@@ -129,6 +145,14 @@ await run("promo", async (passed, picture) => {
         .locator('.wart img[src*="' + fixture.logo + '"]')
         .first()
         .waitFor({ state: "attached" });
+    await page.waitForFunction((logo) => {
+        const drawings = [...document.querySelectorAll(".k-drawing > div")];
+        const images = drawings.flatMap((one) => [
+            ...one.shadowRoot.querySelectorAll('img[src*="' + logo + '"]'),
+        ]);
+        return images.length && images.every((image) => image.naturalWidth > 0);
+    }, fixture.logo);
+    await fits("Design editor");
     await picture(page, "design-editor");
     await save();
     const design = (await promo()).document.designs[0];
@@ -154,7 +178,11 @@ await run("promo", async (passed, picture) => {
     await tab(page, "Waiting messages");
     await page.getByLabel("Title while nothing is planned").fill("ቶሎ እንመለሳለን");
     await page.getByText("Timket 2027").first().click();
-    await page.getByLabel("Wish", { exact: true }).fill("መልካም የጥምቀት በዓል!");
+    await page
+        .locator("details")
+        .filter({ hasText: "Timket 2027" })
+        .getByLabel("Wish", { exact: true })
+        .fill("መልካም የጥምቀት በዓል!");
     await page
         .getByRole("img", { name: "Widget on a computer" })
         .last()
@@ -172,8 +200,13 @@ await run("promo", async (passed, picture) => {
     await tab(page, "Notice");
     const notice = page.getByRole("switch", { name: /The notice is/ });
     assert.equal(await notice.isDisabled(), true, "no account, no notice");
-    await page.getByLabel("New Telegram account").fill("https://t.me/Test_support1");
-    assert.equal(await page.getByLabel("New Telegram account").inputValue(), "@Test_support1");
+    await page
+        .getByRole("textbox", { name: "New Telegram account" })
+        .fill("https://t.me/Test_support1");
+    assert.equal(
+        await page.getByRole("textbox", { name: "New Telegram account" }).inputValue(),
+        "@Test_support1",
+    );
     assert.equal(await notice.isDisabled(), true, "not saved yet");
     await save();
     await page.waitForFunction(
@@ -210,97 +243,29 @@ await run("promo", async (passed, picture) => {
     await back;
     passed("redeem, pop-up and countdown settings, and one switch for all promos");
 
-    // The codes for the website, as a person copies them.
-    await tab(page, "Embed codes");
-    const websites = ["http://localhost:8591", "http://localhost:8592", "http://localhost:8593"];
-    for (const website of websites) {
-        await page.getByLabel("Website address").fill(website);
-        await button(page, "Allow website").click();
-        await button(page, "Remove " + website).waitFor();
-    }
-    const code = (name) => page.getByLabel(name + " code", { exact: true }).inputValue();
-    const address = origin + "/embed/promo/" + fixture.brand;
-    const kemer = {
-        address,
-        widget: await code("Widget"),
-        popup: await code("Pop-up"),
-        redeem: await code("Redeem script"),
-    };
-    assert.match(
-        kemer.widget,
-        /^<iframe src="[^"]+\/widget" title="Promo code" width="100%" height="292"/,
-    );
-    for (const text of [kemer.popup, kemer.redeem]) {
-        assert.ok(text.includes(JSON.stringify(address)) && !text.includes("__KEMER__"));
-        // Some website editors break other letters.
-        assert.match(text, /^[\x00-\x7f]*$/);
-    }
-    await picture(page, "embed");
-    passed("three codes to paste once");
-
     // On a page of Kemer UI only the place of the widget can be chosen.
-    const clear = async () => {
-        for (const item of (await promo()).codes)
-            assert.equal(
-                (
-                    await request(
-                        page,
-                        api + "promo/codes/" + item.id,
-                        "DELETE",
-                        undefined,
-                        item.etag,
-                    )
-                ).status,
-                200,
+    const live = async (text) => {
+        for (const item of (await promo()).codes) {
+            const gone = await request(
+                page,
+                api + "promo/codes/" + item.id,
+                "DELETE",
+                undefined,
+                item.etag,
             );
-    };
-    const change = async (edit) => {
-        const { document, etag } = await promo();
-        edit(document);
-        const result = await request(page, api + "promo", "PUT", { document }, etag);
-        assert.equal(result.status, 200, JSON.stringify(result.data));
-    };
-    const add = async (codes) => {
-        const result = await request(page, api + "promo/codes", "POST", {
-            codes: codes.map(([text, from, to]) => ({
-                code: text,
-                starts_at: new Date(from).toISOString(),
-                ends_at: new Date(to).toISOString(),
-            })),
-            amount: 100,
-            design: "ticket",
-            rule: "r1",
-        });
-        assert.equal(result.status, 200, JSON.stringify(result.data));
-    };
-    kemer.none = clear;
-    kemer.follow = async (codes) => {
-        await clear();
-        // The checks count whole seconds, as the server keeps them.
-        await add(
-            codes.map(([text, from, to]) => [
-                text,
-                Math.floor(from / 1000) * 1000,
-                Math.floor(to / 1000) * 1000,
-            ]),
+            assert.equal(gone.status, 200);
+        }
+        const [from, to] = [Date.now() - 60000, Date.now() + HOUR].map((at) =>
+            new Date(at).toISOString(),
         );
-    };
-    kemer.live = async (text, { popup = "every_visit", url, answers } = {}) => {
-        await change((doc) => {
-            doc.holidays = [];
-            doc.settings.popup = popup;
-            if (url) doc.redeem.url = url;
-            if (answers) doc.redeem.answers = answers;
+        const look = { amount: 100, design: "ticket", rule: "r1" };
+        const added = await request(page, api + "promo/codes", "POST", {
+            ...look,
+            codes: [{ code: text, starts_at: from, ends_at: to }],
         });
-        await clear();
-        await add([[text, Date.now() - 60000, Date.now() + HOUR]]);
+        assert.equal(added.status, 200, JSON.stringify(added.data));
     };
-    kemer.notice = (account) =>
-        change((doc) => {
-            doc.notice.account = account;
-            doc.notice.enabled = !!account;
-        });
-    await kemer.live("ONPAGE1");
+    await live("ONPAGE1");
     await place(page, "Pages");
     const id = await newPage(page, "Bonus page", "Empty page");
     await page.getByRole("button", { name: "Add section" }).first().click();
@@ -318,17 +283,17 @@ await run("promo", async (passed, picture) => {
     await dialog(page).getByRole("heading", { name: "Published" }).waitFor();
     await button(dialog(page), "Close").click();
     const visitor = await browser.newContext({ viewport: { width: 1200, height: 800 } });
-    const live = watch(await visitor.newPage());
-    await live.goto(origin + "/p/" + id);
-    const frame = live.locator('iframe[title="Promo code"]');
-    await live.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE1").waitFor();
+    const seen = watch(await visitor.newPage());
+    await seen.goto(origin + "/p/" + id);
+    const frame = seen.locator('iframe[title="Promo code"]');
+    await seen.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE1").waitFor();
     assert.equal(await frame.evaluate((el) => el.clientHeight), 224);
-    await live.setViewportSize({ width: 390, height: 800 });
+    await seen.setViewportSize({ width: 390, height: 800 });
     assert.equal(await frame.evaluate((el) => el.clientHeight), 292);
-    await kemer.live("ONPAGE2");
-    await live.reload();
-    await live.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE2").waitFor();
-    await picture(live, "page-phone");
+    await live("ONPAGE2");
+    await seen.reload();
+    await seen.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE2").waitFor();
+    await picture(seen, "page-phone");
     await visitor.close();
     passed(
         "a page gets the widget as a section, and follows new codes without being published again",
@@ -350,27 +315,23 @@ await run("promo", async (passed, picture) => {
 
     // The Studio on a phone.
     await page.goto(origin + "/admin/brands/" + fixture.brand + "/promo");
-    await page.setViewportSize({ width: 390, height: 800 });
-    for (const name of [
-        "Schedule",
-        "Rules",
-        "Designs",
-        "Waiting messages",
-        "Notice",
-        "Settings",
-        "Embed codes",
-    ]) {
-        await tab(page, name);
-        await page.waitForTimeout(250);
-        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-        assert.ok(over <= 0, name + " is " + over + " pixels too wide on a phone");
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const name of [
+            "Schedule",
+            "Rules",
+            "Designs",
+            "Waiting messages",
+            "Notice",
+            "Settings",
+            "Embed codes",
+        ]) {
+            await tab(page, name);
+            await page.waitForTimeout(250);
+            await fits(name);
+        }
     }
     await picture(page, "studio-phone");
     await page.setViewportSize({ width: 1440, height: 900 });
-    passed("every part of the place fits a phone");
-
-    const checks = { browser, kemer, passed, picture };
-    await checkWidget({ ...checks, port: 8591 });
-    await checkPopup({ ...checks, port: 8592 });
-    await checkRedeem({ ...checks, port: 8593 });
+    passed("every part of the place fits a phone and a computer");
 });

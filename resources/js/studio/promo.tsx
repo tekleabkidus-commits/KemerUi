@@ -806,6 +806,7 @@ function DesignEditor({ promo, design, back }: { promo: Promo; design: Data; bac
                                     {name}
                                     <input
                                         type="color"
+                                        aria-label={name + " color"}
                                         value={design.colors[key]}
                                         onChange={(event) =>
                                             change({

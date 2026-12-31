@@ -81,7 +81,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in pages publish places settings brands promo; do
+          for check in pages publish places settings brands promo promo-site; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
           # Sign-in allows six tries a minute.

@@ -90,9 +90,9 @@
   }
   function onKey(e) { if (e.key === 'Escape') remove(); }
   function onMessage(e) { if (frame && e.source === frame.contentWindow && e.origin === home) { if (e.data === 'kemer-promo-close') remove(); if (e.data === 'kemer-promo-ready' && shown) shown(); } }
-  function ask(then) {
-    var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, WAIT);
-    fetch(KEMER + '/state', { credentials: 'omit', cache: 'no-store', signal: stop.signal })
+  function ask(then, none) {
+    var limit = new AbortController(), late = setTimeout(function () { limit.abort(); }, WAIT);
+    fetch(KEMER + '/state', { credentials: 'omit', cache: 'no-store', signal: limit.signal })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (state) {
         clearTimeout(late); from = Date.now();
@@ -100,8 +100,8 @@
         try { seen = (localStorage.getItem('kemerPromoSeen') || '').split(' '); } catch (e) {}
         /* What this player still has to see. A notice comes before a promo. */
         queue = state.popups.filter(function (p) { return visit.indexOf(p.id) < 0 && (!p.once || seen.indexOf(p.id) < 0); });
-        if (queue.length) then();
-      }).catch(function () {});
+        if (queue.length) then(); else if (none) none();
+      }).catch(function () { if (none) none(); });
   }
   function show() {
     var state = queue.shift();
@@ -110,7 +110,9 @@
     overlay = document.createElement('div');
     overlay.id = 'kemerPromoOverlay';
     overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', 'Promo code');
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;background:rgba(0,0,0,.65);visibility:hidden';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;background:rgba(0,0,0,.65);opacity:0;pointer-events:none';
+    /* Clear, not hidden: a browser draws a hidden frame only later, and players would see it empty. */
+    overlay.inert = true;
     var box = document.createElement('div'), x = document.createElement('button');
     box.style.cssText = 'position:relative;width:480px;max-width:100%;height:700px;max-height:100%;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)';
     frame = document.createElement('iframe');
@@ -125,7 +127,7 @@
     shown = function () {
       clearTimeout(late); shown = null;
       if (!overlay) return;
-      overlay.style.visibility = 'visible'; x.focus({ preventScroll: true });
+      overlay.inert = false; overlay.style.pointerEvents = 'auto'; overlay.style.opacity = '1'; x.focus({ preventScroll: true });
       try {
         var seen = (localStorage.getItem('kemerPromoSeen') || '').split(' ').filter(function (id) { return id !== state.id; });
         localStorage.setItem('kemerPromoSeen', seen.concat(state.id).slice(-20).join(' ').trim());
@@ -149,15 +151,21 @@
     function onMove(e) { if (e.isTrusted) moved = true; }
     function onScroll() { if (moved) soon(); }
     function open() {
+      /* The visitor was faster than the answer of Kemer UI. It opens as soon as that is here. */
+      if (!ready) { wanted = soon; return; }
       var a = document.activeElement;
       /* Typing, or a window that the tap has opened: wait for the next tap or scroll. */
       if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
       if (layer() !== normal && layer()) return;
+      stop();
+      if (Date.now() - from > 60000) ask(show); else show();
+    }
+    stop = function () {
+      clearTimeout(timer);
       document.removeEventListener('click', onClick, opt);
       ['wheel', 'touchmove', 'keydown'].forEach(function (t) { document.removeEventListener(t, onMove, opt); });
       document.removeEventListener('scroll', onScroll, opt);
-      if (Date.now() - from > 60000) ask(show); else show();
-    }
+    };
     document.addEventListener('click', onClick, opt);
     ['wheel', 'touchmove', 'keydown'].forEach(function (t) { document.addEventListener(t, onMove, opt); });
     document.addEventListener('scroll', onScroll, opt);
@@ -165,8 +173,7 @@
 
   var first = !window.kemerPromoOn;
   window.kemerPromoOn = true;
-  var ready = false, closed = false;
-  function next() { if (ready && closed) afterFirstMove(); }
-  closeHost(function () { closed = true; next(); });
-  if (first) ask(function () { ready = true; next(); });
+  var ready = false, wanted = null, stop = function () {};
+  closeHost(function () { if (first) afterFirstMove(); });
+  if (first) ask(function () { ready = true; if (wanted) wanted(); }, function () { stop(); });
 })(__KEMER__);

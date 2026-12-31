@@ -279,7 +279,7 @@ class PromoTest extends BrandCase
             'variants' => json_encode([['file' => 0, 'type' => 'image/webp', 'width' => 640]])]);
         $anyone = function () use ($id) {
             auth()->logout();
-            $status = $this->get("/media/$id/0")->status();
+            $status = $this->get("/media/$id/0")->getStatusCode();
             $this->actingAs($this->owner);
 
             return $status;
