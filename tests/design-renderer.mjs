@@ -57,9 +57,9 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
     ];
     assert.deepEqual(
         fastGames.map((game) => game.name),
-        names,
+        [...names, "Sport", "Live sport"],
     );
-    assert.equal(new Set(fastGames.map((game) => game.src)).size, 23);
+    assert.equal(new Set(fastGames.map((game) => game.src)).size, 25);
     assert.equal(fastGames[8].src, fastGames[9].src);
     assert.deepEqual(
         fastGames.filter((g) => g.still).map((g) => g.name),
@@ -71,6 +71,8 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
             "Bingo Star",
             "Crash Chicken",
             "Fortune Coins 2",
+            "Sport",
+            "Live sport",
         ],
     );
     for (const { src, still } of fastGames) {
@@ -91,7 +93,7 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
                 );
                 const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
                 // Custom flip-capable cards have a second copy on the reverse face.
-                const expected = fastGames.flatMap(({ src }) =>
+                const expected = fastGames.slice(0, 24).flatMap(({ src }) =>
                     design === "standard" ? [src] : [src, src],
                 );
                 assert.deepEqual(sources, expected, [variant, design, lang].join("/"));

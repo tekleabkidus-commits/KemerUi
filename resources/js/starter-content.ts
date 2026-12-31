@@ -104,7 +104,8 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
-            c.items = fastGames.map(({ name, key }, i) => ({
+            // A row holds 24 cards at most. The pictures after that are only in the list.
+            c.items = fastGames.slice(0, 24).map(({ name, key }, i) => ({
                 ...item(localized(name), key),
                 highlight: i === 0,
             }));
