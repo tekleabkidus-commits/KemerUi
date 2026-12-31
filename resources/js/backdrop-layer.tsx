@@ -6,7 +6,7 @@ import { backdrop } from "./backdrop";
 const painted = [
     ".kb-banner > :is(.pa-strip, .co-strip, .so-strip)",
     ".kb-banner .st-dock",
-    ":scope > dialog",
+    ":scope.popup > dialog",
     ":scope > nav",
     ":scope > .banner",
 ].join(", ");
