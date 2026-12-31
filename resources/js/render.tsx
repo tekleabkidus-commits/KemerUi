@@ -16,6 +16,7 @@ import {
 import { bundledIcon } from "./bundled-icons";
 import { moduleMotion } from "./design-options";
 import { Contact } from "./form";
+import { word } from "./words";
 import {
     Fragment,
     createElement,
@@ -607,9 +608,19 @@ function Block({ n, ctx }: Data) {
             : value;
     const custom = hasPresentation(key, c);
     const combined = activeBanner(n);
+    // A ready-made banner has its own colors until the section chooses one.
+    const own = combined
+        ? [
+              background && background !== "transparent" && "background",
+              (n.style?.text_color || (background && background !== "transparent")) && "text",
+              n.style?.accent_color && "accent",
+          ]
+              .filter(Boolean)
+              .join(" ") || undefined
+        : undefined;
     const motion = moduleMotion(key, c);
     const ModuleSection = motion ? ModuleMotionSection : "section";
-    const t = (en: string) => (en);
+    const t = (en: string) => word(s.settings, en);
     const l = (o: any) =>
         typeof o === "string" ? o : (o?.[lang] ?? o?.[fallback] ?? "");
     const find = (id: string) => {
@@ -1785,10 +1796,10 @@ function Block({ n, ctx }: Data) {
                     .join(", ");
                 if (combined)
                     return (
-                        <CountdownBanner option={combined} content={c} fonts={fonts}
+                        <CountdownBanner option={combined} content={c} fonts={fonts} icon={icon}
                             l={l} heading={heading(c.title)}
                             parts={parts} deadline={deadline} ended={left <= 0}
-                            units={["DAYS", "HOURS", "MIN", "SEC"].slice(-parts.length)}
+                            units={["DAYS", "HOURS", "MIN", "SEC"].map(t).slice(-parts.length)}
                             summary={left < 60 ? t("Under one minute") : summary}
                             button={link(c.action, undefined, "primary co-action")}
                         />
@@ -2432,6 +2443,7 @@ function Block({ n, ctx }: Data) {
             data-band={band}
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
+            data-own={own}
             data-module-background={
                 !background
                     ? undefined
@@ -2464,6 +2476,9 @@ function Block({ n, ctx }: Data) {
                           }
                         : {}),
                     ...style({ ...n.style, ...r }),
+                    ...(own?.includes("accent")
+                        ? { "--kb-accent-ink": contrastingInk(n.style.accent_color) }
+                        : {}),
                     "--item-width": r.item_width
                         ? r.item_width + "px"
                         : undefined,

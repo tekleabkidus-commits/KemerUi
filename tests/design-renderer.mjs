@@ -850,3 +850,32 @@ test("Countdown banners use real campaign timing, day counts, message and hide r
     draft.content.expiry_action = "hide";
     assert.doesNotMatch(render(draft), /kb-banner|co-clock/);
 });
+
+test("a ready-made banner takes the colors and the picture chosen for its section", () => {
+    for (const [type, design, own] of [
+        ["payment_actions", "wallet_levitation", "pa-wallet"],
+        ["countdown", "split_flap", "co-emblem"],
+        ["social_strip", "paper_plane", "so-plane-disc"],
+        ["sticky_actions", "levitating_dock", "st-kmark"],
+    ]) {
+        const draft = applyBanner(node(type), design, undefined, true);
+        assert.doesNotMatch(render(draft), /data-own|kb-accent-ink/, type);
+        const part = (html) => html.slice(html.indexOf(own), html.indexOf(own) + 700);
+        assert.doesNotMatch(part(render(draft)), /★/);
+        draft.style = { ...draft.style, accent_color: "#ffd54a" };
+        draft.content.banner_icon = { source: "bundled", key: "star" };
+        let html = render(draft);
+        assert.match(html, /data-own="accent"/);
+        assert.match(html, /--kb-accent-ink:#000000/);
+        assert.match(part(html), /kb-custom-icon.*★/);
+        draft.style = { background_color: "transparent" };
+        assert.doesNotMatch(render(draft), /data-own/);
+        // Without a text color of its own, dark ink is chosen for a light background.
+        draft.style = { background_color: "#ffffff" };
+        html = render(draft);
+        assert.match(html, /data-own="background text"/);
+        assert.match(html, /--kd-ink:#000000/);
+        draft.style = { text_color: "#112233" };
+        assert.match(render(draft), /data-own="text"/);
+    }
+});

@@ -5595,6 +5595,16 @@
         },
         "banner_kicker": {
           "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -6827,6 +6837,16 @@
               "type": "null"
             }
           ]
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -7339,6 +7359,16 @@
         },
         "banner_kicker": {
           "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -9634,6 +9664,16 @@
         },
         "banner_helper": {
           "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,

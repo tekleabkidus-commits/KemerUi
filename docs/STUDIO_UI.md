@@ -52,7 +52,7 @@ A scheduled page goes out with the brand as it is at that time. The schedule sto
 | Library | Section designs, shared sections, templates, footers |
 | Images | Upload, search, name, folder, tags, description, replace everywhere, where used |
 | Data | Tables for rankings and results, forms, messages with CSV export |
-| Settings | Look, links, websites and named places, team, history and activity, trash, brands and workspace, connections and system, my account |
+| Settings | Look (colors, text, logo, footer and the small words sections add, such as “Days” or “Ends”), links, websites and named places, team, history and activity, trash, brands and workspace, connections and system, my account |
 
 A shared section changes on every page that follows it as soon as it is published. **Named places** are optional: a script for a fixed spot whose page can be changed later. **Ctrl/⌘ K** searches everything, **N** starts a page and **?** opens the help.
 

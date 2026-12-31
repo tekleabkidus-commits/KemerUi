@@ -14,7 +14,7 @@ fields = {
     module["id"]: {f["key"]: f for f in module["fields"] if f["key"].startswith("banner_")}
     for module in modules
 }
-common = {"banner_mode", "banner_kicker"}
+common = {"banner_mode", "banner_kicker", "banner_icon"}
 for key, options in fields.items():
     expected = common if key in {"M07", "M14", "M16", "M28"} else set()
     if key == "M14":
@@ -26,6 +26,8 @@ for key, options in fields.items():
         assert not field["required"]
         if name == "banner_mode":
             assert field["type"] == "boolean" and field["default"] is False
+        elif name == "banner_icon":
+            assert field["type"] == "icon_ref" and field["default"] is None
         else:
             assert field["type"] == "localized_string" and field["default"] is None
             assert field["limits"]["max_chars"] == (240 if name == "banner_description" else 80)
@@ -47,6 +49,8 @@ for path in sorted(root.glob("*.schema.json")):
         for name in options:
             if name == "banner_mode":
                 properties[name] = defs["M03Content"]["properties"]["autoplay"]
+            elif name == "banner_icon":
+                properties[name] = defs["M10Content"]["properties"]["icon"]
             elif name == "banner_description":
                 properties[name] = payment["supporting_text"]
             else:

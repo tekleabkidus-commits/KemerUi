@@ -73,6 +73,153 @@
         },
         "theme": {
           "$ref": "#/$defs/BrandTheme"
+        },
+        "words": {
+          "type": "object",
+          "description": "The brand's own wording for the small fixed words around section content. A missing or empty word keeps the standard one.",
+          "properties": {
+            "Days": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Hours": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Minutes": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Seconds": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Under one minute": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "DAYS": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "HOURS": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "MIN": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "SEC": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Ends": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Terms": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Featured": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Unavailable": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Previous": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Next": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Play": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Pause": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "More": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Close": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Dismiss": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Guide": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Search": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Reset": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Showing": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Stale": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Unknown": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "No records available": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "No published rankings": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "This content has ended.": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Nothing available in this section.": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Opens Telegram": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Sending…": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Review your answers": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "Review this answer.": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "This form is unavailable.": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false,

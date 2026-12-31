@@ -13,6 +13,7 @@ import { PublishButton, usePublish } from "./publish";
 import { snapshot } from "./thumb";
 import { Button, Loading, Problem, Tabs } from "./ui";
 import { useDraft, type Draft } from "./use-draft";
+import { wordGroups } from "../words";
 
 /** Load the one draft of the brand look or of its links. */
 export function BrandDraft({ kind }: { kind: "settings" | "destinations" }) {
@@ -36,6 +37,7 @@ function Opened({ initial }: { initial: Data }) {
         locate: (message) => {
             const parts = message.split(/[\s·]/)[0].replace(/^\//, "").split(/[./]/);
             if (parts[0] === "default_footer_id") setTab("footer");
+            else if (parts[0] === "words") setTab("words");
             else if (parts[1] === "logo") setTab("logo");
             else if (parts[1] === "colors") setTab("colors");
             else setTab("text");
@@ -74,6 +76,7 @@ const tabs = [
     ["text", "Text and size"],
     ["logo", "Logo"],
     ["footer", "Footer"],
+    ["words", "Small words"],
     ["advanced", "Advanced"],
 ] as const;
 type Tab = (typeof tabs)[number][0];
@@ -149,6 +152,7 @@ function Look({ draft, tab, setTab }: { draft: Draft; tab: Tab; setTab: (tab: Ta
                             <p>Every page can use this footer, choose another, or have none.</p>
                         </>
                     )}
+                    {tab === "words" && <SmallWords settings={d} set={draft.setDocument} />}
                     {tab === "advanced" && (
                         <Json
                             value={d}
@@ -160,6 +164,42 @@ function Look({ draft, tab, setTab }: { draft: Draft; tab: Tab; setTab: (tab: Ta
             </div>
             <Sample settings={d} refs={refs} />
         </div>
+    );
+}
+
+/** The fixed words around section content, such as “Days” or “Ends”. */
+function SmallWords({ settings, set }: { settings: Data; set: (settings: Data) => void }) {
+    const words: Data = settings.words || {};
+    const change = (key: string, value: string) => {
+        const next = { ...words, [key]: value };
+        if (!value) delete next[key];
+        const { words: _, ...rest } = settings;
+        set(Object.keys(next).length ? { ...rest, words: next } : rest);
+    };
+    return (
+        <>
+            <p>
+                Sections add these short words around your own text. Write your own version, in any
+                language, or leave a field empty to keep the standard word.
+            </p>
+            {wordGroups.map((group) => (
+                <fieldset className="k-words" key={group.title}>
+                    <legend>{group.title}</legend>
+                    {group.words.map((key) => (
+                        <label key={key} data-path={"words." + key}>
+                            {key}
+                            <input
+                                value={words[key] || ""}
+                                placeholder={key}
+                                maxLength={80}
+                                dir="auto"
+                                onChange={(e) => change(key, e.target.value)}
+                            />
+                        </label>
+                    ))}
+                </fieldset>
+            ))}
+        </>
     );
 }
 
