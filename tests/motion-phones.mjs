@@ -154,7 +154,15 @@ for (const [name, engine, device, options] of [
             // A row that slides by itself is too much for people who asked for less
             // motion. The decoration of the cards moves for everybody, only calmer.
             const slides = motion === "no-preference";
-            await check("opened", { swing: true, tilt: true, slides });
+            // What a visitor sees first, before any touch: two pictures of the first card.
+            const card = await frame.locator(".kd-navigation").first().boundingBox();
+            const clip = { x: card.x, y: card.y, width: card.width, height: card.height };
+            const before = await page.screenshot({ clip });
+            await page.waitForTimeout(600);
+            if (before.equals(await page.screenshot({ clip })))
+                wrong.push(label + "the first card stands still after opening");
+            // The iPhone engine only tells its scripts how far an animation is after a touch.
+            if (engine === chromium) await check("opened", { swing: true, tilt: true, slides });
             const line = await frame.locator(".kd-viewport").first().boundingBox();
             await page.touchscreen.tap(line.x + line.width / 2, line.y + 3);
             await check("after a tap", { swing: true, tilt: true });
