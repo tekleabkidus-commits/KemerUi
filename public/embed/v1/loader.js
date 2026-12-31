@@ -1,7 +1,9 @@
 (() => {
     // One line shows one page: <script async src=".../loader.js?page=PAGE_ID"></script>
-    // or one shared section, with ?section=SECTION_ID. It appears where the script stands, or at the end of the body when
-    // the script is in the head. Existing data-modular-cms elements still work.
+    // or one shared section, with ?section=SECTION_ID. It appears where the script
+    // stands, or at the end of the body when the script is in the head. Without
+    // either, the script fills the data-modular-cms elements of the website, also
+    // those that appear later. Once for a whole website is enough.
     const script = document.currentScript;
     const source = new URL(script.src);
     const origin = source.origin;
@@ -23,24 +25,6 @@
         else document.addEventListener("DOMContentLoaded", place, { once: true });
     }
     if (window[key]) return;
-    // The space beside an element: up to both sides of the window, or up to the
-    // nearest ancestor that would cut the frame off or scroll sideways.
-    function room(el) {
-        const root = document.documentElement;
-        let left = -window.scrollX,
-            right =
-                left +
-                Math.min(root.clientWidth, root.getBoundingClientRect().width);
-        for (let p = el; p && p !== document.body && p !== root; p = p.parentElement) {
-            const css = getComputedStyle(p);
-            if (css.overflowX === "visible" && !/paint|content|strict/.test(css.contain))
-                continue;
-            const inner = p.getBoundingClientRect().left + p.clientLeft;
-            left = Math.max(left, inner);
-            right = Math.min(right, inner + p.clientWidth);
-        }
-        return [left, right];
-    }
     const probe = document.createElement("canvas").getContext("2d", {
         willReadFrequently: true,
     });
@@ -115,7 +99,8 @@
             frame.hidden = true;
             el.append(failure);
             console.warn(
-                "Kemer: " + (d.pageId ? "page " : "section ") + id + " did not load. Check that it is published and that " +
+                "Kemer: " + (d.pageId ? "page " : "section ") + id +
+                    " did not load. Check that it is published and that " +
                     location.origin + " is listed under Share, Allowed websites.",
             );
         }, 10000);
@@ -135,47 +120,22 @@
                 origin,
             );
         }
-        // Only for pages that ask for it: full width, and a website that shows through.
-        let wide = false,
-            clear = false,
+        // Only for a page without a background: is the website behind it dark?
+        let clear = false,
             tone = "",
             soon = 0,
             settled = 0;
-        function fill() {
-            if (!wide || !el.isConnected) return;
-            const box = el.getBoundingClientRect(),
-                css = getComputedStyle(el),
-                start =
-                    box.left +
-                    parseFloat(css.borderLeftWidth) +
-                    parseFloat(css.paddingLeft),
-                [left, right] = room(el);
-            if (!box.width || right <= left) return;
-            // The percentage keeps the frame from stretching its own container.
-            const next = {
-                width: right - left + "px",
-                "max-width": "none",
-                "margin-left": left - start + "px",
-                "margin-right": "calc(100% - " + (right - start) + "px)",
-            };
-            if (frame.dataset.fill === JSON.stringify(next)) return;
-            frame.dataset.fill = JSON.stringify(next);
-            for (const name in next)
-                frame.style.setProperty(name, next[name], "important");
-        }
         function adapt() {
             soon = 0;
-            fill();
-            if (!clear || last < 0 || !el.isConnected) return;
+            if (last < 0 || !el.isConnected) return;
             const now = hostTone(el);
             if (now === tone) return;
             tone = now;
             send("host.tone", ++outgoing, { tone });
         }
         function schedule() {
-            if ((wide || clear) && !soon) soon = setTimeout(adapt, 200);
+            if (clear && !soon) soon = setTimeout(adapt, 200);
         }
-        const sizes = new ResizeObserver(fill);
         // A dark mode switch changes a class or style above the frame, and
         // often fades: look at once and again when it has settled.
         const looks = new MutationObserver(() => {
@@ -183,14 +143,8 @@
             clearTimeout(settled);
             settled = setTimeout(schedule, 800);
         });
-        function follow(capabilities) {
-            wide = capabilities.includes("full-width");
-            clear = capabilities.includes("host-tone");
-            if (!wide && !clear) return;
-            if (wide) {
-                sizes.observe(document.documentElement);
-                sizes.observe(el);
-            }
+        function follow() {
+            clear = true;
             for (let p = el; p; p = p.parentElement)
                 looks.observe(p, { attributes: true });
             adapt();
@@ -222,7 +176,7 @@
                     locale: "en",
                     capabilities: ["resize"],
                 });
-                follow(m.payload.capabilities);
+                if (m.payload.capabilities.includes("host-tone")) follow();
             } else if (
                 last >= 0 &&
                 m.channel_id === channel_id &&
@@ -265,7 +219,6 @@
                 clearTimeout(timeout);
                 clearTimeout(soon);
                 clearTimeout(settled);
-                sizes.disconnect();
                 looks.disconnect();
                 failure.remove();
                 document.removeEventListener("visibilitychange", visibility);

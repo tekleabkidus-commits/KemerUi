@@ -2762,6 +2762,9 @@
             }
           ]
         },
+        "brand_frame": {
+          "type": "boolean"
+        },
         "min_height": {
           "anyOf": [
             {
@@ -3535,9 +3538,6 @@
           "type": "integer",
           "minimum": 320,
           "maximum": 1920
-        },
-        "full_width": {
-          "type": "boolean"
         },
         "locale_fallback": {
           "type": "object",

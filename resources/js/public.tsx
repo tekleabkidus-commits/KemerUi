@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { clearDocument, Page } from "./render";
+import { Page, seeThrough } from "./render";
 import "./public.css";
 const snapshot = JSON.parse(document.getElementById("data")!.textContent!);
 const root = document.getElementById("root")!,
@@ -9,10 +9,19 @@ const p = new URL(location.href).searchParams,
     instance_id = p.get("instance_id");
 const lang = "en";
 let rendered = snapshot;
-// Whether the website behind a transparent page is dark or light.
-let tone: string | undefined;
+const embedded = location.pathname.startsWith("/embed/");
+// Whether the website behind a transparent page is dark or light. Opened on
+// its own, the browser shows white.
+let tone: string | undefined = parent === window ? "light" : undefined;
 const draw = () =>
-    app.render(<Page snapshot={rendered} lang={lang} tone={tone} />);
+    app.render(
+        <Page
+            snapshot={rendered}
+            lang={lang}
+            embedded={embedded}
+            tone={tone}
+        />,
+    );
 draw();
 let cleanup = () => {};
 let timer = 0;
@@ -251,8 +260,7 @@ if (
         release_id: snapshot.release,
         capabilities: [
             "resize",
-            ...(snapshot.document.settings?.full_width ? ["full-width"] : []),
-            ...(clearDocument(snapshot.document) ? ["host-tone"] : []),
+            ...(seeThrough(snapshot.document, embedded) ? ["host-tone"] : []),
         ],
     });
 }

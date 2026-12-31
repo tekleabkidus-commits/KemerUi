@@ -930,7 +930,7 @@ export function Style({ v, set, ctx }: Data) {
           ]
         : [
               ...[
-                  ...(v.kind === "module" || ctx.background ? [] : ["background_color"]),
+                  ...(v.kind === "module" ? [] : ["background_color"]),
                   "text_color",
                   "accent_color",
                   "border_color",

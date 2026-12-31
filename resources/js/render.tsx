@@ -293,13 +293,20 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
         </div>
     );
 }
-/** A page or single section without a background lets the website behind it show. */
-export const clearDocument = (d: Data) =>
-    (d.kind === "module"
-        ? d.style?.background_color
-        : d.settings?.theme_overrides?.background_color ||
-          d.settings?.background_color) === "transparent";
-export function Page({ snapshot, lang, selected, select, tone }: Data) {
+const ownStyle = (d: Data): Data =>
+    (d.kind === "module" ? d.style : d.settings?.theme_overrides) || {};
+/**
+ * On another website a page or a single section fills the space it gets and
+ * lets the website show, unless it keeps the frame of its brand. A background
+ * that someone chose for a page stays.
+ */
+const blends = (d: Data, embedded?: boolean) => !!embedded && !ownStyle(d).brand_frame;
+export function seeThrough(d: Data, embedded?: boolean) {
+    const chosen = ownStyle(d).background_color || d.settings?.background_color;
+    if (d.kind === "module") return !!chosen || blends(d, embedded);
+    return chosen ? chosen === "transparent" : blends(d, embedded);
+}
+export function Page({ snapshot, lang, selected, select, embedded, tone }: Data) {
     const root = useRef<HTMLDivElement>(null),
         [width, size] = useState(390),
         [now, time] = useState(Date.now);
@@ -334,28 +341,28 @@ export function Page({ snapshot, lang, selected, select, tone }: Data) {
         backgroundColor: d.settings?.background_color || p.background,
         color: p.text,
         fontFamily: theme.font_family?.join(","),
-        maxWidth: d.settings?.max_width || theme.max_content_width_px,
+        maxWidth:
+            d.settings?.max_width ||
+            (blends(d, embedded) ? "none" : theme.max_content_width_px),
         ...(surfaceRadius !== undefined ? { borderRadius: surfaceRadius } : {}),
         ...style(d.settings?.theme_overrides),
     };
-    if (d.settings?.full_width) css.maxWidth = "none";
-    // On a transparent page the text lies on the website itself. Keep the
-    // brand's text color unless it would disappear on that dark or light tone.
-    const own = d.settings?.theme_overrides?.text_color;
-    const themeInk = p.text || "#17243c";
-    if (tone && !own && clearDocument(d)) {
+    // Only a section paints its selected background, and a website shows through.
+    const standalone = d.kind === "module";
+    if (seeThrough(d, embedded)) {
+        css.backgroundColor = "transparent";
+        // Text then lies on the website itself. The script tells whether that
+        // is dark or light. A plain frame cannot know, and the website may
+        // switch, so its text gets a middle tone that is readable on both.
+        const themeInk = p.text || "#17243c";
         const lightInk = contrastingInk(themeInk) === "#000000";
-        if (lightInk !== (tone === "dark"))
+        const chosen = d.settings?.theme_overrides?.text_color;
+        if (embedded && !chosen && (!tone || lightInk !== (tone === "dark")))
             Object.assign(css, {
-                color: tone === "dark" ? "#ffffff" : "#17243c",
+                color: !tone ? "#74809a" : tone === "dark" ? "#ffffff" : "#17243c",
                 "--module-surface-ink": themeInk,
             });
     }
-    // Only the module paints its selected background. A standalone iframe
-    // has no page behind it, so let the host show through its clear areas.
-    const standalone = d.kind === "module";
-    if (standalone && d.style?.background_color)
-        css.backgroundColor = "transparent";
     const ctx = {
         root,
         studio: !!select,

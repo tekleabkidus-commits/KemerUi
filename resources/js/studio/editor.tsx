@@ -725,6 +725,7 @@ function VisualEditor({ initial }: { initial: Data }) {
                             setTab={setTab}
                             card={card.trim()}
                             chooseCard={chooseCard}
+                            alone={kind === "modules"}
                             set={(next) => setNodes(replace(nodes, row, next))}
                         />
                     ) : (

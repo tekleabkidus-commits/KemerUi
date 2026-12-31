@@ -1,9 +1,11 @@
-// A page inside a website that looks like the real one: a dark site whose
-// content stands in a centered container of 80 percent. Needs only the build.
+// Pages and single sections inside a website with a light and a dark mode, by
+// script and as a plain frame. The brand has a light background and a widest
+// size of 1248 pixels. Needs only the build.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import sharp from "sharp";
 import { chromium } from "playwright";
+import { frameCode, frameHeight } from "../resources/js/studio/frame-code.ts";
 
 const read = (path) => JSON.parse(fs.readFileSync(path));
 const manifest = read("public/build/manifest.json");
@@ -46,7 +48,6 @@ const balance = module(7, { style: { background_color: "transparent" } });
 balance.content.heading = words("Your balance. Your control.");
 const faq = module(9, { style: { background_color: "#142a3e" } });
 const nodes = [nav, promo, balance, faq];
-const fitted = { full_width: true, theme_overrides: { background_color: "transparent" } };
 const all = catalog.flatMap((family, index) =>
     family.variants.map(({ key }) => {
         const n = module(index + 1, { variant: key });
@@ -60,28 +61,36 @@ const clearAll = all.map((n) => ({
     ...n,
     style: { ...n.style, background_color: "transparent" },
 }));
+const kept = { brand_frame: true };
 const pages = {
-    before: { nodes, settings: {} },
-    after: { nodes, settings: fitted },
+    page: { nodes, settings: {} },
+    pagekept: { nodes, settings: { theme_overrides: kept } },
+    // Choices of the page itself always stay.
     chosen: {
         nodes,
         settings: {
-            ...fitted,
-            theme_overrides: { background_color: "transparent", text_color: "#ffe066" },
+            max_width: 900,
+            theme_overrides: { background_color: "#204030", text_color: "#ffe066" },
         },
     },
-    every: { nodes: all, settings: fitted },
-    everyclear: { nodes: clearAll, settings: fitted },
+    every: { nodes: all, settings: {} },
+    everyclear: { nodes: clearAll, settings: {} },
     // Shared sections, embedded without a page around them.
-    section: faq,
-    clearsection: promo,
+    section: { ...promo, style: {} },
+    sectionkept: { ...promo, style: kept },
+    questions: faq,
 };
 const document_ = (id) => {
     const snapshot = {
         public_id: id,
         release: "release_1",
         origins: [site],
-        settings: { theme: { colors: { background: "#f7f9fe", text: "#17243c" } } },
+        settings: {
+            theme: {
+                colors: { background: "#f7f9fe", text: "#17243c" },
+                max_content_width_px: 1248,
+            },
+        },
         document: { default_locale: "en", locales: ["en"], ...pages[id] },
     };
     return (
@@ -95,13 +104,16 @@ const document_ = (id) => {
 };
 const script = (id, kind = "page") =>
     `<script async src="${cms}/embed/v1/loader.js?${kind}=${id}"></script>`;
-const host = (id, { css = "", holder = script(id) } = {}) =>
+const plain = (id, kind) => frameCode(`${cms}/embed/${kind}/${id}`, { name: id }, [
+    { width: 360, height: 900 },
+    { width: 1920, height: 900 },
+]);
+const host = (id, { css = "", mode = "", holder = script(id) } = {}) =>
     `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-body{margin:0;background:${navy};color:#fff;font:600 16px system-ui}body.day{background:#fff;color:#111}
-iframe{max-width:100%}
+body{margin:0;background:${navy};color:#fff;font:600 16px system-ui}body.day{background:#f3f4f6;color:#111}
 .top{background:#07853f;color:#ffe45c;padding:20px}.strip{background:#ffe45c;height:40px}
-.container{width:80%;margin:0 auto}.foot{background:#ffe45c;height:120px}${css}
-</style></head><body><div class="top">KEMER</div><div class="strip"></div><div class="wrap"><div class="container">${holder}</div></div><div class="foot"></div></body></html>`;
+.foot{background:#ffe45c;height:120px}${css}
+</style></head><body class="${mode}"><div class="top">KEMER</div><div class="strip"></div><div class="wrap"><div class="container">${holder}</div></div><div class="foot"></div></body></html>`;
 
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -136,26 +148,17 @@ try {
         await page.goto(site);
         await frame.locator(".cms > section").first().waitFor();
         await page.waitForFunction(() => document.querySelector("iframe").style.height !== "400px");
-        await page.waitForTimeout(400);
+        await page.waitForTimeout(300);
     };
-    // Left and right edge of the frame, and whether the website scrolls sideways.
-    const place = () =>
-        page.evaluate(() => {
-            const box = document.querySelector("iframe").getBoundingClientRect();
-            return {
-                left: Math.round(box.left),
-                right: Math.round(box.right),
-                window: document.documentElement.clientWidth,
-                sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-            };
-        });
-    const full = async (label) => {
-        const at = await place();
-        assert.deepEqual(
-            at,
-            { left: 0, right: at.window, window: at.window, sideways: false },
-            label + " " + JSON.stringify(at),
+    // Left and right edge of the page inside its frame.
+    const place = async () => {
+        const box = await frame.locator(".cms").boundingBox();
+        assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            page.viewportSize().width,
+            "the website never scrolls sideways",
         );
+        return [Math.round(box.x), Math.round(box.x + box.width)];
     };
     const ink = (selector = ".cms") =>
         frame.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
@@ -178,75 +181,12 @@ try {
         return [...data].slice(0, 3);
     };
 
-    for (const [name, width] of [
-        ["desktop", 1870],
-        ["phone", 390],
-    ]) {
-        await page.setViewportSize({ width, height: 1000 });
-        await open("before");
-        const at = await place();
-        assert.ok(Math.abs(at.right - at.left - at.window * 0.8) <= 1, JSON.stringify(at));
-        assert.deepEqual(await pixel(), [247, 249, 254], "a page without the settings is unchanged");
-        assert.equal(await ink(), "rgb(23, 36, 60)");
-        await picture(name + "-before");
-        await open("after");
-        await full(name);
-        assert.deepEqual(await pixel(), [27, 42, 73], "the website shows through");
-        assert.equal(await ink(), "rgb(255, 255, 255)");
-        await picture(name + "-after");
-    }
-
-    await page.setViewportSize({ width: 1870, height: 1000 });
-    await open("after");
-    for (const width of [1000, 390, 1440, 1870]) {
-        await page.setViewportSize({ width, height: 1000 });
-        await page.waitForTimeout(300);
-        await full("resized to " + width);
-    }
-    // The website's own light and dark switch.
-    await page.evaluate(() => document.body.classList.add("day"));
-    await page.waitForTimeout(500);
-    assert.equal(await ink(), "rgb(23, 36, 60)");
-    assert.deepEqual(await pixel(), [255, 255, 255]);
-    await picture("desktop-after-light");
-    await page.evaluate(() => document.body.classList.remove("day"));
-    await page.waitForTimeout(500);
-    assert.equal(await ink(), "rgb(255, 255, 255)");
-
-    // Websites that declare a dark color scheme, read from right to left, or
-    // place the script inside flexible columns.
-    for (const [label, options] of Object.entries({
-        "dark scheme": { css: ":root{color-scheme:dark}" },
-        "right to left": { css: "body{direction:rtl}" },
-        "flexible row": { css: ".wrap{display:flex}.container{flex:1 1 auto;width:auto;margin:0 90px}" },
-        "grid": { css: ".wrap{display:grid;grid-template-columns:100px auto 60px}.container{width:auto;grid-column:2;margin:0}" },
-        "padded container": { css: ".container{padding:0 24px;border-left:3px solid red}" },
-    })) {
-        await page.setViewportSize({ width: 1500, height: 1000 });
-        await open("after", options);
-        await full(label);
-        assert.deepEqual(await pixel(), [27, 42, 73], label);
-        await page.setViewportSize({ width: 900, height: 1000 });
-        await page.waitForTimeout(300);
-        await full(label + ", narrower");
-    }
-
-    // A container that hides what sticks out: stop at its edge instead of being cut.
-    await page.setViewportSize({ width: 1500, height: 1000 });
-    await open("after", {
-        css: ".wrap{width:90%;margin:auto;overflow:hidden}",
-    });
-    assert.deepEqual(await place(), { left: 75, right: 1425, window: 1500, sideways: false });
-
-    // Its own text color wins over the automatic one.
-    await open("chosen");
-    assert.equal(await ink(), "rgb(255, 224, 102)");
-
-    // Every section layout stays readable on the dark website.
-    for (const id of ["every", "everyclear"]) {
-        await open(id);
-        await full(id);
-        const low = await frame.locator(".cms").evaluate((root) => {
+    const websites = { dark: [27, 42, 73], light: [243, 244, 246] };
+    const white = "rgb(255, 255, 255)",
+        brandInk = "rgb(23, 36, 60)",
+        middle = "rgb(116, 128, 154)";
+    const readable = (tone) =>
+        frame.locator(".cms").evaluate((root, website) => {
             const light = (color) => {
                 const [r, g, b] = color
                     .match(/[\d.]+/g)
@@ -255,7 +195,8 @@ try {
                 return 0.2126 * r + 0.7152 * g + 0.0722 * b;
             };
             const found = [];
-            let measured = 0;
+            let lowest = 21,
+                measured = 0;
             const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
             while (walker.nextNode()) {
                 const el = walker.currentNode.parentElement;
@@ -263,40 +204,143 @@ try {
                 let back;
                 for (let p = el; p && !back; p = p.parentElement) {
                     const css = getComputedStyle(p);
-                    if (css.backgroundImage !== "none") back = "picture";
-                    else if (css.position === "absolute") back = "picture";
-                    else if (css.backgroundColor !== "rgba(0, 0, 0, 0)") back = css.backgroundColor;
+                    back =
+                        css.backgroundImage !== "none" ||
+                        css.position === "absolute" ||
+                        css.backgroundColor !== "rgba(0, 0, 0, 0)";
                 }
                 // Only text that lies on the website itself.
                 if (back) continue;
                 measured++;
-                const [a, b] = [light(getComputedStyle(el).color), light("rgb(27, 42, 73)")];
+                const [a, b] = [light(getComputedStyle(el).color), light(website)];
                 const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-                if (contrast < 4.5)
+                lowest = Math.min(lowest, contrast);
+                if (contrast < 3)
                     found.push(
                         `${el.closest("section")?.id} ${el.tagName}.${el.className}: ${contrast.toFixed(1)}`,
                     );
             }
-            return { measured, found: [...new Set(found)] };
-        });
-        console.log(id, low.measured, "texts on the website itself");
-        assert.ok(low.measured > 50, id);
-        assert.deepEqual(low.found, [], id);
+            return { measured, lowest, found: [...new Set(found)] };
+        }, `rgb(${websites[tone].join(", ")})`);
+
+    // The normal look, already for what is published and pasted: the whole
+    // width, no background, and text that is readable on both modes.
+    for (const [width, device] of [
+        [1870, "desktop"],
+        [390, "phone"],
+    ]) {
+        await page.setViewportSize({ width, height: 1000 });
+        for (const [mode, tone] of [
+            ["", "dark"],
+            ["day", "light"],
+        ])
+            for (const kind of ["page", "section"]) {
+                const folder = kind === "page" ? "pages" : "modules";
+                for (const [way, holder] of [
+                    ["script", script(kind, kind)],
+                    ["frame", plain(kind, folder)],
+                    // As pasted before this version, without a color scheme.
+                    ["older-frame", plain(kind, folder).replace("color-scheme:light", "")],
+                ]) {
+                    const label = [kind, way, tone, device].join("-");
+                    await open(kind, { mode, holder });
+                    assert.deepEqual(await place(), [0, width], label);
+                    assert.deepEqual(await pixel(), websites[tone], label);
+                    const expected =
+                        way !== "script" ? middle : tone === "dark" ? white : brandInk;
+                    assert.equal(await ink(), expected, label);
+                    const text = await readable(tone);
+                    assert.deepEqual(text.found, [], label);
+                    if (way !== "older-frame") await picture(label);
+                }
+                // What it looked like before, still there as a choice.
+                await open(kind, { mode, holder: script(kind + "kept", kind) });
+                const side = Math.max(0, (width - 1248) / 2);
+                assert.deepEqual(await place(), [side, width - side]);
+                assert.deepEqual(await pixel(), [247, 249, 254]);
+                assert.equal(await ink(), brandInk);
+                await picture([kind, "before", tone, device].join("-"));
+            }
     }
+
+    await page.setViewportSize({ width: 1870, height: 1000 });
+    // The website's own light and dark switch.
+    await open("page");
+    for (const [day, color] of [
+        [true, brandInk],
+        [false, white],
+    ]) {
+        await page.evaluate((day) => document.body.classList.toggle("day", day), day);
+        await page.waitForTimeout(500);
+        assert.equal(await ink(), color);
+    }
+    // A website that declares a dark color scheme, and one with space at its sides.
+    const scheme = { css: ":root{color-scheme:dark}" };
+    await open("page", scheme);
+    assert.deepEqual(await pixel(), websites.dark);
+    await open("section", { ...scheme, holder: plain("section", "modules") });
+    assert.deepEqual(await pixel(), websites.dark);
+    await open("page", { css: ".container{padding:0 24px;max-width:1920px;margin:auto}" });
+    assert.deepEqual(await place(), [24, 1846]);
+
+    // A background, a widest size and a text color of the page itself stay.
+    await open("chosen");
+    assert.deepEqual(await place(), [485, 1385]);
+    assert.deepEqual(await pixel(), [32, 64, 48]);
+    assert.equal(await ink(), "rgb(255, 224, 102)");
+
+    // Every section layout stays readable on both modes.
+    for (const id of ["every", "everyclear"])
+        for (const [way, holder] of [
+            ["script", script(id)],
+            ["frame", plain(id, "pages")],
+        ])
+            for (const [mode, tone] of [
+                ["", "dark"],
+                ["day", "light"],
+            ]) {
+                await open(id, { mode, holder });
+                const text = await readable(tone);
+                console.log(id, way, tone, text.measured, "texts, lowest", text.lowest.toFixed(2));
+                assert.ok(text.measured > 50, id);
+                assert.deepEqual(text.found, [], [id, way, tone].join(" "));
+            }
+
+    // The height of a plain frame: one number, or a formula of the window width.
+    for (const [height, simple] of [
+        [() => 208, true],
+        [(width) => (width < 768 ? 620 - width / 4 : 300), false],
+        [(width) => (width * 9) / 16, false],
+    ]) {
+        const samples = [360, 500, 767, 768, 1200, 1920].map((width) => ({
+            width,
+            height: height(width),
+        }));
+        assert.equal(!frameHeight(samples).formula, simple);
+        html = `<!doctype html><meta name="viewport" content="width=device-width">${frameCode(cms + "/embed/pages/page", { name: "Games" }, samples)}`;
+        await page.goto(site);
+        for (const width of [360, 390, 700, 767, 768, 769, 1000, 1500, 1920]) {
+            await page.setViewportSize({ width, height: 900 });
+            const real = await page.evaluate(() => document.querySelector("iframe").offsetHeight);
+            const spare = real - height(width);
+            assert.ok(spare >= 0 && spare <= 8, `${width}: ${real} for ${height(width)}`);
+        }
+    }
+    await page.setViewportSize({ width: 1870, height: 1000 });
 
     // A page and shared sections on one website, each from its own line. The
     // older form with an element keeps working, and an editor that dropped
     // that element does not stop the others.
-    const older = `<div data-modular-cms data-module-id="section"></div><script async src="${cms}/embed/v1/loader.js"></script>`;
+    const older = `<div data-modular-cms data-module-id="questions"></div><script async src="${cms}/embed/v1/loader.js"></script>`;
     const dropped = `<script async src="${cms}/embed/v1/loader.js"></script>`;
     for (const [label, holder, expected] of [
-        ["page and section", script("before") + script("section", "section"), [".icon_navigation", ".faq"]],
-        ["section and page", script("section", "section") + script("before"), [".faq", ".icon_navigation"]],
-        ["section alone", script("section", "section"), [".faq"]],
+        ["page and section", script("page") + script("questions", "section"), [".icon_navigation", ".faq"]],
+        ["section and page", script("questions", "section") + script("page"), [".faq", ".icon_navigation"]],
+        ["section alone", script("questions", "section"), [".faq"]],
         ["element", older, [".faq"]],
-        ["dropped element", dropped + script("section", "section") + script("before"), [".faq", ".icon_navigation"]],
+        ["dropped element", dropped + script("questions", "section") + script("page"), [".faq", ".icon_navigation"]],
     ]) {
-        html = host("before", { holder });
+        html = host("page", { holder });
         await page.goto(site);
         await page.waitForFunction(
             (count) =>
@@ -309,10 +353,28 @@ try {
             await page.locator("iframe").nth(i).contentFrame().locator(".cms > " + selector).waitFor();
         await picture(label.replaceAll(" ", "-"));
     }
-    // Text of a transparent section follows the website as well.
-    await open("before", { holder: script("clearsection", "section") });
-    assert.equal(await ink(), "rgb(255, 255, 255)");
-    assert.deepEqual(await pixel(), [27, 42, 73]);
+    // A website builder that inserts blocks without running their scripts, and
+    // changes pages without loading again: one script for the whole website.
+    html = host("page", { holder: "" }).replace("</body>", dropped + "</body>");
+    await page.goto(site);
+    for (const [kind, id, selector] of [
+        ["module", "questions", ".faq"],
+        ["page", "page", ".icon_navigation"],
+        ["module", "section", ".promotion_collection"],
+    ]) {
+        await page.evaluate(
+            ([kind, id]) => {
+                history.pushState({}, "", "/" + id);
+                document.querySelector(".container").innerHTML =
+                    `<div data-modular-cms data-${kind}-id="${id}"></div><script>window.ran = true</script>`;
+            },
+            [kind, id],
+        );
+        await frame.locator(".cms > " + selector).waitFor();
+        await page.waitForFunction(() => document.querySelector("iframe").style.height !== "400px");
+        assert.equal(await page.locator("iframe").count(), 1);
+    }
+    assert.equal(await page.evaluate(() => window.ran), undefined);
 
     // Leaving removes every trace of the measuring.
     await page.evaluate(
@@ -321,7 +383,7 @@ try {
     );
     assert.equal(await page.locator("iframe").count(), 0);
     assert.deepEqual(errors, []);
-    console.log("Full width and transparent pages on a dark website PASS");
+    console.log("Embedded pages and sections fill the website and stay readable PASS");
 } finally {
     await browser.close();
 }

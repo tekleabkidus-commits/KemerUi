@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Globe, Plus, X } from "lucide-react";
 import { api, type Data } from "../model";
 import { useStudio } from "./context";
+import { frameCode, measure } from "./frame-code";
 import { useAction } from "./hooks";
-import { Button, CodeBox, CopyButton, Dialog, Problem } from "./ui";
+import { Button, CodeBox, CopyButton, Dialog, Loading, Problem } from "./ui";
 
 /**
  * The one line that shows a page or a shared section on another website. The
@@ -13,8 +14,11 @@ export const script = (item: Data) =>
     `<script async src="${location.origin}/embed/v1/loader.js?${item.kind === "modules" ? "section" : "page"}=${item.id}"></script>`;
 export const link = (item: Data) =>
     location.origin + (item.kind === "modules" ? "/embed/modules/" : "/p/") + item.id;
+/** For websites whose editor shows an element but never runs a script beside it. */
+const loader = () => `<script async src="${location.origin}/embed/v1/loader.js"></script>`;
+const element = (item: Data) => `<div data-modular-cms data-module-id="${item.id}"></div>`;
 const frame = (item: Data) =>
-    `<iframe src="${location.origin}/embed/${item.kind}/${item.id}" title="${item.name.replace(/[&"<>]/g, "")}" width="100%" height="800" style="border:0"></iframe>`;
+    `<iframe src="${location.origin}/embed/${item.kind}/${item.id}" title="${item.name.replace(/[&"<>]/g, "")}" width="100%" height="800" style="border:0;color-scheme:light"></iframe>`;
 
 /** "example.com/page" and "HTTPS://Example.com" both mean https://example.com. */
 export function website(value: string): string {
@@ -103,6 +107,41 @@ export function Websites() {
     );
 }
 
+/** The ready code of a shared section: a frame with the height it really has. */
+function SectionFrame({ item, primary }: { item: Data; primary: boolean }) {
+    const place = useRef<HTMLDivElement>(null);
+    const [code, setCode] = useState("");
+    const [error, setError] = useState("");
+    const [turn, setTurn] = useState(0);
+    useEffect(() => {
+        let active = true;
+        setError("");
+        measure(link(item), place.current!).then(
+            (samples) => active && setCode(frameCode(link(item), item, samples)),
+            (reason) => active && setError(reason.message),
+        );
+        return () => {
+            active = false;
+        };
+    }, [item.id, turn]);
+    return (
+        <div ref={place}>
+            {code ? (
+                <CodeBox
+                    value={code}
+                    label="Section code"
+                    copy="Copy code"
+                    kind={primary ? "primary" : ""}
+                />
+            ) : (
+                !error && <Loading what="Measuring the section…" />
+            )}
+            <Problem>{error}</Problem>
+            {error && <Button onClick={() => setTurn(turn + 1)}>Try again</Button>}
+        </div>
+    );
+}
+
 /** Everything needed to put a page on a website, with the script first. */
 export function SharePanel({ item, live }: { item: Data; live: boolean }) {
     const { workspace } = useStudio();
@@ -112,22 +151,35 @@ export function SharePanel({ item, live }: { item: Data; live: boolean }) {
         <div className="k-share">
             {!live && (
                 <p className="k-note">
-                    This {page ? "page" : "section"} is not live yet. You can copy the script now.
-                    It starts working when you publish.
+                    {page
+                        ? "This page is not live yet. You can copy the script now. It starts working when you publish."
+                        : "This section is not live yet. Publish it first. Its code needs the height of the published section."}
                 </p>
             )}
-            <section>
-                <h3>{page ? "Script for this page" : "Script for this section"}</h3>
-                <p>
-                    Paste it into the website where the {page ? "page" : "section"} should appear.
-                </p>
-                <CodeBox
-                    value={script(item)}
-                    label="Page script"
-                    copy="Copy script"
-                    kind={none ? "" : "primary"}
-                />
-            </section>
+            {page ? (
+                <section>
+                    <h3>Script for this page</h3>
+                    <p>Paste it into the website where the page should appear.</p>
+                    <CodeBox
+                        value={script(item)}
+                        label="Page script"
+                        copy="Copy script"
+                        kind={none ? "" : "primary"}
+                    />
+                </section>
+            ) : (
+                live && (
+                    <section>
+                        <h3>Code for this section</h3>
+                        <p>
+                            Paste it into the website where the section should appear. Later changes
+                            show by themselves. Copy the code again only when the section becomes
+                            taller.
+                        </p>
+                        <SectionFrame item={item} primary={!none} />
+                    </section>
+                )
+            )}
             <section className={none ? "k-attention" : undefined}>
                 <h3>Allowed websites</h3>
                 <p>
@@ -150,9 +202,46 @@ export function SharePanel({ item, live }: { item: Data; live: boolean }) {
                         </a>
                     )}
                 </div>
-                <h3>Plain frame</h3>
-                <p>For websites that do not accept scripts. The height does not adjust itself.</p>
-                <CodeBox value={frame(item)} label="Frame code" copy="Copy frame" />
+                {page ? (
+                    <>
+                        <h3>Plain frame</h3>
+                        <p>
+                            For websites that do not accept scripts. The height does not adjust
+                            itself.
+                        </p>
+                        <CodeBox value={frame(item)} label="Frame code" copy="Copy frame" />
+                    </>
+                ) : (
+                    <>
+                        <h3>Script</h3>
+                        <p>
+                            For websites that run scripts where you paste them. The height adjusts
+                            itself, and text turns light or dark with the website.
+                        </p>
+                        <CodeBox
+                            value={script(item)}
+                            label="Section script"
+                            copy="Copy script"
+                        />
+                        <h3>One script for the whole website</h3>
+                        <p>
+                            The same, for website builders that do not run scripts inside a block.
+                            Add this once in the website's settings for custom scripts, at the end
+                            of the page.
+                        </p>
+                        <CodeBox
+                            value={loader()}
+                            label="Script for the whole website"
+                            copy="Copy website script"
+                        />
+                        <p>Then paste this line into the block where the section should appear.</p>
+                        <CodeBox
+                            value={element(item)}
+                            label="Line for this section"
+                            copy="Copy section line"
+                        />
+                    </>
+                )}
             </details>
         </div>
     );

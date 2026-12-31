@@ -66,6 +66,7 @@
         "radius",
         "shadow",
         "max_width",
+        "brand_frame",
         "min_height",
         "density"
       ],

@@ -135,28 +135,12 @@ export function withModuleBackground(module: Data, color?: string) {
     return { ...module, style };
 }
 
-/** The background of a page, wherever an earlier version of the Studio kept it. */
-export const pageBackground = (settings: Data = {}): string | undefined =>
-    settings.theme_overrides?.background_color || settings.background_color;
-
-export function withPageBackground(settings: Data = {}, color?: string) {
-    const { background_color: _, ...rest } = settings;
-    const theme_overrides = { ...settings.theme_overrides };
-    if (color) theme_overrides.background_color = color;
-    else delete theme_overrides.background_color;
-    return { ...rest, theme_overrides };
-}
-
 export function ModuleBackground({
     color,
     set,
-    title = "Background",
-    path = "style.background_color",
 }: {
     color?: string;
     set: (color?: string) => void;
-    title?: string;
-    path?: string;
 }) {
     const [lastSolid, remember] = useState("#142a3e");
     const solid = typeof color === "string" && color.startsWith("#");
@@ -165,9 +149,9 @@ export function ModuleBackground({
         set(value || undefined);
     };
     return (
-        <div className="k-group" data-field={path}>
+        <div className="k-group" data-field="style.background_color">
             <label>
-                {title}
+                Background
                 <select
                     value={solid ? "solid" : color || ""}
                     onChange={(e) =>

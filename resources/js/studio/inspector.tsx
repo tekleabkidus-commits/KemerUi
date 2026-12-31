@@ -10,10 +10,8 @@ import {
     inspectorTabs,
     ModuleBackground,
     navigationLayout,
-    pageBackground,
     withBannerSelection,
     withModuleBackground,
-    withPageBackground,
     type InspectorTab,
 } from "../studio-editor";
 import { ModuleTypography } from "../typography-controls";
@@ -125,6 +123,28 @@ export function Dates({ v, set, ctx }: { v: Data; set: (next: Data) => void; ctx
     );
 }
 
+/** Pages and sections fill the space on another website, which shows behind them. */
+function BrandFrame({ style, set }: { style?: Data; set: (next: Data) => void }) {
+    return (
+        <label data-field="brand_frame">
+            <input
+                type="checkbox"
+                checked={style?.brand_frame ?? false}
+                onChange={(event) => {
+                    const { brand_frame: _, ...rest } = style || {};
+                    set(event.target.checked ? { ...rest, brand_frame: true } : rest);
+                }}
+            />
+            <span>
+                Keep the brand's width and background on websites
+                <small>
+                    Off: it fills the space on the website, and the website shows behind it.
+                </small>
+            </span>
+        </label>
+    );
+}
+
 /** Settings of the selected section, or of one card inside it. */
 export function SectionSettings({
     row,
@@ -133,6 +153,7 @@ export function SectionSettings({
     setTab,
     card,
     chooseCard,
+    alone,
     set,
 }: {
     row: Row;
@@ -141,6 +162,8 @@ export function SectionSettings({
     setTab: (tab: InspectorTab) => void;
     card: string;
     chooseCard: (id: string) => void;
+    /** A shared section, which can also stand on a website without a page. */
+    alone?: boolean;
     set: (next: Data) => void;
 }) {
     const { n } = row;
@@ -303,6 +326,12 @@ export function SectionSettings({
                                     color={n.style?.background_color}
                                     set={(color) => set(withModuleBackground(n, color))}
                                 />
+                                {alone && !chosenCard && (
+                                    <BrandFrame
+                                        style={n.style}
+                                        set={(style) => set({ ...n, style })}
+                                    />
+                                )}
                                 <ModuleTypography key={"type-" + n.id} module={n} set={set} />
                                 {!chosenCard && (
                                     <Style v={n} set={set} ctx={{ ...fx, node: true }} />
@@ -462,53 +491,17 @@ export function PageSettings({
                 <Fields
                     fields={[
                         { key: "title", label: "Title", type: "localized_string" },
-                        // A page over the full width has no widest size.
-                        ...(page && d.settings.full_width
-                            ? []
-                            : [
-                                  {
-                                      key: "max_width",
-                                      label: "Widest size in pixels",
-                                      type: "integer",
-                                  },
-                              ]),
+                        { key: "max_width", label: "Widest size in pixels", type: "integer" },
                     ]}
                     v={d.settings}
                     set={(next: Data) => set({ ...d, settings: next })}
                     ctx={ctx}
                 />
                 {page && (
-                    <>
-                        <label data-field="full_width">
-                            <input
-                                type="checkbox"
-                                checked={d.settings.full_width ?? false}
-                                onChange={(event) =>
-                                    settings({ full_width: event.target.checked })
-                                }
-                            />
-                            <span>
-                                Full width of the website
-                                <small>
-                                    With the script, the page reaches both sides of the window.
-                                </small>
-                            </span>
-                        </label>
-                        <ModuleBackground
-                            title="Page background"
-                            path="background_color"
-                            color={pageBackground(d.settings)}
-                            set={(color) =>
-                                set({ ...d, settings: withPageBackground(d.settings, color) })
-                            }
-                        />
-                        {pageBackground(d.settings) === "transparent" && (
-                            <small>
-                                Your website shows behind the page. With the script, text turns
-                                light on a dark website, unless you choose a text color below.
-                            </small>
-                        )}
-                    </>
+                    <BrandFrame
+                        style={d.settings.theme_overrides}
+                        set={(theme_overrides) => settings({ theme_overrides })}
+                    />
                 )}
                 {d.footer && kind !== "footers" && (
                     <>
@@ -598,7 +591,7 @@ export function PageSettings({
                 )}
                 <Style
                     v={{ style: d.settings.theme_overrides }}
-                    ctx={page ? { ...ctx, background: true } : ctx}
+                    ctx={ctx}
                     set={(next: Data) => settings({ theme_overrides: next.style })}
                 />
                 <details>

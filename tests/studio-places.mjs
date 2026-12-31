@@ -1,11 +1,13 @@
 // The parts pages are made of: Library, Images and Data.
 import assert from "node:assert/strict";
+import http from "node:http";
 import {
     browser,
     button,
     dialog,
     fixture,
     newPage,
+    origin,
     outline,
     place,
     read,
@@ -40,12 +42,52 @@ await run("places", async (passed, picture) => {
     await button(page, "Publish").click();
     await dialog(page).getByRole("heading", { name: "Published" }).waitFor();
     await button(dialog(page), "Close").click();
-    // One line that makes its own place, as for a page.
+    // A section has a ready frame code, with the height it really has.
     await button(page, "Share").click();
-    assert.match(
-        await dialog(page).getByLabel("Page script").inputValue(),
-        new RegExp('^<script async src="[^"]+/embed/v1/loader\\.js\\?section=' + shared + '"></script>$'),
+    const website = dialog(page).getByLabel("Website address");
+    await website.fill("localhost:8598");
+    await button(dialog(page), "Allow website").click();
+    await button(dialog(page), "Remove http://localhost:8598").waitFor();
+    const code = await dialog(page).getByLabel("Section code").inputValue();
+    assert.match(code, new RegExp('^<iframe src="[^"]+/embed/modules/' + shared + '" title="Rules everywhere" width="100%" height="\\d+" style="[^"]+"></iframe>$'));
+    await picture(page, "section-code");
+    await dialog(page).getByText("Other ways to share").click();
+    for (const [label, value] of [
+        ["Section script", `<script async src="${origin}/embed/v1/loader.js?section=${shared}"></script>`],
+        ["Script for the whole website", `<script async src="${origin}/embed/v1/loader.js"></script>`],
+        ["Line for this section", `<div data-modular-cms data-module-id="${shared}"></div>`],
+    ])
+        assert.equal(await dialog(page).getByLabel(label).inputValue(), value);
+    // On a website that never runs a script.
+    const host = http.createServer((_, response) =>
+        response
+            .setHeader("Content-Type", "text/html")
+            .end('<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0;background:#1b2a49">' + code),
     );
+    await new Promise((done) => host.listen(8598, done));
+    const visitor = await browser.newContext();
+    const site = watch(await visitor.newPage());
+    for (const width of [1870, 1000, 390]) {
+        await site.setViewportSize({ width, height: 900 });
+        await site.goto("http://localhost:8598/");
+        const box = site.frameLocator("iframe").locator(".cms");
+        await box.locator("section").waitFor();
+        await site.waitForTimeout(300);
+        const inside = await box.evaluate((el) => ({
+            width: el.getBoundingClientRect().width,
+            background: getComputedStyle(el).backgroundColor,
+            hidden: document.documentElement.scrollHeight - innerHeight,
+            spare: innerHeight - el.getBoundingClientRect().height,
+        }));
+        assert.equal(inside.width, width);
+        assert.equal(inside.background, "rgba(0, 0, 0, 0)");
+        assert.equal(inside.hidden, 0, width + " hides " + inside.hidden);
+        assert.ok(inside.spare < 80, width + " leaves " + inside.spare);
+    }
+    await picture(site, "section-on-a-website");
+    await visitor.close();
+    host.close();
+    passed("the code of a section shows all of it on a website without scripts");
     await button(dialog(page), "Close").click();
     await button(page, "Back to Sections").click();
     passed("a shared section is made and published");
