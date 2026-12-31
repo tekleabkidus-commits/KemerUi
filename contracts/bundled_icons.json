@@ -38,7 +38,8 @@
   },
   "game_jetx": {
     "name": "JetX",
-    "src": "/design-presets/fast-games/jetx.webp"
+    "src": "/design-presets/fast-games/jetx-motion.webp",
+    "still": "/design-presets/fast-games/jetx-motion-still.webp"
   },
   "game_hi_lo": {
     "name": "Hi Lo",
@@ -91,5 +92,25 @@
   "game_jungle_wheel": {
     "name": "Jungle Wheel",
     "src": "/design-presets/fast-games/jungle-wheel.webp"
+  },
+  "game_multi_hot_5_deluxe": {
+    "name": "Multi Hot 5 Deluxe",
+    "src": "/design-presets/fast-games/multi-hot-5-deluxe.webp",
+    "still": "/design-presets/fast-games/multi-hot-5-deluxe-still.webp"
+  },
+  "game_bingo_star": {
+    "name": "Bingo Star",
+    "src": "/design-presets/fast-games/bingo-star.webp",
+    "still": "/design-presets/fast-games/bingo-star-still.webp"
+  },
+  "game_crash_chicken": {
+    "name": "Crash Chicken",
+    "src": "/design-presets/fast-games/crash-chicken.webp",
+    "still": "/design-presets/fast-games/crash-chicken-still.webp"
+  },
+  "game_fortune_coins_2": {
+    "name": "Fortune Coins 2",
+    "src": "/design-presets/fast-games/fortune-coins-2.webp",
+    "still": "/design-presets/fast-games/fortune-coins-2-still.webp"
   }
 }
