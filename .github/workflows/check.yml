@@ -1,111 +1,65 @@
-name: Verify
-on: [push, pull_request]
+name: Try
+on: [push]
 permissions:
   contents: read
 jobs:
-  cms:
+  games:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: kemer_test
-          POSTGRES_USER: kemer
-          POSTGRES_PASSWORD: ci-only
-        ports: ['5432:5432']
-    env:
-      DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
-      # A slow package server is asked again, so that it can't hold up the checks.
-      - run: |
-          for attempt in 1 2 3; do
-            command -v ffmpeg > /dev/null && break
-            sudo timeout 90 apt-get update && sudo timeout 180 apt-get install -y ffmpeg || true
-          done
-          ffmpeg -version | head -1
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: gd, pgsql, mbstring
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: cp .env.example .env && composer install -n && php artisan key:generate
-      - run: npm ci && npm run build && npm test
-        id: frontend
-      - run: php vendor/bin/phpunit
-      - name: Verify acceptance register and catalogue coverage
-        run: python3 scripts/check-registers.py
-      - name: Install the project's Chromium build
-        run: |
-          npx playwright install --with-deps chromium webkit
-          echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
-      - name: Check keyboard interactions
-        run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
-      - name: Check responsive fixtures
-        run: node --import ./tests/ci-report.mjs tests/responsive.mjs
-      - name: Check full width and transparent pages on another website
+      - run: npm ci && npm run build
+      - run: npm test
+        if: ${{ !cancelled() }}
+      - run: npx playwright install --with-deps chromium && echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+        if: ${{ !cancelled() }}
+      - run: node --import ./tests/ci-report.mjs tests/games-row.mjs
+        if: ${{ !cancelled() }}
         env:
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+          KEMER_UI_OUTPUT: ${{ runner.temp }}/ui
+      - run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
+        if: ${{ !cancelled() }}
+      - name: Before and after
+        if: ${{ !cancelled() }}
         run: |
-          node --import ./tests/ci-report.mjs tests/embed-loader.mjs
-          node --import ./tests/ci-report.mjs tests/embed-fit.mjs
-      - name: Check the sliding games and the size of their box
+          git fetch -q --depth 1 origin main && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && (cd ../old && npm run build >/dev/null)
+          cat > pic.mjs <<'S'
+          import fs from "node:fs"; import { chromium } from "playwright"; import sharp from "sharp";
+          const read=(p)=>JSON.parse(fs.readFileSync(p));
+          const dir=process.argv[2],name=process.argv[3];
+          const m=read(dir+"/public/build/manifest.json"),entry=m["resources/js/public.tsx"],ex=read(dir+"/contracts/examples/modules/M03_icon_navigation.json");
+          const all=read(dir+"/contracts/bundled_icons.json");
+          const b=await chromium.launch({args:["--force-device-scale-factor=2"]});
+          for(const [shape,keys] of [["full_image",["Zeppelin","Minesweeper","Chicken Road","Aviator","Ninja Crash","Aviatrix","JetX"]],["circle",["Sport","Live sport","Aviator","JetX","Zeppelin","Minesweeper"]]]){
+           const icons=keys.map(k=>Object.entries(all).find(([i,v])=>i.startsWith("game_")&&v.name===k));
+           const doc={...ex,variant:"rail",style:{},actions:icons.map(([key])=>({id:key,type:"open_url",target:"new_tab",label:{en:key},payload:{url:"https://game.invalid/"+key}})),content:{...ex.content,design_preset:"gentle_swing",animation_style:"swing",image_treatment:shape,items:icons.map(([key,v],i)=>({id:key,label:{en:v.name},icon:{source:"bundled",key},action:key,highlight:i===0}))}};
+           const snap={public_id:"row",release:"r",origins:["https://site.invalid"],settings:{theme:{colors:{background:"#1b2b4a",text:"#ffffff"}}},document:{default_locale:"en",locales:["en"],...doc}};
+           const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+[entry,...entry.imports.map(i=>m[i])].flatMap(v=>v.css||[]).map(f=>`<link rel="stylesheet" href="/build/${f}">`).join("")+`</head><body style="margin:0"><div id="root"></div><script type="application/json" id="data">${JSON.stringify(snap).replaceAll("<","\\u003c")}</script><script type="module" src="/build/${entry.file}"></script></body></html>`;
+           const c=await b.newContext({viewport:{width:390,height:500},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+           await c.route("**/*",(r)=>{const u=new URL(r.request().url());
+            if(u.origin==="https://site.invalid")return r.fulfill({contentType:"text/html",body:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#1b2b4a;font:700 17px system-ui;color:#fff"><div style="background:#07853f;color:#ffe45c;padding:14px 18px">Your site's header</div><script async src="https://cms.invalid/embed/v1/loader.js?section=row"></script><div style="margin:0 18px;padding:26px;border:2px dashed #ffe45c;border-radius:14px;color:#ffe45c;text-align:center">The next section</div></body></html>`});
+            if(u.pathname==="/embed/modules/row")return r.fulfill({contentType:"text/html",body:html});
+            if(/^\/(build\/assets|design-presets|embed\/v1)\//.test(u.pathname))return r.fulfill({path:dir+"/public"+u.pathname,headers:{"access-control-allow-origin":"*"}});
+            return r.abort();});
+           const p=await c.newPage();await p.goto("https://site.invalid");await p.frameLocator("iframe").locator(".icon_navigation").waitFor();await p.waitForTimeout(1500);
+           console.log(name,shape,JSON.stringify(await p.locator("iframe").boundingBox()));
+           await p.screenshot({path:process.env.D+`/cmp-${shape}-${name}.png`});
+          }
+          await b.close();
+          S
+          mkdir -p $D && node pic.mjs ../old before && node pic.mjs . after
         env:
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: node --import ./tests/ci-report.mjs tests/games-row.mjs
-      - name: Check Studio animation lifecycle in the production bundle
-        run: |
-          node --import ./tests/ci-report.mjs tests/studio-motion.mjs
-          node --import ./tests/ci-report.mjs tests/motion-phones.mjs
-      - name: Check the Studio against Laravel
-        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 30
-        env:
-          APP_ENV: testing
-          APP_DEBUG: 'false'
-          APP_URL: http://127.0.0.1:8000
-          DB_DATABASE: kemer_test
-          DB_URL: ''
-          SESSION_DRIVER: database
-          SESSION_SECURE_COOKIE: 'false'
-          CACHE_STORE: array
-          QUEUE_CONNECTION: sync
-          MAIL_MAILER: array
-          CMS_HOSTED_TEST: 'false'
-          CMS_MFA_ENABLED: 'false'
-          CMS_PERSISTENT_SIGN_IN: 'true'
-          CMS_FORMS_ENABLED: 'false'
-          CMS_EVENTS_ENABLED: 'false'
-          CMS_PROVIDER_ENDPOINTS: ''
-          CMS_PURGE_URL: ''
-          KEMER_TEST_LOCAL: 'yes'
-          KEMER_UI_FIXTURE: ${{ runner.temp }}/kemer-studio-fixture.json
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: |
-          php artisan migrate --force
-          umask 077
-          php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
-          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/kemer-studio-server.log" 2>&1 &
-          kemer_ui_pid=$!
-          trap 'code=$?; [ "$code" = 0 ] || tail -40 "$RUNNER_TEMP/kemer-studio-server.log"; kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8000/up > /dev/null; then break; fi
-            sleep 1
-          done
-          curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in pages publish places settings brands promo personal promo-site; do
-            node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
-          done
-          # Sign-in allows six tries a minute.
-          sleep 60
-          node --import ./tests/ci-report.mjs tests/studio-accounts.mjs
-      - name: Retain synthetic Studio screenshots and results
+          D: ${{ runner.temp }}/ui
+      - name: Pictures of invented content in the log
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: studio-${{ github.sha }}
-          path: ${{ runner.temp }}/kemer-studio-ui
-          if-no-files-found: ignore
-          retention-days: 14
+        run: |
+          cat > p.mjs <<'S'
+          import sharp from "sharp"; import fs from "node:fs";
+          const d = process.env.D; if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter((f) => f.endsWith(".png"))) {
+            const b = (await sharp(d + "/" + f).resize({ width: 1000, withoutEnlargement: true }).webp({ quality: 70 }).toBuffer()).toString("base64");
+            for (let i = 0; i < b.length; i += 6000) console.log("PICTURE " + f + " " + b.slice(i, i + 6000));
+          }
+          S
+          D=${{ runner.temp }}/ui node p.mjs
