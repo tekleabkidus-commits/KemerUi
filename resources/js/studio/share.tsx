@@ -5,11 +5,12 @@ import { useStudio } from "./context";
 import { useAction } from "./hooks";
 import { Button, CodeBox, CopyButton, Dialog, Problem } from "./ui";
 
-/** The one line that shows a page on another website. */
+/**
+ * The one line that shows a page or a shared section on another website. The
+ * script makes its own place: website editors often drop an empty element.
+ */
 export const script = (item: Data) =>
-    item.kind === "modules"
-        ? `<div data-modular-cms data-module-id="${item.id}"></div>\n<script async src="${location.origin}/embed/v1/loader.js"></script>`
-        : `<script async src="${location.origin}/embed/v1/loader.js?page=${item.id}"></script>`;
+    `<script async src="${location.origin}/embed/v1/loader.js?${item.kind === "modules" ? "section" : "page"}=${item.id}"></script>`;
 export const link = (item: Data) =>
     location.origin + (item.kind === "modules" ? "/embed/modules/" : "/p/") + item.id;
 const frame = (item: Data) =>

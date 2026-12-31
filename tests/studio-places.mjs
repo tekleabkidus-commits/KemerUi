@@ -39,6 +39,11 @@ await run("places", async (passed, picture) => {
     const shared = id();
     await button(page, "Publish").click();
     await dialog(page).getByRole("heading", { name: "Published" }).waitFor();
+    // One line that makes its own place, as for a page.
+    assert.match(
+        await dialog(page).getByLabel("Page script").inputValue(),
+        new RegExp('^<script async src="[^"]+/embed/v1/loader\\.js\\?section=' + shared + '"></script>$'),
+    );
     await button(dialog(page), "Close").click();
     await button(page, "Back to Sections").click();
     passed("a shared section is made and published");

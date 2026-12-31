@@ -293,10 +293,12 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
         </div>
     );
 }
-/** A page without a background of its own lets the website behind it show. */
-export const clearPage = (settings: Data = {}) =>
-    (settings.theme_overrides?.background_color || settings.background_color) ===
-    "transparent";
+/** A page or single section without a background lets the website behind it show. */
+export const clearDocument = (d: Data) =>
+    (d.kind === "module"
+        ? d.style?.background_color
+        : d.settings?.theme_overrides?.background_color ||
+          d.settings?.background_color) === "transparent";
 export function Page({ snapshot, lang, selected, select, tone }: Data) {
     const root = useRef<HTMLDivElement>(null),
         [width, size] = useState(390),
@@ -341,7 +343,7 @@ export function Page({ snapshot, lang, selected, select, tone }: Data) {
     // brand's text color unless it would disappear on that dark or light tone.
     const own = d.settings?.theme_overrides?.text_color;
     const themeInk = p.text || "#17243c";
-    if (tone && !own && clearPage(d.settings)) {
+    if (tone && !own && clearDocument(d)) {
         const lightInk = contrastingInk(themeInk) === "#000000";
         if (lightInk !== (tone === "dark"))
             Object.assign(css, {

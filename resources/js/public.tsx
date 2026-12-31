@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { clearPage, Page } from "./render";
+import { clearDocument, Page } from "./render";
 import "./public.css";
 const snapshot = JSON.parse(document.getElementById("data")!.textContent!);
 const root = document.getElementById("root")!,
@@ -129,7 +129,6 @@ if (
         seq = 0,
         last = 0,
         raf = 0;
-    const pageSettings = snapshot.document.settings;
     function send(type: string, payload: object) {
         parent.postMessage(
             {
@@ -252,8 +251,8 @@ if (
         release_id: snapshot.release,
         capabilities: [
             "resize",
-            ...(pageSettings?.full_width ? ["full-width"] : []),
-            ...(clearPage(pageSettings) ? ["host-tone"] : []),
+            ...(snapshot.document.settings?.full_width ? ["full-width"] : []),
+            ...(clearDocument(snapshot.document) ? ["host-tone"] : []),
         ],
     });
 }

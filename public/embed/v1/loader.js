@@ -1,17 +1,19 @@
 (() => {
     // One line shows one page: <script async src=".../loader.js?page=PAGE_ID"></script>
-    // The page appears where the script stands, or at the end of the body when
+    // or one shared section, with ?section=SECTION_ID. It appears where the script stands, or at the end of the body when
     // the script is in the head. Existing data-modular-cms elements still work.
     const script = document.currentScript;
     const source = new URL(script.src);
     const origin = source.origin;
     const key = Symbol.for("modular-cms:" + origin);
-    const page = source.searchParams.get("page");
-    if (page) {
+    const page = source.searchParams.get("page"),
+        section = source.searchParams.get("section");
+    if (page || section) {
         const place = () => {
             const holder = document.createElement("div");
             holder.dataset.modularCms = "";
-            holder.dataset.pageId = page;
+            if (page) holder.dataset.pageId = page;
+            else holder.dataset.moduleId = section;
             if (script.dataset.title) holder.dataset.title = script.dataset.title;
             if (script.isConnected && document.body?.contains(script))
                 script.after(holder);
@@ -113,7 +115,7 @@
             frame.hidden = true;
             el.append(failure);
             console.warn(
-                "Kemer: page " + id + " did not load. Check that it is published and that " +
+                "Kemer: " + (d.pageId ? "page " : "section ") + id + " did not load. Check that it is published and that " +
                     location.origin + " is listed under Share, Allowed websites.",
             );
         }, 10000);

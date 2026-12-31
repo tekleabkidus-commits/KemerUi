@@ -12,7 +12,7 @@ The Studio at `/admin` makes pages and shows them on other websites. It is in En
 | Publish | One press | The page goes live before the button is ready again, together with the parts it needs |
 | Share | Allow the website once, copy the script | The page appears where the script is pasted, with the right height |
 
-The script of a page never changes. Later versions appear without touching the website again.
+The script of a page never changes. Later versions appear without touching the website again. A shared section has a one-line script of its own, which places itself in the same way.
 
 Two **Page settings** fit a page into the website around it. **Full width of the website** lets it reach both sides of the window, past the container that holds the script, unless that container hides what sticks out. **Page background → Transparent** shows the website behind the page. Text then turns light on a dark website and dark on a light one, unless the page has its own text color. Both need the script; the plain frame keeps the width it gets.
 

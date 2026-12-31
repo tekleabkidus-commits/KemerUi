@@ -72,6 +72,9 @@ const pages = {
     },
     every: { nodes: all, settings: fitted },
     everyclear: { nodes: clearAll, settings: fitted },
+    // Shared sections, embedded without a page around them.
+    section: faq,
+    clearsection: promo,
 };
 const document_ = (id) => {
     const snapshot = {
@@ -90,7 +93,8 @@ const document_ = (id) => {
         `</head><body style="margin:0"><div id="root"></div><script type="application/json" id="data">${JSON.stringify(snapshot).replaceAll("<", "\\u003c")}</script><script type="module" src="/build/${entry.file}"></script></body></html>`
     );
 };
-const script = (id) => `<script async src="${cms}/embed/v1/loader.js?page=${id}"></script>`;
+const script = (id, kind = "page") =>
+    `<script async src="${cms}/embed/v1/loader.js?${kind}=${id}"></script>`;
 const host = (id, { css = "", holder = script(id) } = {}) =>
     `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 body{margin:0;background:${navy};color:#fff;font:600 16px system-ui}body.day{background:#fff;color:#111}
@@ -115,7 +119,9 @@ try {
         const url = new URL(route.request().url());
         if (url.origin === site) return route.fulfill({ contentType: "text/html", body: html });
         if (url.origin !== cms) return route.abort();
-        const id = url.pathname.match(/^\/embed\/pages\/(\w+)$/)?.[1];
+        const [, kind, id] = url.pathname.match(/^\/embed\/(pages|modules)\/(\w+)$/) || [];
+        if (id && (kind === "modules") !== (pages[id].kind === "module"))
+            return route.fulfill({ status: 404, body: "" });
         if (id) return route.fulfill({ contentType: "text/html", body: document_(id) });
         if (/^\/(build\/assets|design-presets)\//.test(url.pathname) || url.pathname === "/embed/v1/loader.js")
             return route.fulfill({
@@ -249,6 +255,7 @@ try {
                 return 0.2126 * r + 0.7152 * g + 0.0722 * b;
             };
             const found = [];
+            let measured = 0;
             const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
             while (walker.nextNode()) {
                 const el = walker.currentNode.parentElement;
@@ -262,6 +269,7 @@ try {
                 }
                 // Only text that lies on the website itself.
                 if (back) continue;
+                measured++;
                 const [a, b] = [light(getComputedStyle(el).color), light("rgb(27, 42, 73)")];
                 const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
                 if (contrast < 4.5)
@@ -269,10 +277,42 @@ try {
                         `${el.closest("section")?.id} ${el.tagName}.${el.className}: ${contrast.toFixed(1)}`,
                     );
             }
-            return [...new Set(found)];
+            return { measured, found: [...new Set(found)] };
         });
-        assert.deepEqual(low, [], id);
+        console.log(id, low.measured, "texts on the website itself");
+        assert.ok(low.measured > 50, id);
+        assert.deepEqual(low.found, [], id);
     }
+
+    // A page and shared sections on one website, each from its own line. The
+    // older form with an element keeps working, and an editor that dropped
+    // that element does not stop the others.
+    const older = `<div data-modular-cms data-module-id="section"></div><script async src="${cms}/embed/v1/loader.js"></script>`;
+    const dropped = `<script async src="${cms}/embed/v1/loader.js"></script>`;
+    for (const [label, holder, expected] of [
+        ["page and section", script("before") + script("section", "section"), [".icon_navigation", ".faq"]],
+        ["section and page", script("section", "section") + script("before"), [".faq", ".icon_navigation"]],
+        ["section alone", script("section", "section"), [".faq"]],
+        ["element", older, [".faq"]],
+        ["dropped element", dropped + script("section", "section") + script("before"), [".faq", ".icon_navigation"]],
+    ]) {
+        html = host("before", { holder });
+        await page.goto(site);
+        await page.waitForFunction(
+            (count) =>
+                [...document.querySelectorAll("iframe")].filter((f) => f.style.height !== "400px")
+                    .length === count,
+            expected.length,
+        );
+        assert.equal(await page.locator("iframe").count(), expected.length, label);
+        for (const [i, selector] of expected.entries())
+            await page.locator("iframe").nth(i).contentFrame().locator(".cms > " + selector).waitFor();
+        await picture(label.replaceAll(" ", "-"));
+    }
+    // Text of a transparent section follows the website as well.
+    await open("before", { holder: script("clearsection", "section") });
+    assert.equal(await ink(), "rgb(255, 255, 255)");
+    assert.deepEqual(await pixel(), [27, 42, 73]);
 
     // Leaving removes every trace of the measuring.
     await page.evaluate(

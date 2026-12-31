@@ -3,6 +3,9 @@
      The website must be listed under Share, Allowed websites. -->
 <script async src="https://cms.example/embed/v1/loader.js?page=2f7c0c1e-0000-4000-8000-000000000001"></script>
 
+<!-- A shared section has its own line too. -->
+<script async src="https://cms.example/embed/v1/loader.js?section=2f7c0c1e-0000-4000-8000-000000000002"></script>
+
 <!-- Sites that manage their own elements can load the script once and mark each
      place instead. Keep instance IDs unique. Remove an element to unmount it. -->
 <div
