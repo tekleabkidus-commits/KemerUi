@@ -675,8 +675,9 @@ label{display:grid;font-size:13px;color:#4b5c53}select{font:600 16px system-ui,s
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
-  --f1:var(--kd-accent,#ffd75e);
-  --f2:currentColor;
+  --f1:var(--kd-accent,#ffbf3a);
+  --f2:color-mix(in srgb,currentColor 35%,var(--f1));
+  --f3:#ff7d5c;
 }
 
 /* ../../claude/kemerui/resources/js/promo/promo.css */
@@ -3082,7 +3083,7 @@ svg.ic {
         about: "A ticket in navy, green and gold.",
         title: "የዛሬው ቦነስ",
         line: "ይህ የቦነስ ፕሮሞ ኮድ ለእርስዎ ነው",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "ticket",
         art: "ticket",
         image: null,
@@ -3106,7 +3107,7 @@ svg.ic {
         about: "The village under the star, with a tibeb border.",
         title: "መልካም ገና!",
         line: "የበዓል ስጦታዎ ይህ ፕሮሞ ኮድ ነው",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "genna",
         art: "genna",
         image: null,
@@ -3131,7 +3132,7 @@ svg.ic {
         about: "Yellow adey abeba flowers and a petal edge.",
         title: "መልካም አዲስ ዓመት!",
         line: "የአዲስ ዓመት ቦነስ ኮድዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "adey",
         art: "adey",
         image: null,
@@ -3156,7 +3157,7 @@ svg.ic {
         about: "A scoreboard on the pitch, for any big game.",
         title: "የጨዋታ ቀን ቦነስ",
         line: "ዛሬ ለሚጫወቱ ሁሉ የተዘጋጀ ኮድ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "match",
         image: null,
@@ -3180,7 +3181,7 @@ svg.ic {
         about: "A clock that shows the real Ethiopian time.",
         title: "የዚህ ሰዓት ቦነስ",
         line: "ጊዜው ከማለፉ በፊት ይጠቀሙበት",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "clock",
         art: "clock",
         image: null,
@@ -3204,7 +3205,7 @@ svg.ic {
         about: "Velvet umbrellas and splashing water, with a gold fringe.",
         title: "መልካም ጥምቀት!",
         line: "የጥምቀት ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "timket",
         art: "timket",
         image: null,
@@ -3229,7 +3230,7 @@ svg.ic {
         about: "A mesob and candles at dawn, in an arched window.",
         title: "መልካም ፋሲካ!",
         line: "የፋሲካ ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "fasika",
         art: "fasika",
         image: null,
@@ -3254,7 +3255,7 @@ svg.ic {
         about: "The demera fire with yellow flowers, and a flame edge.",
         title: "መልካም መስቀል!",
         line: "የመስቀል ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "meskel",
         art: "meskel",
         image: null,
@@ -3279,7 +3280,7 @@ svg.ic {
         about: "A jebena, cups and popcorn.",
         title: "የሳምንቱ መጨረሻ ቦነስ",
         line: "ከቡናዎ ጋር ቦነስዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "coffee",
         art: "coffee",
         image: null,
@@ -3303,7 +3304,7 @@ svg.ic {
         about: "Birr notes and coins, for your biggest amounts.",
         title: "ትልቅ ቦነስ",
         line: "ዛሬ ብቻ፣ ፈጥነው ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "cash",
         art: "cash",
         image: null,
@@ -3327,7 +3328,7 @@ svg.ic {
         about: "A full stadium at night, floodlights and glowing stars. For everybody, whichever club they support.",
         title: "ሻምፒዮንስ ሊግ ተመልሷል!",
         line: "የሻምፒዮንስ ሊግ ቦነስ ለሁሉም ተጫዋቾች",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "ucl",
         art: "ucl",
         image: null,
@@ -3351,7 +3352,7 @@ svg.ic {
         about: "The glowing stadium from the air, under a full moon. For any match night, all season.",
         title: "ሻምፒዮንስ ሊግ ዛሬ ምሽት!",
         line: "የዛሬ ምሽት ጨዋታዎች ቦነስ ለሁሉም ተጫዋቾች",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "ucl",
         art: "ucl-tonight",
         image: null,
@@ -3375,7 +3376,7 @@ svg.ic {
         about: "Fans in the stands under seven beams of light. For a code that runs for several days.",
         title: "የሻምፒዮንስ ሊግ ሳምንት!",
         line: "የሻምፒዮንስ ሊግ ሳምንት ቦነስ ለሁሉም ተጫዋቾች",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "ucl",
         art: "ucl-week",
         image: null,
@@ -3399,7 +3400,7 @@ svg.ic {
         about: "Out of the tunnel into a storm, with lightning over the stadium. For the knockout rounds.",
         title: "የጥሎ ማለፍ ምሽቶች!",
         line: "የሻምፒዮንስ ሊግ ጥሎ ማለፍ ቦነስ ለሁሉም",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "ucl",
         art: "ucl-knockout",
         image: null,
@@ -3423,7 +3424,7 @@ svg.ic {
         about: "The ball on the grass, gold fireworks and silver and gold letters. For one night.",
         title: "የሻምፒዮንስ ሊግ ፍጻሜ!",
         line: "የፍጻሜው ምሽት ቦነስ ለሁሉም ተጫዋቾች",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "ucl",
         art: "ucl-final",
         image: null,
@@ -3447,7 +3448,7 @@ svg.ic {
         about: "A fan lifts the scarf under the lights. For the day the club wins.",
         title: "አርሰናል አሸነፈ!",
         line: "የደስታ ቦነስ ለአርሰናል ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "arsenal-happy",
         image: null,
@@ -3473,7 +3474,7 @@ svg.ic {
         about: "Two friends under one scarf while the sun comes back. For the day the club loses.",
         title: "አይዞን አርሰናል!",
         line: "የማጽናኛ ቦነስ ለአርሰናል ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "arsenal-sad",
         image: null,
@@ -3499,7 +3500,7 @@ svg.ic {
         about: "A fan lifts the scarf under the lights. For the day the club wins.",
         title: "ማን ዩናይትድ አሸነፈ!",
         line: "የደስታ ቦነስ ለማን ዩናይትድ ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "united-happy",
         image: null,
@@ -3525,7 +3526,7 @@ svg.ic {
         about: "Two friends under one scarf while the sun comes back. For the day the club loses.",
         title: "አይዞን ማን ዩናይትድ!",
         line: "የማጽናኛ ቦነስ ለማን ዩናይትድ ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "united-sad",
         image: null,
@@ -3551,7 +3552,7 @@ svg.ic {
         about: "A fan lifts the scarf under the lights. For the day the club wins.",
         title: "ማን ሲቲ አሸነፈ!",
         line: "የደስታ ቦነስ ለማን ሲቲ ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "city-happy",
         image: null,
@@ -3577,7 +3578,7 @@ svg.ic {
         about: "Two friends under one scarf while the sun comes back. For the day the club loses.",
         title: "አይዞን ማን ሲቲ!",
         line: "የማጽናኛ ቦነስ ለማን ሲቲ ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "city-sad",
         image: null,
@@ -3603,7 +3604,7 @@ svg.ic {
         about: "A fan lifts the scarf under the lights. For the day the club wins.",
         title: "ቼልሲ አሸነፈ!",
         line: "የደስታ ቦነስ ለቼልሲ ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "chelsea-happy",
         image: null,
@@ -3629,7 +3630,7 @@ svg.ic {
         about: "Two friends under one scarf while the sun comes back. For the day the club loses.",
         title: "አይዞን ቼልሲ!",
         line: "የማጽናኛ ቦነስ ለቼልሲ ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "chelsea-sad",
         image: null,
@@ -3655,7 +3656,7 @@ svg.ic {
         about: "A fan lifts the scarf under the lights. For the day the club wins.",
         title: "ሊቨርፑል አሸነፈ!",
         line: "የደስታ ቦነስ ለሊቨርፑል ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "liverpool-happy",
         image: null,
@@ -3681,7 +3682,7 @@ svg.ic {
         about: "Two friends under one scarf while the sun comes back. For the day the club loses.",
         title: "አይዞን ሊቨርፑል!",
         line: "የማጽናኛ ቦነስ ለሊቨርፑል ደጋፊዎች ብቻ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "match",
         art: "liverpool-sad",
         image: null,
@@ -3707,7 +3708,7 @@ svg.ic {
         about: "Lanterns, a crescent and a mosque at sunset, in an arched window.",
         title: "ኢድ ሙባረክ!",
         line: "የኢድ ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "fasika",
         art: "fitr",
         image: null,
@@ -3732,7 +3733,7 @@ svg.ic {
         about: "A ram on a green hill as the sun comes up.",
         title: "መልካም አረፋ!",
         line: "የአረፋ ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "cash",
         art: "arafa",
         image: null,
@@ -3757,7 +3758,7 @@ svg.ic {
         about: "Green domes under strings of light and an eight-point star.",
         title: "መልካም መውሊድ!",
         line: "የመውሊድ ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "fasika",
         art: "mawlid",
         image: null,
@@ -3782,7 +3783,7 @@ svg.ic {
         about: "Fireworks over the city and gold numbers.",
         title: "መልካም {year}!",
         line: "የአዲሱ የፈረንጆች ዓመት ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "clock",
         art: "newyear",
         image: null,
@@ -3807,7 +3808,7 @@ svg.ic {
         about: "Two heart balloons between red roses.",
         title: "መልካም የፍቅረኞች ቀን!",
         line: "የፍቅር ቀን ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "adey",
         art: "love",
         image: null,
@@ -3832,7 +3833,7 @@ svg.ic {
         about: "The 8 of March, made of flowers.",
         title: "መልካም የሴቶች ቀን!",
         line: "ለሴቶች ቀን የተዘጋጀ ስጦታ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "adey",
         art: "women",
         image: null,
@@ -3857,7 +3858,7 @@ svg.ic {
         about: "A lit tree and presents in the snow.",
         title: "መልካም ክሪስማስ!",
         line: "የክሪስማስ ስጦታዎን ይውሰዱ",
-        button: "{amount} ብር ሪደም ያድርጉ",
+        button: "{amount} ብር ስጠኝ",
         shape: "ticket",
         art: "xmas",
         image: null,
@@ -4094,7 +4095,7 @@ svg.ic {
         to: null
       }
     ],
-    ready: 1
+    ready: 2
   };
 
   // ../../claude/kemerui/contracts/promo_personal.json
@@ -4110,7 +4111,7 @@ svg.ic {
           chip: "ለ1% ተጫዋቾች ብቻ",
           title: "የVIP ስጦታዎ ደርሷል",
           line: "ለተመረጡ 1% ተጫዋቾች በክብር የተዘጋጀ",
-          button: "{amount} ብር ሪደም ያድርጉ"
+          button: "{amount} ብር ስጠኝ"
         }
       },
       {
@@ -4122,7 +4123,7 @@ svg.ic {
           chip: "ለእርስዎ ብቻ",
           title: "ልዩ ስጦታ አለዎት!",
           line: "በተለይ ለእርስዎ የመረጥነው ቦነስ",
-          button: "{amount} ብር ሪደም ያድርጉ"
+          button: "{amount} ብር ስጠኝ"
         }
       },
       {
@@ -4134,7 +4135,7 @@ svg.ic {
           chip: "ለእርስዎ ብቻ",
           title: "ስለ ታማኝነትዎ እናመሰግናለን",
           line: "ለቋሚ ደንበኛችን የተዘጋጀ ቦነስ",
-          button: "{amount} ብር ሪደም ያድርጉ"
+          button: "{amount} ብር ስጠኝ"
         }
       }
     ]
@@ -4781,7 +4782,7 @@ ${coin(70, 92, 34, -18)}${coin(410, 84, 38, 16)}${coin(238, 48, 30, 6)}${coin(40
     fail: "ኮዱ አልሰራም።",
     fail_line: "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።",
     login: "መጀመሪያ ይግቡ።",
-    login_line: "ከገቡ በኋላ እንደገና ሪደም ይጫኑ።",
+    login_line: "ከገቡ በኋላ እንደገና «ስጠኝ» ይጫኑ።",
     site: "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።",
     copied: "ኮዱ ኮፒ ተደርጓል።",
     copied_line: "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።",
@@ -4805,7 +4806,7 @@ ${coin(70, 92, 34, -18)}${coin(410, 84, 38, 16)}${coin(238, 48, 30, 6)}${coin(40
   var money = (amount2) => amount2 ? amount2.toLocaleString("en-US") : "";
   function buttonText(button, amount2) {
     const text = amount2 ? button.replaceAll("{amount}", money(amount2)) : button.replace(/\{amount\}\s*ብር\s*/g, "").replaceAll("{amount}", "");
-    return text.trim() || "ሪደም ያድርጉ";
+    return text.trim().replace(/^(ስጠኝ)?$/, "ቦነሱን ስጠኝ");
   }
   var sum = (amount2) => amount2 ? `<div class="amt" style="--al:${money(amount2).length}"><b>${money(amount2)}</b> ብር</div>` : "";
   var info = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
