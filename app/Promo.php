@@ -138,8 +138,8 @@ final class Promo
         $at = $many ? 'codes.*.' : '';
         $data = $r->validate(($many ? ['codes' => 'required|array|min:1|max:500'] : []) + [
             $at.'code' => ['required', 'string', 'max:24', 'regex:/^\S+$/u'],
-            $at.'starts_at' => 'required|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.v\Z',
-            $at.'ends_at' => 'required|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.v\Z',
+            $at.'starts_at' => 'required|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.v\Z',
+            $at.'ends_at' => 'required|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.v\Z',
             'amount' => 'nullable|integer|min:1|max:9999999', 'design' => 'required|string|max:40',
             'rule' => 'nullable|string|max:40', 'own_rule' => 'nullable|string|max:90', 'enabled' => 'sometimes|boolean',
         ], [$at.'code.required' => 'Type a promo code first.', $at.'code.max' => 'A promo code can have up to 24 characters.', $at.'code.regex' => 'A promo code cannot have a space in it.']);
