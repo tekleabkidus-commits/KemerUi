@@ -78,6 +78,17 @@ jobs:
           for check in promo; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
+      - name: Pictures of invented content in the log
+        if: always()
+        run: |
+          cat > p.mjs <<'S'
+          import sharp from "sharp"; import fs from "node:fs";
+          const d = process.env.D; if (fs.existsSync(d)) for (const f of fs.readdirSync(d).filter((f) => f.endsWith(".png"))) {
+            const b = (await sharp(d + "/" + f).resize({ width: 1100, withoutEnlargement: true }).webp({ quality: 70 }).toBuffer()).toString("base64");
+            for (let i = 0; i < b.length; i += 6000) console.log("PICTURE " + f + " " + b.slice(i, i + 6000));
+          }
+          S
+          D=${{ runner.temp }}/kemer-studio-ui node p.mjs
       - name: Retain synthetic Studio screenshots and results
         if: always()
         uses: actions/upload-artifact@v4

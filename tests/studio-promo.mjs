@@ -50,8 +50,8 @@ await run("promo", async (passed, picture) => {
     await dialog(page).getByRole("button", { name: "Match day", exact: true }).click();
     const phone = dialog(page).getByRole("img", { name: "Widget on a phone" });
     await phone.getByText("STUDIO1").waitFor();
-    assert.match(await phone.innerText(), /250/);
-    assert.match(await phone.innerText(), /ለዚህ ኮድ ብቻ/);
+    await phone.getByText(/250/).first().waitFor();
+    await phone.getByText("ለዚህ ኮድ ብቻ").waitFor();
     await button(dialog(page), "2 hours").click();
     await picture(page, "add-code");
     await button(dialog(page), "Add code").click();
