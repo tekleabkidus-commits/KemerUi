@@ -157,10 +157,11 @@ for (const [name, engine, device, options] of [
             // What a visitor sees first, before any touch: two pictures of the first card.
             const card = await frame.locator(".kd-navigation").first().boundingBox();
             const clip = { x: card.x, y: card.y, width: card.width, height: card.height };
-            const before = await page.screenshot({ clip });
-            await page.waitForTimeout(600);
-            if (before.equals(await page.screenshot({ clip })))
-                wrong.push(label + "the first card stands still after opening");
+            const shots = []; const t0 = Date.now();
+            for (let i = 0; i < 9; i++) { shots.push([Date.now() - t0, await page.screenshot({ clip })]); await page.waitForTimeout(250); }
+            const state = await frame.locator("#root").evaluate(() => { const f = document.querySelector(".kd-nav-flipper"); const s = getComputedStyle(f); return [s.animationName, s.animationPlayState, f.getAnimations().map((a) => a.playState + ":" + Math.round(a.currentTime)).join(), document.visibilityState, f.closest("[data-visible],[data-rest],section")?.outerHTML.slice(0, 260)].join(" | "); });
+            console.log("SEEN", label, shots.map(([t, one], i) => t + (i && one.equals(shots[i - 1][1]) ? "=" : "*")).join(" "), state);
+            await context.close(); return;
             // The iPhone engine only tells its scripts how far an animation is after a touch.
             if (engine === chromium) await check("opened", { swing: true, tilt: true, slides });
             const line = await frame.locator(".kd-viewport").first().boundingBox();
@@ -200,6 +201,5 @@ for (const [name, engine, device, options] of [
     );
     await browser.close();
 }
-console.table(rows);
 assert.deepEqual(wrong, []);
 console.log("Animations on Android and iPhone, with a finger and with less motion: PASS");

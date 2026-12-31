@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci && npx vite build && npx playwright install --with-deps chromium && echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
-      - run: for i in 1 2 3 4 5 6 7 8; do echo "ROUND $i"; node tests/studio-motion.mjs 2>&1 | tail -25; node tests/motion-phones.mjs 2>&1 | tail -12; done
+      - run: npm ci && npx vite build && npx playwright install --with-deps chromium webkit && echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - run: for i in $(seq 1 12); do node tests/motion-phones.mjs 2>&1 | grep -E 'SEEN|Error' ; done
