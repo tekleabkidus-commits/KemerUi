@@ -604,5 +604,7 @@ await run("promo", async (passed, picture) => {
         }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+    // A picture in an announcement is public. The next checks need it private again.
+    await settle((doc) => (doc.notices = doc.notices.map((one) => ({ ...one, image: null }))));
     passed("every part of the place fits a phone and a computer");
 });
