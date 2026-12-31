@@ -10,9 +10,10 @@ const read = (path) => JSON.parse(fs.readFileSync(path));
 const manifest = read("public/build/manifest.json");
 const entry = manifest["resources/js/public.tsx"];
 const example = read("contracts/examples/modules/M03_icon_navigation.json");
-const icons = Object.entries(read("contracts/bundled_icons.json")).filter(([key]) =>
-    key.startsWith("game_"),
-);
+// A row holds 24 cards at most.
+const icons = Object.entries(read("contracts/bundled_icons.json"))
+    .filter(([key]) => key.startsWith("game_"))
+    .slice(0, 24);
 const site = "https://site.invalid",
     cms = "https://cms.invalid",
     game = "https://game.invalid";
@@ -328,8 +329,8 @@ try {
 
         // The keyboard finds every game once and stops the movement.
         await open(page, row({ autoplay: true, slide_mode: "flow", interval_ms: 2000 }));
-        assert.equal(await frame(page).locator('.kd-navigation a:not([tabindex="-1"])').count(), 20);
-        assert.equal(await frame(page).locator('[role="listitem"]').count(), 20);
+        assert.equal(await frame(page).locator('.kd-navigation a:not([tabindex="-1"])').count(), icons.length);
+        assert.equal(await frame(page).locator('[role="listitem"]').count(), icons.length);
         await page.keyboard.press("Tab");
         await page.keyboard.press("Tab");
         await page.waitForTimeout(200);
@@ -384,7 +385,7 @@ try {
         };
         // On its own the row is compact in both shapes: the games stand close
         // together, the box ends below the names, and there is no star.
-        for (const [shape, apart, tall] of [["full_image", pitch, 150], ["circle", 94, 126]]) {
+        for (const [shape, apart, tall] of [["full_image", pitch, 160], ["circle", 94, 136]]) {
             const size = await box(row({ image_treatment: shape }));
             await picture("box-" + shape);
             const look = await frame(page).locator(".icon_navigation").evaluate((section) => {
@@ -407,7 +408,7 @@ try {
             assert.deepEqual(look.broken, [], label);
             assert.ok(look.room <= 6, label);
             assert.ok(Math.abs(size.above - 8) <= 1 && Math.abs(size.below - 8) <= 1, label);
-            assert.ok(size.height < tall + 22 && size.cut <= 0, label);
+            assert.ok(size.height <= tall && size.cut <= 0, label);
         }
         const old = await box(row());
         for (const style of [{}, { background_color: "#142a3e" }, { background_color: "transparent" }]) {

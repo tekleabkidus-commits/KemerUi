@@ -1100,6 +1100,9 @@ html[data-embedded]::-webkit-scrollbar {
     gap: 8px;
     padding-inline: 0;
 }
+.cms .icon_navigation.rail[data-custom-design] .kd-nav-label {
+    line-height: 1.25;
+}
 .cms .icon_navigation.rail[data-custom-design] .kd-treatment-circle .kd-nav-label {
     /* A long name such as Minesweeper stays on one line. */
     font-size: 0.8125rem;
