@@ -61,6 +61,9 @@ final class PromoPersonal
         $all = [];
         foreach (self::ready()->designs as $design) {
             $all[$design->id] = array_merge((array) $design->words, (array) ($saved->words->{$design->id} ?? []));
+            if ($all[$design->id]['button'] === Promo::BUTTON[0]) {
+                $all[$design->id]['button'] = Promo::BUTTON[1];
+            }
         }
 
         return $all;

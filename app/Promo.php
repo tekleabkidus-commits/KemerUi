@@ -24,6 +24,9 @@ final class Promo
     /** Letters in the note of an announcement. */
     private const NOTE = 2000;
 
+    /** The words of the redeem button in the first ready designs, and in those since round 2. */
+    public const BUTTON = ['{amount} ብር ሪደም ያድርጉ', '{amount} ብር ስጠኝ'];
+
     public static function defaults(): object
     {
         return json_decode(file_get_contents(base_path('contracts/promo_defaults.json')));
@@ -69,6 +72,10 @@ final class Promo
                         $doc->$list[] = $from[$id];
                     }
                 }
+            }
+            foreach ($round < 2 ? $doc->designs : [] as $design) {
+                // Words of the person's own stay as they are.
+                $design->button = $design->button === self::BUTTON[0] ? self::BUTTON[1] : $design->button;
             }
             $doc->ready = $ready->ready;
         }

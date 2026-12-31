@@ -137,7 +137,11 @@ class PromoPersonalTest extends BrandCase
         $now = $this->getJson($this->url.'/promo/personal');
         $body = $now->json();
         $body = ['enabled' => true, 'days' => 3, 'words' => $body['words']];
+        $this->assertSame('{amount} ብር ስጠኝ', $body['words']['gift']['button']);
         $body['words']['gift']['title'] = 'አዲስ ርዕስ';
+        // Saved before the button got its new words.
+        $body['words']['gift']['button'] = '{amount} ብር ሪደም ያድርጉ';
+        $body['words']['vip']['button'] = '{amount} ብር ይውሰዱ';
         $body['words']['gift'] += ['background' => '#102030', 'button_color' => '#FF8800', 'backdrop' => 'money'];
         $save = fn (array $body, string $etag) => $this->putJson($this->url.'/promo/personal', $body, ['If-Match' => $etag]);
         $this->putJson($this->url.'/promo/personal', $body)->assertStatus(428);
@@ -150,7 +154,8 @@ class PromoPersonalTest extends BrandCase
         }
         $save($body, $now->json('etag'))->assertOk()->assertJsonPath('days', 3);
         $save($body, $now->json('etag'))->assertStatus(412);
-        $this->player('10000001')->assertJsonPath('mine.0.words.title', 'አዲስ ርዕስ')->assertJsonPath('mine.0.ends_at', '2027-02-08T10:00:00Z');
+        $this->getJson($this->url.'/promo/personal')->assertJsonPath('words.vip.button', '{amount} ብር ይውሰዱ');
+        $this->player('10000001')->assertJsonPath('mine.0.words.title', 'አዲስ ርዕስ')->assertJsonPath('mine.0.words.button', '{amount} ብር ስጠኝ')->assertJsonPath('mine.0.ends_at', '2027-02-08T10:00:00Z');
         $this->upload([$this->row('10000002', 'GIFT2')])->assertOk();
         $this->getJson($this->url.'/promo/personal?q=GIFT2')->assertJsonPath('rows.0.ends_at', '2027-02-04T10:00:00Z');
         $save(['enabled' => false] + $body, $this->getJson($this->url.'/promo/personal')->json('etag'))->assertOk();

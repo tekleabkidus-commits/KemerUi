@@ -346,6 +346,8 @@ class PromoTest extends BrandCase
             unset($one->group, $one->kind, $one->wish_title, $one->wish_line);
         }
         $old->designs[0]->title = 'My title';
+        $old->designs[0]->button = $old->designs[1]->button = Promo::BUTTON[0];
+        $old->designs[2]->button = '{amount} ብር ይውሰዱ';
         $old->holidays = array_values(array_filter($old->holidays, fn ($one) => $one->id === 'genna-2027'));
         unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->redeem->dialog);
         $old->notice = (object) ['enabled' => true, 'title' => 'Title', 'text' => "One\n\nTwo", 'image' => null, 'footer' => 'Foot', 'account' => 'Test_support1', 'button' => 'Open', 'popup' => 'once'];
@@ -364,13 +366,19 @@ class PromoTest extends BrandCase
         $this->assertSame('My title', $designs['ticket']->title);
         $this->assertSame(['other', 'holiday', 'ethiopian'], [$designs['ticket']->group, $designs['genna']->group, $designs['genna']->kind]);
         $this->assertArrayHasKey('arsenal-happy', $designs);
+        // The redeem button says its new words, unless somebody wrote other ones.
+        $this->assertSame([Promo::BUTTON[1], Promo::BUTTON[1], '{amount} ብር ይውሰዱ', Promo::BUTTON[1]],
+            array_map(fn ($id) => $designs[$id]->button, ['ticket', 'genna', 'adey', 'arsenal-happy']));
         $this->assertArrayNotHasKey('meskel', $designs);
         // A holiday that has passed waits at its next date, and new ones wish nothing by themselves.
         $days = array_column($doc->holidays, null, 'id');
         $this->assertSame('2028-01-07', $days['genna-2027']->from);
         $this->assertFalse($days['fitr']->wish);
         $this->change(fn ($doc) => $doc->holidays = [])->assertOk()->assertJsonPath('version', 5)->assertJsonPath('document.holidays', []);
-        $this->getJson($this->url.'/promo')->assertJsonPath('document.holidays', [])->assertJsonPath('document.ready', 1);
+        $this->getJson($this->url.'/promo')->assertJsonPath('document.holidays', [])->assertJsonPath('document.ready', 2);
+        // From then on the words are the person's own, also the old ones.
+        $this->change(fn ($doc) => $doc->designs[0]->button = Promo::BUTTON[0])->assertOk();
+        $this->getJson($this->url.'/promo')->assertJsonPath('document.designs.0.button', Promo::BUTTON[0]);
     }
 
     public function test_designs_and_rules_in_use_stay_and_bad_settings_are_refused(): void

@@ -113,12 +113,12 @@ const paint = (look: Pick<Look, "colors">) =>
         .join(";");
 
 export const money = (amount: number | null) => (amount ? amount.toLocaleString("en-US") : "");
-/** The words on the button. Without an amount, "{amount} ብር" is left out. */
+/** The words on the button. Without an amount, "{amount} ብር" is left out, and "give me" gets "the bonus". */
 export function buttonText(button: string, amount: number | null): string {
     const text = amount
         ? button.replaceAll("{amount}", money(amount))
         : button.replace(/\{amount\}\s*ብር\s*/g, "").replaceAll("{amount}", "");
-    return text.trim() || "ሪደም ያድርጉ";
+    return text.trim().replace(/^(ስጠኝ)?$/, "ቦነሱን ስጠኝ");
 }
 const sum = (amount: number | null) =>
     amount

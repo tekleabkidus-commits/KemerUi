@@ -97,8 +97,10 @@ test("a row of codes, and the next free time", () => {
 });
 
 test("the amount is in the button, and an empty one leaves no trace", () => {
-    assert.equal(buttonText(design.button, 1500), "1,500 ብር ሪደም ያድርጉ");
-    assert.equal(buttonText(design.button, null), "ሪደም ያድርጉ");
+    assert.equal(buttonText(design.button, 1500), "1,500 ብር ስጠኝ");
+    assert.equal(buttonText(design.button, null), "ቦነሱን ስጠኝ");
+    assert.equal(buttonText("", null), "ቦነሱን ስጠኝ");
+    assert.equal(buttonText("{amount} ብር ይውሰዱ", null), "ይውሰዱ");
     assert.equal(address("https://x.example/?c={code}", "A&B"), "https://x.example/?c=A%26B");
 });
 
