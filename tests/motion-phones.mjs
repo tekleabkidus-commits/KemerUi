@@ -75,7 +75,11 @@ const moving = async (frame) =>
         ]);
         const row = new Set();
         for (let i = 0; i < 18; i++) {
-            for (const [, el, seen] of chosen) if (el) seen.add(getComputedStyle(el).transform);
+            for (const [, el, seen] of chosen)
+                if (el) {
+                    const { transform, translate, rotate } = getComputedStyle(el);
+                    seen.add([transform, translate, rotate].join());
+                }
             row.add(document.querySelector(".icon_navigation .kd-viewport").scrollLeft);
             await new Promise((done) => setTimeout(done, 170));
         }
