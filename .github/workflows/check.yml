@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [old, new1, new2, new3, new4, new5]
+        kind: [a, b, c, d, e, f, g, h, i, j, k, l]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,4 +17,4 @@ jobs:
       - if: matrix.kind == 'old'
         run: sed -i 's/entries.at(-1)!/entries[0]/' resources/js/design-renderer.tsx && git diff --stat
       - run: npm ci && npx vite build && npx playwright install --with-deps chromium webkit && echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
-      - run: for i in 1 2 3 4; do echo "ROUND ${{ matrix.kind }} $i"; node tests/motion-phones.mjs 2>&1 | grep -vE '^[│┌├└]' | grep -E "PASS|^\+  |Error" | head -14; [ ${{ matrix.kind }} = old ] && break; done; true
+      - run: for i in 1 2; do node tests/motion-phones.mjs 2>&1 | grep -E 'SEEN|Error'; done; true
