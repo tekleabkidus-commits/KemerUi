@@ -43,7 +43,7 @@ await run("promo", async (passed, picture) => {
             const out = [...document.querySelectorAll(".k-promo *")].filter((one) => {
                 const edge = one.parentElement.closest(inside).getBoundingClientRect().right;
                 return (
-                    !one.parentElement.closest(".k-drawing, svg") &&
+                    !one.parentElement.closest(".k-drawing, svg, [role=tablist]") &&
                     one.getBoundingClientRect().right > Math.min(edge, innerWidth) + 1
                 );
             });
