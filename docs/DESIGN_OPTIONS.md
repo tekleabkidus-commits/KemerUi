@@ -12,7 +12,7 @@ The samples are editorial starting points. Configure destinations, uploaded medi
 
 All 28 original module family display names now begin with **1.** (for example, **1. Hero banner** and **1. Support/contact panel**). The prefix is used by the module picker, gallery, editor labels and module selectors. Stable module IDs, type keys and the 86 layout keys are unchanged. User-created resource names and page titles are not rewritten.
 
-These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 30 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
+These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 31 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
 
 | Number and name | Existing module | Preferred layout | New designs | Animation choices |
 | --- | --- | --- | ---: | ---: |
@@ -21,7 +21,7 @@ These are presentation presets within existing modules. They do not replace the 
 | 3. Countdowns | M14 · `countdown` | `inline` | 5 | 5 |
 | 4. Social Banners | M16 · `social_strip`; also M15 · `support_panel` | `single_strip`; support `large_card` | 5 shared | 5 shared |
 | 5. Floating Sticky Banners | M28 · `sticky_actions` | `floating` | 5 | 5 |
-| 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 5 | 5 |
+| 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 6 | 5 |
 
 ### Moving background
 
@@ -102,10 +102,11 @@ The two columns are independent choices; an animation can be used with any desig
 | 3. Stacked Depth | D08 | 3. Cascade Reveal |
 | 4. Panorama Rail | D09 | 4. Gentle 3D |
 | 5. Pocket Tiles | D10 | 5. Light Sweep |
+| 6. Paper Cut-out | — | |
 
 The two columns are independent choices; an animation can be used with any design in this group.
 
-The five approved promotion designs are numbered 1–5, with D04/D06/D08/D09/D10 retained for identification. Pocket Tiles adds the compact tile layout with a rounded artwork window. Stacked Depth and Panorama Rail remain options 3 and 4. Every design works with all five animations and all 13 promotion samples; design and motion can also be chosen independently for each card.
+The five approved promotion designs are numbered 1–5, with D04/D06/D08/D09/D10 retained for identification. Pocket Tiles adds the compact tile layout with a rounded artwork window. Stacked Depth and Panorama Rail remain options 3 and 4. Paper Cut-out, option 6, has a lower card on which the person stands taller than the card, with the white edge of cut paper. It uses the cut-out pictures in `public/design-presets/cutouts`, which exist for the three ready pictures with a person (10% Cashback, 2 Goals Ahead and Live Cash Out). Other ready pictures are shown whole on the lower card, and an uploaded picture stays inside it. The small label is left out on a person when it only repeats the large one. Every design works with all five animations and all 13 promotion samples; design and motion can also be chosen independently for each card.
 
 ## Module and card settings
 

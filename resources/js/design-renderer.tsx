@@ -563,7 +563,25 @@ export function PromotionDesign({
   total,
 }: Data) {
   const p = artworkById[item.artwork_preset];
-  const pocket = presentation("promotion_collection", content, item).design === "pocket";
+  const { design } = presentation("promotion_collection", content, item);
+  const pocket = design === "pocket";
+  const cutout = design === "cutout";
+  // Three of the ready pictures show a person. Paper Cut-out has them without
+  // their backdrop, taller than the card, as if cut out and stuck on.
+  const figure = cutout && !image && p?.cutout;
+  const atlas = p && {
+    backgroundImage: `url(/design-presets/${p.atlas === "first" ? "first-promotions" : "expanded-promotions"}.webp)`,
+    backgroundSize: p.atlas === "first" ? "300% 200%" : "300% 300%",
+    backgroundPosition: p.position,
+  };
+  // A narrow strip from the empty left side of the same picture, drawn twelve
+  // times as wide. The sheets have three pictures in a row.
+  const strip = p && (parseFloat(p.position) / 100) * 2 + 0.02;
+  const wall = p && {
+    ...atlas,
+    backgroundSize: p.atlas === "first" ? "3600% 200%" : "3600% 300%",
+    backgroundPosition: `${(strip / (3 - 1 / 12)) * 100}% ${p.position.split(" ")[1]}`,
+  };
   const color: CSSProperties = p
     ? ({
         "--kd-promo-accent": p.accent,
@@ -586,24 +604,51 @@ export function PromotionDesign({
     >
       <article className="kd-promo-shell" data-promotion={item.id}>
         <div className="kd-promo-visual">
-          <div className="kd-promo-art">
-            {image ||
-              (p && (
-                <span
-                  className="kd-promo-atlas"
-                  role="img"
-                  aria-label={p.artLabel}
-                  style={{
-                    backgroundImage: `url(/design-presets/${p.atlas === "first" ? "first-promotions" : "expanded-promotions"}.webp)`,
-                    backgroundSize:
-                      p.atlas === "first" ? "300% 200%" : "300% 300%",
-                    backgroundPosition: p.position,
-                  }}
-                />
-              ))}
-          </div>
+          {figure ? (
+            <>
+              <span
+                className="kd-promo-plate"
+                style={{ backgroundImage: `url(/design-presets/cutouts/${p.id}-backdrop.webp)` }}
+              />
+              <div className="kd-promo-pop">
+                <div className="kd-promo-art kd-promo-figure">
+                  <img
+                    src={`/design-presets/cutouts/${p.id}.webp`}
+                    alt={p.artLabel}
+                    width={800}
+                    height={figure.height}
+                    loading="lazy"
+                    style={{ width: `${figure.width}%` }}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={cutout && !image ? "kd-promo-art kd-promo-object" : "kd-promo-art"}>
+                {cutout && !image && atlas && (
+                  <span
+                    className="kd-promo-wall"
+                    style={wall}
+                  />
+                )}
+                {image ||
+                  (atlas && (
+                    <span
+                      className="kd-promo-atlas"
+                      role="img"
+                      aria-label={p.artLabel}
+                      style={atlas}
+                    />
+                  ))}
+              </div>
+            </>
+          )}
           <span className="kd-promo-shade" />
-          {badge && <span className="kd-promo-tag" {...fonts.badge}>{badge}</span>}
+          {/* A label that only repeats the large one would sit on the person. */}
+          {badge && !(figure && badge === value) && (
+            <span className="kd-promo-tag" {...fonts.badge}>{badge}</span>
+          )}
           {value && (
             <div className="kd-promo-badge">
               {prefix && <span {...fonts.prefix}>{prefix}</span>}

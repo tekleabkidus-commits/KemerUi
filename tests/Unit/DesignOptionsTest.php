@@ -327,7 +327,7 @@ class DesignOptionsTest extends TestCase
         $this->assertSame(9, $found);
         $promotions = array_values(array_filter($this->designOptionGroups(), fn ($g) => $g['module_id'] === 'M04'))[0];
         $this->assertSame(['D04', 'D06', 'D08', 'D09', 'D10'], array_column($promotions['designs'], 'preview'));
-        $this->assertSame(['neon', 'ticket', 'depth', 'panorama', 'pocket'], array_column($promotions['designs'], 'key'));
+        $this->assertSame(['neon', 'ticket', 'depth', 'panorama', 'pocket', 'cutout'], array_column($promotions['designs'], 'key'));
         $this->assertCount(5, $promotions['animations']);
     }
 }

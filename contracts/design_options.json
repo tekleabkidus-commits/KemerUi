@@ -302,6 +302,10 @@
           "key": "pocket",
           "label": "5. Pocket Tiles",
           "preview": "D10"
+        },
+        {
+          "key": "cutout",
+          "label": "6. Paper Cut-out"
         }
       ],
       "animations": [

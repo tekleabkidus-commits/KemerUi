@@ -3297,7 +3297,8 @@
                           "ticket",
                           "depth",
                           "panorama",
-                          "pocket"
+                          "pocket",
+                          "cutout"
                         ]
                       },
                       {
@@ -3497,7 +3498,8 @@
                 "ticket",
                 "depth",
                 "panorama",
-                "pocket"
+                "pocket",
+                "cutout"
               ]
             },
             {
