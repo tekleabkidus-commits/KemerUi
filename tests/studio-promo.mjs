@@ -500,6 +500,11 @@ await run("promo", async (passed, picture) => {
     assert.deepEqual(redeem.answers[1], { text: "already been used", result: "used" });
     assert.equal(settings.popup, "every_visit");
     await picture(page, "settings");
+    // An empty field goes back to the standard line, which the checks of the website read.
+    await page.getByLabel("Before the time left").fill("");
+    await page.getByLabel("It worked", { exact: true }).fill("");
+    await save();
+    assert.equal((await promo()).document.words, undefined);
     const master = page.getByRole("switch", { name: /Promos are/ });
     const all = answer("PUT");
     await master.click();
