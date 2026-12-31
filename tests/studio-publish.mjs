@@ -145,6 +145,14 @@ await run("publish", async (passed, picture) => {
             await cms.evaluate((el) => getComputedStyle(el).backgroundColor),
         ];
     };
+    // The page inside the frame takes a moment to follow the wider window.
+    await site
+        .frameLocator("iframe")
+        .locator("body")
+        .evaluate(async () => {
+            for (let i = 0; i < 100 && innerWidth < 1800; i++)
+                await new Promise((next) => setTimeout(next, 50));
+        });
     // The browser's own margin of 8 pixels around this bare website.
     assert.deepEqual(await look(), [1854, "rgba(0, 0, 0, 0)"]);
     await picture(site, "fills-a-website");
