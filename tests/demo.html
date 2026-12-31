@@ -4337,12 +4337,12 @@ svg.ic {
   };
   var at = (x, y, x1, y1) => `x="${(x / 3).toFixed(2)}" y="${(y / 3).toFixed(2)}" width="${((x1 - x) / 3).toFixed(2)}" height="${((y1 - y) / 3).toFixed(2)}"`;
   var kick = {
-    match: { from: [130, 230, 62], to: [262, 148, 0.3], down: 222, lift: 46, colors: ["#d9ff5a", "#ffffff", "#ffd75e"] },
-    ucl: { from: [237.3, 247.2, 26.6], to: [354, 212, 0.3], down: 229, lift: 74, colors: ["#8fd8ff", "#ffffff", "#c9a6ff"] },
-    "ucl-knockout": { from: [237.2, 249.2, 21.9], to: [330, 88, 0.46], down: 206, lift: 34, colors: ["#ff9ccc", "#ffffff", "#ffd75e"] },
-    "ucl-final": { from: [237.3, 240.6, 52.4], to: [358, 200, 0.17], down: 214, lift: 70, colors: ["#ffd75e", "#ffffff", "#f0b030"] },
-    "ucl-tonight": { from: [120, 292, 24], fresh: true, to: [237, 196, 0.2], down: 206, lift: 120, colors: ["#8ff3ff", "#ffffff", "#ffe08a"] },
-    "ucl-week": { from: [118, 288, 24], fresh: true, to: [250, 210, 0.24], down: 220, lift: 90, colors: ["#e0b0ff", "#ffffff", "#ffd75e"] }
+    match: { from: [130, 230, 62], to: [272, 150, 0.32], down: 222, lift: 46, colors: ["#d9ff5a", "#ffffff", "#ffd75e"] },
+    ucl: { from: [237.3, 247.2, 26.6], to: [354, 210, 0.44], down: 226, lift: 74, colors: ["#8fd8ff", "#ffffff", "#c9a6ff"] },
+    "ucl-knockout": { from: [237.2, 249.2, 21.9], to: [330, 88, 0.6], down: 206, lift: 34, colors: ["#ff9ccc", "#ffffff", "#ffd75e"] },
+    "ucl-final": { from: [237.3, 240.6, 52.4], to: [358, 197, 0.25], down: 210, lift: 70, colors: ["#ffd75e", "#ffffff", "#f0b030"] },
+    "ucl-tonight": { from: [120, 292, 24], fresh: true, to: [237, 196, 0.3], down: 206, lift: 120, colors: ["#8ff3ff", "#ffffff", "#ffe08a"] },
+    "ucl-week": { from: [118, 288, 24], fresh: true, to: [250, 208, 0.34], down: 217, lift: 90, colors: ["#e0b0ff", "#ffffff", "#ffd75e"] }
   };
   var goal = (x, y, w, h, posts = true) => {
     const step = w > 120 ? 15 : 7;
@@ -4350,20 +4350,20 @@ svg.ic {
       ...Array.from({ length: Math.round(w / step) - 1 }, (_, i) => `M${x + (i + 1) * step} ${y}V${y + h}`),
       ...Array.from({ length: Math.round(h / step) - 1 }, (_, i) => `M${x} ${y + (i + 1) * step}H${x + w}`)
     ].join("");
-    return `<g class="gl"><g class="nt"><path d="${lines}" stroke="#fff" stroke-width="${posts ? 0.8 : 1}" opacity=".6" fill="none"/></g>${posts ? `<path d="M${x} ${y + h}V${y}H${x + w}V${y + h}" fill="none" stroke="#fff" stroke-width="7" opacity=".28" stroke-linejoin="round"/><path d="M${x} ${y + h}V${y}H${x + w}V${y + h}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>` : ""}</g>`;
+    return `<g class="gl"><g class="nt"><path d="${lines}" stroke="#fff" stroke-width="${posts ? 0.8 : 1}" opacity=".6" fill="none"/></g>${posts ? `<path d="M${x} ${y + h}V${y}H${x + w}V${y + h}" fill="none" stroke="#fff" stroke-width="7" opacity=".28" stroke-linejoin="round"/><path d="M${x} ${y + h}V${y}H${x + w}V${y + h}" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/>` : ""}</g>`;
   };
   var goals = {
-    ucl: goal(312, 196, 84, 40),
+    ucl: goal(308, 192, 90, 46),
     "ucl-knockout": goal(98.5, 50.5, 279, 169, false),
-    "ucl-final": goal(318, 178, 82, 44),
-    "ucl-week": goal(208, 198, 60, 26)
+    "ucl-final": goal(314, 174, 88, 48),
+    "ucl-week": goal(205, 196, 64, 30)
   };
   function cheer(u, { to, colors: colors2 }, size) {
     const next = rnd(41);
     const paper = Array.from({ length: 22 }, (_, i) => {
       const a = i / 22 * 2 * Math.PI + next() * 0.3;
       const far = size * (0.55 + next() * 0.65);
-      const w = 4 + next() * 4;
+      const w = 6 + next() * 5;
       return `<g class="pp-bit" style="--dx:${(far * Math.cos(a) * 1.25).toFixed(0)}px;--dy:${(far * Math.sin(a) - size * 0.25).toFixed(0)}px;--r:${(next() * 540 - 270).toFixed(0)}deg"><rect x="${(-w / 2).toFixed(1)}" y="${(-w * 0.7).toFixed(1)}" width="${w.toFixed(1)}" height="${(w * 1.4).toFixed(1)}" rx="1" fill="${colors2[i % 3]}"/></g>`;
     }).join("");
     return `<defs><radialGradient id="${u}f"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="${colors2[0]}" stop-opacity=".5"/><stop offset="1" stop-color="${colors2[0]}" stop-opacity="0"/></radialGradient></defs><g transform="translate(${to[0]} ${to[1]})"><circle class="fl" r="${size}" fill="url(#${u}f)"/><circle class="rg" r="${size}" fill="none" stroke="${colors2[0]}" stroke-width="3"/>${paper}</g>`;
@@ -4395,7 +4395,7 @@ svg.ic {
         const [x, y] = [next() * 475, 138 + next() * 54];
         return `<circle class="cam" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3.4" fill="#fff" style="--d:${(-next() * 4).toFixed(1)}s"/>`;
       }).join("");
-      return `${cameras}${flying}${cheer(u, one, 96)}<g transform="translate(236 152)"><text class="yes" text-anchor="middle" font-family="'Noto Sans Ethiopic',sans-serif" font-weight="900" font-size="66" fill="#fff" stroke="#05331d" stroke-width="10" paint-order="stroke" stroke-linejoin="round">ጎል!</text></g>`;
+      return `${cameras}${flying}${cheer(u, one, 96)}<g transform="translate(152 226)"><text class="yes" text-anchor="middle" font-family="'Noto Sans Ethiopic',sans-serif" font-weight="900" font-size="76" fill="#fff" stroke="#05331d" stroke-width="10" paint-order="stroke" stroke-linejoin="round">ጎል!</text></g>`;
     },
     ucl: scene("ucl", gone("ucl", 606, 640, 818, 890), 66),
     "ucl-knockout": scene("ucl-knockout", gone("ucl-knockout", 622, 664, 802, 906), 92),
