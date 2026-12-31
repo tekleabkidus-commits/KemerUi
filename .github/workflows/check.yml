@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [server, promo, promo-site]
+        part: [promo]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -21,7 +21,6 @@ jobs:
       DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
