@@ -154,14 +154,17 @@ for (const [name, engine, device, options] of [
             // A row that slides by itself is too much for people who asked for less
             // motion. The decoration of the cards moves for everybody, only calmer.
             const slides = motion === "no-preference";
-            // What a visitor sees first, before any touch: two pictures of the first card.
+            // What a visitor sees first, before any touch: pictures of the first card. A busy
+            // test machine can give the same picture twice, so two in a row aren't enough.
             const card = await frame.locator(".kd-navigation").first().boundingBox();
             const clip = { x: card.x, y: card.y, width: card.width, height: card.height };
-            const shots = []; const t0 = Date.now();
-            for (let i = 0; i < 9; i++) { shots.push([Date.now() - t0, await page.screenshot({ clip })]); await page.waitForTimeout(250); }
-            const state = await frame.locator("#root").evaluate(() => { const f = document.querySelector(".kd-nav-flipper"); const s = getComputedStyle(f); return [s.animationName, s.animationPlayState, f.getAnimations().map((a) => a.playState + ":" + Math.round(a.currentTime)).join(), document.visibilityState, f.closest("[data-visible],[data-rest],section")?.outerHTML.slice(0, 260)].join(" | "); });
-            console.log("SEEN", label, shots.map(([t, one], i) => t + (i && one.equals(shots[i - 1][1]) ? "=" : "*")).join(" "), state);
-            await context.close(); return;
+            const before = await page.screenshot({ clip });
+            let still = true;
+            for (let i = 0; i < 4 && still; i++) {
+                await page.waitForTimeout(350);
+                still = before.equals(await page.screenshot({ clip }));
+            }
+            if (still) wrong.push(label + "the first card stands still after opening");
             // The iPhone engine only tells its scripts how far an animation is after a touch.
             if (engine === chromium) await check("opened", { swing: true, tilt: true, slides });
             const line = await frame.locator(".kd-viewport").first().boundingBox();
@@ -201,5 +204,6 @@ for (const [name, engine, device, options] of [
     );
     await browser.close();
 }
+console.table(rows);
 assert.deepEqual(wrong, []);
 console.log("Animations on Android and iPhone, with a finger and with less motion: PASS");

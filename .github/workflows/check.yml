@@ -11,4 +11,4 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci && npx vite build && npx playwright install --with-deps chromium webkit && echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
-      - run: for i in $(seq 1 12); do node tests/motion-phones.mjs 2>&1 | grep -E 'SEEN|Error' ; done
+      - run: for i in $(seq 1 8); do echo "ROUND $i"; node tests/studio-motion.mjs 2>&1 | grep -vE 'PASS$' | tail -30; node tests/motion-phones.mjs 2>&1 | grep -vE '^[│┌├└]' | head -30; done
