@@ -139,7 +139,7 @@ Every original module now has five opt-in motion choices. The seven families wit
 4. Gentle 3D.
 5. Light Sweep.
 
-These choices move or highlight the existing module content; they do not choose a new layout or replace its visual design. **No animation** remains the default. Generic motion uses the same section element and adds no layout wrapper. Motion pauses outside the viewport, when the document is hidden, and during pointer or keyboard interaction. Reduced-motion preferences disable it. All listeners and observers are removed when the module unmounts.
+These choices move or highlight the existing module content; they do not choose a new layout or replace its visual design. **No animation** remains the default. Generic motion uses the same section element and adds no layout wrapper. Motion pauses outside the viewport, when the document is hidden, and during pointer or keyboard interaction. A device that asks for less motion gets a calm version. All listeners and observers are removed when the module unmounts.
 
 ## Thirteen promotion samples
 
