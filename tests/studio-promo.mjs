@@ -305,9 +305,9 @@ await run("promo", async (passed, picture) => {
     assert.equal(await on.isDisabled(), true);
     await page.getByLabel(/^Link(?! for)/).fill("t.me/Test_support1");
     await page.getByText("Paste the full link. It starts with https://.").waitFor();
-    await page.getByRole("switch", { name: "Button", exact: true }).click();
+    await page.getByRole("switch", { name: /^Button/ }).click();
     assert.equal(await on.isDisabled(), false, "without a button it needs no link");
-    await page.getByRole("switch", { name: "Button", exact: true }).click();
+    await page.getByRole("switch", { name: /^Button/ }).click();
     await page.getByLabel(/^Link(?! for)/).fill("https://t.me/Test_support1");
     const note = page.getByRole("textbox", { name: "Note", exact: true });
     await note.click();
@@ -330,9 +330,9 @@ await run("promo", async (passed, picture) => {
     await note.evaluate((box) => {
         const data = new DataTransfer();
         data.setData("text/html", "<img src=x onerror=window.bad=1><h1>loud</h1>");
-        data.setData("text/plain", " pasted");
+        data.setData("text/plain", "pasted ");
         getSelection().selectAllChildren(box);
-        getSelection().collapseToEnd();
+        getSelection().collapseToStart();
         box.dispatchEvent(
             new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
         );
@@ -351,7 +351,7 @@ await run("promo", async (passed, picture) => {
     assert.equal(saved_.url, "https://t.me/Test_support1");
     assert.equal(saved_.background, "dark");
     assert.equal(saved_.image, fixture.logo);
-    assert.deepEqual(saved_.note[0].runs[0].t, "Big news");
+    assert.match(saved_.note[0].runs.map((run) => run.t).join(""), /^pasted\s+Big news$/);
     assert.equal(saved_.note[0].big, true);
     const link = saved_.note.flatMap((one) => one.runs).find((run) => run.a);
     assert.deepEqual([link.t.trim(), link.b, link.a], ["here", true, "https://example.com/news"]);
