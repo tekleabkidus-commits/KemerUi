@@ -2,7 +2,7 @@ import { RichBody } from "./rich-body";
 import { bundledIcon, fastGames, glyphKeys } from "./bundled-icons";
 import { LinkField } from "./links";
 import { MediaField } from "./media";
-import { BannerMode, designChoice } from "./studio-editor";
+import { BannerMode, boxSpace, designChoice } from "./studio-editor";
 import { fromLocal, toLocal } from "./zone";
 import { bannerOptions } from "./banner-options";
 import { UNLINKED, label, defaults, uid, type Data } from "./model";
