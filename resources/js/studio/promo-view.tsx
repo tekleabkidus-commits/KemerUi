@@ -6,11 +6,13 @@ import sheet from "../promo/promo.css?inline";
 import { picture as artwork } from "../promo/art";
 import { DAY, HOUR, midnight } from "../promo/time";
 import {
+    message,
     notice as noticeHtml,
     popup,
     tick,
     widget,
     type Look,
+    type Message,
     type Notice,
     type Show,
     type View,
@@ -111,6 +113,7 @@ type Live = Extract<View, { kind: "live" }>;
 export const show = (doc: Data, more: Partial<Show> = {}): Show => ({
     now: ServerTime.now(),
     show_end: doc.settings.show_end,
+    copy: doc.redeem.mode === "copy",
     ...more,
 });
 
@@ -134,20 +137,21 @@ export function WidgetPreview({
 export const PopupPreview = ({ view, state }: { view: Live; state: Show }) => (
     <Drawing html={popup(view, state)} width={400} height={680} label="Pop-up" />
 );
+/** An announcement is as tall as what is in it. */
 export const NoticePreview = ({ notice }: { notice: Notice }) => (
-    <Drawing
-        html={noticeHtml(notice, ServerTime.now())}
-        width={400}
-        height={680}
-        label="Notice pop-up"
-    />
+    <div className="k-low">
+        <Drawing html={noticeHtml(notice, ServerTime.now())} width={400} label="Announcement" />
+    </div>
+);
+export const MessagePreview = ({ view }: { view: Message }) => (
+    <Drawing html={message(view, ServerTime.now())} width={400} height={680} label="Wish pop-up" />
 );
 
 export const states = [
     ["live", "Live code"],
     ["soon", "Coming soon"],
     ["empty", "Nothing planned"],
-    ["holiday", "Holiday wish"],
+    ["holiday", "Message only"],
 ] as const;
 export type StateName = (typeof states)[number][0];
 
@@ -175,8 +179,8 @@ export function example(kind: StateName, design: Look, doc: Data, rule?: string 
     if (kind === "holiday")
         return {
             kind,
-            title: "መልካም በዓል!",
-            line: "ለእርስዎና ለቤተሰብዎ መልካም በዓል።",
+            title: design.wish_title || "መልካም በዓል!",
+            line: design.wish_line ?? "ለእርስዎና ለቤተሰብዎ መልካም በዓል።",
             starts_at: null,
             design,
         };
@@ -206,7 +210,7 @@ export function DesignPreview({
             {children}
             <div>
                 <h3>Widget on a computer</h3>
-                <WidgetPreview view={view} state={state} width={1000} />
+                <WidgetPreview view={view} state={state} width={1080} />
             </div>
             <div className="k-promo-two">
                 <div>
@@ -217,6 +221,8 @@ export function DesignPreview({
                     <h3>Pop-up</h3>
                     {view.kind === "live" ? (
                         <PopupPreview view={view} state={state} />
+                    ) : view.kind === "holiday" ? (
+                        <MessagePreview view={{ ...view, kind: "message" }} />
                     ) : (
                         <p>The pop-up shows only while a code is live.</p>
                     )}

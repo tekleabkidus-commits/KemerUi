@@ -53,11 +53,11 @@ class PromoTest extends BrandCase
         return $this->get('/embed/promo/'.$this->brand.'/'.$page, $headers);
     }
 
-    public function test_a_brand_starts_with_ten_designs_and_saves_whole_settings_by_version(): void
+    public function test_a_brand_starts_with_ready_designs_and_saves_whole_settings_by_version(): void
     {
         $start = $this->getJson($this->url.'/promo')->assertOk()->assertHeader('ETag', '"v0"')
-            ->assertJsonCount(10, 'document.designs')->assertJsonPath('document.notice.enabled', false)
-            ->assertJsonPath('document.notice.account', '')->assertJsonPath('codes', []);
+            ->assertJsonCount(28, 'document.designs')->assertJsonPath('document.notices.0.enabled', false)
+            ->assertJsonPath('document.notices.0.url', '')->assertJsonPath('codes', []);
         $this->putJson($this->url.'/promo', ['document' => $start->json('document')])->assertStatus(428);
         $this->change(fn ($doc) => $doc->rules[0]->text = 'አዲስ ደንብ')->assertOk()->assertJsonPath('version', 1)->assertJsonPath('document.rules.0.text', 'አዲስ ደንብ');
         $this->change(fn ($doc) => $doc->enabled = false, '"v0"')->assertStatus(412);
@@ -95,13 +95,18 @@ class PromoTest extends BrandCase
         $this->assertSame(2, DB::table('promo_codes')->count());
     }
 
-    public function test_codes_never_overlap_and_wrong_input_changes_nothing(): void
+    public function test_two_codes_at_a_time_a_third_is_refused_and_wrong_input_changes_nothing(): void
     {
         $this->add([$this->slot('A', '2027-02-01T11:00:00Z', '2027-02-01T12:00:00Z'), $this->slot('B', '2027-02-01T12:00:00Z', '2027-02-01T13:00:00Z')])->assertOk()->assertJsonCount(2, 'codes');
-        $this->add([$this->slot('C', '2027-02-01T12:30:00Z', '2027-02-01T14:00:00Z')])->assertStatus(409);
-        $this->add([$this->slot('C', '2027-02-01T10:00:00Z', '2027-02-01T18:00:00Z')])->assertStatus(409);
-        // All or nothing: the first of these is free, the second is not.
-        $this->add([$this->slot('C', '2027-02-01T14:00:00Z', '2027-02-01T15:00:00Z'), $this->slot('D', '2027-02-01T14:30:00Z', '2027-02-01T16:00:00Z')])->assertStatus(409);
+        // One code never shows beside itself, in any letters.
+        $this->add([$this->slot('b', '2027-02-01T12:30:00Z', '2027-02-01T14:00:00Z')])->assertStatus(409);
+        // A second code can show beside both of them, and a third one never.
+        $this->add([$this->slot('C', '2027-02-01T10:30:00Z', '2027-02-01T14:00:00Z')])->assertOk()->assertJsonCount(3, 'codes');
+        $this->assertStringContainsString('D would be the third', $this->add([$this->slot('D', '2027-02-01T12:59:00Z', '2027-02-01T15:00:00Z')])->assertStatus(409)->json('message'));
+        // All or nothing: the first of these is free, and the last is a third one.
+        $this->add([$this->slot('E', '2027-02-01T14:00:00Z', '2027-02-01T16:00:00Z'), $this->slot('F', '2027-02-01T14:30:00Z', '2027-02-01T16:00:00Z'), $this->slot('G', '2027-02-01T15:00:00Z', '2027-02-01T15:30:00Z')])->assertStatus(409);
+        $c = DB::table('promo_codes')->whereCode('C')->first();
+        $this->deleteJson($this->url.'/promo/codes/'.$c->id, [], ['If-Match' => '"v1"'])->assertOk();
         foreach ([
             [$this->slot('HAS SPACE', '2027-02-02T09:00:00Z', '2027-02-02T10:00:00Z')],
             [$this->slot(str_repeat('A', 25), '2027-02-02T09:00:00Z', '2027-02-02T10:00:00Z')],
@@ -121,7 +126,7 @@ class PromoTest extends BrandCase
         $edit = $this->url.'/promo/codes/'.$rows[1]['id'];
         $body = $this->slot('B2', '2027-02-01T14:30:00+03:00', '2027-02-01T16:00:00+03:00') + ['design' => 'cash', 'amount' => null, 'rule' => null, 'own_rule' => 'ለዚህ ኮድ ብቻ'];
         $this->putJson($edit, $body)->assertStatus(428);
-        $this->putJson($edit, $body, ['If-Match' => $rows[1]['etag']])->assertStatus(409);
+        $this->putJson($edit, ['code' => 'a'] + $body, ['If-Match' => $rows[1]['etag']])->assertStatus(409);
         $body['starts_at'] = '2027-02-01T15:00:00+03:00';
         $this->putJson($edit, $body, ['If-Match' => $rows[1]['etag']])->assertOk()->assertJsonPath('codes.1.starts_at', '2027-02-01T12:00:00Z')
             ->assertJsonPath('codes.1.own_rule', 'ለዚህ ኮድ ብቻ')->assertJsonPath('codes.1.version', 2);
@@ -135,7 +140,7 @@ class PromoTest extends BrandCase
     {
         $this->add([$this->slot('FIRST1', '2027-02-01T11:00:00Z', '2027-02-01T12:00:00Z'), $this->slot('SECOND2', '2027-02-01T12:00:00Z', '2027-02-01T13:00:00Z')], ['amount' => 250])->assertOk();
         $later = DB::table('promo_codes')->pluck('id', 'code');
-        $answers = fn () => implode("\n", array_map(fn ($page) => $this->open($page, ['Origin' => self::SITE])->getContent(), ['widget', 'view', 'state', 'popup', 'notice']));
+        $answers = fn () => implode("\n", array_map(fn ($page) => $this->open($page, ['Origin' => self::SITE])->getContent(), ['widget', 'view', 'state', 'popup', 'own', 'notice/support']));
         $all = $answers();
         foreach (['FIRST1', 'SECOND2', ...$later->values()] as $secret) {
             $this->assertStringNotContainsString($secret, $all);
@@ -150,7 +155,7 @@ class PromoTest extends BrandCase
         $this->open('popup')->assertOk()->assertSee('FIRST1');
         $this->assertStringNotContainsString('SECOND2', $all = $answers());
         $this->assertStringNotContainsString($later['SECOND2'], $all);
-        $this->open('state')->assertJsonPath('code', 'FIRST1')->assertJsonPath('popups', [['id' => $later['FIRST1'], 'once' => true, 'page' => '/popup']]);
+        $this->open('state')->assertJsonPath('code', 'FIRST1')->assertJsonPath('popups', [['id' => $later['FIRST1'], 'once' => true, 'page' => '/popup', 'codes' => [$later['FIRST1']]]]);
 
         $this->travelTo('2027-02-01T11:59:59Z');
         $this->open('view')->assertJsonPath('view.code', 'FIRST1');
@@ -177,10 +182,14 @@ class PromoTest extends BrandCase
         $this->putJson($this->url.'/promo/codes/'.$row['id'], ['enabled' => false] + $row, ['If-Match' => $row['etag']])->assertOk()->assertJsonPath('codes.0.enabled', false);
         $this->open('view')->assertJsonPath('view.kind', 'soon')->assertJsonPath('view.amount', null);
         // Its time stays taken, so that it can be switched on again.
-        $this->add([$this->slot('OTHER', '2027-02-01T10:00:00Z', '2027-02-01T10:30:00Z')])->assertStatus(409);
+        $this->add([$this->slot('OTHER', '2027-02-01T10:00:00Z', '2027-02-01T10:30:00Z')])->assertOk();
+        $this->add([$this->slot('THIRD', '2027-02-01T10:10:00Z', '2027-02-01T10:20:00Z')])->assertStatus(409);
+        $other = DB::table('promo_codes')->whereCode('OTHER')->value('id');
+        $this->deleteJson($this->url.'/promo/codes/'.$other, [], ['If-Match' => '"v1"'])->assertOk();
         // A holiday lasts from midnight to midnight in Ethiopia, and a live code comes before it.
         $this->change(function ($doc) {
-            $doc->holidays[0]->from = $doc->holidays[0]->to = '2027-02-02';
+            $genna = array_column($doc->holidays, null, 'design')['genna'];
+            $genna->from = $genna->to = '2027-02-02';
         })->assertOk();
         $this->open('view')->assertJsonPath('changes_at', '2027-02-01T20:00:00Z');
         $this->travelTo('2027-02-01T20:59:59Z');
@@ -191,32 +200,162 @@ class PromoTest extends BrandCase
         $this->open('view')->assertJsonPath('view.kind', 'empty');
     }
 
-    public function test_the_notice_needs_an_account_before_it_can_be_switched_on(): void
+    /** The first announcement of the ready settings, ready to be switched on. */
+    private function announce(array $more = []): callable
     {
-        $this->change(fn ($doc) => $doc->notice->enabled = true)->assertUnprocessable()->assertJsonPath('message', 'Type the new Telegram account before you switch the notice on.');
-        $this->change(function ($doc) {
-            $doc->notice->account = 'not a name';
-        })->assertUnprocessable();
-        $this->open('notice')->assertStatus(410);
-        $this->change(function ($doc) {
-            $doc->notice->account = 'Test_support1';
-            $doc->notice->enabled = true;
-        })->assertOk();
-        $this->assertDatabaseHas('audit', ['event' => 'promo.notice_on']);
-        $this->open('notice')->assertOk()->assertSee('Test_support1');
-        $first = $this->open('state')->assertJsonCount(1, 'popups')->assertJsonPath('popups.0.page', '/notice')->assertJsonPath('popups.0.once', false)->json('popups.0.id');
-        // It does not depend on the promos, and it opens before them.
+        return function ($doc) use ($more) {
+            foreach ($more + ['enabled' => true, 'url' => 'https://t.me/Test_support1'] as $key => $value) {
+                $doc->notices[0]->$key = $value;
+            }
+        };
+    }
+
+    public function test_an_announcement_is_on_only_when_it_is_complete(): void
+    {
+        $this->change($this->announce(['url' => '']))->assertUnprocessable()->assertJsonPath('message', 'Paste the link of the button first, or turn the button off.');
+        $this->change($this->announce(['has_button' => false, 'url' => '', 'note' => []]))->assertUnprocessable();
+        foreach (['http://t.me/x', 'javascript:alert(1)', 'https://a b', 't.me/Test_support1'] as $bad) {
+            $this->change($this->announce(['url' => $bad]))->assertUnprocessable();
+        }
+        $run = fn (array $more) => [(object) ['runs' => [(object) ($more + ['t' => 'x'])]]];
+        foreach ([$run(['a' => 'http://x.example']), $run(['a' => 'javascript:alert(1)']), $run(['html' => '<b>']), $run(['b' => 'yes']), $run(['t' => str_repeat('x', 1999)] ) + [1 => (object) ['runs' => [(object) ['t' => 'more']]]]] as $i => $note) {
+            $this->assertSame(422, $this->change($this->announce(['note' => $note]))->status(), 'note '.$i);
+        }
+        $this->change($this->announce(['picture' => 'unknown']))->assertUnprocessable();
+        $this->open('notice/support')->assertStatus(410);
+        $this->assertSame(0, $this->getJson($this->url.'/promo')->json('version'));
+
+        $note = [(object) ['big' => true, 'runs' => [(object) ['t' => 'Hello </script><b>']]], (object) ['runs' => [(object) ['t' => 'bold', 'b' => true], (object) ['t' => 'link', 'a' => 'https://x.example/?a=1&b=2']]]];
+        $this->change($this->announce(['note' => $note, 'picture' => 'genna']))->assertOk();
+        $this->assertDatabaseHas('audit', ['event' => 'promo.announcement_on']);
+        $this->open('notice/support')->assertOk()->assertSee('Test_support1')->assertDontSee('</script><b>', false);
+        $first = $this->open('state')->assertJsonCount(1, 'popups')->assertJsonPath('popups.0.page', '/notice/support')->assertJsonPath('popups.0.info', 'support')->assertJsonPath('popups.0.once', false)->json('popups.0.id');
+        // It does not depend on the promos.
         $this->change(fn ($doc) => $doc->enabled = false)->assertOk();
         $this->open('state')->assertJsonPath('popups.0.id', $first);
+        // Without its button it needs no link, and a changed one shows again.
+        $this->change($this->announce(['has_button' => false, 'url' => '', 'popup' => 'once']))->assertOk();
+        $this->assertNotSame($first, $this->open('state')->assertJsonPath('popups.0.once', true)->json('popups.0.id'));
+        $this->open('notice/support')->assertDontSee('Test_support1');
+        // The picture of a design that it uses stays.
+        $this->change(fn ($doc) => $doc->designs = array_values(array_filter($doc->designs, fn ($one) => $one->id !== 'genna')))->assertUnprocessable();
+        $this->change($this->announce(['enabled' => false]))->assertOk();
+        $this->assertDatabaseHas('audit', ['event' => 'promo.announcement_off']);
+        $this->open('state')->assertJsonPath('popups', []);
+    }
+
+    public function test_announcements_have_days_and_share_one_pop_up_with_the_codes(): void
+    {
+        $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z'), $this->slot('NOW2', '2027-02-01T09:30:00Z', '2027-02-01T11:30:00Z')])->assertOk();
         $this->change(function ($doc) {
-            $doc->enabled = true;
-            $doc->notice->text = 'አዲስ ጽሑፍ';
-            $doc->notice->popup = 'once';
+            $this->announce()($doc);
+            $doc->notices[] = (object) (['id' => 'later', 'name' => 'Later', 'from' => '2027-02-02', 'to' => '2027-02-03', 'has_button' => false] + (array) $doc->notices[0]);
         })->assertOk();
-        $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z')])->assertOk();
-        $popups = $this->open('state')->assertJsonCount(2, 'popups')->assertJsonPath('popups.0.once', true)->assertJsonPath('popups.1.page', '/popup')->json('popups');
-        $this->assertNotSame($first, $popups[0]['id'], 'a changed notice shows again');
-        $this->change(fn ($doc) => $doc->notice->account = '')->assertUnprocessable();
+        $this->open('state')->assertJsonCount(2, 'popups')->assertJsonPath('popups.0.info', 'support')->assertJsonPath('popups.1.page', '/popup')->assertJsonCount(2, 'popups.1.codes')
+            ->assertJsonPath('code', 'NOW1')->assertJsonPath('codes', ['NOW1', 'NOW2']);
+        $data = function (string $page) {
+            preg_match('~<script type="application/json" id="data">(.*?)</script>~s', $this->open($page)->assertOk()->getContent(), $found);
+
+            return json_decode($found[1]);
+        };
+        $both = $data('popup?info=support,later,nothing');
+        $this->assertSame(['support'], array_column($both->infos, 'name'));
+        $this->assertSame(['NOW1', 'NOW2'], array_column($both->views, 'code'));
+        $this->assertSame([], $data('widget?info=support')->infos);
+        $this->assertSame([], $data('popup')->infos);
+        $this->open('notice?info=later')->assertStatus(410);
+        // From midnight in Ethiopia, for two days.
+        $this->travelTo('2027-02-01T21:00:00Z');
+        $this->assertSame(['later', 'support'], array_column($data('notice?info=later,support')->infos, 'name'));
+        $this->assertSame(['support'], array_column($data('popup?info=support')->infos, 'name'));
+        $this->travelTo('2027-02-03T21:00:00Z');
+        $this->open('notice/later')->assertStatus(410);
+    }
+
+    public function test_a_holiday_that_is_near_is_a_warning_until_something_is_planned(): void
+    {
+        $near = fn () => array_column($this->getJson($this->url.'/promo/holidays')->assertOk()->json('items'), 'days', 'id');
+        $this->travelTo('2027-02-06T20:59:00Z');
+        $this->assertSame([], $near(), 'eight days before');
+        $this->travelTo('2027-02-06T21:00:00Z');
+        $this->assertSame(['love' => 7], $near());
+        $this->getJson($this->url.'/promo/holidays')->assertJsonPath('items.0.wish', false)->assertJsonPath('items.0.moon', false)->assertJsonPath('items.0.look.art', 'love');
+        // Nothing reaches players by itself.
+        $this->travelTo('2027-02-14T10:00:00Z');
+        $this->assertSame(['love' => 0], $near());
+        $this->open('view')->assertJsonPath('view.kind', 'empty');
+        $this->travelTo('2027-02-10T10:00:00Z');
+        $this->change(fn ($doc) => $doc->settings->warn_days = 3)->assertOk();
+        $this->assertSame([], $near());
+        $this->change(fn ($doc) => $doc->settings->warn_days = 5)->assertOk();
+        // A code on that day, a banner on that day, or a wish that opens as a pop-up.
+        $this->add([$this->slot('LOVE', '2027-02-14T10:00:00Z', '2027-02-14T11:00:00Z')])->assertOk();
+        $this->assertSame([], $near());
+        $row = $this->getJson($this->url.'/promo')->json('codes.0');
+        $this->deleteJson($this->url.'/promo/codes/'.$row['id'], [], ['If-Match' => $row['etag']])->assertOk();
+        $this->change($this->announce(['from' => '2027-02-14', 'to' => '2027-02-14']))->assertOk();
+        $this->assertSame([], $near());
+        $this->change($this->announce(['enabled' => false]))->assertOk();
+        $love = fn (array $more) => $this->change(function ($doc) use ($more) {
+            foreach ($more as $key => $value) {
+                array_column($doc->holidays, null, 'id')['love']->$key = $value;
+            }
+        })->assertOk();
+        $love(['popup' => true]);
+        $this->assertSame([], $near());
+        $this->travelTo('2027-02-14T10:00:00Z');
+        $this->open('state')->assertJsonPath('popups.0.info', 'holiday-love')->assertJsonPath('popups.0.once', true);
+        $this->open('notice/holiday-love')->assertOk()->assertSee('love');
+        $love(['popup' => false, 'wish' => true]);
+        $this->open('state')->assertJsonPath('popups', []);
+        $this->open('view')->assertJsonPath('view.kind', 'holiday')->assertJsonPath('view.design.art', 'love');
+        // Somebody does not want it this time. Next year it is back.
+        $this->assertSame(['love' => 0], $near());
+        $this->actingAs($this->member('Editor'));
+        $this->deleteJson($this->url.'/promo/holidays/love')->assertForbidden();
+        $this->actingAs($this->owner);
+        $this->deleteJson($this->url.'/promo/holidays/nothing')->assertNotFound();
+        $this->deleteJson($this->url.'/promo/holidays/love')->assertOk()->assertJsonPath('items', []);
+        $this->travelTo('2028-02-13T10:00:00Z');
+        $this->assertSame(['love' => 1], $near());
+        // The moon decides some of them.
+        $this->travelTo('2027-05-14T10:00:00Z');
+        $this->getJson($this->url.'/promo/holidays')->assertJsonPath('items.0.id', 'arafa')->assertJsonPath('items.0.moon', true);
+    }
+
+    public function test_settings_from_before_keep_everything_and_get_what_is_new(): void
+    {
+        // As the live version saved them: one notice with an account, and ten designs.
+        $old = Promo::defaults();
+        $old->designs = array_values(array_filter($old->designs, fn ($one) => in_array($one->id, ['ticket', 'genna', 'adey'], true)));
+        foreach ($old->designs as $one) {
+            unset($one->group, $one->kind, $one->wish_title, $one->wish_line);
+        }
+        $old->designs[0]->title = 'My title';
+        $old->holidays = array_values(array_filter($old->holidays, fn ($one) => $one->id === 'genna-2027'));
+        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->settings->dismissed);
+        $old->notice = (object) ['enabled' => true, 'title' => 'Title', 'text' => "One\n\nTwo", 'image' => null, 'footer' => 'Foot', 'account' => 'Test_support1', 'button' => 'Open', 'popup' => 'once'];
+        DB::table('promos')->insert(['brand' => $this->brand, 'document' => json_encode($old), 'version' => 4, 'updated_at' => now()]);
+        $now = $this->getJson($this->url.'/promo')->assertOk()->assertJsonPath('version', 4);
+        $doc = json_decode($now->getContent())->document;
+        $this->assertObjectNotHasProperty('notice', $doc);
+        $this->assertCount(1, $doc->notices);
+        $notice = $doc->notices[0];
+        $this->assertSame([true, 'https://t.me/Test_support1', 'Open', 'once', true], [$notice->enabled, $notice->url, $notice->button, $notice->popup, $notice->has_button]);
+        $this->assertEquals([['big' => true, 'runs' => [['t' => 'Title']]], ['runs' => [['t' => 'One']]], ['runs' => [['t' => 'Two']]], ['runs' => [['t' => 'Foot', 'b' => true]]]], json_decode(json_encode($notice->note), true));
+        $this->open('notice/support')->assertOk()->assertSee('Test_support1');
+        // New designs are added, removed ones stay away, and changed ones keep their words.
+        $designs = array_column($doc->designs, null, 'id');
+        $this->assertSame('My title', $designs['ticket']->title);
+        $this->assertSame(['other', 'holiday', 'ethiopian'], [$designs['ticket']->group, $designs['genna']->group, $designs['genna']->kind]);
+        $this->assertArrayHasKey('arsenal-happy', $designs);
+        $this->assertArrayNotHasKey('meskel', $designs);
+        // A holiday that has passed waits at its next date, and new ones wish nothing by themselves.
+        $days = array_column($doc->holidays, null, 'id');
+        $this->assertSame('2028-01-07', $days['genna-2027']->from);
+        $this->assertFalse($days['fitr']->wish);
+        $this->change(fn ($doc) => $doc->holidays = [])->assertOk()->assertJsonPath('version', 5)->assertJsonPath('document.holidays', []);
+        $this->getJson($this->url.'/promo')->assertJsonPath('document.holidays', [])->assertJsonPath('document.ready', 1);
     }
 
     public function test_designs_and_rules_in_use_stay_and_bad_settings_are_refused(): void
@@ -243,6 +382,8 @@ class PromoTest extends BrandCase
             fn ($doc) => $doc->redeem->url = 'http://betting.example/',
             fn ($doc) => $doc->redeem->route = '/en/account/withdraw',
             fn ($doc) => $doc->redeem->mode = 'here',
+            fn ($doc) => $doc->designs[0]->art = 'nothing',
+            fn ($doc) => $doc->notices[] = clone $doc->notices[0],
             fn ($doc) => $doc->unknown = true,
         ] as $i => $bad) {
             $this->assertSame(422, $this->change($bad)->status(), 'case '.$i);
@@ -315,7 +456,7 @@ class PromoTest extends BrandCase
     {
         $doc = Promo::defaults();
         \App\Contract::schema('promo', $doc);
-        $this->assertSame('', $doc->notice->account);
-        $this->assertFalse($doc->notice->enabled);
+        $this->assertSame([false], array_column($doc->notices, 'enabled'));
+        $this->assertSame([''], array_column($doc->notices, 'url'));
     }
 }

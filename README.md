@@ -85,7 +85,7 @@ node tests/embed-fit.mjs                       # KEMER_UI_OUTPUT names a directo
 node tests/studio-motion.mjs
 ```
 
-The Studio checks need the disposable brand of `tests/studio-fixtures.php` and a server on it. [The CI job](.github/workflows/check.yml) shows the exact steps for `studio-pages`, `studio-publish`, `studio-places`, `studio-settings`, `studio-brands`, `studio-promo`, `studio-promo-site` and `studio-accounts`.
+The Studio checks need the disposable brand of `tests/studio-fixtures.php` and a server on it. [The CI job](.github/workflows/check.yml) shows the exact steps for `studio-pages`, `studio-publish`, `studio-places`, `studio-settings`, `studio-brands`, `studio-promo`, `studio-personal`, `studio-promo-site` and `studio-accounts`.
 
 The checks of public pages create synthetic workspaces and releases in a local database with `APP_ENV=local`. Start the app first and set KEMER_ORIGIN when it is not on port 8000:
 

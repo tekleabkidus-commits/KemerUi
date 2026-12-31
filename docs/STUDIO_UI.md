@@ -1,6 +1,6 @@
 # Studio
 
-The Studio at `/admin` makes pages and shows them on other websites. It is in English only. It has six places: **Pages**, **Promo codes**, **Library**, **Images**, **Data** and **Settings**. The code is in `resources/js/studio`, and it draws pages with the same renderer as the public site.
+The Studio at `/admin` makes pages and shows them on other websites. It is in English only. It has seven places: **Pages**, **Promo codes**, **Personal codes**, **Library**, **Images**, **Data** and **Settings**. The code is in `resources/js/studio`, and it draws pages with the same renderer as the public site.
 
 ## From idea to a page on your website
 
@@ -47,7 +47,8 @@ A scheduled page goes out with the brand as it is at that time. The schedule sto
 
 | Place | Contents |
 | --- | --- |
-| Promo codes | Schedule, rules, designs, waiting messages, notice, settings, embed codes. See [promo codes](PROMO_CODES.md) |
+| Promo codes | Schedule, results, rules, designs, holidays, announcements, waiting messages, settings, embed codes. See [promo codes](PROMO_CODES.md) |
+| Personal codes | Excel upload, premium designs, what one player sees |
 | Library | Section designs, shared sections, templates, footers |
 | Images | Upload, search, name, folder, tags, description, replace everywhere, where used |
 | Data | Tables for rankings and results, forms, messages with CSV export |
@@ -72,10 +73,10 @@ All of them start with `/api/v1/studio/brands/{brand}/` and check the role of th
 - `GET integrations/{placements|connectors}`: search and versions.
 - `PATCH submissions/{id}`: the state of a message.
 - `PUT origins`: allowed websites. `localhost` and `127.0.0.1` with a port are accepted to try a script on your own computer.
-- `GET/PUT promo`, `POST promo/codes`, `PUT/DELETE promo/codes/{id}`: promo codes. See [promo codes](PROMO_CODES.md).
+- `GET/PUT promo`, `POST promo/codes`, `PUT/DELETE promo/codes/{id}`, `promo/holidays`, `promo/results`, `promo/tests`, `promo/personal`: promo codes. See [promo codes](PROMO_CODES.md).
 
 Drafts, media and versions are described in [API](API.md), and accounts in [sign-in](SIGN_IN.md).
 
 ## Checks
 
-`npm test` covers the editor's rules without a browser. `tests/studio-pages.mjs`, `studio-publish.mjs`, `studio-places.mjs`, `studio-settings.mjs`, `studio-brands.mjs`, `studio-promo.mjs`, `studio-promo-site.mjs` and `studio-accounts.mjs` work through the real application in Chromium, including a second website that shows a page by its script and a made-up betting website that shows the promo codes. [CI](../.github/workflows/check.yml) runs all of them.
+`npm test` covers the editor's rules without a browser. `tests/studio-pages.mjs`, `studio-publish.mjs`, `studio-places.mjs`, `studio-settings.mjs`, `studio-brands.mjs`, `studio-promo.mjs`, `studio-personal.mjs`, `studio-promo-site.mjs` and `studio-accounts.mjs` work through the real application in Chromium, including a second website that shows a page by its script and a made-up betting website that shows the promo codes. [CI](../.github/workflows/check.yml) runs all of them.

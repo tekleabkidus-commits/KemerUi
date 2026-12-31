@@ -15,7 +15,7 @@
         "$ref": "#/$defs/Design"
       },
       "minItems": 1,
-      "maxItems": 60
+      "maxItems": 200
     },
     "rules": {
       "type": "array",
@@ -116,6 +116,21 @@
             "minLength": 1,
             "maxLength": 40,
             "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "The holiday of contracts/holidays.json that its date follows from year to year."
+          },
+          "wish": {
+            "description": "The widget wishes players a happy holiday on these days. On when it is left out.",
+            "type": "boolean"
+          },
+          "popup": {
+            "description": "The wish also opens once as a pop-up on these days.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -129,7 +144,7 @@
         ]
       },
       "minItems": 0,
-      "maxItems": 60
+      "maxItems": 100
     },
     "settings": {
       "type": "object",
@@ -146,6 +161,21 @@
             "new_code",
             "every_visit"
           ]
+        },
+        "warn_days": {
+          "description": "The Studio says so many days before a holiday that it is coming. 0 is never.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "dismissed": {
+          "description": "Holidays that nobody wants to hear about any more: the ID and the first day.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "maxItems": 100
         }
       },
       "required": [
@@ -157,8 +187,19 @@
     "redeem": {
       "$ref": "#/$defs/Redeem"
     },
-    "notice": {
-      "$ref": "#/$defs/Notice"
+    "ready": {
+      "description": "How many times ready designs and holidays were added to these settings. Newer ones are added once.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Announcement"
+      },
+      "minItems": 0,
+      "maxItems": 40
     }
   },
   "required": [
@@ -169,7 +210,7 @@
     "holidays",
     "settings",
     "redeem",
-    "notice"
+    "notices"
   ],
   "$defs": {
     "Design": {
@@ -193,7 +234,29 @@
             "fasika",
             "meskel",
             "coffee",
-            "cash"
+            "cash",
+            "ucl",
+            "ucl-tonight",
+            "ucl-week",
+            "ucl-knockout",
+            "ucl-final",
+            "arsenal-happy",
+            "arsenal-sad",
+            "united-happy",
+            "united-sad",
+            "city-happy",
+            "city-sad",
+            "chelsea-happy",
+            "chelsea-sad",
+            "liverpool-happy",
+            "liverpool-sad",
+            "fitr",
+            "arafa",
+            "mawlid",
+            "newyear",
+            "love",
+            "women",
+            "xmas"
           ]
         },
         "name": {
@@ -232,7 +295,8 @@
             "fasika",
             "meskel",
             "coffee",
-            "cash"
+            "cash",
+            "ucl"
           ]
         },
         "art": {
@@ -246,7 +310,29 @@
             "fasika",
             "meskel",
             "coffee",
-            "cash"
+            "cash",
+            "ucl",
+            "ucl-tonight",
+            "ucl-week",
+            "ucl-knockout",
+            "ucl-final",
+            "arsenal-happy",
+            "arsenal-sad",
+            "united-happy",
+            "united-sad",
+            "city-happy",
+            "city-sad",
+            "chelsea-happy",
+            "chelsea-sad",
+            "liverpool-happy",
+            "liverpool-sad",
+            "fitr",
+            "arafa",
+            "mawlid",
+            "newyear",
+            "love",
+            "women",
+            "xmas"
           ]
         },
         "image": {
@@ -298,6 +384,43 @@
             "button",
             "button_text"
           ]
+        },
+        "group": {
+          "enum": [
+            "football",
+            "holiday",
+            "other"
+          ]
+        },
+        "club": {
+          "description": "For football: the club whose fans it is for.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "mood": {
+          "enum": [
+            "happy",
+            "sad"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "ethiopian",
+            "muslim",
+            "world"
+          ]
+        },
+        "wish_title": {
+          "description": "The words without a bonus: a holiday wish or a message.",
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "wish_line": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
         }
       },
       "required": [
@@ -383,6 +506,10 @@
           },
           "minItems": 0,
           "maxItems": 30
+        },
+        "dialog": {
+          "description": "A window that the website opens over its form after a code means that the code worked.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -393,26 +520,28 @@
         "box",
         "button",
         "message",
-        "answers"
+        "answers",
+        "dialog"
       ]
     },
-    "Notice": {
-      "description": "A message in a pop-up of its own. It can only be switched on with the Telegram account that players must use.",
+    "Announcement": {
+      "description": "A plain message in a pop-up of its own: a picture, a note and a button. Each can be left out.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
         "enabled": {
           "type": "boolean"
-        },
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60
-        },
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
         },
         "image": {
           "type": [
@@ -421,36 +550,122 @@
           ],
           "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
         },
-        "footer": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 60
-        },
-        "account": {
-          "type": "string",
-          "pattern": "^([A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9])?$"
-        },
-        "button": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40
-        },
         "popup": {
           "enum": [
             "once",
             "every_visit"
           ]
+        },
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$",
+          "description": "First day, in Ethiopia. Without one it shows as soon as it is on."
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$",
+          "description": "Last day."
+        },
+        "picture": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "description": "The picture of this design, in place of an image."
+        },
+        "note": {
+          "description": "The note as plain data, block by block. There is no place for HTML in it.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "runs"
+            ],
+            "properties": {
+              "big": {
+                "const": true
+              },
+              "runs": {
+                "type": "array",
+                "maxItems": 60,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "t"
+                  ],
+                  "properties": {
+                    "t": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "b": {
+                      "const": true
+                    },
+                    "i": {
+                      "const": true
+                    },
+                    "u": {
+                      "const": true
+                    },
+                    "a": {
+                      "description": "A link.",
+                      "type": "string",
+                      "maxLength": 500,
+                      "pattern": "^https://[^\\s\"'<>\\\\]+$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "background": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "has_button": {
+          "description": "A button under the note. It can only be on with a link.",
+          "type": "boolean"
+        },
+        "button": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "url": {
+          "description": "Where the button leads: a full link, to Telegram or any other page.",
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$"
         }
       },
       "required": [
+        "id",
+        "name",
         "enabled",
-        "title",
-        "text",
         "image",
-        "footer",
-        "account",
+        "picture",
+        "note",
+        "background",
+        "has_button",
         "button",
-        "popup"
+        "url",
+        "popup",
+        "from",
+        "to"
       ]
     }
   }

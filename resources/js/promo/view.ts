@@ -3,7 +3,7 @@
  * previews in the Studio draw with these same functions, so what is approved
  * in the Studio is what players see.
  */
-import { crop, esc, picture } from "./art";
+import { crop, dated, esc, picture } from "./art";
 import { hands, left, soon } from "./time";
 
 export const shapes = [
@@ -17,6 +17,7 @@ export const shapes = [
     "meskel",
     "coffee",
     "cash",
+    "ucl",
 ] as const;
 
 export interface Look {
@@ -28,6 +29,9 @@ export interface Look {
     title: string;
     line: string;
     button: string;
+    /** The words of the design without a bonus. */
+    wish_title?: string;
+    wish_line?: string;
 }
 export type View =
     | {
@@ -48,14 +52,31 @@ export type View =
       }
     | { kind: "holiday"; title: string; line: string; starts_at: string | null; design: Look }
     | { kind: "empty"; title: string; line: string; design: Look };
+/** Words of a note: bold, italic, underlined or a link. */
+export interface Run {
+    t: string;
+    b?: true;
+    i?: true;
+    u?: true;
+    a?: string;
+}
+export type Note = { big?: true; runs: Run[] }[];
+/** An announcement: a picture, a note and a button. Each of them can be missing. */
 export interface Notice {
     kind: "notice";
-    title: string;
-    text: string;
     image: string | null;
-    footer: string;
-    account: string;
-    button: string;
+    /** The picture of this design, in place of an image. */
+    design: Pick<Look, "art" | "image"> | null;
+    note: Note;
+    background: "light" | "dark";
+    button: { text: string; url: string } | null;
+}
+/** The wish of a holiday or a match, in the look of its design and without a bonus. */
+export interface Message {
+    kind: "message";
+    title: string;
+    line: string;
+    design: Look;
 }
 /** What became of a press on Redeem. Only the website itself can say `ok`. */
 export type Result =
@@ -68,6 +89,8 @@ export interface Show {
     said?: string;
     /** Where Redeem leads when the website's own form cannot be filled in. */
     link?: { url: string; open: string };
+    /** The player copies the code and uses it by hand. */
+    copy?: boolean;
 }
 
 const colors: Record<string, string> = {
@@ -79,8 +102,9 @@ const colors: Record<string, string> = {
     button: "pb",
     button_text: "pbi",
 };
-const paint = (look: Look) =>
+const paint = (look: Pick<Look, "colors">) =>
     Object.entries(colors)
+        .filter(([name]) => look.colors[name])
         .map(([name, key]) => `--${key}:${esc(look.colors[name])}`)
         .join(";");
 
@@ -96,10 +120,10 @@ const sum = (amount: number | null) =>
     amount
         ? `<div class="amt" style="--al:${money(amount).length}"><b>${money(amount)}</b> ብር</div>`
         : "";
+export const info =
+    '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
 const ruleLine = (rule: string | null) =>
-    rule
-        ? `<p class="rule"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>${esc(rule)}</span></p>`
-        : "";
+    rule ? `<p class="rule">${info}<span>${esc(rule)}</span></p>` : "";
 
 /** The parts of a countdown: `tiles` for the next code, `line` for the end of this one. */
 function counted(until: number, now: number, form: string): string {
@@ -108,7 +132,7 @@ function counted(until: number, now: number, form: string): string {
     const tile = (n: number | string, name: string) => `<span><b>${n}</b>${name}</span>`;
     return (d ? tile(d, "ቀን") : "") + tile(h, "ሰዓት") + tile(m, "ደቂቃ") + tile(s, "ሰከንድ");
 }
-const countdown = (tag: string, name: string, until: string, now: number, form: string) =>
+export const countdown = (tag: string, name: string, until: string, now: number, form: string) =>
     `<${tag} class="${name}" data-until="${Date.parse(until)}" data-form="${form}">${counted(Date.parse(until), now, form)}</${tag}>`;
 
 /** Move the countdowns and the hands of the clock on, without drawing anything again. */
@@ -134,39 +158,44 @@ const results: Record<Result, [string, string, string]> = {
     load: ["", "በማስገባት ላይ…", ""],
     ok: ["ok", "ተሳክቷል!", "ቦነስዎ ገብቷል።"],
     used: ["used", "ይህን ኮድ አስቀድመው ተጠቅመዋል።", ""],
-    expired: ["used", "የዚህ ኮድ ጊዜ አልፏል።", ""],
-    fail: ["fail", "አልተሳካም።", ""],
+    expired: ["used", "ይህ ኮድ አብቅቷል።", ""],
+    // The website has one answer for all of these, so nothing here says which one it is.
+    fail: ["fail", "ኮዱ አልሰራም።", "የተሳሳተ፣ ያበቃ ወይም የተወሰደ ኮድ አይሰራም።"],
     login: ["login", "መጀመሪያ ይግቡ።", "ከገቡ በኋላ እንደገና ሪደም ይጫኑ።"],
     site: ["used", "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።", ""],
     copied: ["copied", "ኮዱ ኮፒ ተደርጓል።", "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።"],
     manual: ["used", "ኮዱን ተጭነው ኮፒ ያድርጉ።", ""],
 };
+/** The nights in the stadium share a shape, and each has its own sky and light. */
+const shaped = ({ shape, art }: Look) =>
+    esc(shape) + (shape === "ucl" && art.startsWith("ucl-") ? " " + esc(art) : "");
 export const resultNames: [Result, string][] = [
     ["ok", "It worked"],
     ["used", "Already used"],
     ["expired", "Expired"],
-    ["fail", "It failed"],
+    ["fail", "It didn't work"],
     ["login", "Not signed in"],
     ["site", "Another answer"],
     ["copied", "Code copied"],
 ];
-function resultBox(result: Result, said = ""): string {
+export const resultIcon = (name: string) =>
+    `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || ""}</svg>`;
+export function resultBox(result: Result, said = ""): string {
     const [icon, title, line] = results[result];
     const small = said || line;
-    return `<div class="res ${result}" role="status"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${icons[icon] || ""}</svg></i><span>${title}${small ? `<small>${esc(small)}</small>` : ""}</span></div>`;
+    return `<div class="res ${result}" role="status"><i>${resultIcon(icon)}</i><span>${title}${small ? `<small>${esc(small)}</small>` : ""}</span></div>`;
 }
 
 export const address = (url: string, code: string) =>
     url.replaceAll("{code}", encodeURIComponent(code));
 /** The big button. With a link it works even when nothing else on the website does. */
+export const action = (look: string, text: string, code: string, show: Show) =>
+    show.link?.url
+        ? `<a class="${look}" data-redeem href="${esc(address(show.link.url, code))}" target="${show.link.open === "new" ? "_blank" : "_top"}" rel="noopener">${text}</a>`
+        : `<button type="button" class="${look}" data-redeem>${text}</button>`;
 function actions(view: Extract<View, { kind: "live" }>, show: Show): string {
-    const text = esc(buttonText(view.design.button, view.amount));
-    const url = show.link?.url;
-    return `<div class="acts">${
-        url
-            ? `<a class="red" data-redeem href="${esc(address(url, view.code))}" target="${show.link!.open === "new" ? "_blank" : "_top"}" rel="noopener">${text}</a>`
-            : `<button type="button" class="red" data-redeem>${text}</button>`
-    }<button type="button" class="cpy" data-copy>ኮፒ</button></div>`;
+    const text = show.copy ? "ኮዱን ማስገቢያ" : buttonText(view.design.button, view.amount);
+    return `<div class="acts">${show.copy ? '<button type="button" class="cpy" data-copy>ኮፒ</button>' : ""}${action("red", esc(text), view.code, show)}</div>`;
 }
 const claim = (view: Extract<View, { kind: "live" }>, show: Show, code: string) =>
     show.result ? resultBox(show.result, show.said) : code + actions(view, show);
@@ -177,7 +206,7 @@ export function widget(view: View, show: Show): string {
     const next = !live && "starts_at" in view ? view.starts_at : null;
     const alone = !live && !next;
     const amount = live || kind === "soon" ? view.amount : null;
-    const title = live ? design.title : view.title;
+    const title = dated(live ? design.title : view.title, show.now);
     const line = live
         ? design.line
         : kind === "soon"
@@ -198,7 +227,7 @@ export function widget(view: View, show: Show): string {
     ];
     const names = [
         "w",
-        "w-" + esc(design.shape),
+        "w-" + shaped(design),
         "k-" + kind,
         alone && "solo",
         amount && "has",
@@ -215,22 +244,47 @@ export function popup(view: Extract<View, { kind: "live" }>, show: Show): string
     const { design } = view;
     const size = (100 / Math.max(7, view.code.length)).toFixed(1);
     const code = `<div class="code" style="--cf:clamp(16px,${size}cqw,46px)">${esc(view.code)}</div>`;
-    return `<section class="pp pp-${esc(design.shape)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show.now)}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}<div class="panel"><h3>${esc(design.title)}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show, code)}${
+    return `<section class="pp pp-${shaped(design)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show.now)}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}<div class="panel"><h3>${esc(dated(design.title, show.now))}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show, code)}${
         show.show_end
             ? `<p class="cd">የሚያበቃው በ ${countdown("span", "", view.ends_at, show.now, "line")}</p>`
             : ""
     }</div>${ruleLine(view.rule)}</section>`;
 }
 
-/** The notice about the support account. Without an account it has no button. */
-export function notice(view: Notice, now: number): string {
-    const lines = view.text
-        .split(/\n+/)
-        .map((line) => `<p>${esc(line)}</p>`)
+/** The wish of a holiday or a match as a pop-up. */
+export function message(view: Message, now: number): string {
+    const { design, line } = view;
+    return `<section class="pp pp-notice pp-${shaped(design)}" lang="am" style="${paint(design)}"><div class="art">${picture(design, now)}</div><div class="panel"><h3>${esc(dated(view.title, now))}</h3>${line ? `<div class="sub"><p>${esc(line)}</p></div>` : ""}</div></section>`;
+}
+
+const outside = (url: string) => `href="${esc(url)}" target="_blank" rel="noopener"`;
+/** A note as HTML. A link that is not https stays words. */
+const runs = (list: Run[]) =>
+    list
+        .map(({ t, b, i, u, a }) => {
+            let text = esc(t);
+            if (b) text = `<b>${text}</b>`;
+            if (i) text = `<i>${text}</i>`;
+            if (u) text = `<u>${text}</u>`;
+            return a?.startsWith("https://") ? `<a ${outside(a)}>${text}</a>` : text;
+        })
+        .join("") || "<br>";
+export const noteHtml = (note: Note) =>
+    note
+        .map((one) => (one.big ? `<h3>${runs(one.runs)}</h3>` : `<p>${runs(one.runs)}</p>`))
         .join("");
-    return `<section class="pp pp-notice" lang="am"><div class="art">${picture({ art: "notice", image: view.image }, now)}</div><div class="panel"><h3>${esc(view.title)}</h3><div class="sub">${lines}</div></div><footer>${view.footer ? `<span>${esc(view.footer)}</span>` : ""}${
-        view.account
-            ? `<strong dir="ltr">@${esc(view.account)}</strong><a class="red" href="https://t.me/${esc(view.account)}" target="_blank" rel="noopener">${esc(view.button)}</a>`
-            : ""
-    }</footer></section>`;
+export const hasWords = (note: Note) => note.some((one) => one.runs.some((run) => run.t.trim()));
+
+/** An announcement: a plain pop-up that is as tall as what is in it. */
+export function notice(view: Notice, now: number): string {
+    const { image, design, button, note } = view;
+    const art = image
+        ? `<img src="${esc(image)}" alt="">`
+        : design
+          ? `<div class="anp">${picture(design, now)}</div>`
+          : "";
+    const press = button
+        ? `<div class="anb">${button.url ? `<a ${outside(button.url)}>${esc(button.text)}</a>` : `<button type="button">${esc(button.text)}</button>`}</div>`
+        : "";
+    return `<section class="an an-${view.background === "dark" ? "dark" : "light"}" lang="am">${art}${hasWords(note) ? `<div class="ant">${noteHtml(note)}</div>` : ""}${press}</section>`;
 }

@@ -1,3 +1,4 @@
+import { FlaskConical } from "lucide-react";
 import { useState } from "react";
 import { api, type Data } from "../model";
 import {
@@ -12,10 +13,20 @@ import {
     midnight,
     range,
 } from "../promo/time";
-import { clash, nextFree, nextHour, plan, problemOf, type Slot } from "../promo/schedule";
+import {
+    clash,
+    nextFree,
+    nextHour,
+    nextRoom,
+    over,
+    plan,
+    problemOf,
+    type Slot,
+} from "../promo/schedule";
 import type { View } from "../promo/view";
 import { useStudio } from "./context";
 import { useAction } from "./hooks";
+import { chosen, DesignFilter, everything } from "./promo-designs";
 import { Art, lookOf, PopupPreview, ServerTime, show, WidgetPreview } from "./promo-view";
 import { Button, Dialog, Problem, Tabs } from "./ui";
 
@@ -80,8 +91,14 @@ export function CodeDialog({
     images,
     close,
     saved,
+    holiday,
+    testers,
 }: {
+    /** The player IDs that see a test. */
+    testers: string[];
     row?: Data;
+    /** Start from the days and the design of this holiday. */
+    holiday?: Data;
     doc: Data;
     codes: Data[];
     images: Data[];
@@ -92,7 +109,11 @@ export function CodeDialog({
     const { busy, error, run, setError } = useAction();
     const [many, setMany] = useState<"one" | "many">("one");
     const [form, set] = useState(() => {
-        const start = row ? Date.parse(row.starts_at) : nextFree(codes, nextHour(ServerTime.now()));
+        const start = row
+            ? Date.parse(row.starts_at)
+            : holiday
+              ? Math.max(fromIsoDay(holiday.from), nextHour(ServerTime.now()))
+              : nextFree(codes, nextHour(ServerTime.now()));
         return {
             code: row?.code || "",
             list: "",
@@ -100,12 +121,19 @@ export function CodeDialog({
             amount: row ? String(row.amount || "") : "100",
             rule: row ? row.rule || (row.own_rule ? "own" : "") : doc.rules[0]?.id || "",
             own: row?.own_rule || "",
-            design: row?.design || doc.designs[0].id,
+            design: row?.design || holiday?.design || doc.designs[0].id,
             start,
-            end: row ? Date.parse(row.ends_at) : start + HOUR,
+            end: row
+                ? Date.parse(row.ends_at)
+                : holiday
+                  ? fromIsoDay(holiday.to) + 24 * HOUR
+                  : start + HOUR,
         };
     });
     const [blocked, block] = useState<Slot | null>(null);
+    const [at, look] = useState(everything);
+    /** The ID of the first test player, when none is saved yet. */
+    const [tester, setTester] = useState<string | null>(null);
     const change = (next: Partial<typeof form>) => {
         set((old) => ({ ...old, ...next }));
         setError("");
@@ -131,7 +159,8 @@ export function CodeDialog({
         ends_at: new Date(Math.ceil(ServerTime.now() / 1000) * 1000 + length).toISOString(),
         design: lookOf(design, images),
     };
-    const save = () =>
+    /** A test is off for everybody, and shows to the test players at once. */
+    const save = (test = false) =>
         run(async () => {
             const wrong = problemOf(slots, ServerTime.now());
             if (wrong) throw Error(wrong);
@@ -139,8 +168,17 @@ export function CodeDialog({
             if (other) {
                 block(other);
                 throw Error(
-                    `${other.code} already shows ${day(other.start)}, ${range(other.start, other.end)}. Two codes can't show at the same time.`,
+                    slots.some((slot) => slot.code.toLowerCase() === other.code.toLowerCase())
+                        ? `${other.code} already shows ${day(other.start)}, ${range(other.start, other.end)}. A code can't show beside itself.`
+                        : `Two codes already show at that time, and that is the most. The first one, ${other.code}, ends ${day(other.end)} at ${clock(other.end)}.`,
                 );
+            }
+            if (test && !testers.length) {
+                if (!tester?.trim()) {
+                    setTester("");
+                    throw Error("Type your own player ID, so that only you see the test.");
+                }
+                await api(base + "promo/testers", "PUT", { players: [tester.trim()] });
             }
             const look = {
                 amount,
@@ -153,14 +191,28 @@ export function CodeDialog({
                 starts_at: new Date(slot.start).toISOString(),
                 ends_at: new Date(slot.end).toISOString(),
             }));
-            const answer = row
+            let answer = row
                 ? await api(
                       base + "promo/codes/" + row.id,
                       "PUT",
                       { ...look, ...times[0] },
                       row.etag,
                   )
-                : await api(base + "promo/codes", "POST", { ...look, codes: times });
+                : await api(base + "promo/codes", "POST", {
+                      ...look,
+                      codes: times,
+                      ...(test && { enabled: false }),
+                  });
+            if (test) {
+                const made = answer.codes.find(
+                    (one: Data) =>
+                        one.code === times[0].code &&
+                        !one.enabled &&
+                        Date.parse(one.starts_at) === slots[0].start,
+                );
+                answer = await api(base + "promo/tests/" + made.id, "POST");
+                return saved(answer, made.code + " is a test now. Only your test players see it");
+            }
             const first = slots[0];
             saved(
                 answer,
@@ -174,14 +226,23 @@ export function CodeDialog({
             );
         });
     const last = slots.at(-1);
+    const room = blocked ? nextRoom(codes, slots, row?.id) : 0;
+    const beside = clash(slots, codes, row?.id)
+        ? []
+        : over(codes, form.start, form.end, row?.id).map((item) => item.code || "another code");
     return (
         <Dialog
-            title={row ? "Edit code" : "Add codes"}
+            title={row ? "Edit code" : holiday ? "Add a code for " + holiday.name : "Add codes"}
             size="full"
             close={close}
             foot={
                 <>
                     <Button onClick={close}>Cancel</Button>
+                    {!row && many === "one" && (
+                        <Button icon={FlaskConical} disabled={busy} onClick={() => void save(true)}>
+                            Add as a test
+                        </Button>
+                    )}
                     <Button kind="go" busy={busy} type="submit" form="k-promo-code">
                         {row ? "Save changes" : many === "many" ? "Add all" : "Add code"}
                     </Button>
@@ -281,8 +342,9 @@ export function CodeDialog({
                     )}
                     <div>
                         <span className="k-label">Design: {design.name}</span>
+                        <DesignFilter designs={doc.designs} at={at} set={look} />
                         <div className="k-arts">
-                            {doc.designs.map((item: Data) => (
+                            {chosen(doc.designs, at).map((item: Data) => (
                                 <button
                                     key={item.id}
                                     type="button"
@@ -363,25 +425,45 @@ export function CodeDialog({
                                     {ethiopianDay(form.start)}፣{" "}
                                     {ethiopianRange(form.start, form.end)}
                                 </span>
+                                {beside.length > 0 && (
+                                    <>
+                                        <br />
+                                        Together with {beside.join(" and ")}, as slides.
+                                    </>
+                                )}
                             </p>
                         ) : (
                             <p>The end has to be after the start.</p>
                         )}
                     </div>
+                    {tester !== null && (
+                        <label>
+                            Your player ID
+                            <input
+                                autoComplete="off"
+                                spellCheck={false}
+                                maxLength={32}
+                                value={tester}
+                                onChange={(event) => {
+                                    setTester(event.target.value);
+                                    setError("");
+                                }}
+                            />
+                            <small>
+                                As it stands on the betting website when you are logged in. It is
+                                saved under Settings, Test players.
+                            </small>
+                        </label>
+                    )}
                     <Problem>{error}</Problem>
                     {error && blocked && (
                         <Button
                             onClick={() => {
                                 const size = Math.max(STEP, form.end - form.start);
-                                const start = nextFree(
-                                    codes.filter((item) => item.id !== row?.id),
-                                    blocked.end,
-                                    many === "many" ? slots.length * form.each * HOUR : size,
-                                );
-                                change({ start, end: start + size });
+                                change({ start: room, end: room + size });
                             }}
                         >
-                            Use the next free time instead
+                            Start at {day(room)} {clock(room)} instead
                         </Button>
                     )}
                 </form>
