@@ -163,9 +163,7 @@ await run("promo-site", async (passed, picture) => {
     };
     const checks = { browser, kemer, passed, picture };
     await checkWidget({ ...checks, port: 8591 });
-    process.env.ONLY_FIRST = "yes";
-    for (let i = 0; i < 24; i++) await checkPopup({ ...checks, port: 8592 });
-    return;
+    await checkPopup({ ...checks, port: 8592 });
     await checkRedeem({ ...checks, port: 8593 });
     await checkPlayer({ ...checks, port: 8594 });
 });

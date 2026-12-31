@@ -1,0 +1,32 @@
+name: Load
+on: [push]
+permissions:
+  contents: read
+jobs:
+  load:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [before, after]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_DB: kemer_test, POSTGRES_USER: kemer, POSTGRES_PASSWORD: ci-only}
+        ports: ['5432:5432']
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref == 'before' && 'c9934a1' || '' }}
+      - uses: actions/checkout@v4
+        with: {path: tool}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: '8.4', extensions: 'gd, pgsql, mbstring, opcache'}
+        env: {fpm: 'true'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: cp .env.example .env && composer install -n -q --optimize-autoloader && php artisan key:generate && npm ci --silent && npm run build | tail -3
+      - run: bash tool/tests/load.sh ${{ matrix.ref }}

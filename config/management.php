@@ -1,23 +1,8 @@
 <?php
 
-use Symfony\Component\Yaml\Parser;
+// Reading the contract takes a tenth of a second, for every request. So
+// deploy/build.sh keeps the result as PHP. Without that file, on a developer's
+// computer, the contract is read each time and a change shows at once.
+$built = base_path('bootstrap/cache/management.php');
 
-// The trusted source document uses more than 128 aliases for common fields.
-$spec = (new Parser(maxAliasesForCollections: 512))->parseFile(base_path('contracts/openapi.yaml'));
-$operations = [];
-foreach ($spec['paths'] as $path => $methods) {
-    if (! str_starts_with($path, '/api/v1/')) {
-        continue;
-    }
-    foreach ($methods as $method => $op) {
-        $operations[$op['operationId']] = [
-            'path' => $path, 'method' => $method, 'headers' => array_map(fn ($p) => basename($p['$ref'] ?? ''), $op['parameters'] ?? []),
-            'input' => $op['requestBody']['content']['application/json']['schema'] ?? null,
-            'responses' => array_keys($op['responses']),
-            'status' => (int) array_key_first($op['responses']),
-            'output' => reset($op['responses'])['content']['application/json']['schema'] ?? null,
-        ];
-    }
-}
-
-return ['operations' => $operations, 'schemas' => $spec['components']['schemas']];
+return require is_file($built) ? $built : base_path('contracts/management.php');

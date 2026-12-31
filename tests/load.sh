@@ -1,0 +1,71 @@
+#!/bin/bash
+# How many visitors one small server can answer: nginx and PHP as in Laravel
+# Cloud (34 workers), held to one processor. Runs only on a CI computer that is
+# thrown away. Never point it at a server that people use.
+set -euo pipefail
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo 'Only on a disposable CI computer.'; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
+sed -i 's/^DB_DATABASE=.*/DB_DATABASE=kemer_test/; s/^DB_PASSWORD=.*/DB_PASSWORD=ci-only/; s/^LOG_LEVEL=.*/LOG_LEVEL=warning/' .env
+export KEMER_TEST_LOCAL=yes
+php artisan migrate --force -q
+brand=$(php "$here/load-seed.php")
+if [ -f scripts/build-management.php ]; then php scripts/build-management.php; ls -la bootstrap/cache/management.php; fi
+sudo apt-get install -y -q nginx apache2-utils > /dev/null
+sudo systemctl stop nginx apache2 2> /dev/null || true
+sudo tee /etc/php/8.4/fpm/pool.d/www.conf > /dev/null <<C
+[www]
+user = $(id -un)
+group = $(id -gn)
+listen = 127.0.0.1:9000
+pm = dynamic
+pm.max_children = 34
+pm.start_servers = 4
+pm.min_spare_servers = 2
+pm.max_spare_servers = 34
+php_admin_value[opcache.enable] = 1
+php_admin_value[memory_limit] = 128M
+C
+printf 'opcache.enable=1\nopcache.memory_consumption=128\nopcache.validate_timestamps=0\nopcache.max_accelerated_files=20000\n' | sudo tee /etc/php/8.4/fpm/conf.d/99-load.ini > /dev/null
+sudo tee /etc/nginx/nginx.conf > /dev/null <<C
+worker_processes 1;
+events { worker_connections 1024; }
+http {
+  include mime.types;
+  access_log off;
+  server {
+    listen 8080 backlog=2048;
+    root $PWD/public;
+    location / { try_files \$uri /index.php?\$query_string; }
+    location ~ \.php$ {
+      include fastcgi_params;
+      fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
+      fastcgi_pass 127.0.0.1:9000;
+    }
+  }
+}
+C
+chmod o+x "$HOME" || true
+sudo systemctl restart php8.4-fpm nginx
+sudo systemctl set-property --runtime php8.4-fpm CPUQuota=100%
+at="http://127.0.0.1:8080"
+page="$at/embed/promo/$brand"
+curl -fsS -i -H 'Origin: https://betting.example' "$page/state" | head -40
+sleep 1
+row() { # name, visitors at once, seconds, more arguments of ab
+  local name=$1 many=$2 time=$3; shift 3
+  sleep 2
+  ab -q -r -s 60 -k -c "$many" -t "$time" -n 1000000 "$@" > /tmp/ab 2>&1 || true
+  awk -v n="$name" -v c="$many" '/Complete requests/{r=$3}/Failed requests/{f=$3}/Non-2xx/{x=$3}/Requests per second/{q=$4}/  50%/{a=$2}/  95%/{b=$2}/  99%/{d=$2}END{printf "ROW %-22s together %-4s per second %-9s half %s ms, 95%% %s ms, 99%% %s ms, requests %s, broken %s, refused %s\n",n,c,q,a,b,d,r,f+0,x+0}' /tmp/ab
+}
+o='Origin: https://betting.example'
+ab -q -c 4 -n 60 "$page/state" > /dev/null
+for many in 1 20 200; do row state $many 12 -H "$o" "$page/state"; done
+row view 20 10 "$page/view"
+row widget 20 10 "$page/widget"
+row popup 20 10 "$page/popup"
+printf 'player=made-up-7' > /tmp/player
+row 'admin page' 5 8 "$at/admin"
+row 'up' 5 5 "$at/up"
+curl -s -o /dev/null -w 'ROW player %{http_code} %{time_total}s\n' -H "$o" -H 'Content-Type: application/json' -d '{"player":"made-up-7"}' "$page/player"
+curl -s -o /dev/null -w 'ROW player again %{http_code} %{time_total}s\n' -H "$o" -H 'Content-Type: application/json' -d '{"player":"made-up-7"}' "$page/player"
+tail -5 storage/logs/laravel.log 2> /dev/null || true

@@ -460,4 +460,69 @@ class PromoTest extends BrandCase
         $this->assertSame([false], array_column($doc->notices, 'enabled'));
         $this->assertSame([''], array_column($doc->notices, 'url'));
     }
+
+    public function test_many_visitors_get_one_kept_answer_without_the_database(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T10:00:20Z')])->assertOk();
+        $this->open('state', ['Origin' => self::SITE])->assertJsonPath('codes', ['NOW1'])->assertHeader('Access-Control-Allow-Origin', self::SITE);
+        $asked = 0;
+        DB::listen(function () use (&$asked) {
+            $asked++;
+        });
+        $this->travelTo('2027-02-01T10:00:02.500Z');
+        $this->open('state', ['Origin' => self::SITE])->assertJsonPath('codes', ['NOW1'])->assertJsonPath('now', '2027-02-01T10:00:02.500Z')
+            ->assertHeader('Access-Control-Allow-Origin', self::SITE)->assertHeader('Vary', 'Origin');
+        $this->assertNull($this->open('state', ['Origin' => 'https://other.example'])->headers->get('Access-Control-Allow-Origin'));
+        $this->open('view')->assertJsonPath('view.code', 'NOW1');
+        $this->open('widget')->assertOk()->assertSee('NOW1');
+        $this->open('popup')->assertOk()->assertSee('NOW1');
+        $this->assertSame(0, $asked);
+
+        // A change that didn't come through this server shows after three seconds.
+        DB::table('promo_codes')->whereBrand($this->brand)->update(['code' => 'NOW2']);
+        $this->open('state')->assertJsonPath('codes', ['NOW1']);
+        $this->travelTo('2027-02-01T10:00:03.100Z');
+        $this->open('state')->assertJsonPath('codes', ['NOW2']);
+
+        // A change in the Studio shows at once.
+        $this->change(fn ($doc) => $doc->enabled = false)->assertOk();
+        $this->open('state')->assertJsonPath('codes', []);
+        $this->change(fn ($doc) => $doc->enabled = true)->assertOk();
+
+        // A code ends on time, also between two answers.
+        $this->travelTo('2027-02-01T10:00:19Z');
+        $this->open('state')->assertJsonPath('codes', ['NOW2']);
+        $this->travelTo('2027-02-01T10:00:20Z');
+        $this->open('state')->assertJsonPath('codes', []);
+        $this->open('popup')->assertStatus(410);
+
+        // While one visitor waits for the new answer, the others get the last one.
+        $this->travelTo('2027-02-01T10:00:30Z');
+        $lock = cache()->store('file')->lock("promo-shared-new:$this->brand", 10);
+        $this->assertTrue($lock->get());
+        $asked = 0;
+        $this->open('state')->assertOk()->assertJsonPath('codes', []);
+        $this->assertSame(0, $asked);
+        $lock->release();
+
+        DB::table('brands')->whereId($this->brand)->update(['archived_at' => now()]);
+        $this->travelTo('2027-02-01T10:00:40Z');
+        $this->open('state')->assertNotFound();
+        $this->open('state')->assertNotFound();
+    }
+
+    public function test_personal_codes_never_enter_the_kept_answer(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->change(fn ($doc) => $doc->enabled = true)->assertOk();
+        $this->open('state')->assertJsonPath('own', false);
+        DB::table('promo_players')->insert(['id' => (string) Str::uuid(), 'brand' => $this->brand, 'player' => 'made-up-1', 'code' => 'ONLYMINE', 'key' => 'onlymine',
+            'amount' => 50, 'design' => 'vip', 'ends_at' => '2027-02-08T10:00:00Z']);
+        \App\PromoDelivery::forget($this->brand);
+        foreach (['state', 'view', 'widget'] as $page) {
+            $this->open($page)->assertOk()->assertDontSee('ONLYMINE')->assertDontSee('made-up-1');
+        }
+        $this->assertStringNotContainsString('ONLYMINE', json_encode(cache()->store('file')->get("promo-shared:$this->brand")));
+    }
 }

@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [promo-site, " promo-site", "  promo-site", "   promo-site", "    promo-site", "     promo-site"]
+        part: [server, promo, personal, promo-site]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -40,7 +40,7 @@ jobs:
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' && matrix.part != 'server' }}
-        timeout-minutes: 18
+        timeout-minutes: 28
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'

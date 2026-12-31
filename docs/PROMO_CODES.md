@@ -118,6 +118,8 @@ For websites, under `/embed/promo/{brand}/`, never stored by a cache:
 - `count`: one more browser has seen a code or pressed Redeem.
 - `widget`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
 
+What every visitor gets (`state`, `view`, `widget`, `popup` and `notice`) is worked out at most once in three seconds and kept on the server, so a busy website hardly ever asks the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. Personal codes are never kept: `player` always asks the database. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing.
+
 ## Going live
 
 Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
