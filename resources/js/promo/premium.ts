@@ -5,6 +5,7 @@
  */
 import words from "../../../contracts/promo_personal.json";
 import { esc, inside, poly, rnd, svg } from "./art";
+import { say } from "./fixed";
 import { moving } from "./moving";
 import {
     action,
@@ -22,6 +23,15 @@ export interface Words {
     title: string;
     line: string;
     button: string;
+    /** Colors of the brand's own, and another moving background. */
+    background?: string;
+    text?: string;
+    heading?: string;
+    code_box?: string;
+    code?: string;
+    button_color?: string;
+    button_text?: string;
+    backdrop?: string;
 }
 /** A bonus that belongs to one player ID. */
 export interface Own {
@@ -140,17 +150,34 @@ function parts(view: Own, show: Show, popup: boolean, more: boolean): string {
 const ruleOf = (view: Own) =>
     view.rule ? `<p class="grl">${info}<span>${esc(view.rule)}</span></p>` : "";
 const until = (view: Own, show: Show) =>
-    `የሚያበቃው በ ${countdown("span", "", view.ends_at, show.now, "line")}`;
+    `${say("ends")} ${countdown("span", "", view.ends_at, show.now, "line")}`;
+
+/** The colors that can be changed: their name, what they paint, and what they are in each design. */
+export const tints: [keyof Words, string, string, Record<string, string>][] = [
+    ["background", "Background", "gb", { vip: "#0d0c0b", gift: "#fffafb", gem: "#04303a" }],
+    ["text", "Text", "gi", { vip: "#f4ecdb", gift: "#48101f", gem: "#e2f8fb" }],
+    ["heading", "Title", "gh", { vip: "#ecd09a", gift: "#a80f3e", gem: "#ffffff" }],
+    ["code_box", "Code box", "gc", { vip: "#171512", gift: "#ffffff", gem: "#e9fcff" }],
+    ["code", "Code", "gct", { vip: "#f6dfae", gift: "#a80f3e", gem: "#06404c" }],
+    ["button_color", "Button", "gf", { vip: "#e2bd78", gift: "#c91a50", gem: "#9be3f3" }],
+    ["button_text", "Button text", "gft", { vip: "#1d1406", gift: "#ffffff", gem: "#04262e" }],
+];
+const tint = (own: Words) =>
+    tints
+        .filter(([key]) => own[key])
+        // The amount is painted with the button's color as a picture, so a plain color is one too.
+        .map(([key, , name]) => `--${name}:${key === "button_color" ? `linear-gradient(${esc(own[key])},${esc(own[key])})` : esc(own[key])}`)
+        .join(";");
 
 export function ownPopup(view: Own, show: Show, more = true): string {
     const end = over(view, show);
     const off = end && end !== "ok" ? " off" : "";
-    return `<div class="g g-${esc(view.design)}${off}" lang="am"><div class="gin"><div class="gart">${art(view, 0)}</div>${moving(view.design, view.backdrop, true)}<div class="gbody">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show, true, more)}<p class="gmeta"><span>የተጫዋች መለያ <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
+    return `<div class="g g-${esc(view.design)}${off}" lang="am" style="${tint(view.words)}"><div class="gin"><div class="gart">${art(view, 0)}</div>${moving(view.design, view.backdrop || view.words.backdrop, true)}<div class="gbody">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show, true, more)}<p class="gmeta"><span>${say("player")} <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
 }
 
 export function ownWidget(view: Own, show: Show, more = true): string {
     const end = over(view, show);
     const off = end && end !== "ok" ? " off" : "";
     const rule = end ? "" : ruleOf(view);
-    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${off}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}</div>${rule}</div></div>`;
+    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${off}" style="${tint(view.words)}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop || view.words.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}</div>${rule}</div></div>`;
 }

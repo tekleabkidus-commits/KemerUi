@@ -4,6 +4,7 @@
  * in the Studio is what players see.
  */
 import { crop, dated, esc, picture } from "./art";
+import { say, type Fixed } from "./fixed";
 import { moving } from "./moving";
 import { hands, left, soon } from "./time";
 
@@ -131,9 +132,9 @@ const ruleLine = (rule: string | null) =>
 /** The parts of a countdown: `tiles` for the next code, `line` for the end of this one. */
 function counted(until: number, now: number, form: string): string {
     const [d, h, m, s] = left(until, now);
-    if (form === "line") return `<b>${d ? d + " ቀን " : ""}${h}:${m}:${s}</b>`;
+    if (form === "line") return `<b>${d ? `${d} ${say("days")} ` : ""}${h}:${m}:${s}</b>`;
     const tile = (n: number | string, name: string) => `<span><b>${n}</b>${name}</span>`;
-    return (d ? tile(d, "ቀን") : "") + tile(h, "ሰዓት") + tile(m, "ደቂቃ") + tile(s, "ሰከንድ");
+    return (d ? tile(d, say("days")) : "") + tile(h, say("hours")) + tile(m, say("minutes")) + tile(s, say("seconds"));
 }
 export const countdown = (tag: string, name: string, until: string, now: number, form: string) =>
     `<${tag} class="${name}" data-until="${Date.parse(until)}" data-form="${form}">${counted(Date.parse(until), now, form)}</${tag}>`;
@@ -157,17 +158,17 @@ const icons: Record<string, string> = {
     login: '<path d="M8 11V8a4 4 0 018 0v3M6 11h12v8H6z"/>',
     copied: '<path d="M9 9h10v11H9zM15 9V4H5v11h4"/>',
 };
-const results: Record<Result, [string, string, string]> = {
-    load: ["", "በማስገባት ላይ…", ""],
-    ok: ["ok", "ተሳክቷል!", "ቦነስዎ ገብቷል።"],
-    used: ["used", "ይህን ኮድ አስቀድመው ተጠቅመዋል።", ""],
-    expired: ["used", "ይህ ኮድ አብቅቷል።", ""],
+const results: Record<Result, [string, Fixed, Fixed?]> = {
+    load: ["", "load"],
+    ok: ["ok", "ok", "ok_line"],
+    used: ["used", "used"],
+    expired: ["used", "expired"],
     // The website has one answer for all of these, so nothing here says which one it is.
-    fail: ["fail", "ኮዱ አልሰራም።", "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።"],
-    login: ["login", "መጀመሪያ ይግቡ።", "ከገቡ በኋላ እንደገና ሪደም ይጫኑ።"],
-    site: ["used", "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።", ""],
-    copied: ["copied", "ኮዱ ኮፒ ተደርጓል።", "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።"],
-    manual: ["used", "ኮዱን ተጭነው ኮፒ ያድርጉ።", ""],
+    fail: ["fail", "fail", "fail_line"],
+    login: ["login", "login", "login_line"],
+    site: ["used", "site"],
+    copied: ["copied", "copied", "copied_line"],
+    manual: ["used", "manual"],
 };
 /** The nights in the stadium share a shape, and each has its own sky and light. */
 const shaped = ({ shape, art }: Look) =>
@@ -185,8 +186,8 @@ export const resultIcon = (name: string) =>
     `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || ""}</svg>`;
 export function resultBox(result: Result, said = ""): string {
     const [icon, title, line] = results[result];
-    const small = said || line;
-    return `<div class="res ${result}" role="status"><i>${resultIcon(icon)}</i><span>${title}${small ? `<small>${esc(small)}</small>` : ""}</span></div>`;
+    const small = said ? esc(said) : line ? say(line) : "";
+    return `<div class="res ${result}" role="status"><i>${resultIcon(icon)}</i><span>${say(title)}${small ? `<small>${small}</small>` : ""}</span></div>`;
 }
 
 export const address = (url: string, code: string) =>
@@ -197,8 +198,8 @@ export const action = (look: string, text: string, code: string, show: Show) =>
         ? `<a class="${look}" data-redeem href="${esc(address(show.link.url, code))}" target="${show.link.open === "new" ? "_blank" : "_top"}" rel="noopener">${text}</a>`
         : `<button type="button" class="${look}" data-redeem>${text}</button>`;
 function actions(view: Extract<View, { kind: "live" }>, show: Show): string {
-    const text = show.copy ? "ኮዱን ማስገቢያ" : buttonText(view.design.button, view.amount);
-    return `<div class="acts">${show.copy ? '<button type="button" class="cpy" data-copy>ኮፒ</button>' : ""}${action("red", esc(text), view.code, show)}</div>`;
+    const text = show.copy ? say("enter") : esc(buttonText(view.design.button, view.amount));
+    return `<div class="acts">${show.copy ? `<button type="button" class="cpy" data-copy>${say("copy")}</button>` : ""}${action("red", text, view.code, show)}</div>`;
 }
 const claim = (view: Extract<View, { kind: "live" }>, show: Show, code: string) =>
     show.result ? resultBox(show.result, show.said) : code + actions(view, show);
@@ -213,7 +214,7 @@ export function widget(view: View, show: Show): string {
     const line = live
         ? design.line
         : kind === "soon"
-          ? soon(Date.parse(view.starts_at), show.now) + " ይጀምራል"
+          ? soon(Date.parse(view.starts_at), show.now) + " "
           : view.line;
     const rule = live ? view.rule : null;
     const inside = live
@@ -236,9 +237,9 @@ export function widget(view: View, show: Show): string {
         amount && "has",
         rule && "rl",
     ];
-    return `<div class="wf" lang="am"><section class="${names.filter(Boolean).join(" ")}" style="${paint(design)}"><div class="wart">${crop(design, show.now, alone)}</div>${edge || ""}${moving(design.art, design.backdrop)}<div class="wt" style="--n:${title.length}"><h3>${esc(title)}</h3>${sum(amount)}${line ? `<p>${esc(line)}</p>` : ""}${
+    return `<div class="wf" lang="am"><section class="${names.filter(Boolean).join(" ")}" style="${paint(design)}"><div class="wart">${crop(design, show.now, alone)}</div>${edge || ""}${moving(design.art, design.backdrop)}<div class="wt" style="--n:${title.length}"><h3>${esc(title)}</h3>${sum(amount)}${line ? `<p>${esc(line)}${kind === "soon" ? say("starts") : ""}</p>` : ""}${
         live && show.show_end
-            ? `<div class="cd">የሚያበቃው በ ${countdown("span", "", view.ends_at, show.now, "line")}</div>`
+            ? `<div class="cd">${say("ends")} ${countdown("span", "", view.ends_at, show.now, "line")}</div>`
             : ""
     }</div>${inside ? `<div class="wc">${inside}</div>` : ""}${ruleLine(rule)}</section></div>`;
 }
@@ -249,7 +250,7 @@ export function popup(view: Extract<View, { kind: "live" }>, show: Show): string
     const code = `<div class="code" style="--cf:clamp(16px,${size}cqw,46px)">${esc(view.code)}</div>`;
     return `<section class="pp pp-${shaped(design)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show.now, design.backdrop !== "none")}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}${moving(design.art, design.backdrop, true)}<div class="panel"><h3>${esc(dated(design.title, show.now))}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show, code)}${
         show.show_end
-            ? `<p class="cd">የሚያበቃው በ ${countdown("span", "", view.ends_at, show.now, "line")}</p>`
+            ? `<p class="cd">${say("ends")} ${countdown("span", "", view.ends_at, show.now, "line")}</p>`
             : ""
     }</div>${ruleLine(view.rule)}</section>`;
 }

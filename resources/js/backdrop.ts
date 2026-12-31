@@ -13,6 +13,7 @@ export const backdrops = [
     ["rain", "Soft rain"],
     ["lights", "Stadium lights"],
     ["coins", "Floating coins"],
+    ["money", "Money rain"],
     ["flowers", "Yellow flowers"],
     ["petals", "Petals"],
     ["hearts", "Hearts"],
@@ -91,6 +92,9 @@ const dots = (count: number, r: number, size: number, turn = 0) =>
     }).join("");
 const burst = `<svg viewBox="0 0 100 100"><g stroke="currentColor" stroke-linecap="round" fill="none">${rays(14, 22, 38, 1.7)}${rays(14, 13, 24, 1.1, 0.5)}</g><g fill="currentColor">${dots(14, 45, 2)}${dots(14, 31, 1.4, 0.5)}</g></svg>`;
 const lantern = `<svg viewBox="0 0 60 150"><path d="M30 0V52" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><path d="M30 46a7 7 0 1 1 .1 0ZM30 43a4 4 0 1 0-.1 0Z" fill-rule="evenodd"/><path d="M16 66Q18 54 30 51Q42 54 44 66Z"/><path d="M13 66H47V70H13ZM15 114H45V118H15Z"/><path d="M20 118H40L35 126H25Z"/><circle cx="30" cy="131" r="3"/></g><path d="M17 70H43L46 92L41 114H19L14 92Z" fill="#fff3c4" opacity=".92"/><path d="M17 70H43L46 92L41 114H19L14 92ZM30 70V114M14 92H46M17 70L46 92L30 114L14 92L43 70" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+
+// A banknote of no country, with the word for money that the cards use.
+const note = `<b><svg viewBox="0 0 80 40"><rect x=".7" y=".7" width="78.6" height="38.6" rx="4" fill="currentColor" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/><rect x="5" y="5" width="70" height="30" rx="2" fill="none" stroke="#fff" stroke-opacity=".6"/><circle cx="40" cy="20" r="11.5" fill="#fff" fill-opacity=".9"/><text x="40" y="24.4" text-anchor="middle" font-family="'Noto Sans Ethiopic',Nyala,sans-serif" font-weight="800" font-size="12" fill="currentColor">ብር</text><path d="M11 12h9M11 16h6M69 28h-9M69 24h-6" stroke="#fff" stroke-opacity=".75" stroke-width="2"/></svg></b>`;
 
 /**
  * Where each burst opens: a share of the width and of the height, its size and
@@ -177,6 +181,9 @@ const draw: Record<Exclude<Backdrop, "none">, (big: boolean) => string> = {
             )
             .join("") + glow("star", big ? 18 : 11, 3.2, [5, 13], 70),
     coins: (big) => flow("coin", big ? 14 : 9, big ? 11 : 8, [16, 30], "<b></b>", big ? 0 : 6),
+    money: (big) =>
+        flow("note", big ? 22 : 14, big ? 7 : 4.6, big ? [48, 76] : [38, 60], note, big ? 0 : 10) +
+        flow("mint", big ? 12 : 8, big ? 5 : 3.4, [14, 23], "<b></b>", big ? 0 : 5),
     flowers: (big) => flow("flower", big ? 15 : 10, big ? 11 : 8, [15, 28], "", big ? 0 : 7),
     petals: (big) => flow("petal", big ? 18 : 12, big ? 11 : 8, [11, 20], "", big ? 0 : 8),
     hearts: (big) => flow("heart", big ? 15 : 10, big ? 10 : 7.5, [13, 28], "", big ? 0 : 6),

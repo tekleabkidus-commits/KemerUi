@@ -138,10 +138,16 @@ class PromoPersonalTest extends BrandCase
         $body = $now->json();
         $body = ['enabled' => true, 'days' => 3, 'words' => $body['words']];
         $body['words']['gift']['title'] = 'አዲስ ርዕስ';
+        $body['words']['gift'] += ['background' => '#102030', 'button_color' => '#FF8800', 'backdrop' => 'money'];
         $save = fn (array $body, string $etag) => $this->putJson($this->url.'/promo/personal', $body, ['If-Match' => $etag]);
         $this->putJson($this->url.'/promo/personal', $body)->assertStatus(428);
         $save(['days' => 61] + $body, $now->json('etag'))->assertUnprocessable();
         $save(['words' => ['vip' => $body['words']['vip']]] + $body, $now->json('etag'))->assertUnprocessable();
+        foreach ([['background' => 'red'], ['background' => '#102030;x:y'], ['backdrop' => 'rockets'], ['size' => '9']] as $wrong) {
+            $words = $body['words'];
+            $words['gift'] = array_merge($words['gift'], $wrong);
+            $save(['words' => $words] + $body, $now->json('etag'))->assertUnprocessable();
+        }
         $save($body, $now->json('etag'))->assertOk()->assertJsonPath('days', 3);
         $save($body, $now->json('etag'))->assertStatus(412);
         $this->player('10000001')->assertJsonPath('mine.0.words.title', 'አዲስ ርዕስ')->assertJsonPath('mine.0.ends_at', '2027-02-08T10:00:00Z');

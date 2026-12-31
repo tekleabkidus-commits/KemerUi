@@ -4,7 +4,9 @@ import { api, type Data } from "../model";
 import { deck } from "../promo/deck";
 import { check, read, type Row } from "../promo/excel";
 import sampleFile from "../promo/personal-codes-sample.xlsx?url&no-inline";
-import { ownPopup, ownWidget, premium, sample, type Own } from "../promo/premium";
+import { ownPopup, ownWidget, premium, sample, tints, type Own } from "../promo/premium";
+import { backdrops } from "../backdrop";
+import { suggestion } from "../promo/moving";
 import { clock, day, HOUR, isoDay } from "../promo/time";
 import { money, popup, widget, type Result, type View } from "../promo/view";
 import { useStudio } from "./context";
@@ -649,6 +651,13 @@ function Designs({
     };
     const box = (land: boolean) =>
         `<div class="gpop${land ? " land" : ""}"><button type="button" class="x" data-act="close" aria-label="Close pop-up">×</button><div class="pane${land ? " land" : ""}">${slides("p")}</div></div>`;
+    const edit = (key: string, value: string) =>
+        setWords((old) => ({ ...old, [design]: { ...old[design], [key]: value } }));
+    const plain = () =>
+        setWords((old) => {
+            const { chip, title, line, button } = old[design];
+            return { ...old, [design]: { chip, title, line, button } };
+        });
     const dirty = JSON.stringify(words) !== JSON.stringify(list.words);
     const [first, second] = endings[state];
     return (
@@ -738,7 +747,7 @@ function Designs({
                     </div>
                 </div>
             </div>
-            <Card title={"Change the words of " + kind.name}>
+            <Card title={"Change " + kind.name}>
                 <fieldset disabled={!can.publish} className="k-plain-fields k-form">
                     {fields.map(([key, label, max, note]) => (
                         <label key={key}>
@@ -747,16 +756,43 @@ function Designs({
                                 lang="am"
                                 maxLength={max}
                                 value={words[design][key]}
-                                onChange={(event) =>
-                                    setWords((old) => ({
-                                        ...old,
-                                        [design]: { ...old[design], [key]: event.target.value },
-                                    }))
-                                }
+                                onChange={(event) => edit(key, event.target.value)}
                             />
                             {note && <small>{note}</small>}
                         </label>
                     ))}
+                    <label>
+                        Moving background
+                        <select
+                            value={words[design].backdrop || suggestion(design)}
+                            onChange={(event) => edit("backdrop", event.target.value)}
+                        >
+                            {backdrops.map(([key, name]) => (
+                                <option key={key} value={key}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <div>
+                        <span className="k-label">Colors</span>
+                        <div className="k-colors">
+                            {tints.map(([key, name, , ready]) => (
+                                <label key={key}>
+                                    {name}
+                                    <input
+                                        type="color"
+                                        aria-label={name + " color"}
+                                        value={words[design][key] || ready[design]}
+                                        onChange={(event) => edit(key, event.target.value)}
+                                    />
+                                </label>
+                            ))}
+                        </div>
+                        {(words[design].backdrop || tints.some(([key]) => words[design][key])) && (
+                            <Button onClick={plain}>Back to the ready colors and movement</Button>
+                        )}
+                    </div>
                     {dirty && (
                         <div className="k-inline">
                             <Button
@@ -764,7 +800,7 @@ function Designs({
                                 busy={busy}
                                 onClick={() => void put({ words }, "Saved. Players see it now")}
                             >
-                                Save the words
+                                Save the changes
                             </Button>
                             <Button onClick={() => setWords(list.words)}>Undo changes</Button>
                         </div>

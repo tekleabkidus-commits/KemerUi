@@ -11,6 +11,7 @@ import {
     soon,
 } from "../resources/js/promo/time.ts";
 import { arts, picture } from "../resources/js/promo/art.ts";
+import { fixed, fixedNames, setFixed } from "../resources/js/promo/fixed.ts";
 import { check, columns } from "../resources/js/promo/excel.ts";
 import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
 import { backdrops } from "../resources/js/backdrop.ts";
@@ -268,4 +269,27 @@ test("the moving parts ask for no motion library and move only what is cheap", (
         assert.match(css, /prefers-reduced-motion:\s*reduce/);
         assert.match(css, /animation-play-state:\s*paused/);
     }
+});
+
+test("the short lines of every card can be written anew, and never become markup", () => {
+    const contract = JSON.parse(fs.readFileSync("contracts/promo.schema.json", "utf8"));
+    assert.deepEqual(Object.keys(contract.properties.words.properties), Object.keys(fixed));
+    const offered = fixedNames.flatMap(([, lines]) => lines.map(([key]) => key));
+    assert.deepEqual([...offered].sort(), Object.keys(fixed).sort());
+    const own = { kind: "own", id: "1", player: "1001", code: "A1", amount: 10, design: "vip", message: null, rule: null, ends_at: "2027-01-01T10:00:00Z" };
+    const words = { ...premium[0].words, background: "#102030", button_color: "#ff8800", backdrop: "hearts" };
+    try {
+        assert.match(widget(live(), show), /የሚያበቃው በ/);
+        setFixed({ ends: "Ends <b>in</b>", copy: "Copy it", ok: "Done!", player: "ID", hours: " " });
+        assert.match(widget(live(), show), /Ends &#60;b&#62;in/);
+        assert.match(widget(live(), { ...show, copy: true }), /data-copy>Copy it</);
+        assert.match(widget(live(), { ...show, result: "ok" }), /Done!<small>ቦነስዎ ገብቷል/);
+        const pop = ownPopup({ ...own, words }, show);
+        assert.match(pop, /ID <b>1001/);
+        assert.match(pop, /--gb:#102030;--gf:linear-gradient\(#ff8800,#ff8800\)/);
+        assert.match(pop, /class="heart/);
+    } finally {
+        setFixed(null);
+    }
+    assert.match(ownWidget({ ...own, words: premium[0].words }, show), /style="">/);
 });

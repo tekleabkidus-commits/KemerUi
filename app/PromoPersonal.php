@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * The Personal codes place of the Studio: a list from Excel in which a player
@@ -29,6 +30,9 @@ final class PromoPersonal
 
     private const WORDS = ['chip' => 24, 'title' => 30, 'line' => 60, 'button' => 34];
 
+    /** Colors of the brand's own for one design. */
+    private const COLORS = ['background', 'text', 'heading', 'code_box', 'code', 'button_color', 'button_text'];
+
     private static function ready(): object
     {
         return json_decode(file_get_contents(base_path('contracts/promo_personal.json')));
@@ -41,6 +45,14 @@ final class PromoPersonal
 
         return (object) ['enabled' => $row->enabled ?? true, 'days' => $row->days ?? self::ready()->days, 'words' => json_decode($row->words ?? '{}'), 'testers' => json_decode($row->testers ?? '[]'), 'dismissed' => json_decode($row->dismissed ?? '[]'),
             'file' => $row->file ?? null, 'uploaded_at' => $row->uploaded_at ?? null, 'version' => $row->version ?? 0];
+    }
+
+    /** The moving backgrounds, as the contract of the designs lists them. */
+    private static function backdrops(): array
+    {
+        $contract = json_decode(file_get_contents(base_path('contracts/promo.schema.json')));
+
+        return array_values(array_filter($contract->{'$defs'}->Design->properties->backdrop->enum));
     }
 
     /** The words of the three designs, with the changes of this brand. */
@@ -94,10 +106,14 @@ final class PromoPersonal
             abort_unless($r->header('If-Match') === self::etag($old), 412, 'Somebody else changed Personal codes. Reload and try again.');
             $rules = ['enabled' => 'required|boolean', 'days' => 'required|integer|min:1|max:60', 'words' => 'required|array:vip,gift,gem'];
             foreach (['vip', 'gift', 'gem'] as $design) {
-                $rules["words.$design"] = 'required|array:'.implode(',', array_keys(self::WORDS));
+                $rules["words.$design"] = 'required|array:'.implode(',', [...array_keys(self::WORDS), ...self::COLORS, 'backdrop']);
                 foreach (self::WORDS as $word => $max) {
                     $rules["words.$design.$word"] = 'required|string|max:'.$max;
                 }
+                foreach (self::COLORS as $color) {
+                    $rules["words.$design.$color"] = ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/D'];
+                }
+                $rules["words.$design.backdrop"] = ['sometimes', 'string', Rule::in(self::backdrops())];
             }
             $data = $r->validate($rules, ['words.*' => 'Fill in every text, and keep it short.', 'days' => 'Choose between 1 and 60 days.']);
             DB::table('promo_personal')->upsert(['brand' => $brand, 'enabled' => $data['enabled'], 'days' => $data['days'],

@@ -70,6 +70,13 @@ class PromoTest extends BrandCase
         $this->change(fn ($doc) => $doc->enabled = false, '"v0"')->assertStatus(412);
         $this->change(fn ($doc) => $doc->enabled = false)->assertOk()->assertHeader('ETag', '"v2"');
         $this->assertDatabaseHas('audit', ['brand' => $this->brand, 'event' => 'promo.off', 'version' => 2]);
+        // Short lines of its own: only the known ones, and gone when they are taken away.
+        $this->change(fn ($doc) => $doc->words = (object) ['ends' => 'ያበቃል በ'])->assertOk()->assertJsonPath('document.words', ['ends' => 'ያበቃል በ']);
+        $this->change(fn ($doc) => $doc->words = (object) ['other' => 'x'])->assertUnprocessable();
+        $this->change(fn ($doc) => $doc->words = (object) ['ends' => str_repeat('x', 81)])->assertUnprocessable();
+        $this->change(function ($doc) {
+            unset($doc->words);
+        })->assertOk()->assertJsonMissingPath('document.words');
         // A second brand of the same owner has its own.
         $other = $this->brandFor($this->owner);
         $this->getJson('/api/v1/studio/brands/'.$other.'/promo')->assertOk()->assertJsonPath('version', 0);

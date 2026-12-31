@@ -104,7 +104,7 @@ final class PromoDelivery
         $views = array_map(fn ($c) => self::code($brand, $doc, $c), $live);
 
         return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand), 'mark' => self::mark($brand),
-            'show_end' => $doc->settings->show_end, 'redeem' => ['mode' => $doc->redeem->mode, 'url' => $doc->redeem->url, 'open' => $doc->redeem->open]], $live];
+            'words' => $doc->words ?? null, 'show_end' => $doc->settings->show_end, 'redeem' => ['mode' => $doc->redeem->mode, 'url' => $doc->redeem->url, 'open' => $doc->redeem->open]], $live];
     }
 
     /** Is there a personal code or a test that somebody could see now? */

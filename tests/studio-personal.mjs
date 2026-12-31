@@ -181,8 +181,8 @@ await run("personal", async (passed, picture) => {
     await tab(page, "Bonus waiting");
     await page.getByLabel("Title", { exact: true }).fill("አዲስ ርዕስ");
     await phone.getByText("አዲስ ርዕስ").waitFor();
-    await button(page, "Save the words").click();
-    await button(page, "Save the words").waitFor({ state: "detached" });
+    await button(page, "Save the changes").click();
+    await button(page, "Save the changes").waitFor({ state: "detached" });
     assert.equal((await list()).words.gem.title, "አዲስ ርዕስ");
     passed("three designs show every state, and their words can be changed");
 

@@ -191,6 +191,109 @@
       },
       "minItems": 0,
       "maxItems": 40
+    },
+    "words": {
+      "type": "object",
+      "description": "The brand's own short lines around the words of a design. A missing one keeps the standard line.",
+      "properties": {
+        "ends": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "starts": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "days": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "hours": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "minutes": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seconds": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "copy": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "copy_done": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "copy_hand": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "enter": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "load": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ok": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ok_line": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "used": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "expired": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fail": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fail_line": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "login": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "login_line": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "site": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "copied": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "copied_line": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "manual": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "player": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -424,6 +527,7 @@
             "rain",
             "lights",
             "coins",
+            "money",
             "flowers",
             "petals",
             "hearts",

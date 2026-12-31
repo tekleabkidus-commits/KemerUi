@@ -25,7 +25,7 @@ const suggested: Record<string, Backdrop> = {
     // other codes
     ticket: "coins",
     clock: "coins",
-    cash: "coins",
+    cash: "money",
     coffee: "steam",
     // personal codes
     vip: "shine",

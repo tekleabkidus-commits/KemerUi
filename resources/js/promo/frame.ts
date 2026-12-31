@@ -6,6 +6,7 @@ import "./fonts.css";
 import "./promo.css";
 import "./frame.css";
 import { arrowKey, deck, goTo, slides } from "./deck";
+import { say as line, setFixed, type Fixed } from "./fixed";
 import { ownPopup, ownWidget, type Own } from "./premium";
 import {
     address,
@@ -33,6 +34,8 @@ interface State {
     /** What shows without a code. */
     idle: View;
     empty: View;
+    /** Short lines of the brand's own. */
+    words?: Partial<Record<Fixed, string>> | null;
     show_end: boolean;
     redeem: { mode: string; url: string; open: string };
     /** Some player has a personal code now. */
@@ -107,6 +110,7 @@ let holds = first.waits;
 const wide = matchMedia("(min-width: 640px)");
 function draw() {
     if (holds) return;
+    setFixed(state.words);
     shown = kind === "notice" ? [] : bonuses();
     const link = state.redeem.url ? state.redeem : undefined;
     const show = (one?: Bonus) => {
@@ -136,6 +140,7 @@ function draw() {
         shown.map((one) => [results.get(one.id), one.kind === "own" && over(one)]),
         shown.length ? 0 : state.idle,
         state.show_end,
+        state.words,
         state.redeem,
         land,
     ]);
@@ -441,8 +446,8 @@ root.addEventListener("click", (event) => {
     const small = target.closest<HTMLElement>("[data-copy]");
     if (small) {
         const done = copy(bonus.code);
-        small.textContent = done ? "ኮፒ ሆኗል" : "ኮዱን ይጫኑ";
-        setTimeout(() => (small.textContent = "ኮፒ"), 2200);
+        small.innerHTML = line(done ? "copy_done" : "copy_hand");
+        setTimeout(() => (small.innerHTML = line("copy")), 2200);
         return;
     }
     if (!target.closest("[data-redeem]")) return;

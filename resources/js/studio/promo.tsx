@@ -20,6 +20,7 @@ import calendar from "../../../contracts/holidays.json";
 import { popupEmbed, promoAddress, redeemEmbed, widgetCode } from "../promo/codes";
 import { backdrops } from "../backdrop";
 import { arts, dated } from "../promo/art";
+import { fixed, fixedNames } from "../promo/fixed";
 import { suggestion } from "../promo/moving";
 import { money, resultNames, shapes, type Result, type View } from "../promo/view";
 import { useStudio } from "./context";
@@ -1093,6 +1094,14 @@ function SettingsTab({ promo }: { promo: Promo }) {
         set((old) => ({ ...old, settings: { ...old.settings, ...next } }));
     const turn = (next: Data) => set((old) => ({ ...old, redeem: { ...old.redeem, ...next } }));
     const answers = (list: Data[]) => turn({ answers: list });
+    const say = (key: string, value: string) =>
+        set((old) => {
+            const { words: _, ...rest } = old;
+            const words = Object.fromEntries(
+                Object.entries({ ...old.words, [key]: value }).filter(([, line]) => line),
+            );
+            return Object.keys(words).length ? { ...rest, words } : rest;
+        });
     const text = (key: string, label: string, note?: string) => (
         <label>
             {label}
@@ -1258,6 +1267,30 @@ function SettingsTab({ promo }: { promo: Promo }) {
                         Show when the code ends
                     </Toggle>
                     <p>All times are GMT+3, with Ethiopian time beside them.</p>
+                </div>
+            </Card>
+            <Card
+                title="Small lines on every card"
+                text="They stand around the words of each design. Leave a field empty to keep the standard line."
+            >
+                <div className="k-form">
+                    {fixedNames.map(([name, lines]) => (
+                        <fieldset className="k-words" key={name}>
+                            <legend>{name}</legend>
+                            {lines.map(([key, label]) => (
+                                <label key={key}>
+                                    {label}
+                                    <input
+                                        lang="am"
+                                        maxLength={80}
+                                        placeholder={fixed[key]}
+                                        value={doc.words?.[key] || ""}
+                                        onChange={(event) => say(key, event.target.value)}
+                                    />
+                                </label>
+                            ))}
+                        </fieldset>
+                    ))}
                 </div>
             </Card>
             {promo.edit && <Testers key={promo.testers.join()} promo={promo} />}
