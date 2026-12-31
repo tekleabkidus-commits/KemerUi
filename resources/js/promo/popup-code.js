@@ -110,7 +110,9 @@
     overlay = document.createElement('div');
     overlay.id = 'kemerPromoOverlay';
     overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', 'Promo code');
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;background:rgba(0,0,0,.65);visibility:hidden';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;background:rgba(0,0,0,.65);opacity:0;pointer-events:none';
+    /* Clear, not hidden: a browser draws a hidden frame only later, and players would see it empty. */
+    overlay.inert = true;
     var box = document.createElement('div'), x = document.createElement('button');
     box.style.cssText = 'position:relative;width:480px;max-width:100%;height:700px;max-height:100%;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)';
     frame = document.createElement('iframe');
@@ -125,7 +127,7 @@
     shown = function () {
       clearTimeout(late); shown = null;
       if (!overlay) return;
-      overlay.style.visibility = 'visible'; x.focus({ preventScroll: true });
+      overlay.inert = false; overlay.style.pointerEvents = 'auto'; overlay.style.opacity = '1'; x.focus({ preventScroll: true });
       try {
         var seen = (localStorage.getItem('kemerPromoSeen') || '').split(' ').filter(function (id) { return id !== state.id; });
         localStorage.setItem('kemerPromoSeen', seen.concat(state.id).slice(-20).join(' ').trim());

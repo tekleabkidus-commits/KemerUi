@@ -233,5 +233,13 @@ draw();
 plan();
 setInterval(() => tick(root, now()), 1000);
 document.addEventListener("visibilitychange", () => !document.hidden && void ask());
-// Only now is there something to see, so only now may the website show it.
-if (root.firstChild) tell("kemer-promo-ready");
+// The website shows the pop-up only once there is something to see: after its
+// letters are here and it has been drawn. A slow machine is not waited for.
+if (root.firstChild) {
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    const drawn = () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    void Promise.race([document.fonts.ready, wait(1500)])
+        .then(() => Promise.race([drawn(), wait(500)]))
+        .then(() => tell("kemer-promo-ready"));
+}

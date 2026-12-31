@@ -6,14 +6,12 @@ import { betting } from "./promo-site.mjs";
 
 const overlay = "#kemerPromoOverlay";
 const visible = (page) =>
-    page.evaluate((id) => document.querySelector(id)?.style.visibility === "visible", overlay);
+    page.evaluate((id) => document.querySelector(id)?.style.opacity === "1", overlay);
 const opens = (page) =>
     page
-        .waitForFunction(
-            (id) => document.querySelector(id)?.style.visibility === "visible",
-            overlay,
-            { timeout: 12000 },
-        )
+        .waitForFunction((id) => document.querySelector(id)?.style.opacity === "1", overlay, {
+            timeout: 12000,
+        })
         .then(
             () => true,
             () => false,
@@ -226,6 +224,8 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
     await kemer.live("POPUP103", { popup: "new_code" });
     await again();
     assert.ok(await opens(page));
+    // Drawn at the moment that it shows, and not a little later.
+    assert.ok((await page.screenshot()).length > 40000, "the pop-up is empty when it shows");
     await picture?.(page, "popup-phone");
     await again();
     await page.waitForTimeout(1500);
