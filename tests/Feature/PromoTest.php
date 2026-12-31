@@ -333,7 +333,7 @@ class PromoTest extends BrandCase
         }
         $old->designs[0]->title = 'My title';
         $old->holidays = array_values(array_filter($old->holidays, fn ($one) => $one->id === 'genna-2027'));
-        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->settings->dismissed);
+        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days);
         $old->notice = (object) ['enabled' => true, 'title' => 'Title', 'text' => "One\n\nTwo", 'image' => null, 'footer' => 'Foot', 'account' => 'Test_support1', 'button' => 'Open', 'popup' => 'once'];
         DB::table('promos')->insert(['brand' => $this->brand, 'document' => json_encode($old), 'version' => 4, 'updated_at' => now()]);
         $now = $this->getJson($this->url.'/promo')->assertOk()->assertJsonPath('version', 4);

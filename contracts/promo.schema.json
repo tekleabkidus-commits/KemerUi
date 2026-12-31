@@ -167,15 +167,6 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 60
-        },
-        "dismissed": {
-          "description": "Holidays that nobody wants to hear about any more: the ID and the first day.",
-          "type": "array",
-          "items": {
-            "type": "string",
-            "maxLength": 60
-          },
-          "maxItems": 100
         }
       },
       "required": [

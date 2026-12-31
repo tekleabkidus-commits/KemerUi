@@ -296,7 +296,7 @@ await run("promo", async (passed, picture) => {
     await page.reload();
     await button(warning, "Not this time").click();
     await warning.waitFor({ state: "detached" });
-    assert.deepEqual((await promo()).document.settings.dismissed, ["love:" + soon]);
+    assert.deepEqual((await read(page, api + "promo/holidays")).items, []);
     passed("a holiday that is near is a warning, which fills in a code or a banner");
 
     // An announcement: a picture, a note and a button with one full link.
@@ -319,6 +319,9 @@ await run("promo", async (passed, picture) => {
     await page.keyboard.press("Control+a");
     await page.keyboard.type("Big news");
     await page.keyboard.press("Control+a");
+    // The first line was a big one already. The same button makes it an ordinary line, and big again.
+    if (await note.locator("h3").count()) await button(page, "Big line").click();
+    assert.equal(await note.locator("h3").count(), 0);
     await button(page, "Big line").click();
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
