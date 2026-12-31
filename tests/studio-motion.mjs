@@ -169,6 +169,8 @@ try {
             nodes: [module],
         });
         await page.goto("http://127.0.0.1:8000/studio-motion-test?locale=en");
+        // The browser goes back to where the last page was left.
+        await page.evaluate(() => scrollTo(0, 0));
         const layer = page.locator(".cms [data-backdrop] > .fx-place");
         await layer.locator(part).first().waitFor({ state: "attached" });
         assert.equal(await layer.count(), 1, file);

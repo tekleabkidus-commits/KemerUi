@@ -80,4 +80,4 @@
 /* In a section of Kemer UI the movement lies on the panel that paints the background. */
 :where([data-backdrop]:not(dialog)){position:relative}
 [data-backdrop]{isolation:isolate}
-.fx-place{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;--f1:var(--kd-accent,#ffd75e);--f2:currentColor}
+.fx-place{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;--f1:var(--kd-accent,#ffbf3a);--f2:color-mix(in srgb,currentColor 35%,var(--f1));--f3:#ff7d5c}
