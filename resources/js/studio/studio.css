@@ -1662,7 +1662,7 @@ body {
     }
     .k-promo-answer {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 130px auto;
+        grid-template-columns: minmax(0, 1fr) 152px auto;
         gap: 6px;
         align-items: center;
     }
