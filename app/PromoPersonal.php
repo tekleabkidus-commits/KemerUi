@@ -23,7 +23,7 @@ final class PromoPersonal
     private const PAGE = 100;
 
     /** Days after its end that a code and its player ID are kept. */
-    private const KEEP = 90;
+    public const KEEP = 90;
 
     private const TIME = 'date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.v\Z';
 
@@ -39,7 +39,7 @@ final class PromoPersonal
     {
         $row = DB::table('promo_personal')->whereBrand($brand)->first();
 
-        return (object) ['enabled' => $row->enabled ?? true, 'days' => $row->days ?? self::ready()->days, 'words' => json_decode($row->words ?? '{}'),
+        return (object) ['enabled' => $row->enabled ?? true, 'days' => $row->days ?? self::ready()->days, 'words' => json_decode($row->words ?? '{}'), 'testers' => json_decode($row->testers ?? '[]'),
             'file' => $row->file ?? null, 'uploaded_at' => $row->uploaded_at ?? null, 'version' => $row->version ?? 0];
     }
 
@@ -79,7 +79,7 @@ final class PromoPersonal
         return response()->json([
             'enabled' => $saved->enabled, 'days' => $saved->days, 'words' => self::words($saved), 'file' => $may ? $saved->file : null,
             'uploaded_at' => self::time($saved->uploaded_at), 'version' => $saved->version, 'etag' => self::etag($saved),
-            'counts' => (object) $counts->all(), 'players' => $list()->distinct()->count('player'), 'found' => $may ? $found->count() : 0, 'stopped' => PromoDelivery::stopped($brand),
+            'counts' => (object) $counts->all(), 'seen' => $list()->whereSeen(true)->count(), 'pressed' => $list()->wherePressed(true)->count(), 'players' => $list()->distinct()->count('player'), 'found' => $may ? $found->count() : 0, 'stopped' => PromoDelivery::stopped($brand),
             'rows' => $rows->map(fn ($c) => ['id' => $c->id, 'player' => $c->player, 'code' => $c->code, 'amount' => $c->amount, 'design' => $c->design,
                 'message' => $c->message, 'rule' => $c->rule, 'starts_at' => self::time($c->starts_at), 'ends_at' => self::time($c->ends_at), 'status' => $c->status]),
             'now' => now()->utc()->format('Y-m-d\TH:i:s.v\Z'),

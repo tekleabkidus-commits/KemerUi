@@ -20,7 +20,8 @@ import {
     type View,
 } from "./view";
 
-type Live = Extract<View, { kind: "live" }>;
+/** `test`: only a test player sees it, and it doesn't count. */
+type Live = Extract<View, { kind: "live" }> & { test?: boolean };
 type Bonus = Live | Own;
 /** An announcement or a wish, with its name in the address of the frame. */
 type Info = (Notice | Message) & { name: string };
@@ -56,9 +57,14 @@ let player: string | null = null;
 /** Codes that this player has redeemed outside this frame, until the server says so too. */
 const gone = new Set<string>();
 /** What became of a press on Redeem, by the ID of the code. */
-const results = new Map<string, { name: Result; said?: string }>();
+const results = new Map<string, { name: Result }>();
 /** The answers that end the story of a code. It then stays only until the next visit. */
 const final = (name?: Result) => name === "ok" || name === "used" || name === "expired";
+/** A personal code ends with any answer: the website says the same for one that is taken, over or wrong. */
+const ended = (one: Bonus) => {
+    const name = results.get(one.id)?.name;
+    return final(name) || (one.kind === "own" && name === "fail");
+};
 
 // The clock of the server, whatever the clock of the player says.
 let started = performance.now();
@@ -77,9 +83,8 @@ function bonuses(): Bonus[] {
     shown.forEach((one, i) => {
         const stays =
             one.kind === "own"
-                ? one.player === player &&
-                  (final(results.get(one.id)?.name) || now() >= Date.parse(one.ends_at))
-                : final(results.get(one.id)?.name) && now() < Date.parse(one.ends_at);
+                ? one.player === player && (ended(one) || now() >= Date.parse(one.ends_at))
+                : ended(one) && now() < Date.parse(one.ends_at);
         if (stays && !list.some((other) => other.id === one.id))
             list.splice(Math.min(i, list.length), 0, one);
     });
@@ -101,12 +106,11 @@ function draw() {
             show_end: state.show_end,
             link,
             copy: state.redeem.mode === "copy",
-            ...(result && { result: result.name, said: result.said }),
+            ...(result && { result: result.name }),
         };
     };
     const over = (one: Own) => now() >= Date.parse(one.ends_at);
-    const waits = (one: Bonus) =>
-        !final(results.get(one.id)?.name) && !(one.kind === "own" && over(one));
+    const waits = (one: Bonus) => !ended(one) && !(one.kind === "own" && over(one));
     const said = infos.map((one) =>
         one.kind === "message" ? message(one, now()) : notice(one, now()),
     );
@@ -153,9 +157,52 @@ function size(height: number) {
     tell({ kemer: "promo-size", height });
 }
 const tall = new ResizeObserver(([one]) => size(Math.ceil(one.target.scrollHeight)));
+/**
+ * How many players see a code and press Redeem. Each browser says it once for
+ * each code, a little later than it happens, so that nothing waits for it.
+ */
+const counted = new Set<string>();
+const uncounted: string[] = [];
+let counting = 0;
+function count(step: "seen" | "pressed", id: string) {
+    const name = step + " " + id;
+    if (counted.has(name)) return;
+    counted.add(name);
+    try {
+        const before = (localStorage.getItem("kemerPromoCounted") || "").split(",");
+        if (before.includes(name)) return;
+        localStorage.setItem("kemerPromoCounted", [...before, name].slice(-60).join(","));
+    } catch {}
+    uncounted.push(name);
+    counting ||= window.setTimeout(send, 1500 + Math.random() * 2500);
+}
+function send() {
+    counting = 0;
+    for (const name of uncounted.splice(0)) {
+        const [step, code] = name.split(" ");
+        navigator.sendBeacon?.(first.base + "/count", new URLSearchParams({ step, code }));
+    }
+}
+addEventListener("pagehide", send);
+/** Somebody can see this frame: the pop-up is open, or the widget is on the screen. */
+let visible = false;
+function look() {
+    const one = shown.find((bonus) => bonus.id === (at || names()[0]));
+    if (visible && one && !(one.kind === "live" && one.test)) count("seen", one.id);
+}
+if (kind === "widget")
+    new IntersectionObserver(
+        ([one]) => {
+            visible = one.isIntersecting;
+            look();
+        },
+        { threshold: 0.5 },
+    ).observe(root);
+
 /** The website keeps in mind which parts this visitor has looked at. */
 const seen = new Set<string>();
 function see(name?: string) {
+    look();
     if (kind === "widget" || !name || seen.has(name)) return;
     seen.add(name);
     tell({ kemer: "promo-seen", name: name.startsWith("info ") ? name.slice(5) : "" });
@@ -245,13 +292,14 @@ function copy(text: string): boolean {
 }
 
 const calm = new Map<string, number>();
-function say(id: string, name: Result | null, said?: string) {
+function say(id: string, name: Result | null) {
     clearTimeout(calm.get(id));
-    if (name) results.set(id, { name, said });
+    if (name) results.set(id, { name });
     else results.delete(id);
     draw();
     // The code and its button come back, except when this player is done with it.
-    if (name && name !== "load" && !final(name))
+    const one = shown.find((bonus) => bonus.id === id);
+    if (name && name !== "load" && !final(name) && !(one && ended(one)))
         calm.set(
             id,
             window.setTimeout(() => say(id, null), 9000),
@@ -324,8 +372,7 @@ addEventListener("message", (event) => {
             });
         // An unknown word is never good news.
         const name: Result = answers.includes(data.result) ? data.result : "site";
-        const said = typeof data.said === "string" ? data.said.slice(0, 160) : undefined;
-        say(bonus.id, name, name === "fail" ? said : undefined);
+        say(bonus.id, name);
     }
 });
 
@@ -355,6 +402,7 @@ root.addEventListener("click", (event) => {
         return;
     }
     if (!target.closest("[data-redeem]")) return;
+    if (!(bonus.kind === "live" && bonus.test)) count("pressed", bonus.id);
     if (!helper || state.redeem.mode !== "site") return byHand(bonus, false);
     event.preventDefault();
     if (waiting) return;
@@ -391,7 +439,11 @@ function ready() {
     const pictures = [...root.querySelectorAll("img")].map((one) => one.decode().catch(() => {}));
     void Promise.race([Promise.all([document.fonts.ready, ...pictures]), wait(2500)])
         .then(() => Promise.race([drawn(), wait(500)]))
-        .then(() => tell("kemer-promo-ready"));
+        .then(() => {
+            tell("kemer-promo-ready");
+            if (kind !== "widget") visible = true;
+            look();
+        });
 }
 
 draw();

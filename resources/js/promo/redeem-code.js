@@ -56,11 +56,11 @@
     });
   }
   /* The website has answered. Kemer UI hears it, at the next visit if not now. */
-  function report(code, result, but) {
+  function report(code, result, personal, but) {
     var who = api.player;
     if (who) { keep('kemerPromoTell', keep('kemerPromoTell').concat([[who, code, result]])); send(); }
-    else keep('kemerPromoDone', keep('kemerPromoDone').concat(code));
-    each({ kemer: 'promo-gone', code: code }, but);
+    else if (result !== 'fail') keep('kemerPromoDone', keep('kemerPromoDone').concat(code));
+    if (result !== 'fail' || personal) each({ kemer: 'promo-gone', code: code }, but);
   }
   function send() {
     var one = keep('kemerPromoTell')[0];
@@ -107,9 +107,38 @@
     return null;
   }
   function signIn() { return /login|signin|sign-in|returnurl/i.test(location.pathname + location.search); }
+  function buttons() {
+    return [].filter.call(document.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]'), function (el) {
+      return el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+    });
+  }
+  /* What stands at the middle of an element: 1 it is in front, -1 something covers it, 0 it is outside the screen. */
+  function front(el) {
+    var r = el.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !at ? 0 : el.contains(at) || at.contains(el) ? 1 : -1;
+  }
+  /*
+   * A code that works opens a window of the website over its form: a picture, a
+   * line and a button. Its words depend on the bonus and on the language, so
+   * they are not read. A window that asks for something, or that leaves the
+   * form free, is not this one.
+   */
+  function won(known) {
+    var now = pair(form), list, i, el, w;
+    if (!now || front(now.box) + front(now.button) >= 0) return false;
+    list = buttons();
+    for (i = 0; i < list.length; i++) {
+      el = w = list[i];
+      if (known.indexOf(el) >= 0 || !/\p{L}/u.test(el.value || el.innerText || '') || front(el) !== 1) continue;
+      while (w.parentElement !== document.body && !w.parentElement.contains(now.box)) w = w.parentElement;
+      if (w.contains(now.box) || w.querySelector('#kemerPromoOverlay,iframe,select,textarea,input:not([type=button]):not([type=submit]):not([type=hidden])')) continue;
+      if (w.querySelector('img,svg,picture,canvas,i') && buttons().filter(function (b) { return w.contains(b); }).length < 4) return true;
+    }
+    return false;
+  }
   /* Call this before the press, and what it gives back after it. */
   function listen(form) {
-    var before = texts(form.message), page = document.body.innerText || '', old = {};
+    var before = texts(form.message), page = document.body.innerText || '', old = {}, known = buttons(), stays = 0;
     /* Words that stood on the page before this press say nothing about it. */
     form.answers.forEach(function (one) { old[one.text] = page.indexOf(one.text) >= 0; });
     return function (then) {
@@ -121,6 +150,9 @@
         }
         if (signIn()) return ['login'];
         if (said.length && said.join() !== before.join()) return ['site'];
+        /* It has to stay for a moment, and only somebody who is signed in can win. */
+        stays = form.dialog && api.player && won(known) ? stays + 1 : 0;
+        if (stays > 3) return ['ok'];
       }, 15000, function (answer) { then(answer ? answer[0] : 'site', answer && answer[1]); });
     };
   }
@@ -134,7 +166,19 @@
     if (!now || !(target === now.box || now.button.contains(target))) return;
     var code = now.box.value.trim();
     if (!/^\S{1,24}$/.test(code)) return;
-    listen(form)(function (result) { if (final(result)) report(code, result); });
+    var who = api.player;
+    listen(form)(function (result) {
+      if (who !== api.player) return;
+      if (final(result)) return report(code, result);
+      /* A code that fails is of interest only when it is one of ours. Any other word stays here. */
+      if (result === 'fail') state().then(function (all) {
+        return own().then(function (mine) {
+          function same(text) { return text.toLowerCase() === code.toLowerCase(); }
+          var personal = !!mine && mine.mine.some(function (one) { return same(one.code); });
+          if (personal || all.codes.concat(mine && mine.tests || []).some(same)) report(code, result, personal);
+        });
+      }).catch(function () {});
+    });
   }
   document.addEventListener('click', function (e) { var b = e.target; if (form && b && b.nodeType === 1 && !(b.tagName === 'INPUT' && b.type !== 'button' && b.type !== 'submit')) typed(b); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter') typed(e.target); }, true);
@@ -144,7 +188,7 @@
     var cover = document.getElementById('kemerPromoOverlay'), hidden = cover && api.cover, pushed = false;
     if (hidden) api.cover('hide'); else if (cover) cover.click();
     function end(result, said) {
-      if (!final(result) || !(hidden || personal)) { if (hidden) api.cover('close'); return done(result, said); }
+      if (!(final(result) ? hidden || personal : result === 'fail' && personal)) { if (hidden) api.cover('close'); return done(result, said); }
       done(result, said);
       setTimeout(function () {
         if (pushed && location.pathname === form.route) history.back();
@@ -181,18 +225,19 @@
       return introduce(e.source);
     }
     if (older || busy || typeof data.id !== 'string' || typeof data.code !== 'string' || !/^\S{1,24}$/.test(data.code)) return;
+    var personal = false;
     busy = true;
     reply({ kemer: 'promo-taken', id: data.id });
     function done(result, said) {
       busy = false;
       reply({ kemer: 'promo-result', id: data.id, result: result, said: said || '' });
-      if (final(result)) report(data.code, result, e.source);
+      if (final(result) || result === 'fail') report(data.code, result, personal, e.source);
     }
     /* Kemer UI says which codes are live for this player and what the form looks like. */
     state(true).then(function (all) {
       return own().then(function (mine) {
-        var personal = !!mine && mine.mine.some(function (one) { return one.code === data.code; });
-        if (!personal && all.codes.indexOf(data.code) < 0) return done('old');
+        personal = !!mine && mine.mine.some(function (one) { return one.code === data.code; });
+        if (!personal && all.codes.concat(mine && mine.tests || []).indexOf(data.code) < 0) return done('old');
         form = all.form;
         if (!all.redeem || !/^(\/[\w-]+)*\/popup\/[\w-]+$/.test(form.route)) return done('none');
         redeem(data.code, personal, done);

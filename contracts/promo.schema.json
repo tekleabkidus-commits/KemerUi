@@ -236,6 +236,10 @@
             "coffee",
             "cash",
             "ucl",
+            "ucl-tonight",
+            "ucl-week",
+            "ucl-knockout",
+            "ucl-final",
             "arsenal-happy",
             "arsenal-sad",
             "united-happy",
@@ -308,6 +312,10 @@
             "coffee",
             "cash",
             "ucl",
+            "ucl-tonight",
+            "ucl-week",
+            "ucl-knockout",
+            "ucl-final",
             "arsenal-happy",
             "arsenal-sad",
             "united-happy",
@@ -498,6 +506,10 @@
           },
           "minItems": 0,
           "maxItems": 30
+        },
+        "dialog": {
+          "description": "A window that the website opens over its form after a code means that the code worked.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -508,7 +520,8 @@
         "box",
         "button",
         "message",
-        "answers"
+        "answers",
+        "dialog"
       ]
     },
     "Announcement": {

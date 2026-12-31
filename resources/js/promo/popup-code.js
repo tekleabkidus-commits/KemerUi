@@ -108,7 +108,7 @@
   function keep(name) {
     if (shown) return void looked.push(name);
     parts.forEach(function (p) {
-      if (p.own || (p.info || '') !== name) return;
+      if (p.own || p.test || (p.info || '') !== name) return;
       try {
         var seen = (localStorage.getItem('kemerPromoSeen') || '').split(' ').filter(function (id) { return id !== p.id; });
         localStorage.setItem('kemerPromoSeen', seen.concat(p.id).slice(-20).join(' ').trim());
@@ -119,14 +119,21 @@
     kemer.state(true).then(function (state) {
       return kemer.own().then(function (mine) {
         from = Date.now();
-        var seen = [], done = mine ? mine.done : [], own = !!mine && mine.mine.length > 0, who = kemer.player;
+        var seen = [], done = mine ? mine.done.concat(mine.refused || []) : [], own = !!mine && mine.mine.length > 0, who = kemer.player;
         try { seen = (localStorage.getItem('kemerPromoSeen') || '').split(' '); } catch (e) {}
         /* What this player still has to see: announcements first, and then the codes. */
         parts = state.popups.filter(function (p) {
-          /* The personal code and the codes for everybody are slides beside each other. */
+          /* The personal code and the codes for everybody are slides beside each other.
+             A code that this player has redeemed, or that the website refused, opens nothing. */
           if (p.codes && (own || p.codes.every(function (id) { return done.indexOf(id) >= 0; }))) return false;
           return visit.indexOf(p.id) < 0 && (!p.once || seen.indexOf(p.id) < 0);
         });
+        /* A test shows at every visit, to the test players alone. */
+        if (mine && mine.tests) {
+            parts = mine.test_notices.map(function (name) { return { id: 'test ' + name, info: name, test: true }; }).concat(parts);
+            if (mine.tests.length) parts.push({ id: 'test ' + who, codes: [], test: true });
+            parts = parts.filter(function (p) { return !p.test || visit.indexOf(p.id) < 0; });
+        }
         if (own && visit.indexOf('own ' + who) < 0) parts.push({ id: 'own ' + who, own: true });
         if (parts.length) then(); else if (none) none();
       });
@@ -174,11 +181,12 @@
     return null;
   }
   function afterFirstMove() {
-    var timer = 0, moved = false, normal = layer(), opt = { capture: true, passive: true };
+    var timer = 0, moved = false, scrolled = 0, normal = layer(), opt = { capture: true, passive: true };
     function soon() { clearTimeout(timer); timer = setTimeout(open, 350); }
     function onClick(e) { if (e.isTrusted) soon(); }
-    function onMove(e) { if (e.isTrusted) moved = true; }
-    function onScroll() { if (moved) soon(); }
+    /* A busy page can hear of the scroll before it hears of the finger or the wheel. */
+    function onMove(e) { if (e.isTrusted) { moved = true; if (Date.now() - scrolled < 500) soon(); } }
+    function onScroll() { scrolled = Date.now(); if (moved) soon(); }
     function open() {
       /* The visitor was faster than the answer of Kemer UI. It opens as soon as that is here. */
       if (!ready) { wanted = soon; return; }

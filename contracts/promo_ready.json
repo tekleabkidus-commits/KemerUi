@@ -2,6 +2,10 @@
   "about": "In which round a ready design or holiday was added. The settings of a brand get the items of every round after their own `ready`, once. Items that are not here were there from the start.",
   "designs": {
     "ucl": 1,
+    "ucl-tonight": 1,
+    "ucl-week": 1,
+    "ucl-knockout": 1,
+    "ucl-final": 1,
     "arsenal-happy": 1,
     "arsenal-sad": 1,
     "united-happy": 1,

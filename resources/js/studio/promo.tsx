@@ -26,6 +26,8 @@ import { Known } from "./personal";
 import { CodeDialog } from "./promo-codes";
 import { chosen, DesignFilter, DesignOptions, everything, groups } from "./promo-designs";
 import { Holidays } from "./promo-holidays";
+import { Results } from "./promo-results";
+import { Failing, TestButton, Testers, testing, TestNote } from "./promo-tests";
 import { blank, Notices } from "./promo-notices";
 import {
     Art,
@@ -56,6 +58,7 @@ import {
 
 const tabs = [
     ["schedule", "Schedule"],
+    ["results", "Results"],
     ["rules", "Rules"],
     ["designs", "Designs"],
     ["holidays", "Holidays"],
@@ -78,6 +81,9 @@ export interface Promo {
     took: (answer: Data, text?: string) => void;
     /** Holidays whose day the moon decides. */
     moon: string[];
+    /** Player IDs that see a test, and the tests of the last day by code or announcement. */
+    testers: string[];
+    tests: Data;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -224,6 +230,8 @@ export function PromoPlace() {
             }));
         },
         codes: saved.codes,
+        testers: saved.testers,
+        tests: saved.tests,
         images,
         edit: can.publish,
         took,
@@ -257,6 +265,17 @@ export function PromoPlace() {
                     see a code before it starts.
                 </p>
             )}
+            {can.publish && (
+                <Failing
+                    codes={saved.codes}
+                    busy={busy}
+                    stop={(row) =>
+                        void run(async () =>
+                            took(await switched(base, row), row.code + " is off. Nobody sees it"),
+                        )
+                    }
+                />
+            )}
             <Tabs
                 label="Promo codes"
                 items={[...tabs]}
@@ -272,6 +291,7 @@ export function PromoPlace() {
                     done={() => wanted && go("promo/schedule", { replace: true })}
                 />
             )}
+            {tab === "results" && <Results promo={promo} />}
             <fieldset disabled={!can.publish} className="k-plain-fields">
                 {tab === "rules" && <Rules promo={promo} />}
                 {tab === "designs" && <Designs promo={promo} />}
@@ -313,6 +333,24 @@ export function PromoPlace() {
         </div>
     );
 }
+
+/** The same code, on or off. */
+const switched = (base: string, row: Data) =>
+    api(
+        base + "promo/codes/" + row.id,
+        "PUT",
+        {
+            code: row.code,
+            starts_at: row.starts_at,
+            ends_at: row.ends_at,
+            amount: row.amount,
+            design: row.design,
+            rule: row.rule,
+            own_rule: row.own_rule,
+            enabled: !row.enabled,
+        },
+        row.etag,
+    );
 
 /* ---------- Schedule ---------- */
 
@@ -361,21 +399,7 @@ function Schedule({
     const flip = (row: Data) =>
         run(async () =>
             took(
-                await api(
-                    base + "promo/codes/" + row.id,
-                    "PUT",
-                    {
-                        code: row.code,
-                        starts_at: row.starts_at,
-                        ends_at: row.ends_at,
-                        amount: row.amount,
-                        design: row.design,
-                        rule: row.rule,
-                        own_rule: row.own_rule,
-                        enabled: !row.enabled,
-                    },
-                    row.etag,
-                ),
+                await switched(base, row),
                 row.enabled ? row.code + " is off" : row.code + " is on",
             ),
         );
@@ -467,17 +491,19 @@ function Schedule({
             <div className="k-promo-list">
                 {shown.map((row) => {
                     const over = row.end <= now;
-                    const state = over
-                        ? "Ended"
-                        : !row.enabled
-                          ? "Off"
-                          : row.start <= now
-                            ? doc.enabled
-                                ? "Live now"
-                                : "Paused"
-                            : row === next
-                              ? "Next"
-                              : "Scheduled";
+                    const state = testing(promo.tests, row.id)
+                        ? "Test"
+                        : over
+                          ? "Ended"
+                          : !row.enabled
+                            ? "Off"
+                            : row.start <= now
+                              ? doc.enabled
+                                  ? "Live now"
+                                  : "Paused"
+                              : row === next
+                                ? "Next"
+                                : "Scheduled";
                     const date = midnight(row.start);
                     const heading = date !== last;
                     const gap = before && row.start > before && row.start > now ? before : 0;
@@ -513,7 +539,7 @@ function Schedule({
                                             tone={
                                                 state === "Live now"
                                                     ? "live"
-                                                    : state === "Next"
+                                                    : state === "Next" || state === "Test"
                                                       ? "wait"
                                                       : ""
                                             }
@@ -526,11 +552,17 @@ function Schedule({
                                     </small>
                                     <small lang="am">{ethiopianRange(row.start, row.end)}</small>
                                     {rule && <small lang="am">{rule}</small>}
+                                    {edit && <TestNote item={row.id} promo={promo} code />}
                                 </div>
                                 {edit && (
                                     <div className="k-form k-promo-acts">
                                         {!over && (
                                             <>
+                                                <TestButton
+                                                    item={row.id}
+                                                    name={row.code}
+                                                    promo={promo}
+                                                />
                                                 <Toggle
                                                     aria-label={"Show " + row.code}
                                                     checked={row.enabled}
@@ -569,6 +601,7 @@ function Schedule({
                     row={dialog.row}
                     doc={doc}
                     holiday={dialog.holiday}
+                    testers={promo.testers}
                     codes={codes}
                     images={images}
                     close={() => {
@@ -1114,9 +1147,16 @@ function SettingsTab({ promo }: { promo: Promo }) {
                     </details>
                     <details>
                         <summary>The website's answers</summary>
+                        <Toggle
+                            checked={redeem.dialog}
+                            onChange={(event) => turn({ dialog: event.target.checked })}
+                            note="The website opens a window over its form after a code that works. It needs a player who is signed in."
+                        >
+                            The website's own window means it worked
+                        </Toggle>
                         <p>
-                            Players see a result only when the website says exactly this. Any other
-                            answer says: see the result in the website's window.
+                            Otherwise players see a result only when the website says exactly this.
+                            Any other answer says: see the result in the website's window.
                         </p>
                         {redeem.answers.map((answer: Data, i: number) => (
                             <div className="k-promo-answer" key={i}>
@@ -1204,6 +1244,7 @@ function SettingsTab({ promo }: { promo: Promo }) {
                     <p>All times are GMT+3, with Ethiopian time beside them.</p>
                 </div>
             </Card>
+            {promo.edit && <Testers key={promo.testers.join()} promo={promo} />}
             <Known />
             <Card title="What players see after Redeem" text="Samples of every result.">
                 <div className="k-form">

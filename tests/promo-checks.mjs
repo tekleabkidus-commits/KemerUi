@@ -5,8 +5,11 @@ import assert from "node:assert/strict";
 import { betting } from "./promo-site.mjs";
 
 const overlay = "#kemerPromoOverlay";
+/** What the real website says: a window after a code that works, and one line for every failure. */
+const WON = "You won {0} free spins in the slot game {1}";
+const MISSING = "The promo code does not exist";
 const answers = [
-    { text: "The promo code does not exist", result: "fail" },
+    { text: MISSING, result: "fail" },
     { text: "Your bonus of", result: "ok" },
     { text: "already been used", result: "used" },
     { text: "has expired", result: "expired" },
@@ -336,10 +339,12 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
     const result = (name) => widget.locator(".res." + name).waitFor({ timeout: 25000 });
     const sent = () => page.evaluate(() => window.sent);
 
-    await press({ answer: "The promo code does not exist" });
+    await press({ answer: MISSING });
     await result("load");
     await result("fail");
-    assert.match(await widget.locator(".res").innerText(), /The promo code does not exist/);
+    // The website's line can be wrong for a code that is taken, so players read an honest one.
+    assert.match(await widget.locator(".res").innerText(), /ኮዱ አልሰራም/);
+    assert.ok(!(await widget.locator(".res").innerText()).includes(MISSING));
     assert.deepEqual(await sent(), ["REDEEM1"]);
     assert.equal(
         await page.locator(".tb--notice-error_sub").isVisible(),
@@ -373,6 +378,24 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
     await press({ answer: "This code has already been used" });
     await result("used");
     passed("success and already used show only for the website's own words, once they are known");
+
+    // The window of the website over its form means that the code worked, in any language.
+    await page.evaluate(() => window.enter(10000050));
+    await kemer.live("REDEEM5", { url: link + "{code}" });
+    await press({ answer: "የሆነ ነገር", good: "ask" });
+    await result("site");
+    assert.equal(await widget.locator(".res.ok").count(), 0, "a window that asks for something");
+    await press({ answer: WON, good: true });
+    await result("ok");
+    const said = await widget.locator(".res").innerText();
+    assert.ok(/ተሳክቷል/.test(said) && !/free spins|\{0\}/.test(said), said);
+    assert.deepEqual(await sent(), ["REDEEM5"]);
+    assert.equal(await page.locator(".won .got").isVisible(), true, "the website's window stays");
+    await picture?.(page, "redeem-won");
+    await page.goto(site);
+    await widget.locator(".k-empty").waitFor();
+    await page.evaluate(() => window.leave());
+    passed("the website's window after a code that works is a success, whatever its words are");
 
     await kemer.live("REDEEM4", { url: link + "{code}", answers });
     await press({ signedOut: true });
@@ -504,6 +527,30 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
         assert.deepEqual(size, [width, width < 768 ? 292 : 224, 0]);
     }
     passed("the widget fills the width and keeps its height at phone and desktop widths");
+
+    // The night stadium is a picture. Players load it only while it shows.
+    const scenes = [];
+    context.on("response", (response) => {
+        const name = /\/(ucl-(?:scene|sky|sky-tall))\b/.exec(response.url())?.[1];
+        if (name) scenes.push([name, response.status()]);
+    });
+    const now = Date.now();
+    await kemer.follow([["CASH-CODE", now - 60000, now + 3600000]]);
+    await phone.goto(site);
+    await inside(phone).getByText("CASH-CODE", { exact: true }).waitFor();
+    await phone.waitForTimeout(500);
+    assert.deepEqual(scenes, []);
+    await kemer.follow([["STAR-CODE", now - 60000, now + 3600000]], "ucl");
+    await phone.goto(site);
+    await inside(phone).getByText("STAR-CODE", { exact: true }).waitFor();
+    for (let turn = 0; turn < 50 && scenes.length < 2; turn++) await phone.waitForTimeout(100);
+    assert.deepEqual(scenes.sort(), [
+        ["ucl-scene", 200],
+        ["ucl-sky", 200],
+    ]);
+    await phone.waitForTimeout(300);
+    await picture?.(phone, "widget-stadium");
+    passed("the pictures of the night stadium load only while its design shows");
     await context.close();
     server.close();
 }
@@ -514,7 +561,7 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
  */
 export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     const HOUR = 3600000;
-    const good = ["Wonderful! Your bonus of 100 ETB", true];
+    const good = [WON, true];
     const options = { popup: kemer.popup, widget: kemer.widget, form: { answers: {} } };
     const server = await betting(port, options);
     const site = "http://localhost:" + port + "/";
@@ -619,7 +666,7 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await kemer.personal([
         ["10000001", "OWN-VIP-1", 5000, "vip", "", "ቢያንስ 100 ብር ዲፖዚት ማድረግ ያስፈልጋል"],
         ["10000002", "OWN-GIFT-2", 500, "gift"],
-        ["10000002", "OWN-LOYAL-2", 1500, "gem", "መልካም ልደት!", "", now + 50 * HOUR],
+        ["10000002", "OWN-LOYAL-2", 1500, "gem", "መልካም ልደት!", "", now + 200 * HOUR],
     ]);
     await kemer.live("FOR-ALL", { popup: "new_code", answers });
     const phone = await visitor(390);
@@ -695,7 +742,7 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
         dispatchEvent(new PopStateEvent("popstate"));
     });
     await other.locator('input[name="promoCode"]').fill("NOT-A-CODE");
-    options.form.answers["NOT-A-CODE"] = ["The promo code does not exist"];
+    options.form.answers["NOT-A-CODE"] = [MISSING];
     await other.click(".tb--promo-form__cta input");
     await other.waitForTimeout(1200);
     assert.deepEqual(await codes(inside(other)), ["FOR-ALL"], "a wrong code changes nothing");
@@ -715,15 +762,30 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await picture?.(other, "personal-two");
     passed("a code typed in the website's own form goes away too, for that player only");
 
-    // Used by somebody else, and ended while the pop-up was open.
-    options.form.answers["OWN-GIFT-2"] = ["This code has already been used"];
+    // Refused by the website, because somebody else took it, and ended while the pop-up was open.
+    options.form.answers["OWN-GIFT-2"] = [MISSING];
     await visit(other);
     assert.ok(await opens(other));
     await other.waitForTimeout(700);
     await promo(other).locator(".gbt[data-redeem]").first().click();
-    await promo(other).getByText("ይህ ኮድ ጥቅም ላይ ውሏል").waitFor({ timeout: 15000 });
+    await promo(other).getByText("ይህ ኮድ አልሰራም").waitFor({ timeout: 15000 });
     await other.locator(overlay).waitFor({ state: "visible", timeout: 10000 });
-    await picture?.(other, "personal-used");
+    await picture?.(other, "personal-refused");
+    await visit(other);
+    assert.ok(await opens(other));
+    assert.deepEqual(await codes(promo(other)), ["OWN-LOYAL-2", "FOR-ALL"]);
+    // A code for everyone can be one that the website doesn't know yet. It stays in
+    // the widget, and the pop-up doesn't open for it again.
+    options.form.answers["FOR-ALL"] = [MISSING];
+    await other.evaluate(() => window.enter(10000004));
+    await visit(other);
+    await inside(other).locator(".wcode").waitFor();
+    await inside(other).locator("[data-redeem]").click();
+    await inside(other).locator(".res.fail").waitFor({ timeout: 15000 });
+    await visit(other);
+    await other.waitForTimeout(1500);
+    assert.equal(await other.locator(overlay).count(), 0, "it opens for a code that was refused");
+    assert.deepEqual(await codes(inside(other)), ["FOR-ALL"]);
     await kemer.personal([
         [
             "10000003",
@@ -744,7 +806,37 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await visit(other);
     await other.waitForTimeout(1200);
     assert.deepEqual(await codes(inside(other)), ["FOR-ALL"]);
-    passed("already used and ended show once, and are gone at the next visit");
+    passed("refused and ended show once, and then the pop-up is quiet");
+
+    // A test shows to the test player alone, whatever the schedule says.
+    const stop = await kemer.test("TRY-IT", "10000005");
+    options.form.answers["TRY-IT"] = good;
+    await other.evaluate(() => window.enter(10000006));
+    await visit(other);
+    await inside(other).getByText("FOR-ALL", { exact: true }).waitFor();
+    await other.waitForTimeout(1500);
+    assert.deepEqual(await codes(inside(other)), ["FOR-ALL"], "somebody else sees the test");
+    await other.evaluate(() => window.enter(10000005));
+    await visit(other);
+    assert.ok(await opens(other));
+    await promo(other).getByText("TRY-IT", { exact: true }).waitFor();
+    assert.deepEqual(await codes(promo(other)), ["TRY-IT", "FOR-ALL"]);
+    await other.waitForTimeout(700);
+    await promo(other).locator("[data-redeem]").first().click();
+    await promo(other).locator(".res.ok").waitFor({ timeout: 15000 });
+    assert.deepEqual(await other.evaluate(() => window.sent), ["TRY-IT"]);
+    await stop();
+    await visit(other);
+    await inside(other).getByText("FOR-ALL", { exact: true }).waitFor();
+    assert.deepEqual(await codes(inside(other)), ["FOR-ALL"]);
+    passed("a test shows to the test player alone, and Redeem works in it");
+
+    // Every browser counts once for each code, without a word about the player.
+    const counts = sent.filter((one) => one.includes("/count "));
+    assert.ok(counts.some((one) => one.includes("step=seen")));
+    assert.ok(counts.some((one) => one.includes("step=pressed")));
+    assert.ok(!/player|100000/.test(counts.join("\n")), "a count names a player");
+    passed("how many players see a code and press Redeem is counted without their ID");
 
     const all = sent.join("\n");
     assert.ok(!all.includes("PRIVATE"), "something else about the player was sent");

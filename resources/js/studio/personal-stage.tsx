@@ -138,6 +138,7 @@ export const ownOf = (row: Data, words: Data): Own => ({
 export const statuses: Record<string, [string, string]> = {
     wait: ["Waiting", "wait"],
     ok: ["Redeemed", "live"],
+    fail: ["Didn’t work", ""],
     used: ["Already used", ""],
     end: ["Ended", ""],
     soon: ["Not started", ""],
@@ -155,9 +156,9 @@ export const endings: Record<string, [string, string]> = {
         "The pop-up says thank you once and then stops opening.",
         "If a promo for everyone is live too, the button opens it next.",
     ],
-    used: [
-        "Someone redeemed this code before, for example because the player shared it.",
-        "The pop-up stops after this message, because the code can’t pay twice.",
+    fail: [
+        "Your site gives one answer for a code that is taken, over or wrong, so the player reads one honest message.",
+        "The pop-up stops after it. If you added the code to your site too late, press Show again in the list.",
     ],
     expired: [
         "The time ran out while the pop-up was open.",
@@ -165,19 +166,17 @@ export const endings: Record<string, [string, string]> = {
     ],
 };
 
-type Answer = "ok" | "used" | "expired";
+type Answer = "ok" | "fail";
 interface Sheet {
     /** The player types a code on the website's own page. */
     typed: boolean;
     value: string;
-    state: "" | "load" | "ok" | "used" | "expired" | "fail";
+    state: "" | "load" | Answer;
 }
 const sheetHtml = (sheet: Sheet) => {
     const said = {
         load: ["load", "Activating…"],
         ok: ["ok", "Sample: bonus added"],
-        used: ["used", "Sample: this code was already used"],
-        expired: ["fail", "Sample: this code has ended"],
         fail: ["fail", "The promo code does not exist"],
     }[sheet.state || "load"];
     const box = sheet.state
@@ -289,20 +288,14 @@ export function PlayerStage({
         let text = "";
         if (row) {
             const left = row.status === "wait" && !gone[row.id] && !now_[row.id];
-            what = left
-                ? "ok"
-                : row.status === "end"
-                  ? "expired"
-                  : row.status === "soon"
-                    ? "fail"
-                    : "used";
+            what = left ? "ok" : "fail";
             if (left)
                 text =
                     row.player === who
                         ? `Our script saw it. ${row.code} is gone from the pop-up and the widget.`
                         : `Our script saw it. ${row.code} was for player ${row.player}, so it is gone for them.`;
         } else if (code) {
-            what = gone[key(code.id)] || now_[code.id] ? "used" : "ok";
+            what = gone[key(code.id)] || now_[code.id] ? "fail" : "ok";
             if (what === "ok")
                 text = `Our script saw it. ${code.code} is gone for this player. Other players still see it.`;
         }
@@ -377,6 +370,7 @@ export function PlayerStage({
                 ? `${own.length > 1 ? own.length + " personal bonuses are" : "A personal bonus is"} waiting${live.length ? `, and ${live.length > 1 ? "two codes for everyone are" : "the code for everyone is"} in the slides too` : ""}. The pop-up opens at every visit until ${own.length > 1 ? "each code" : "the code"} is redeemed or its time ends.`
                 : {
                       ok: "Already redeemed. The personal pop-up no longer opens, and the promo for everyone is back.",
+                      fail: "Your site refused this code. The personal pop-up no longer opens.",
                       used: "This code was used. The personal pop-up no longer opens.",
                       soon: "This bonus has not started yet. Until then the player sees only the promo for everyone.",
                   }[past as string] ||
@@ -449,8 +443,7 @@ export function PlayerStage({
                         label="Answer of the site"
                         items={[
                             ["ok", "It worked"],
-                            ["used", "Already used"],
-                            ["expired", "Ended"],
+                            ["fail", "It didn’t work"],
                         ]}
                         active={answer}
                         set={setAnswer}

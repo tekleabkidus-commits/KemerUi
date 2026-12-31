@@ -149,7 +149,8 @@ await run("promo", async (passed, picture) => {
     assert.equal(await cards.count(), total);
     await picture(page, "designs");
     // One category at a time, as in the approved design page.
-    const category = (name) => page.getByRole("tab", { name: new RegExp("^" + name + " ?\\d") }).click();
+    const category = (name) =>
+        page.getByRole("tab", { name: new RegExp("^" + name + " ?\\d") }).click();
     const names = () => cards.locator("h2").allInnerTexts();
     await category("Football");
     assert.deepEqual(
@@ -215,7 +216,9 @@ await run("promo", async (passed, picture) => {
     await save();
     await tab(page, "Holidays");
     const holiday = (name) =>
-        page.locator(".k-holiday-list li").filter({ has: page.getByText(name, { exact: true }) });
+        page
+            .locator(".k-holiday-list li")
+            .filter({ has: page.locator("strong").getByText(name, { exact: true }) });
     await holiday("Timket").locator("summary").click();
     await holiday("Timket").getByLabel("Wish", { exact: true }).fill("መልካም የጥምቀት በዓል!");
     await holiday("Timket").getByRole("switch", { name: "It also opens as a pop-up" }).click();
@@ -365,12 +368,117 @@ await run("promo", async (passed, picture) => {
         "an announcement has a picture, a note with bold and links, and a button that is optional",
     );
 
+    // A test: off for everybody, and on the website for the saved player IDs only.
+    await tab(page, "Schedule");
+    await button(page, "Add codes").click();
+    await dialog(page).getByLabel("Promo code", { exact: true }).fill("TRY10");
+    await dialog(page).getByLabel("Amount in birr").fill("10");
+    await button(dialog(page), "Add as a test").click();
+    await dialog(page)
+        .getByText("Type your own player ID, so that only you see the test.")
+        .waitFor();
+    await dialog(page).getByLabel("Your player ID").fill("20000001");
+    await picture(page, "test-code");
+    await button(dialog(page), "Add as a test").click();
+    await row("TRY10")
+        .getByText(/only your test player sees it, until/)
+        .waitFor();
+    await picture(page, "test-row");
+    const tried = (await promo()).codes.find((item) => item.code === "TRY10");
+    assert.equal(tried.enabled, false);
+    const embed = "/embed/promo/" + fixture.brand + "/";
+    const post = (path, body) =>
+        page.evaluate(
+            async ([url, data]) => {
+                const answer = await fetch(url, {
+                    method: "POST",
+                    body: new URLSearchParams(data),
+                });
+                return answer.status === 204 ? null : answer.json();
+            },
+            [embed + path, body],
+        );
+    assert.deepEqual((await post("player", { player: "20000001" })).tests, ["TRY10"]);
+    assert.ok(!JSON.stringify(await post("player", { player: "20000002" })).includes("TRY10"));
+    await post("redeemed", { player: "20000001", code: "TRY10", result: "ok" });
+    await page.reload();
+    await row("TRY10")
+        .getByText(/The test worked at/)
+        .waitFor();
+    await picture(page, "test-worked");
+    await tab(page, "Announcements");
+    await button(page, "Test Support account").click();
+    await item.getByText(/only your test player sees it, until/).waitFor();
+    await button(page, "Stop the test of Support account").click();
+    await button(page, "Test Support account").waitFor();
+    await tab(page, "Settings");
+    assert.equal(await page.getByLabel("Player IDs of your testers").inputValue(), "20000001");
+    await page.getByLabel("Player IDs of your testers").fill("20000001\n20000009");
+    await button(page, "Save test players").click();
+    await page.getByText("Test players saved").waitFor();
+    assert.deepEqual((await promo()).testers, ["20000001", "20000009"]);
+    await picture(page, "testers");
+    passed("a test shows a code or an announcement to the saved players only");
+
+    // What became of a live code, and a warning when the website refuses it again and again.
+    const live_ = Date.now() - 60000;
+    const added = await request(page, api + "promo/codes", "POST", {
+        codes: [
+            {
+                code: "LIVE1",
+                starts_at: new Date(live_).toISOString(),
+                ends_at: new Date(live_ + 20 * 60000).toISOString(),
+            },
+        ],
+        amount: 100,
+        design: "arsenal-happy",
+    });
+    assert.equal(added.status, 200, JSON.stringify(added.data));
+    const now_ = added.data.codes.find((one) => one.code === "LIVE1").id;
+    for (let i = 0; i < 9; i++) await post("count", { code: now_, step: "seen" });
+    for (let i = 0; i < 7; i++) await post("count", { code: now_, step: "pressed" });
+    await post("redeemed", { player: "20000100", code: "LIVE1", result: "ok" });
+    for (let i = 1; i < 7; i++)
+        await post("redeemed", { player: "2000010" + i, code: "LIVE1", result: "fail" });
+    await page.reload();
+    const failing = page.getByRole("region", { name: "Codes that fail" });
+    await failing.getByText("The last 6 players who tried LIVE1 did not get the bonus").waitFor();
+    await picture(page, "failing");
+    await tab(page, "Results");
+    const line = page.locator(".k-results tr").filter({ hasText: "LIVE1" });
+    await line.waitFor();
+    assert.deepEqual(await line.locator("td[data-label]").allInnerTexts(), [
+        "9",
+        "7 (78%)",
+        "1 (11%)",
+        "6",
+    ]);
+    assert.equal(await page.locator(".k-results tr").filter({ hasText: "TRY10" }).count(), 0);
+    await picture(page, "results");
+    await tab(page, "By design");
+    await page.locator(".k-results tr").filter({ hasText: "Arsenal, happy" }).waitFor();
+    await button(failing, "Stop LIVE1").click();
+    await failing.waitFor({ state: "detached" });
+    assert.equal((await promo()).codes.find((one) => one.id === now_).enabled, false);
+    for (const code of ["LIVE1", "TRY10"]) {
+        const gone = (await promo()).codes.find((one) => one.code === code);
+        await request(page, api + "promo/codes/" + gone.id, "DELETE", undefined, gone.etag);
+    }
+    await page.reload();
+    passed("results for each code, and a warning that only a person acts on");
+
     await tab(page, "Settings");
     await page.getByText("The website's answers").click();
     await button(page, "Add an answer").click();
     await page.getByLabel("Words of the website 2").fill("already been used");
     await page.getByLabel("Meaning 2").selectOption("used");
     await page.getByLabel("The pop-up opens").selectOption("every_visit");
+    assert.equal(
+        await page
+            .getByRole("switch", { name: /The website's own window means it worked/ })
+            .isChecked(),
+        true,
+    );
     await save();
     const { redeem, settings } = (await promo()).document;
     assert.deepEqual(redeem.answers[1], { text: "already been used", result: "used" });
@@ -470,6 +578,7 @@ await run("promo", async (passed, picture) => {
         await page.setViewportSize({ width, height: 800 });
         for (const name of [
             "Schedule",
+            "Results",
             "Rules",
             "Designs",
             "Holidays",

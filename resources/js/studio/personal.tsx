@@ -55,11 +55,12 @@ export const Known = () => (
             <li>
                 <strong>What we can’t see:</strong> a redeem in a place without our script, like an
                 app, or before the script was added. The player sees that code again, and it goes
-                away when they press Redeem and your site says that it is used.
+                away when they press Redeem and your site refuses it.
             </li>
             <li>
-                <strong>Your site’s answers:</strong> a code goes away only when the answer is
-                filled in under Promo codes, Settings, The website’s answers.
+                <strong>Your site’s answers:</strong> its own window means that the code worked.
+                Every failure has the same words there, so a personal code goes away after one, and
+                a code for everyone stays in the widget.
             </li>
         </ul>
     </Card>
@@ -464,8 +465,9 @@ function Excel({
             </div>
             <p>
                 {total} codes for {list.players} players: {counts.wait || 0} waiting,{" "}
-                {counts.ok || 0} redeemed, {counts.used || 0} already used, {counts.end || 0} ended,{" "}
-                {counts.soon || 0} not started.
+                {counts.ok || 0} redeemed, {(counts.fail || 0) + (counts.used || 0)} didn’t work,{" "}
+                {counts.end || 0} ended, {counts.soon || 0} not started. {list.seen} players saw
+                their code, and {list.pressed} pressed Redeem.
                 {list.file && ` Last file: ${list.file}, ${moment(Date.parse(list.uploaded_at))}.`}
             </p>
             {can.publish && !list.rows.length && (
@@ -511,7 +513,7 @@ function Excel({
                                     <Button kind="ghost" onClick={() => see(row.player)}>
                                         See it as this player
                                     </Button>
-                                    {["ok", "used"].includes(row.status) && (
+                                    {["ok", "fail", "used"].includes(row.status) && (
                                         <IconButton
                                             icon={RotateCcw}
                                             label={"Show " + row.code + " again"}
@@ -570,7 +572,7 @@ function Excel({
 const states = [
     ["wait", "Bonus waiting"],
     ["ok", "Redeemed"],
-    ["used", "Already used"],
+    ["fail", "Didn’t work"],
     ["expired", "Ended"],
     ["two", "Two codes"],
 ] as const;

@@ -18,6 +18,9 @@ final class Promo
     /** Codes on the schedule that have not ended yet. */
     private const LIMIT = 3000;
 
+    /** Players one after the other for whom a code fails, before the Studio warns. */
+    private const FAILING = 5;
+
     /** Letters in the note of an announcement. */
     private const NOTE = 2000;
 
@@ -71,6 +74,7 @@ final class Promo
         }
         $doc->notices ??= self::announcements($doc->notice ?? null, $ready->notices);
         unset($doc->notice);
+        $doc->redeem->dialog ??= $ready->redeem->dialog;
         $doc->settings->warn_days ??= $ready->settings->warn_days;
         $doc->settings->dismissed ??= [];
         $today = CarbonImmutable::now('+03:00')->format('Y-m-d');
@@ -185,9 +189,44 @@ final class Promo
         $codes = DB::table('promo_codes')->whereBrand($brand)->where('ends_at', '>', now()->subDays(7))
             ->orderBy('starts_at')->limit(self::LIMIT + 1000)->get();
 
+        $failing = $saved->document->enabled ? self::failing($brand) : [];
+
         return response()->json(['document' => $saved->document, 'version' => $saved->version, 'etag' => self::etag($saved),
-            'codes' => $codes->map(fn ($c) => self::row($c, $full)), 'now' => now()->utc()->format('Y-m-d\TH:i:s.v\Z')])
+            'testers' => $full ? PromoPersonal::of($brand)->testers : [], 'tests' => PromoTests::read($brand),
+            'codes' => $codes->map(fn ($c) => self::row($c, $full) + ['failing' => $failing[$c->id] ?? null]), 'now' => now()->utc()->format('Y-m-d\TH:i:s.v\Z')])
             ->header('ETag', self::etag($saved));
+    }
+
+    /**
+     * Live codes that the website has refused for several players one after the
+     * other, and nobody has got the bonus since. The website doesn't say why.
+     */
+    private static function failing(string $brand): array
+    {
+        $rows = DB::select("select c.id, count(*) as players, max(w.at) as worked from promo_codes c join promo_redeemed r on r.code = c.id
+            left join (select code, max(created_at) as at from promo_redeemed where result = 'ok' group by code) w on w.code = c.id
+            where c.brand = ? and c.enabled and c.starts_at <= now() and c.ends_at > now() and r.result <> 'ok' and (w.at is null or r.created_at > w.at)
+            group by c.id having count(*) >= ?", [$brand, self::FAILING]);
+
+        return array_column(array_map(fn ($one) => ['id' => $one->id, 'players' => $one->players, 'worked' => $one->worked ? self::time($one->worked) : null], $rows), null, 'id');
+    }
+
+    /**
+     * What became of each code: how many players saw it, pressed Redeem and got
+     * the bonus. These are numbers only. The personal codes are one line.
+     */
+    public function results(string $brand)
+    {
+        $full = self::may($brand);
+        $answers = DB::table('promo_redeemed')->selectRaw("code, count(*) filter (where result = 'ok') as won, count(*) filter (where result <> 'ok') as failed")->groupBy('code');
+        $codes = DB::table('promo_codes as c')->leftJoin('promo_counts as n', 'n.code', '=', 'c.id')->leftJoinSub($answers, 'r', 'r.code', '=', 'c.id')
+            ->where('c.brand', $brand)->where('c.starts_at', '<=', now())->where('c.ends_at', '>', now()->subDays(PromoPersonal::KEEP))
+            ->orderByDesc('c.starts_at')->limit(self::LIMIT)->get(['c.*', 'n.seen', 'n.pressed', 'r.won', 'r.failed']);
+        $sum = fn (object $c) => ['seen' => $c->seen ?? 0, 'pressed' => $c->pressed ?? 0, 'won' => $c->won ?? 0, 'failed' => $c->failed ?? 0];
+
+        return response()->json(['codes' => $codes->map(fn ($c) => self::row($c, $full) + $sum($c)),
+            'personal' => DB::table('promo_players')->whereBrand($brand)->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+                ->selectRaw("count(*) as codes, count(*) filter (where seen) as seen, count(*) filter (where pressed) as pressed, count(*) filter (where state = 'ok') as won, count(*) filter (where state in ('fail', 'used')) as failed")->first()]);
     }
 
     /** Run one change while nobody else can change the schedule or the settings of this brand. */
@@ -230,6 +269,14 @@ final class Promo
         return array_column(array_filter($doc->notices ?? [], fn ($one) => $one->enabled), 'id');
     }
 
+    /** An announcement that players can see has something in it, and its button leads somewhere. */
+    public static function complete(object $one): void
+    {
+        $words = implode('', array_column(array_merge(...array_column($one->note, 'runs')), 't'));
+        abort_if(! $one->image && ! $one->picture && trim($words) === '', 422, 'Add a picture or write a note before you switch '.$one->name.' on.');
+        abort_if($one->has_button && ($one->url === '' || trim($one->button) === ''), 422, 'Paste the link of the button first, or turn the button off.');
+    }
+
     private static function check(string $brand, mixed $doc): void
     {
         abort_unless(is_object($doc), 422, 'Supply the settings.');
@@ -256,8 +303,7 @@ final class Promo
             $words = implode('', array_column(array_merge(...array_column($one->note, 'runs')), 't'));
             abort_if(mb_strlen($words) > self::NOTE, 422, $one->name.' is too long for a pop-up. Keep it under '.self::NOTE.' letters.');
             if ($one->enabled) {
-                abort_if(! $one->image && ! $one->picture && trim($words) === '', 422, 'Add a picture or write a note before you switch '.$one->name.' on.');
-                abort_if($one->has_button && ($one->url === '' || trim($one->button) === ''), 422, 'Paste the link of the button first, or turn the button off.');
+                self::complete($one);
             }
         }
         // A code keeps the design and the rule it was planned with until it has ended.
@@ -355,6 +401,11 @@ final class Promo
             [$look, [$slot]] = self::input($r, $brand, false);
             self::free($brand, [$slot], $id);
             DB::table('promo_codes')->whereId($id)->update($slot + $look + ['version' => $old->version + 1]);
+            if ($slot['code'] !== $old->code) {
+                // What the website said was about another code.
+                DB::table('promo_redeemed')->whereCode($id)->delete();
+                DB::table('promo_counts')->whereCode($id)->delete();
+            }
             Scope::audit($brand, 'promo.code_changed', $id, $old->version + 1);
         });
 

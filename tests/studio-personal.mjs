@@ -171,9 +171,9 @@ await run("personal", async (passed, picture) => {
     const phone = page.getByRole("group", { name: "Pop-up on a phone" });
     await phone.locator("[data-redeem]").click();
     await phone.locator(".res.ok").waitFor();
-    for (const state of ["Already used", "Ended", "Two codes"]) {
+    for (const state of ["Didn’t work", "Ended", "Two codes"]) {
         await tab(page, state);
-        await picture(page, "state-" + state.split(" ")[0].toLowerCase());
+        await picture(page, "state-" + state.split(" ")[0].replace("’", "").toLowerCase());
     }
     await phone.locator("[data-go='1']").click();
     await page.waitForTimeout(700);

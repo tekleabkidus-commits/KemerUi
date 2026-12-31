@@ -159,17 +159,21 @@ const results: Record<Result, [string, string, string]> = {
     ok: ["ok", "ተሳክቷል!", "ቦነስዎ ገብቷል።"],
     used: ["used", "ይህን ኮድ አስቀድመው ተጠቅመዋል።", ""],
     expired: ["used", "ይህ ኮድ አብቅቷል።", ""],
-    fail: ["fail", "አልተሳካም።", ""],
+    // The website has one answer for all of these, so nothing here says which one it is.
+    fail: ["fail", "ኮዱ አልሰራም።", "የተሳሳተ፣ ያበቃ ወይም የተወሰደ ኮድ አይሰራም።"],
     login: ["login", "መጀመሪያ ይግቡ።", "ከገቡ በኋላ እንደገና ሪደም ይጫኑ።"],
     site: ["used", "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።", ""],
     copied: ["copied", "ኮዱ ኮፒ ተደርጓል።", "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።"],
     manual: ["used", "ኮዱን ተጭነው ኮፒ ያድርጉ።", ""],
 };
+/** The nights in the stadium share a shape, and each has its own sky and light. */
+const shaped = ({ shape, art }: Look) =>
+    esc(shape) + (shape === "ucl" && art.startsWith("ucl-") ? " " + esc(art) : "");
 export const resultNames: [Result, string][] = [
     ["ok", "It worked"],
     ["used", "Already used"],
     ["expired", "Expired"],
-    ["fail", "It failed"],
+    ["fail", "It didn't work"],
     ["login", "Not signed in"],
     ["site", "Another answer"],
     ["copied", "Code copied"],
@@ -223,7 +227,7 @@ export function widget(view: View, show: Show): string {
     ];
     const names = [
         "w",
-        "w-" + esc(design.shape),
+        "w-" + shaped(design),
         "k-" + kind,
         alone && "solo",
         amount && "has",
@@ -240,7 +244,7 @@ export function popup(view: Extract<View, { kind: "live" }>, show: Show): string
     const { design } = view;
     const size = (100 / Math.max(7, view.code.length)).toFixed(1);
     const code = `<div class="code" style="--cf:clamp(16px,${size}cqw,46px)">${esc(view.code)}</div>`;
-    return `<section class="pp pp-${esc(design.shape)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show.now)}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}<div class="panel"><h3>${esc(dated(design.title, show.now))}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show, code)}${
+    return `<section class="pp pp-${shaped(design)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show.now)}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}<div class="panel"><h3>${esc(dated(design.title, show.now))}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show, code)}${
         show.show_end
             ? `<p class="cd">የሚያበቃው በ ${countdown("span", "", view.ends_at, show.now, "line")}</p>`
             : ""
@@ -250,7 +254,7 @@ export function popup(view: Extract<View, { kind: "live" }>, show: Show): string
 /** The wish of a holiday or a match as a pop-up. */
 export function message(view: Message, now: number): string {
     const { design, line } = view;
-    return `<section class="pp pp-notice pp-${esc(design.shape)}" lang="am" style="${paint(design)}"><div class="art">${picture(design, now)}</div><div class="panel"><h3>${esc(dated(view.title, now))}</h3>${line ? `<div class="sub"><p>${esc(line)}</p></div>` : ""}</div></section>`;
+    return `<section class="pp pp-notice pp-${shaped(design)}" lang="am" style="${paint(design)}"><div class="art">${picture(design, now)}</div><div class="panel"><h3>${esc(dated(view.title, now))}</h3>${line ? `<div class="sub"><p>${esc(line)}</p></div>` : ""}</div></section>`;
 }
 
 const outside = (url: string) => `href="${esc(url)}" target="_blank" rel="noopener"`;

@@ -77,7 +77,7 @@ await run("promo-site", async (passed, picture) => {
         const result = await request(page, api + "promo", "PUT", { document }, etag);
         assert.equal(result.status, 200, JSON.stringify(result.data));
     };
-    const add = async (codes) => {
+    const add = async (codes, design = "ticket") => {
         const result = await request(page, api + "promo/codes", "POST", {
             codes: codes.map(([text, from, to]) => ({
                 code: text,
@@ -85,13 +85,13 @@ await run("promo-site", async (passed, picture) => {
                 ends_at: new Date(to).toISOString(),
             })),
             amount: 100,
-            design: "ticket",
+            design,
             rule: "r1",
         });
         assert.equal(result.status, 200, JSON.stringify(result.data));
     };
     kemer.none = clear;
-    kemer.follow = async (codes) => {
+    kemer.follow = async (codes, design) => {
         await clear();
         // The checks count whole seconds, as the server keeps them.
         await add(
@@ -100,6 +100,7 @@ await run("promo-site", async (passed, picture) => {
                 Math.floor(from / 1000) * 1000,
                 Math.floor(to / 1000) * 1000,
             ]),
+            design,
         );
     };
     kemer.live = async (text, { popup = "every_visit", url, answers } = {}) => {
@@ -139,6 +140,26 @@ await run("promo-site", async (passed, picture) => {
             })),
         });
         assert.equal(result.status, 200, JSON.stringify(result.data));
+    };
+    // A code that is off for everybody, and that one player tries.
+    kemer.test = async (text, player) => {
+        const start = Date.now() + 30 * 24 * HOUR;
+        const made = await request(page, api + "promo/codes", "POST", {
+            codes: [
+                {
+                    code: text,
+                    starts_at: new Date(start).toISOString(),
+                    ends_at: new Date(start + HOUR).toISOString(),
+                },
+            ],
+            amount: 10,
+            design: "cash",
+            enabled: false,
+        });
+        const item = api + "promo/tests/" + made.data.codes.find((one) => one.code === text).id;
+        await request(page, api + "promo/testers", "PUT", { players: [player] });
+        assert.equal((await request(page, item, "POST")).status, 200);
+        return () => request(page, item, "DELETE");
     };
     const checks = { browser, kemer, passed, picture };
     await checkWidget({ ...checks, port: 8591 });

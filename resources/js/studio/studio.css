@@ -1864,6 +1864,51 @@ body {
     .k-players tr[data-bad] td:first-child {
         padding-left: 8px;
     }
+    /* A code that the website refuses for one player after the other. */
+    .k-failing {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+    .k-failing article {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 8px 14px;
+        align-items: center;
+        padding: 14px 16px;
+        border: 1px solid var(--red);
+        border-radius: 14px;
+        background: var(--red-soft);
+    }
+    .k-failing svg {
+        color: var(--red);
+    }
+    .k-failing h2 {
+        font-size: 16px;
+    }
+    @media (max-width: 760px) {
+        .k-failing article {
+            grid-template-columns: auto minmax(0, 1fr);
+        }
+        .k-failing .k-btn {
+            grid-column: 1 / -1;
+        }
+    }
+    .k-promo small.k-test {
+        color: var(--amber);
+        font-weight: 550;
+    }
+    .k-promo small.k-test.ok {
+        color: var(--green);
+    }
+    .k-results td small {
+        display: block;
+        color: var(--soft);
+        font-size: 14px;
+    }
+    .k-results + .k-promo-cards {
+        margin-top: 24px;
+    }
     .k-premium {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));

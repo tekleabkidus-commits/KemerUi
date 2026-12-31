@@ -123,10 +123,17 @@ function website(kind, buttons, popup, form) {
                 const [answer, good] = form.answers?.[value] || [form.answer, form.good];
                 setTimeout(() => {
                     box.value = value = "";
-                    if (answer)
-                        $("answer").innerHTML = good
-                            ? `<div class="success-window">${answer}</div>`
-                            : `<div class="tb--notice-wrapper"><div class="tb--notice-container"><div class="tb--notice-content tb--notice-error"><div class="tb--notice-error_sub"><i class="digi_icon-close"></i><span>${answer}</span></div></div></div></div>`;
+                    // A code that works opens a window over the form. One that asks for more is not that window.
+                    if (answer && good) {
+                        const won = document.createElement("div");
+                        won.className = "won";
+                        won.innerHTML = `<div style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:820"></div><div style="position:fixed;left:40px;right:40px;top:180px;height:300px;background:#22304a;z-index:821;text-align:center"><button>✕</button><p><svg width="60" height="60"><circle cx="30" cy="30" r="28" fill="#fff"/></svg></p><p>${answer}</p>${good === "ask" ? '<input name="phone">' : ""}<button class="got">Got It</button></div>`;
+                        for (const button of won.querySelectorAll("button"))
+                            button.onclick = () => won.remove();
+                        $("modal-root").append(won);
+                    } else if (answer)
+                        $("answer").innerHTML =
+                            `<div class="tb--notice-wrapper"><div class="tb--notice-container"><div class="tb--notice-content tb--notice-error"><div class="tb--notice-error_sub"><i class="digi_icon-close"></i><span>${answer}</span></div></div></div></div>`;
                 }, 250);
             };
         }, 200);

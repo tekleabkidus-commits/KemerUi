@@ -244,20 +244,26 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .pp-notice .art{flex:0 1 auto;aspect-ratio:6/5}.pp-notice .panel{flex:1 0 auto;align-content:center}.pp-notice h3{font-size:clamp(25px,7.8cqw,37px)}
 
 /* ---------- the night stadium: the picture melts into the same starry sky behind the text ---------- */
+/* the first colours are for "is back"; each of the other nights has a class of its own */
+.pp-ucl,.w-ucl{--gl:#3f9bffb0;--dk:#0a1457;--dk9:#0a1457a6;--ed:#1a3f9e;--c2:#c9e6ff;--b1:#a5ecff;--b3:#2fa4ff;--fd:78%}
 .w-ucl{background:var(--p) url("./scenes/ucl-sky.webp") 50% 50%/cover}.pp-ucl{background:var(--p) url("./scenes/ucl-sky-tall.webp") 50% 100%/cover}
-.pp-ucl .art{-webkit-mask:linear-gradient(#000 78%,#0000);mask:linear-gradient(#000 78%,#0000)}
-.pp-ucl h3,.w-ucl h3{color:#fff;text-shadow:0 0 14px #3fa4ffcc,0 0 3px #0a1457}
-.pp-ucl .amt,.w-ucl .amt{text-shadow:0 0 20px #3f9bffcc,0 2px 0 #1a3f9e}
-.pp-ucl .code,.w-ucl .wcode{border-radius:12px;background:linear-gradient(#fff,var(--cb) 45%,#c9e6ff);box-shadow:0 0 0 1px #fff,0 0 24px #3f9bff99}
-.pp-ucl .red,.w-ucl .red{border-radius:12px;background:linear-gradient(#a5ecff,var(--pb) 55%,#2fa4ff);box-shadow:0 0 20px #2f9bff80}
-.pp-ucl .cpy,.w-ucl .cpy{border-radius:12px;background:#0a145799}
+.pp-ucl .art{-webkit-mask:linear-gradient(#000 var(--fd),#0000);mask:linear-gradient(#000 var(--fd),#0000)}
+.pp-ucl h3,.w-ucl h3{color:#fff;text-shadow:0 0 14px var(--gl),0 0 3px var(--dk)}
+.pp-ucl .amt,.w-ucl .amt{text-shadow:0 0 20px var(--gl),0 2px 0 var(--ed)}
+.pp-ucl .code,.w-ucl .wcode{border-radius:12px;background:linear-gradient(#fff,var(--cb) 45%,var(--c2));box-shadow:0 0 0 1px #fff,0 0 24px var(--gl)}
+.pp-ucl .red,.w-ucl .red{border-radius:12px;background:linear-gradient(var(--b1),var(--pb) 55%,var(--b3));box-shadow:0 0 20px var(--gl)}
+.pp-ucl .cpy,.w-ucl .cpy{border-radius:12px;background:var(--dk9)}
 .pp-notice.pp-ucl .panel,.pp-notice.pp-ucl footer{background:none}
 .w-ucl .wart{-webkit-mask:linear-gradient(90deg,#0000,#000 16%),linear-gradient(#000 74%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 16%),linear-gradient(#000 74%,#0000);mask-composite:intersect}
-.w-ucl .wcode{color:var(--ci)}.w-ucl .til span{background:#0a1457b3;color:#fff;box-shadow:inset 0 0 0 1.5px #7fcfff}
+.w-ucl .wcode{color:var(--ci)}.w-ucl .til span{background:var(--dk9);color:#fff;box-shadow:inset 0 0 0 1.5px var(--b1)}
 .w-ucl.solo{--aw:100cqw;--ah:200px;text-align:center}.w-ucl.solo .wt{align-self:end;padding:0 0 4px}.w-ucl.solo .wt h3{font-size:23px}.w-ucl.solo .wart{-webkit-mask:linear-gradient(#000 74%,#0000);mask:linear-gradient(#000 74%,#0000)}
 @container (min-width:700px){.w-ucl{--aw:clamp(150px,calc(54cqw - 215px),460px);padding-right:calc(var(--aw) + 12px)}
 .w-ucl .wart,.w-ucl.solo .wart{-webkit-mask:linear-gradient(90deg,#0000,#000 17%);mask:linear-gradient(90deg,#0000,#000 17%)}
 .w-ucl.solo{--aw:clamp(230px,44cqw,560px);--ah:100%}.w-ucl.solo .wt{align-self:center}.w-ucl.solo .wt h3{font-size:clamp(28px,3.4cqw,44px)}}
+.ucl-tonight{--gl:#19c0e0a6;--dk:#04264a;--dk9:#04264aa6;--ed:#0b5f86;--c2:#bff0f7;--b1:#b4f6ff;--b3:#1fb4d0;--fd:88%}.pp.ucl-tonight{background-image:url("./scenes/ucl-tonight-sky-tall.webp")}.w.ucl-tonight{background-image:url("./scenes/ucl-tonight-sky.webp")}
+.ucl-week{--gl:#a04dffb0;--dk:#1f0a4e;--dk9:#1f0a4ea6;--ed:#5a1fb0;--c2:#e3ccff;--b1:#ecd2ff;--b3:#ab62f5;--fd:88%}.pp.ucl-week{background-image:url("./scenes/ucl-week-sky-tall.webp")}.w.ucl-week{background-image:url("./scenes/ucl-week-sky.webp")}
+.ucl-knockout{--gl:#ff2458a6;--dk:#36051f;--dk9:#36051fa6;--ed:#9c0f40;--c2:#ffd0dd;--b1:#ffb3c6;--b3:#ff4a78;--fd:84%}.pp.ucl-knockout{background-image:url("./scenes/ucl-knockout-sky-tall.webp")}.w.ucl-knockout{background-image:url("./scenes/ucl-knockout-sky.webp")}
+.ucl-final{--gl:#e09a1f99;--dk:#14143a;--dk9:#14143aa6;--ed:#8a5a0c;--c2:#ffe9b0;--b1:#fff0b8;--b3:#eeb32e;--fd:88%}.pp.ucl-final{background-image:url("./scenes/ucl-final-sky-tall.webp")}.w.ucl-final{background-image:url("./scenes/ucl-final-sky.webp")}
 
 /* ---------- a plain announcement, as tall as what is in it ---------- */
 .an{font:500 17px/1.55 "Noto Sans Ethiopic",system-ui,sans-serif;text-align:center}

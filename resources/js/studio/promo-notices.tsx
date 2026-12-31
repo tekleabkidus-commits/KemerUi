@@ -19,6 +19,7 @@ import { hasWords, noteHtml, type Note, type Notice, type Run } from "../promo/v
 import { day, fromIsoDay, isoDay } from "../promo/time";
 import { useStudio } from "./context";
 import type { Promo } from "./promo";
+import { TestButton, TestNote } from "./promo-tests";
 import { DesignOptions } from "./promo-designs";
 import { lookOf, NoticePreview, ServerTime } from "./promo-view";
 import { Button, Empty, IconButton, Pill, Tabs, Toggle } from "./ui";
@@ -342,6 +343,7 @@ export function Notices({
                                     >
                                         Players see it
                                     </Toggle>
+                                    <TestNote item={item.id} promo={promo} />
                                 </div>
                                 <div className="k-item-actions">
                                     <Button
@@ -352,6 +354,9 @@ export function Notices({
                                     >
                                         Edit
                                     </Button>
+                                    {stored && ready(stored) && (
+                                        <TestButton item={item.id} name={item.name} promo={promo} />
+                                    )}
                                     <IconButton
                                         icon={Trash2}
                                         label={"Delete " + item.name}

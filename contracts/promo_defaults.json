@@ -271,6 +271,102 @@
       "wish_line": "የአውሮፓ ትልልቅ ጨዋታዎች ተመልሰዋል።"
     },
     {
+      "id": "ucl-tonight",
+      "from": "ucl-tonight",
+      "name": "Champions League tonight",
+      "about": "The glowing stadium from the air, under a full moon. For any match night, all season.",
+      "title": "ሻምፒዮንስ ሊግ ዛሬ ምሽት!",
+      "line": "የዛሬ ምሽት ጨዋታዎች ቦነስ ለሁሉም ተጫዋቾች",
+      "button": "{amount} ብር ሪደም ያድርጉ",
+      "shape": "ucl",
+      "art": "ucl-tonight",
+      "image": null,
+      "colors": {
+        "background": "#04264a",
+        "text": "#eaf8ff",
+        "title": "#a6f0ff",
+        "code_box": "#f0fcff",
+        "code": "#04305a",
+        "button": "#3fd6e8",
+        "button_text": "#042c3a"
+      },
+      "group": "football",
+      "wish_title": "ሻምፒዮንስ ሊግ ዛሬ ምሽት!",
+      "wish_line": "ትልልቅ ጨዋታዎች ዛሬ ምሽት ይጠብቁዎታል።"
+    },
+    {
+      "id": "ucl-week",
+      "from": "ucl-week",
+      "name": "Champions League week",
+      "about": "Fans in the stands under seven beams of light. For a code that runs for several days.",
+      "title": "የሻምፒዮንስ ሊግ ሳምንት!",
+      "line": "የሻምፒዮንስ ሊግ ሳምንት ቦነስ ለሁሉም ተጫዋቾች",
+      "button": "{amount} ብር ሪደም ያድርጉ",
+      "shape": "ucl",
+      "art": "ucl-week",
+      "image": null,
+      "colors": {
+        "background": "#1f0a4e",
+        "text": "#f5edff",
+        "title": "#e7c4ff",
+        "code_box": "#fbf5ff",
+        "code": "#3a1080",
+        "button": "#c98bff",
+        "button_text": "#25084f"
+      },
+      "group": "football",
+      "wish_title": "የሻምፒዮንስ ሊግ ሳምንት!",
+      "wish_line": "በዚህ ሳምንት ትልልቅ ጨዋታዎች አሉ።"
+    },
+    {
+      "id": "ucl-knockout",
+      "from": "ucl-knockout",
+      "name": "Knockout nights",
+      "about": "Out of the tunnel into a storm, with lightning over the stadium. For the knockout rounds.",
+      "title": "የጥሎ ማለፍ ምሽቶች!",
+      "line": "የሻምፒዮንስ ሊግ ጥሎ ማለፍ ቦነስ ለሁሉም",
+      "button": "{amount} ብር ሪደም ያድርጉ",
+      "shape": "ucl",
+      "art": "ucl-knockout",
+      "image": null,
+      "colors": {
+        "background": "#36051f",
+        "text": "#ffeef3",
+        "title": "#ffc2d2",
+        "code_box": "#fff5f8",
+        "code": "#6e0630",
+        "button": "#ff6b92",
+        "button_text": "#33020f"
+      },
+      "group": "football",
+      "wish_title": "የጥሎ ማለፍ ምሽቶች!",
+      "wish_line": "ያሸነፈ ያልፋል፣ የተሸነፈ ይሰናበታል።"
+    },
+    {
+      "id": "ucl-final",
+      "from": "ucl-final",
+      "name": "The final",
+      "about": "The ball on the grass, gold fireworks and silver and gold letters. For one night.",
+      "title": "የሻምፒዮንስ ሊግ ፍጻሜ!",
+      "line": "የፍጻሜው ምሽት ቦነስ ለሁሉም ተጫዋቾች",
+      "button": "{amount} ብር ሪደም ያድርጉ",
+      "shape": "ucl",
+      "art": "ucl-final",
+      "image": null,
+      "colors": {
+        "background": "#14143a",
+        "text": "#fbf6e6",
+        "title": "#ffe08a",
+        "code_box": "#fffaea",
+        "code": "#1a1a44",
+        "button": "#ffd25a",
+        "button_text": "#2a1a00"
+      },
+      "group": "football",
+      "wish_title": "የሻምፒዮንስ ሊግ ፍጻሜ!",
+      "wish_line": "የዓመቱ ትልቁ ምሽት ደርሷል።"
+    },
+    {
       "id": "arsenal-happy",
       "from": "arsenal-happy",
       "name": "Arsenal, happy",
@@ -873,6 +969,7 @@
     "box": "input[name=\"promoCode\"]",
     "button": ".tb--promo-form__cta input[type=\"button\"]",
     "message": ".tb--notice-wrapper .tb--notice-error_sub span",
+    "dialog": true,
     "answers": [
       {
         "text": "The promo code does not exist",

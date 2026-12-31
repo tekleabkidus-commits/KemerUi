@@ -1,3 +1,4 @@
+import { FlaskConical } from "lucide-react";
 import { useState } from "react";
 import { api, type Data } from "../model";
 import {
@@ -91,7 +92,10 @@ export function CodeDialog({
     close,
     saved,
     holiday,
+    testers,
 }: {
+    /** The player IDs that see a test. */
+    testers: string[];
     row?: Data;
     /** Start from the days and the design of this holiday. */
     holiday?: Data;
@@ -128,6 +132,8 @@ export function CodeDialog({
     });
     const [blocked, block] = useState<Slot | null>(null);
     const [at, look] = useState(everything);
+    /** The ID of the first test player, when none is saved yet. */
+    const [tester, setTester] = useState<string | null>(null);
     const change = (next: Partial<typeof form>) => {
         set((old) => ({ ...old, ...next }));
         setError("");
@@ -153,7 +159,8 @@ export function CodeDialog({
         ends_at: new Date(Math.ceil(ServerTime.now() / 1000) * 1000 + length).toISOString(),
         design: lookOf(design, images),
     };
-    const save = () =>
+    /** A test is off for everybody, and shows to the test players at once. */
+    const save = (test = false) =>
         run(async () => {
             const wrong = problemOf(slots, ServerTime.now());
             if (wrong) throw Error(wrong);
@@ -166,6 +173,13 @@ export function CodeDialog({
                         : `Two codes already show at that time, and that is the most. The first one, ${other.code}, ends ${day(other.end)} at ${clock(other.end)}.`,
                 );
             }
+            if (test && !testers.length) {
+                if (!tester?.trim()) {
+                    setTester("");
+                    throw Error("Type your own player ID, so that only you see the test.");
+                }
+                await api(base + "promo/testers", "PUT", { players: [tester.trim()] });
+            }
             const look = {
                 amount,
                 design: form.design,
@@ -177,14 +191,28 @@ export function CodeDialog({
                 starts_at: new Date(slot.start).toISOString(),
                 ends_at: new Date(slot.end).toISOString(),
             }));
-            const answer = row
+            let answer = row
                 ? await api(
                       base + "promo/codes/" + row.id,
                       "PUT",
                       { ...look, ...times[0] },
                       row.etag,
                   )
-                : await api(base + "promo/codes", "POST", { ...look, codes: times });
+                : await api(base + "promo/codes", "POST", {
+                      ...look,
+                      codes: times,
+                      ...(test && { enabled: false }),
+                  });
+            if (test) {
+                const made = answer.codes.find(
+                    (one: Data) =>
+                        one.code === times[0].code &&
+                        !one.enabled &&
+                        Date.parse(one.starts_at) === slots[0].start,
+                );
+                answer = await api(base + "promo/tests/" + made.id, "POST");
+                return saved(answer, made.code + " is a test now. Only your test players see it");
+            }
             const first = slots[0];
             saved(
                 answer,
@@ -210,6 +238,11 @@ export function CodeDialog({
             foot={
                 <>
                     <Button onClick={close}>Cancel</Button>
+                    {!row && many === "one" && (
+                        <Button icon={FlaskConical} disabled={busy} onClick={() => void save(true)}>
+                            Add as a test
+                        </Button>
+                    )}
                     <Button kind="go" busy={busy} type="submit" form="k-promo-code">
                         {row ? "Save changes" : many === "many" ? "Add all" : "Add code"}
                     </Button>
@@ -403,6 +436,25 @@ export function CodeDialog({
                             <p>The end has to be after the start.</p>
                         )}
                     </div>
+                    {tester !== null && (
+                        <label>
+                            Your player ID
+                            <input
+                                autoComplete="off"
+                                spellCheck={false}
+                                maxLength={32}
+                                value={tester}
+                                onChange={(event) => {
+                                    setTester(event.target.value);
+                                    setError("");
+                                }}
+                            />
+                            <small>
+                                As it stands on the betting website when you are logged in. It is
+                                saved under Settings, Test players.
+                            </small>
+                        </label>
+                    )}
                     <Problem>{error}</Problem>
                     {error && blocked && (
                         <Button

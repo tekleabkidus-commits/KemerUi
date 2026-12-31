@@ -31,7 +31,7 @@ jobs:
       - run: cp .env.example .env && composer install -n && php artisan key:generate
       - run: npm ci && npm run build && npm test
         id: frontend
-      - run: php vendor/bin/phpunit --filter 'PromoTest|Contract|Media' && php vendor/bin/phpunit
+      - run: (command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)) >/dev/null && php vendor/bin/phpunit
         if: matrix.part == 'server'
       - name: Install the project's Chromium build
         if: ${{ !cancelled() && matrix.part != 'server' }}

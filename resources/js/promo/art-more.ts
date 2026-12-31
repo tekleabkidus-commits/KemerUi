@@ -65,6 +65,17 @@ for (const id in CLUB) { MORE[id+'-happy']=joy(id);MORE[id+'-sad']=sad(id);CROPS
 MORE.ucl=stadium(new URL("./scenes/ucl-scene.webp", import.meta.url).href);
 // prettier-ignore
 CROPS.ucl=['12 14 394 304','8 52 402 245','24 0 428 322'];
+/* four more nights, each with its own picture: ucl-tonight-scene.webp and so on */
+// prettier-ignore
+const NIGHTS: Record<string, string> = {
+    tonight: new URL("./scenes/ucl-tonight-scene.webp", import.meta.url).href,
+    week: new URL("./scenes/ucl-week-scene.webp", import.meta.url).href,
+    knockout: new URL("./scenes/ucl-knockout-scene.webp", import.meta.url).href,
+    final: new URL("./scenes/ucl-final-scene.webp", import.meta.url).href,
+};
+// prettier-ignore
+const NIGHT: Record<string, string[]> = {tonight:['14 4 402 310','8 22 402 245','24 36 428 234'],week:['14 12 402 310','8 30 402 245','24 60 428 234'],knockout:['14 12 402 310','8 32 402 245','24 58 428 234'],final:['14 12 402 310','8 34 402 245','24 66 428 234']};
+for(const id in NIGHT){MORE["ucl-"+id]=stadium(NIGHTS[id]);CROPS['ucl-'+id]=NIGHT[id]}
 
 // prettier-ignore
 const moon = (x: number, y: number, r: number, f: string, k = 0.36, rot = -28) =>`<path transform="translate(${x} ${y}) rotate(${rot})" d="M0 ${-r}A${r} ${r} 0 1 0 0 ${r}A${(r*(1-k*.42)).toFixed(1)} ${r} 0 1 1 0 ${-r}Z" fill="${f}"/>`;

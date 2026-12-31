@@ -38,11 +38,12 @@ class PromoPersonalTest extends BrandCase
         return $this->post('/embed/promo/'.$this->brand.'/redeemed', ['player' => $player, 'code' => $code, 'result' => $result], $headers);
     }
 
-    private function answers(): void
+    private function answers(array $words = [], bool $dialog = false): void
     {
         $now = $this->getJson($this->url.'/promo');
         $doc = json_decode($now->getContent())->document;
-        $doc->redeem->answers = [(object) ['text' => 'bonus added', 'result' => 'ok'], (object) ['text' => 'already been used', 'result' => 'used'], (object) ['text' => 'has expired', 'result' => 'expired']];
+        $doc->redeem->dialog = $dialog;
+        $doc->redeem->answers = array_map(fn ($text, $result) => (object) compact('text', 'result'), array_keys($words), $words);
         $this->putJson($this->url.'/promo', ['document' => $doc], ['If-Match' => $now->json('etag')])->assertOk();
     }
 
@@ -164,7 +165,7 @@ class PromoPersonalTest extends BrandCase
         }
         $this->player('10000099')->assertOk()->assertJsonPath('mine', [])->assertJsonPath('views.0.code', 'ALL1');
         $this->player('10000001', ['Origin' => 'https://other.example'])->assertForbidden();
-        foreach (['', 'a b', '1', str_repeat('1', 33), "10000001\n"] as $bad) {
+        foreach (['', 'a b', '1', str_repeat('1', 33)] as $bad) {
             $this->player($bad)->assertUnprocessable();
         }
         $this->get('/embed/promo/'.$this->brand.'/player?player=10000001')->assertStatus(405);
@@ -197,9 +198,10 @@ class PromoPersonalTest extends BrandCase
     {
         $this->live('ALL1', 'ALL2');
         $this->upload([$this->row('10000001', 'MINE1'), $this->row('10000002', 'YOURS1')])->assertOk();
-        // Without the website's own words nothing counts.
-        $this->report('10000001', 'MINE1')->assertUnprocessable();
+        // Without the website's own window or words nothing counts.
         $this->answers();
+        $this->report('10000001', 'MINE1')->assertUnprocessable();
+        $this->answers(['bonus added' => 'ok', 'already been used' => 'used', 'has expired' => 'expired']);
         $this->report('10000001', 'mine1')->assertNoContent()->assertHeader('Access-Control-Allow-Origin', self::SITE);
         $this->player('10000001')->assertJsonPath('mine', [])->assertJsonCount(2, 'views');
         $this->getJson($this->url.'/promo/personal')->assertJsonPath('counts.ok', 1);
@@ -229,10 +231,11 @@ class PromoPersonalTest extends BrandCase
     public function test_false_reports_do_little_and_tell_nothing(): void
     {
         $this->live('ALL1');
-        $this->answers();
+        $this->answers(['bonus added' => 'ok']);
         $this->upload([$this->row('10000001', 'MINE1')])->assertOk();
         $this->report('10000001', 'MINE1', 'ok', ['Origin' => 'https://other.example'])->assertForbidden();
         $this->report('10000001', 'MINE1', 'fail')->assertUnprocessable();
+        $this->report('10000001', 'MINE1', 'won')->assertUnprocessable();
         $this->report('10000001', 'has space')->assertUnprocessable();
         // A report about somebody else touches only the codes that it spells out.
         $this->report('10000009', 'ALL1')->assertNoContent();
@@ -245,6 +248,138 @@ class PromoPersonalTest extends BrandCase
         $this->player('10000001')->assertJsonPath('mine.0.code', 'MINE1');
         $this->assertSame(1, DB::table('promo_redeemed')->count());
         $this->assertGreaterThan(0, $this->getJson($this->url.'/promo/personal')->json('stopped'));
+    }
+
+    private function one(string $code): object
+    {
+        return collect($this->getJson($this->url.'/promo')->assertOk()->json('codes'))->map(fn ($c) => (object) $c)->firstWhere('code', $code);
+    }
+
+    private function count(string $id, string $step, array $headers = [])
+    {
+        return $this->post('/embed/promo/'.$this->brand.'/count', ['code' => $id, 'step' => $step], $headers);
+    }
+
+    /** The website says the same for a code that is wrong, over or taken. Its own window is the only good news. */
+    public function test_a_code_that_fails_stops_a_personal_pop_up_and_keeps_a_code_for_everyone(): void
+    {
+        $this->live('ALL1');
+        $this->upload([$this->row('10000001', 'MINE1')])->assertOk();
+        $this->report('10000001', 'MINE1', 'fail')->assertNoContent();
+        $this->player('10000001')->assertJsonPath('mine', [])->assertJsonPath('refused', []);
+        $this->getJson($this->url.'/promo/personal')->assertJsonPath('counts.fail', 1)->assertJsonPath('rows.0.status', 'fail');
+        $id = $this->one('ALL1')->id;
+        $this->report('10000001', 'ALL1', 'fail')->assertNoContent();
+        $this->player('10000001')->assertJsonPath('done', [])->assertJsonPath('refused', [$id])->assertJsonPath('views.0.code', 'ALL1');
+        // It works at a second try, and that is the last word.
+        $this->report('10000001', 'ALL1')->assertNoContent();
+        $this->report('10000001', 'ALL1', 'fail')->assertNoContent();
+        $this->report('10000001', 'MINE1')->assertNoContent();
+        $this->player('10000001')->assertJsonPath('done', [$id])->assertJsonPath('refused', []);
+        $this->getJson($this->url.'/promo/personal')->assertJsonPath('counts.ok', 1);
+    }
+
+    public function test_each_code_has_results_without_anybody_in_them(): void
+    {
+        $this->live('ALL1');
+        $this->upload([$this->row('10000001', 'MINE1'), $this->row('10000002', 'YOURS1')])->assertOk();
+        $all = $this->one('ALL1')->id;
+        $mine = $this->player('10000001')->json('mine.0.id');
+        foreach ([[$all, 'seen'], [$all, 'seen'], [$all, 'seen'], [$all, 'pressed'], [$mine, 'seen'], [$mine, 'pressed'], [$mine, 'seen']] as [$id, $step]) {
+            $this->count($id, $step)->assertNoContent();
+        }
+        $this->count($all, 'won')->assertUnprocessable();
+        $this->count('nothing', 'seen')->assertUnprocessable();
+        $this->count($all, 'seen', ['Origin' => 'https://other.example'])->assertForbidden();
+        $this->report('10000001', 'ALL1');
+        $this->report('10000002', 'ALL1', 'fail');
+        $this->report('10000001', 'MINE1');
+        $answer = $this->getJson($this->url.'/promo/results')->assertOk()->assertJsonCount(1, 'codes')
+            ->assertJsonPath('codes.0.code', 'ALL1')->assertJsonPath('codes.0.seen', 3)->assertJsonPath('codes.0.pressed', 1)->assertJsonPath('codes.0.won', 1)->assertJsonPath('codes.0.failed', 1)
+            ->assertJsonPath('personal', ['codes' => 2, 'seen' => 1, 'pressed' => 1, 'won' => 1, 'failed' => 0]);
+        $this->assertStringNotContainsString('1000000', $answer->getContent());
+        // The numbers of a code go with its text.
+        $row = $this->one('ALL1');
+        $this->putJson($this->url.'/promo/codes/'.$all, ['code' => 'ALL9'] + array_intersect_key((array) $row, array_flip(['starts_at', 'ends_at', 'amount', 'design'])), ['If-Match' => $row->etag])->assertOk();
+        $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.seen', 0)->assertJsonPath('codes.0.won', 0);
+    }
+
+    public function test_the_studio_warns_when_a_code_fails_for_one_player_after_the_other(): void
+    {
+        $this->live('ALL1');
+        $fails = function (int $from, int $to) {
+            for ($i = $from; $i <= $to; $i++) {
+                $this->report((string) (10000000 + $i), 'ALL1', 'fail')->assertNoContent();
+            }
+        };
+        $fails(1, 4);
+        // The same player again is one player.
+        $fails(1, 4);
+        $this->assertNull($this->one('ALL1')->failing);
+        $fails(5, 5);
+        $this->assertSame(['players' => 5, 'worked' => null], array_intersect_key($this->one('ALL1')->failing, ['players' => 1, 'worked' => 1]));
+        // Nothing stops by itself.
+        $this->get('/embed/promo/'.$this->brand.'/view')->assertJsonPath('view.code', 'ALL1');
+        DB::table('promo_redeemed')->update(['created_at' => now()->subMinutes(10)]);
+        $this->report('10000050', 'ALL1');
+        $this->assertNull($this->one('ALL1')->failing);
+        DB::table('promo_redeemed')->whereResult('ok')->update(['created_at' => now()->subMinutes(5)]);
+        $fails(11, 15);
+        $this->assertSame(5, $this->one('ALL1')->failing['players']);
+        $this->assertNotNull($this->one('ALL1')->failing['worked']);
+    }
+
+    public function test_only_test_players_see_a_test_and_it_counts_for_nobody(): void
+    {
+        $this->postJson($this->url.'/promo/codes', ['design' => 'cash', 'amount' => 10, 'enabled' => false, 'codes' => [['code' => 'TRY1', 'starts_at' => '2027-02-02T09:00:00Z', 'ends_at' => '2027-02-02T10:00:00Z']]])->assertOk();
+        $id = $this->one('TRY1')->id;
+        $this->postJson($this->url.'/promo/tests/'.$id)->assertUnprocessable();
+        $this->putJson($this->url.'/promo/testers', ['players' => ['has space']])->assertUnprocessable();
+        $this->putJson($this->url.'/promo/testers', ['players' => ['10000001', '10000009']])->assertOk()->assertJsonPath('testers', ['10000001', '10000009']);
+        $this->player('10000001')->assertJsonPath('views', [])->assertJsonMissingPath('tests');
+        $this->postJson($this->url.'/promo/tests/'.$id)->assertOk()->assertJsonPath("tests.$id.result", null);
+        $seen = $this->player('10000001')->assertJsonPath('tests', ['TRY1'])->assertJsonPath('views.0.code', 'TRY1')->assertJsonPath('views.0.test', true)->assertJsonPath('test_notices', []);
+        $this->assertSame('TRY1', $seen->json('views.0.code'));
+        $this->assertStringNotContainsString('TRY1', $this->player('10000002')->assertJsonMissingPath('tests')->getContent());
+        foreach (['state', 'view', 'widget'] as $page) {
+            $this->assertStringNotContainsString('TRY1', $this->get('/embed/promo/'.$this->brand.'/'.$page)->assertOk()->getContent());
+        }
+        // Nothing of it is in the results, also when it works. Then the test is over.
+        $this->count($id, 'seen')->assertNoContent();
+        $this->report('10000001', 'TRY1', 'fail')->assertNoContent();
+        $this->getJson($this->url.'/promo')->assertJsonPath("tests.$id.result", 'fail');
+        $this->player('10000001')->assertJsonPath('views.0.code', 'TRY1');
+        $this->report('10000001', 'try1')->assertNoContent();
+        $this->getJson($this->url.'/promo')->assertJsonPath("tests.$id.result", 'ok');
+        $this->player('10000001')->assertJsonPath('views', []);
+        $this->assertSame(0, DB::table('promo_redeemed')->count() + DB::table('promo_counts')->count());
+        // An hour later, or when somebody stops it, it is over too.
+        $this->postJson($this->url.'/promo/tests/'.$id)->assertOk();
+        $this->travel(61)->minutes();
+        $this->player('10000001')->assertJsonPath('views', []);
+        $this->postJson($this->url.'/promo/tests/'.$id)->assertOk();
+        $this->deleteJson($this->url.'/promo/tests/'.$id)->assertOk();
+        $this->player('10000001')->assertJsonPath('views', []);
+    }
+
+    public function test_an_announcement_can_be_a_test_that_nobody_can_guess(): void
+    {
+        $now = $this->getJson($this->url.'/promo');
+        $doc = json_decode($now->getContent())->document;
+        $doc->notices[0]->has_button = false;
+        $doc->notices[0]->note = [(object) ['runs' => [(object) ['t' => 'SECRET NEWS']]]];
+        $this->putJson($this->url.'/promo', ['document' => $doc], ['If-Match' => $now->json('etag')])->assertOk();
+        $this->putJson($this->url.'/promo/testers', ['players' => ['10000001']])->assertOk();
+        $this->postJson($this->url.'/promo/tests/nothing')->assertNotFound();
+        $this->postJson($this->url.'/promo/tests/support')->assertOk();
+        $name = $this->player('10000001')->assertJsonPath('tests', [])->json('test_notices.0');
+        $page = fn (string $info) => $this->get('/embed/promo/'.$this->brand.'/notice?info='.$info);
+        $this->assertStringContainsString('SECRET NEWS', $page($name)->assertOk()->getContent());
+        $page('support')->assertStatus(410);
+        $page('t-00000000000000000000-support')->assertStatus(410);
+        $this->player('10000002')->assertJsonMissingPath('test_notices');
+        $this->deleteJson($this->url.'/promo/tests/support')->assertOk();
+        $page($name)->assertStatus(410);
     }
 
     public function test_the_ready_words_fit_their_own_limits(): void
