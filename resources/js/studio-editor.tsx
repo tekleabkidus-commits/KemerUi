@@ -1,7 +1,7 @@
 import { accountUrl } from "./account-context";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "./render";
-import { hasPresentation } from "./design-renderer";
+import { hasPresentation, railBoxSpace } from "./design-renderer";
 import { label, modules, type Data } from "./model";
 import { applyBanner, bannerOption, bannerOptions } from "./banner-options";
 
@@ -147,7 +147,8 @@ export function withModuleBackground(module: Data, color?: string) {
 /** The space in the box of a navigation section while nobody has chosen one. */
 export function boxSpace(n: Data): number {
     if (!hasPresentation(n.type_key, n.content)) return 18;
-    const own: Data = { rail: 35, grid: 20, pill: 8 };
+    if (n.variant === "rail") return railBoxSpace;
+    const own: Data = { grid: 20, pill: 8 };
     // A color of its own fills the section up to its edge.
     return own[n.variant] + (n.style?.background_color?.startsWith("#") ? 18 : 0);
 }

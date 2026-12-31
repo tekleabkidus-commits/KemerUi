@@ -9,6 +9,7 @@ import {
     CountdownDesign,
     DesignRail,
     NavigationDesign,
+    railBoxSpace,
     PromotionDesign,
     ModuleMotionSection,
     hasPresentation,
@@ -608,7 +609,10 @@ function Block({ n, ctx }: Data) {
     const custom = hasPresentation(key, c);
     const box: Data =
         key === "icon_navigation"
-            ? { space: c.box_space_px, width: c.box_width_percent }
+            ? {
+                  space: c.box_space_px ?? (custom && v === "rail" ? railBoxSpace : undefined),
+                  width: c.box_width_percent,
+              }
             : {};
     const combined = activeBanner(n);
     const motion = moduleMotion(key, c);
@@ -1185,7 +1189,7 @@ function Block({ n, ctx }: Data) {
                                         art={icon(x)}
                                         title={l(x.label)}
                                         badge={l(x.badge)}
-                                        highlighted={x.highlight}
+                                        highlighted={x.highlight && v !== "rail"}
                                         featuredLabel={t(
                                             "Featured",
                                         )}

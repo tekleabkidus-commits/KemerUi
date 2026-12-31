@@ -592,6 +592,10 @@ function MotionOrnaments({ family }: { family: string }) {
   );
 }
 
+/** The space above and below the cards of a designed row, in pixels, while
+    nobody has chosen another. A swinging picture needs 6 of them. */
+export const railBoxSpace = 8;
+
 export function NavigationDesign({
   fonts = {},
   content,
@@ -599,6 +603,7 @@ export function NavigationDesign({
   art,
   title,
   badge,
+  // Not in a row: a star takes a line of its own below the names.
   highlighted,
   featuredLabel = "Featured",
   action,

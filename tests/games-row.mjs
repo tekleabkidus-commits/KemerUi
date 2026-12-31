@@ -155,7 +155,7 @@ const watch = (page, ms) =>
             }),
         ms,
     );
-const pitch = 162;
+const pitch = 140;
 // The distance between two pictures, also across the end of the row.
 const travel = (samples) => {
     const index = (id) => icons.findIndex(([key]) => key === id);
@@ -382,8 +382,34 @@ try {
                 clip: { x: 0, y: 0, width: options.viewport.width, height: Math.min(480, at.y + at.height + 30) },
             });
         };
+        // On its own the row is compact in both shapes: the games stand close
+        // together, the box ends below the names, and there is no star.
+        for (const [shape, apart, tall] of [["full_image", pitch, 150], ["circle", 94, 126]]) {
+            const size = await box(row({ image_treatment: shape }));
+            await picture("box-" + shape);
+            const look = await frame(page).locator(".icon_navigation").evaluate((section) => {
+                const cards = [...section.querySelectorAll(".kd-rail-item")];
+                const [a, b] = cards.map((el) => el.getBoundingClientRect());
+                return {
+                    apart: b.left - a.left,
+                    stars: section.querySelectorAll(".kd-nav-highlight").length,
+                    room: section.querySelector("nav").getBoundingClientRect().top - section.getBoundingClientRect().top,
+                    broken: cards
+                        .map((el) => el.querySelector(".kd-nav-label"))
+                        .filter((el) => !/\s/.test(el.textContent) && el.getBoundingClientRect().height > 25)
+                        .map((el) => el.textContent),
+                };
+            });
+            const label = [device, shape, JSON.stringify(size), JSON.stringify(look)].join(" ");
+            console.log(label);
+            assert.equal(Math.round(look.apart), apart, label);
+            assert.equal(look.stars, 0, label);
+            assert.deepEqual(look.broken, [], label);
+            assert.ok(look.room <= 6, label);
+            assert.ok(Math.abs(size.above - 8) <= 1 && Math.abs(size.below - 8) <= 1, label);
+            assert.ok(size.height < tall + 22 && size.cut <= 0, label);
+        }
         const old = await box(row());
-        await picture("box-default");
         for (const style of [{}, { background_color: "#142a3e" }, { background_color: "transparent" }]) {
             const solid = style.background_color === "#142a3e";
             const heights = [];
@@ -408,7 +434,7 @@ try {
         }
         const small = await box(row({ box_space_px: 12 }));
         console.log(device, "box", Math.round(old.height), "to", Math.round(small.height));
-        assert.ok(small.height < old.height - 70);
+        assert.equal(Math.round(small.height - old.height), 8);
         const both = await box(row({ box_space_px: 12, box_width_percent: 70, autoplay: true }));
         assert.ok(both.height === small.height && both.width < small.width);
         // The other two layouts, and a section without a design.

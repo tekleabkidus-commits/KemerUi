@@ -199,19 +199,19 @@ await run("publish", async (passed, picture) => {
     assert.notEqual(color, "rgba(0, 0, 0, 0)");
     passed("a page fills the website, or keeps the look of the brand");
 
-    // The box behind the games gets smaller, and the games flow by themselves
+    // The box behind the games gets another size, and the games flow by themselves
     await outline.first().getByRole("button").first().click();
     const inspector = page.locator(".k-inspector");
     await inspector.getByRole("tab", { name: "Design" }).click();
     await inspector.locator('[data-field="image_treatment"] select').selectOption("full_image");
     const preview = page.locator(".k-frame .icon_navigation nav");
-    const tall = (await preview.boundingBox()).height;
+    const low = (await preview.boundingBox()).height;
     const height = inspector.locator('[data-field="box_space_px"] input');
-    assert.equal(await height.inputValue(), "35");
-    await height.fill("12");
+    assert.equal(await height.inputValue(), "8");
+    await height.fill("28");
     await inspector.locator('[data-field="box_width_percent"] input').fill("80");
     await inspector.getByText("Box width: 80%").waitFor();
-    assert.ok((await preview.boundingBox()).height < tall - 30);
+    assert.ok((await preview.boundingBox()).height > low + 30);
     await picture(page, "games-box");
     await inspector.getByRole("tab", { name: "Motion" }).click();
     await inspector.getByLabel("Auto slide").check();
@@ -221,7 +221,7 @@ await run("publish", async (passed, picture) => {
     const chosen = (await draft(id)).document.nodes[0].content;
     assert.deepEqual(
         [chosen.box_space_px, chosen.box_width_percent, chosen.slide_mode, chosen.interval_ms],
-        [12, 80, "flow", 1000],
+        [28, 80, "flow", 1000],
     );
     const flowing = async (view) => {
         const at = () => view.locator(".kd-viewport").first().evaluate((el) => el.scrollLeft);

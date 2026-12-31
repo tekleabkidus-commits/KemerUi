@@ -1081,9 +1081,32 @@ html[data-embedded]::-webkit-scrollbar {
     overflow-wrap: anywhere;
 }
 
+/* A designed row of games is compact: the cards stand close together, and the
+   box ends right below the names. */
+.cms .icon_navigation.rail[data-custom-design] {
+    padding-block: 6px;
+}
+.cms .icon_navigation.rail[data-custom-design] .kd-rail-group {
+    gap: 6px;
+    padding-right: 6px;
+}
+.cms .icon_navigation.rail[data-custom-design] .kd-navigation {
+    width: 88px;
+}
+.cms .icon_navigation.rail[data-custom-design] .kd-navigation.kd-treatment-full_image {
+    width: 134px;
+}
+.cms .icon_navigation.rail[data-custom-design] .kd-navigation :is(a, button, .kd-nav-disabled) {
+    gap: 8px;
+    padding-inline: 0;
+}
+.cms .icon_navigation.rail[data-custom-design] .kd-treatment-circle .kd-nav-label {
+    /* A long name such as Minesweeper stays on one line. */
+    font-size: 0.8125rem;
+}
+
 /* The size of the box behind the cards of a navigation section. The box is the
-   section itself when it has a color of its own. Sections without these two
-   settings keep the size of their design. */
+   section itself when it has a color of its own. */
 .cms .icon_navigation[data-box-width]:not([data-module-background="solid"]) > nav,
 .cms .icon_navigation[data-box-width][data-module-background="solid"] {
     width: max(min(100%, 240px), var(--box-width));
