@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [server, studio]
+        part: [server, promo, promo-site]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -35,12 +35,12 @@ jobs:
       - run: php vendor/bin/phpunit --filter 'PromoTest|Contract|Media' && php vendor/bin/phpunit
         if: matrix.part == 'server'
       - name: Install the project's Chromium build
-        if: ${{ !cancelled() && matrix.part == 'studio' }}
+        if: ${{ !cancelled() && matrix.part != 'server' }}
         run: |
           npx playwright install --with-deps chromium
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check the Studio against Laravel
-        if: ${{ !cancelled() && steps.frontend.outcome == 'success' && matrix.part == 'studio' }}
+        if: ${{ !cancelled() && steps.frontend.outcome == 'success' && matrix.part != 'server' }}
         timeout-minutes: 18
         env:
           APP_ENV: testing
@@ -75,7 +75,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in promo; do
+          for check in ${{ matrix.part }}; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
       - name: Pictures of invented content in the log
