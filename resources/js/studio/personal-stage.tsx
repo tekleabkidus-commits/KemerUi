@@ -367,7 +367,8 @@ export function PlayerStage({
     };
 
     const found = mine[0];
-    const past = found && (gone[found.id] || found.status);
+    // A code that is still in the widget says more than one that is gone.
+    const past = found && became(mine.find((row) => became(row) === "fail") || found);
     const kept = Object.values(now_).at(-1);
     const text = !signed
         ? live.length
