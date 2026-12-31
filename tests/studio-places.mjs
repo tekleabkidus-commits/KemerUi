@@ -39,7 +39,9 @@ await run("places", async (passed, picture) => {
     const shared = id();
     await button(page, "Publish").click();
     await dialog(page).getByRole("heading", { name: "Published" }).waitFor();
+    await button(dialog(page), "Close").click();
     // One line that makes its own place, as for a page.
+    await button(page, "Share").click();
     assert.match(
         await dialog(page).getByLabel("Page script").inputValue(),
         new RegExp('^<script async src="[^"]+/embed/v1/loader\\.js\\?section=' + shared + '"></script>$'),

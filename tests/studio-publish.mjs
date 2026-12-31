@@ -127,7 +127,13 @@ await run("publish", async (passed, picture) => {
     // Change it again: visitors see the new text without a new script
     await headline.fill("Win even more");
     await headline.press("Enter");
+    await button(page, "Page settings").click();
+    await page.getByLabel(/^Full width of the website/).check();
+    await page.getByLabel("Page background", { exact: true }).selectOption("transparent");
     await saved(page);
+    const fitted = (await draft(id)).document.settings;
+    assert.equal(fitted.full_width, true);
+    assert.equal(fitted.theme_overrides.background_color, "transparent");
     await page.getByText("Live, with unpublished changes").waitFor();
     await button(page, "Publish").click();
     await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
@@ -135,6 +141,19 @@ await run("publish", async (passed, picture) => {
     await site.goto("http://localhost:8599/");
     await site.frameLocator("iframe").getByText("Win even more").first().waitFor();
     passed("publishing again changes the website without a new script");
+    await site.waitForFunction(() => {
+        const box = document.querySelector("iframe").getBoundingClientRect();
+        return box.left === 0 && box.right === document.documentElement.clientWidth;
+    });
+    assert.equal(
+        await site
+            .frameLocator("iframe")
+            .locator(".cms")
+            .evaluate((el) => getComputedStyle(el).backgroundColor),
+        "rgba(0, 0, 0, 0)",
+    );
+    await picture(site, "full-width-on-a-website");
+    passed("a page can fill the website and let it show through");
 
     // Later
     await pick(page, "More ways to publish", "Publish later");
