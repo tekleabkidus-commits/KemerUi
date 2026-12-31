@@ -100,7 +100,7 @@ const chip = (view: Own) =>
 const ends: Record<string, [string, string, string, (view: Own) => string]> = {
     ok: ["ok", "እንኳን ደስ አለዎት!", "ተሳክቷል!", (view) => `${money(view.amount)} ብር ቦነስዎ ገብቷል።`],
     // The website has one answer for a code that is taken, over or wrong.
-    fail: ["fail", "ይህ ኮድ አልሰራም", "ድረ ገጹ ኮዱን አልተቀበለም።", () => "ተወስዶ ወይም አብቅቶ ሊሆን ይችላል።"],
+    fail: ["fail", "ኮዱ አልሰራም", "ጣቢያው ኮዱን አልተቀበለም።", () => "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።"],
     used: ["used", "ይህ ኮድ ጥቅም ላይ ውሏል", "አስቀድሞ ተወስዷል።", () => "ኮዱ የሚሰራው አንድ ጊዜ ብቻ ነው።"],
     expired: ["used", "የዚህ ቦነስ ጊዜ አልፏል", "ኮዱ ከእንግዲህ አይሰራም።", () => ""],
 };

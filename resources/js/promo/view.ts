@@ -160,7 +160,7 @@ const results: Record<Result, [string, string, string]> = {
     used: ["used", "ይህን ኮድ አስቀድመው ተጠቅመዋል።", ""],
     expired: ["used", "ይህ ኮድ አብቅቷል።", ""],
     // The website has one answer for all of these, so nothing here says which one it is.
-    fail: ["fail", "ኮዱ አልሰራም።", "የተሳሳተ፣ ያበቃ ወይም የተወሰደ ኮድ አይሰራም።"],
+    fail: ["fail", "ኮዱ አልሰራም።", "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።"],
     login: ["login", "መጀመሪያ ይግቡ።", "ከገቡ በኋላ እንደገና ሪደም ይጫኑ።"],
     site: ["used", "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።", ""],
     copied: ["copied", "ኮዱ ኮፒ ተደርጓል።", "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።"],
