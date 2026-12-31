@@ -34,12 +34,20 @@ const part = (n: string, at: Place, inside = "") =>
         .join(";")}">${inside}</i>`;
 
 /** Parts that fall or rise across the whole card, spread evenly and never in step. */
-function flow(n: string, count: number, seconds: number, size: [number, number], turn = "") {
+function flow(
+    n: string,
+    count: number,
+    seconds: number,
+    size: [number, number],
+    turn = "",
+    wide = 0,
+) {
     const next = random(count * 7919 + n.length * 104729 + n.charCodeAt(0));
-    return Array.from({ length: count }, (_, i) => {
+    // On a wide widget the same number would look thin, so it gets more of them.
+    return Array.from({ length: count + wide }, (_, i) => {
         const time = seconds * (0.8 + next() * 0.5);
         return part(
-            `${n} v${i % 4}`,
+            `${n} v${i % 4}${i < count ? "" : " wide"}`,
             {
                 x: ((((i * 0.618) % 1) * 0.94 + next() * 0.06) * 100).toFixed(1) + "%",
                 y: (8 + next() * 76).toFixed(0) + "%",
@@ -84,22 +92,32 @@ const dots = (count: number, r: number, size: number, turn = 0) =>
 const burst = `<svg viewBox="0 0 100 100"><g stroke="currentColor" stroke-linecap="round" fill="none">${rays(14, 22, 38, 1.7)}${rays(14, 13, 24, 1.1, 0.5)}</g><g fill="currentColor">${dots(14, 45, 2)}${dots(14, 31, 1.4, 0.5)}</g></svg>`;
 const lantern = `<svg viewBox="0 0 60 150"><path d="M30 0V52" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><path d="M30 46a7 7 0 1 1 .1 0ZM30 43a4 4 0 1 0-.1 0Z" fill-rule="evenodd"/><path d="M16 66Q18 54 30 51Q42 54 44 66Z"/><path d="M13 66H47V70H13ZM15 114H45V118H15Z"/><path d="M20 118H40L35 126H25Z"/><circle cx="30" cy="131" r="3"/></g><path d="M17 70H43L46 92L41 114H19L14 92Z" fill="#fff3c4" opacity=".92"/><path d="M17 70H43L46 92L41 114H19L14 92ZM30 70V114M14 92H46M17 70L46 92L30 114L14 92L43 70" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
 
-/** Where each burst opens: a share of the width and of the height, its size and its start. */
-const sky = [
-    [16, 26, 1, 0],
-    [74, 20, 1.15, 0.36],
-    [46, 34, 0.8, 0.66],
-    [90, 48, 0.75, 0.16],
-    [30, 62, 0.7, 0.82],
-    [62, 70, 0.7, 0.5],
+/**
+ * Where each burst opens: a share of the width and of the height, its size and
+ * its start. A widget has its words on the left, so most of them open elsewhere.
+ */
+const high = [
+    [16, 20, 1, 0],
+    [76, 15, 1.15, 0.36],
+    [47, 30, 0.8, 0.66],
+    [91, 40, 0.75, 0.16],
+    [8, 58, 0.7, 0.82],
+    [90, 74, 0.7, 0.5],
+];
+const low = [
+    [62, 22, 0.95, 0],
+    [84, 32, 1.1, 0.36],
+    [96, 12, 0.8, 0.68],
+    [50, 88, 0.7, 0.2],
+    [6, 92, 0.75, 0.84],
+    [44, 24, 1, 0.52],
 ];
 const draw: Record<Exclude<Backdrop, "none">, (big: boolean) => string> = {
     fireworks: (big) =>
-        sky
-            .slice(0, big ? 6 : 5)
+        (big ? high : low)
             .map(([x, y, s, d], i) =>
                 part(
-                    `burst c${i % 3}`,
+                    `burst c${i % 3}${!big && i === 5 ? " wide" : ""}`,
                     {
                         x: x + "%",
                         y: y + "%",
@@ -112,22 +130,26 @@ const draw: Record<Exclude<Backdrop, "none">, (big: boolean) => string> = {
             )
             .join("") + glow("star", big ? 12 : 8, 3.4, [5, 11]),
     lanterns: (big) =>
-        [
-            [8, 0.8, 5.2],
-            [28, 1.1, 6.1],
-            [50, 0.72, 4.8],
-            [71, 1, 5.7],
-            [91, 0.84, 5],
-        ]
+        (big
+            ? [
+                  [8, 50, 5.2],
+                  [28, 68, 6.1],
+                  [50, 45, 4.8],
+                  [71, 62, 5.7],
+                  [91, 52, 5],
+              ]
+            : [
+                  [59, 25, 5.2],
+                  [76, 38, 6.1],
+                  [94, 28, 4.8],
+                  [6, 36, 5.6],
+                  [24, 26, 5],
+              ]
+        )
             .map(([x, s, t], i) =>
                 part(
-                    "lantern",
-                    {
-                        x: x + "%",
-                        s: Math.round(s * (big ? 62 : 40)) + "px",
-                        t: t + "s",
-                        d: -i * 1.3 + "s",
-                    },
+                    "lantern" + (big || i < 3 ? "" : " wide"),
+                    { x: x + "%", s: s + "px", t: t + "s", d: (-i * 1.3).toFixed(1) + "s" },
                     lantern,
                 ),
             )
@@ -135,8 +157,8 @@ const draw: Record<Exclude<Backdrop, "none">, (big: boolean) => string> = {
     stars: (big) =>
         glow("star", big ? 24 : 16, 3.4, [6, 17]) +
         part("fall-star", { x: "70%", y: "4%", t: "7s", d: "-2s" }),
-    confetti: (big) => flow("bit", big ? 26 : 16, big ? 7 : 5, [7, 12]),
-    rain: (big) => flow("drop", big ? 24 : 16, big ? 1.9 : 1.3, [22, 40]),
+    confetti: (big) => flow("bit", big ? 26 : 16, big ? 7 : 5, [7, 12], "", big ? 0 : 12),
+    rain: (big) => flow("drop", big ? 24 : 16, big ? 1.9 : 1.3, [22, 40], "", big ? 0 : 16),
     lights: (big) =>
         [
             [6, -34, 16, 9],
@@ -154,20 +176,21 @@ const draw: Record<Exclude<Backdrop, "none">, (big: boolean) => string> = {
                 }),
             )
             .join("") + glow("star", big ? 18 : 11, 3.2, [5, 13], 70),
-    coins: (big) => flow("coin", big ? 14 : 9, big ? 11 : 8, [16, 30], "<b></b>"),
-    flowers: (big) => flow("flower", big ? 15 : 10, big ? 11 : 8, [15, 28]),
-    petals: (big) => flow("petal", big ? 18 : 12, big ? 11 : 8, [11, 20]),
-    hearts: (big) => flow("heart", big ? 15 : 10, big ? 10 : 7.5, [13, 28]),
-    snow: (big) => flow("flake", big ? 30 : 18, big ? 13 : 9, [5, 12]),
+    coins: (big) => flow("coin", big ? 14 : 9, big ? 11 : 8, [16, 30], "<b></b>", big ? 0 : 6),
+    flowers: (big) => flow("flower", big ? 15 : 10, big ? 11 : 8, [15, 28], "", big ? 0 : 7),
+    petals: (big) => flow("petal", big ? 18 : 12, big ? 11 : 8, [11, 20], "", big ? 0 : 8),
+    hearts: (big) => flow("heart", big ? 15 : 10, big ? 10 : 7.5, [13, 28], "", big ? 0 : 6),
+    snow: (big) => flow("flake", big ? 30 : 18, big ? 13 : 9, [5, 12], "", big ? 0 : 14),
     water: (big) =>
         glow("ring", big ? 7 : 5, 4.6, [60, 110]) +
-        flow("bead", big ? 16 : 10, big ? 6 : 4.6, [6, 13]),
+        flow("bead", big ? 16 : 10, big ? 6 : 4.6, [6, 13], "", big ? 0 : 6),
     candles: (big) =>
         glow("flame", big ? 6 : 4, 4, [70, 130]) +
-        flow("ember", big ? 16 : 10, big ? 10 : 7, [4, 8]),
-    sparks: (big) => flow("spark", big ? 26 : 16, big ? 5.4 : 3.8, [4, 9]),
+        flow("ember", big ? 16 : 10, big ? 10 : 7, [4, 8], "", big ? 0 : 6),
+    sparks: (big) => flow("spark", big ? 26 : 16, big ? 5.4 : 3.8, [4, 9], "", big ? 0 : 12),
     steam: (big) =>
-        flow("wisp", big ? 8 : 6, big ? 9 : 7, [46, 90]) + glow("star", big ? 7 : 5, 4, [5, 11]),
+        flow("wisp", big ? 8 : 6, big ? 9 : 7, [46, 90], "", big ? 0 : 3) +
+        glow("star", big ? 7 : 5, 4, [5, 11]),
     shine: (big) =>
         part("band", { t: big ? "6s" : "5s", d: "-1s" }) + glow("star", big ? 16 : 10, 3, [7, 18]),
 };

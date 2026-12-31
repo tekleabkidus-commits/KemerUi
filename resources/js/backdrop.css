@@ -6,6 +6,9 @@
 .fx i{left:var(--x,0);animation:0s linear var(--d,0s) infinite}
 .fx svg{display:block;width:100%;height:100%;overflow:visible}
 
+.fx .wide{display:none}
+@container (min-width:700px){.fx .wide{display:block}}
+
 /* bursts and stars stay in their place */
 .fx .burst{top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);color:var(--c1);opacity:0;animation-name:fx-burst;animation-duration:var(--t);animation-timing-function:cubic-bezier(.12,.7,.3,1)}
 .fx .c1{color:var(--c2)}.fx .c2{color:var(--c3)}
@@ -20,7 +23,7 @@
 .fx :is(.bit,.flower,.petal,.flake,.bead,.drop){top:-44px;width:var(--s);height:var(--s);opacity:var(--o);animation-name:fx-down;animation-duration:var(--t)}
 @keyframes fx-down{to{transform:translate3d(var(--w),calc(var(--fh) + 50px),0) rotate(var(--r))}}
 .fx .bit{height:calc(var(--s)*.55);border-radius:1px;background:var(--c1)}.fx .bit.v1{background:var(--c2)}.fx .bit.v2{background:var(--c3);border-radius:50%;height:calc(var(--s)*.7);width:calc(var(--s)*.7)}.fx .bit.v3{background:var(--c1);width:calc(var(--s)*.4);height:calc(var(--s)*1.3)}
-.fx .drop{width:1.5px;border-radius:2px;background:linear-gradient(transparent,var(--c2));opacity:calc(var(--o)*.42);animation-name:fx-rain}
+.fx .drop{width:1.5px;border-radius:2px;background:linear-gradient(transparent,var(--c2));opacity:calc(var(--o)*.55);animation-name:fx-rain}
 @keyframes fx-rain{from{transform:rotate(9deg)}to{transform:translate3d(-54px,calc(var(--fh) + 50px),0) rotate(9deg)}}
 .fx .flake{border-radius:50%;background:#fff;opacity:calc(var(--o)*.85)}
 .fx .bead{border-radius:0 60% 60% 60%;background:linear-gradient(135deg,#fff,#9adfff);opacity:calc(var(--o)*.75);animation-name:fx-bead;animation-timing-function:ease-in}

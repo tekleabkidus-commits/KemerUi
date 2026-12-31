@@ -287,3 +287,12 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .y,.g{--f1:var(--gh);--f2:#fff;--f3:var(--gl)}
 .pp,.gin{position:relative}
 .pp>:is(.panel,.rule,.band),.w>.rule,.gbody{position:relative}
+.y-gift,.g-gift{--f2:#dfa03a}
+.w,.y{isolation:isolate}
+/* a veil in the colour of the card lies between the movement and the words */
+.wt,.yt,.pp .panel,.gbody{isolation:isolate}
+:is(.wt,.yt,.pp .panel,.gbody)::before{content:"";position:absolute;z-index:-1;inset:0;--v:color-mix(in srgb,var(--p,var(--gb)) 66%,transparent);background:var(--v);pointer-events:none}
+.wt::before,.yt::before{inset:-14px var(--aw,40cqw) -14px -28px;background:linear-gradient(90deg,var(--v) 80%,transparent)}
+.y,.g{--p:var(--gb)}
+:is(.w-ucl .wt,.pp-ucl .panel)::before{content:none}
+@container (min-width:700px){.wt::before,.yt::before{inset:-14px -10px}}
