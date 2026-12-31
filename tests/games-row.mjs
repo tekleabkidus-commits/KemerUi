@@ -178,14 +178,19 @@ try {
             return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + 55) };
         };
         const swipe = async (distance) => {
-            const at = await middle();
-            await devtools.send("Input.synthesizeScrollGesture", {
-                ...at,
-                xDistance: distance,
-                yDistance: 0,
-                gestureSourceType: "touch",
-                speed: 900,
-            });
+            const { x, y } = await middle();
+            const touch = (type, at) =>
+                devtools.send("Input.dispatchTouchEvent", {
+                    type,
+                    touchPoints: at === undefined ? [] : [{ x: at, y }],
+                });
+            const from = x - distance / 2;
+            await touch("touchStart", from);
+            for (let i = 1; i <= 12; i++) {
+                await touch("touchMove", from + (distance * i) / 12);
+                await page.waitForTimeout(16);
+            }
+            await touch("touchEnd");
         };
 
         // Steps, now as fast as one card a second.
@@ -235,6 +240,10 @@ try {
 
         if (phone) {
             // A finger moves it both ways, it waits, and then flows on.
+            await open(page, row({ autoplay: false }));
+            await swipe(-200);
+            const plain = await left(page);
+            assert.ok(plain > 100, "swiping without auto slide " + plain);
             for (const distance of [200, -200]) {
                 await open(page, row({ autoplay: true, slide_mode: "flow", interval_ms: 5000 }));
                 const before = await left(page);
