@@ -50,16 +50,30 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
         "Penalty",
         "Keno Express",
         "Jungle Wheel",
+        "Multi Hot 5 Deluxe",
+        "Bingo Star",
+        "Crash Chicken",
+        "Fortune Coins 2",
     ];
     assert.deepEqual(
         fastGames.map((game) => game.name),
-        names,
+        [...names, "Sport", "Live sport"],
     );
-    assert.equal(new Set(fastGames.map((game) => game.src)).size, 19);
+    assert.equal(new Set(fastGames.map((game) => game.src)).size, 25);
     assert.equal(fastGames[8].src, fastGames[9].src);
     assert.deepEqual(
         fastGames.filter((g) => g.still).map((g) => g.name),
-        ["Zeppelin", "Aviator"],
+        [
+            "Zeppelin",
+            "Aviator",
+            "JetX",
+            "Multi Hot 5 Deluxe",
+            "Bingo Star",
+            "Crash Chicken",
+            "Fortune Coins 2",
+            "Sport",
+            "Live sport",
+        ],
     );
     for (const { src, still } of fastGames) {
         for (const file of [src, still].filter(Boolean)) {
@@ -79,7 +93,7 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
                 );
                 const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
                 // Custom flip-capable cards have a second copy on the reverse face.
-                const expected = fastGames.flatMap(({ src }) =>
+                const expected = fastGames.slice(0, 24).flatMap(({ src }) =>
                     design === "standard" ? [src] : [src, src],
                 );
                 assert.deepEqual(sources, expected, [variant, design, lang].join("/"));
@@ -103,9 +117,9 @@ test("M03 always applies module design, motion and image shape to every existing
         const html = render(draft, { select: undefined });
         assert.equal(
             (html.match(/data-design="flip_cards" data-motion="swing"/g) || []).length,
-            20,
+            24,
         );
-        assert.equal((html.match(/kd-treatment-full_image/g) || []).length, 20);
+        assert.equal((html.match(/kd-treatment-full_image/g) || []).length, 24);
         assert.deepEqual(draft, original);
         assert.equal(hasPresentation("icon_navigation", { items: [first] }), false);
         assert.doesNotMatch(html, /kd-controls|data-kd-play/);
@@ -690,12 +704,12 @@ test("Role changes apply to every card of a single module and cannot inject arbi
         assert.equal(
             (html.match(/data-text-role="label" style="font-weight:800;color:#234578"/g) || [])
                 .length,
-            20,
+            24,
         );
         assert.equal(
             (html.match(/data-text-role="badge" style="font-style:italic;color:#763309"/g) || [])
                 .length,
-            20,
+            24,
         );
         assert.doesNotMatch(html, /data-text-role="button"/);
         assert.doesNotMatch(html.split('id="unchanged"')[1], /data-text-role/);

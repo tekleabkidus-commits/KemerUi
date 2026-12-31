@@ -107,7 +107,7 @@ All 28 module types have a **Background** setting in **Design**. Choose **Transp
 
 This setting applies to the whole module, even while a card is selected. Cards, buttons and images retain their own artwork. For a solid background, text on the module uses black or white unless a text color is set. In Studio, a checkerboard shows transparency in standalone previews. Published modules never display the checkerboard.
 
-In **Animated icon navigation → Motion**, turn on **Auto slide** to switch to Rail and set the interval from 1 to 20 seconds. **How it slides** offers one card at a time, or a steady flow that goes round without an end, where the seconds are the time one card takes to pass. Switching to Grid or Pill turns off Auto slide. Automatic motion pauses when hidden, outside the viewport, hovered or focused. Reduced motion disables autoplay and decorative animation.
+In **Animated icon navigation → Motion**, turn on **Auto slide** to switch to Rail and set the interval from 1 to 20 seconds. **How it slides** offers one card at a time, or a steady flow that goes round without an end, where the seconds are the time one card takes to pass. Switching to Grid or Pill turns off Auto slide. Automatic motion pauses when hidden, outside the viewport, hovered or focused. A tap doesn't stop anything for good: a sliding row goes on about two seconds later. Phones and computers that ask for less motion get a calm version, in which one part of each animated card moves a little, and rows don't slide by themselves.
 
 In **Animated icon navigation → Design**, **Box height** sets the space above and below the cards and **Box width** the part of the available width that the box takes, never less than 240 pixels. **Reset box height** and **Reset box width** return to the size of the design. With a chosen box height, the star of a featured card moves to the corner of its picture.
 
@@ -141,7 +141,7 @@ Every original module now has five opt-in motion choices. The seven families wit
 4. Gentle 3D.
 5. Light Sweep.
 
-These choices move or highlight the existing module content; they do not choose a new layout or replace its visual design. **No animation** remains the default. Generic motion uses the same section element and adds no layout wrapper. Motion pauses outside the viewport, when the document is hidden, and during pointer or keyboard interaction. Reduced-motion preferences disable it. All listeners and observers are removed when the module unmounts.
+These choices move or highlight the existing module content; they do not choose a new layout or replace its visual design. **No animation** remains the default. Generic motion uses the same section element and adds no layout wrapper. Motion pauses outside the viewport, when the document is hidden, and during pointer or keyboard interaction. A device that asks for less motion gets a calm version. All listeners and observers are removed when the module unmounts.
 
 ## Thirteen promotion samples
 

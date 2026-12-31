@@ -6438,16 +6438,29 @@ components:
           not:
             required:
             - revision_id
+    PromoWidgetNode:
+      type: object
+      description: The place of the promo code widget. Its codes, words and colors are edited in Promo codes only.
+      properties:
+        id: *id002
+        kind:
+          const: promo_widget
+      additionalProperties: false
+      required:
+      - id
+      - kind
     Node:
       oneOf:
       - $ref: '#/components/schemas/ModuleNode'
       - $ref: '#/components/schemas/StructuralNode'
       - $ref: '#/components/schemas/SharedModuleNode'
+      - $ref: '#/components/schemas/PromoWidgetNode'
       discriminator:
         propertyName: kind
         mapping:
           module: '#/components/schemas/ModuleNode'
           shared_module: '#/components/schemas/SharedModuleNode'
+          promo_widget: '#/components/schemas/PromoWidgetNode'
           section: '#/components/schemas/StructuralNode'
           row: '#/components/schemas/StructuralNode'
           columns: '#/components/schemas/StructuralNode'

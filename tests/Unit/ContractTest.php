@@ -22,4 +22,18 @@ class ContractTest extends TestCase
             }
         }
     }
+
+    public function test_the_kept_contract_is_the_contract(): void
+    {
+        $built = base_path('bootstrap/cache/management.php');
+        $this->assertFileDoesNotExist($built, 'Only deploy/build.sh keeps the contract. A computer for development reads it.');
+        try {
+            exec('php '.escapeshellarg(base_path('scripts/build-management.php')).' 2>&1', $said, $code);
+            $this->assertSame([0, []], [$code, $said]);
+            $this->assertSame(require base_path('contracts/management.php'), require $built);
+            $this->assertStringContainsString('php scripts/build-management.php', file_get_contents(base_path('deploy/build.sh')));
+        } finally {
+            @unlink($built);
+        }
+    }
 }

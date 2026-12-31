@@ -82,6 +82,7 @@ class Media
             DispatchRecovery::afterCommit(new ProcessMedia($id));
         } else {
             abort_if(DB::table('previews')->whereBrand($brand)->where('expires', '>', now())->whereRaw('snapshot::text like ?', ["%$id%"])->exists() || DB::table('documents')->whereBrand($brand)->whereRaw('document::text like ?', ["%$id%"])->exists() || DB::table('releases')->whereBrand($brand)->whereRaw('manifest::text like ?', ["%$id%"])->exists(), 409, 'Still referenced by drafts or releases.');
+            abort_if(self::promoted($brand, $id), 409, 'Still used in Promo codes.');
             abort_unless($q->whereIn('state', ['failed', 'ready'])->update(['state' => 'archived']), 409);
         }
         Scope::audit($brand, 'media state', $id);
@@ -291,6 +292,11 @@ class Media
         });
     }
 
+    private static function promoted(string $brand, string $id): bool
+    {
+        return DB::table('promos')->whereBrand($brand)->whereRaw('document::text like ?', ["%$id%"])->exists();
+    }
+
     public function file($id, $file)
     {
         $m = DB::table('media')->whereId($id)->whereState('ready')->first();
@@ -298,6 +304,8 @@ class Media
         $v = collect(json_decode($m->variants))->firstWhere('file', $file);
         abort_unless($v, 404);
         $published = DB::table('releases')->whereBrand($m->brand)->whereNull('withdrawn_at')->whereRaw("exists (select 1 from jsonb_each(manifest) e where jsonb_exists(e.value->'media_ids', ?))", [$id])->exists();
+        // Promo codes have no draft: what is saved there is what players see.
+        $published = $published || self::promoted($m->brand, $id);
         if (! $published) {
             abort_unless(auth()->check() && (! SecondFactor::required(auth()->user()) || SecondFactor::verified(request())), 404);
             Scope::check($m->brand);

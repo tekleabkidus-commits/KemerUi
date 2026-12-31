@@ -5,12 +5,14 @@ import {
     CircleHelp,
     Database,
     FileText,
+    Gift,
     Image,
     LayoutTemplate,
     LogOut,
     Plus,
     Search as SearchIcon,
     Settings2,
+    Ticket,
     UserRound,
     Users,
 } from "lucide-react";
@@ -42,6 +44,13 @@ export const places: { key: string; name: string; icon: Icon; about: string }[] 
         icon: LayoutTemplate,
         about: "Sections, templates, footers",
     },
+    { key: "promo", name: "Promo codes", icon: Ticket, about: "Codes that change by themselves" },
+    {
+        key: "personal",
+        name: "Personal codes",
+        icon: Gift,
+        about: "A code for one chosen player, from Excel",
+    },
     { key: "images", name: "Images", icon: Image, about: "Pictures, icons and video" },
     { key: "data", name: "Data", icon: Database, about: "Tables, forms and messages" },
     { key: "settings", name: "Settings", icon: Settings2, about: "Look, links, websites, team" },
@@ -53,6 +62,13 @@ const shortcuts: [string, string, string][] = [
     ["library/templates", "Templates", "Library"],
     ["library/footers", "Footers", "Library"],
     ["library/designs", "Designs and motion", "Library"],
+    ["promo/results", "Results of each promo code", "Promo codes"],
+    ["promo/designs", "Promo designs", "Promo codes"],
+    ["promo/notices", "Announcement pop-ups: warnings, news, greetings", "Promo codes"],
+    ["promo/holidays", "Holidays and holiday warnings", "Promo codes"],
+    ["promo/embed", "Promo widget and pop-up codes", "Promo codes"],
+    ["personal/designs", "Personal code designs", "Personal codes"],
+    ["personal/player", "What one player sees", "Personal codes"],
     ["data/tables", "Tables", "Data"],
     ["data/forms", "Forms", "Data"],
     ["data/messages", "Messages", "Data"],
@@ -479,7 +495,10 @@ export function Shell({
                                 onClick={() => go(place.key)}
                             >
                                 <place.icon size={18} />
-                                <span>{place.name}</span>
+                                <span>
+                                    {place.name.replace(/ codes$/, "")}
+                                    {/ codes$/.test(place.name) && <i> codes</i>}
+                                </span>
                                 {place.key === "data" && news.data?.inbox_new > 0 && (
                                     <em aria-label={news.data?.inbox_new + " new messages"}>
                                         {news.data?.inbox_new}

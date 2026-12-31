@@ -133,13 +133,21 @@ try {
     await state("true");
     await page.evaluate(() => window.scrollTo(0, 0));
     await state("false");
+    // Less motion is a calm version, which pauses in the same way.
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await state("true");
     await page.waitForFunction(
-        () => getComputedStyle(document.querySelector(".hero > .banner")).animationName === "none",
+        () =>
+            getComputedStyle(document.querySelector(".hero > .banner")).animationName === "kd-calm",
     );
-    assert.equal(await animated.evaluate((element) => getComputedStyle(element).transform), "none");
-    console.log("Studio module motion: hover, focus, offscreen and reduced-motion pause PASS");
+    await state("false");
+    await section.hover();
+    await state("true");
+    assert.equal(
+        await animated.evaluate((element) => getComputedStyle(element).animationPlayState),
+        "paused",
+    );
+    await page.mouse.move(2, 2);
+    console.log("Studio module motion: hover, focus, offscreen pause and calm version PASS");
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     for (const [motion, name] of [
@@ -167,7 +175,6 @@ try {
         "kd-module-shine",
     );
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await state("true");
     assert.equal(
         await page
             .locator(".hero")
@@ -330,22 +337,21 @@ try {
                 );
             }
             await page.emulateMedia({ reducedMotion: "reduce" });
-            await page.waitForFunction(
-                () =>
-                    document.querySelectorAll('.kb-banner[data-motion-paused="true"]').length === 4,
-            );
-            assert.ok(
-                await frames.evaluateAll((banners) =>
-                    banners.every((b) =>
-                        b.getAnimations({ subtree: true }).every((a) => a.playState !== "running"),
-                    ),
-                ),
+            // One part of each banner still moves a little. Nothing else does.
+            await page.waitForFunction(() =>
+                Array.from(document.querySelectorAll(".kb-banner")).every((b) => {
+                    const names = b
+                        .getAnimations({ subtree: true })
+                        .filter((a) => a.playState === "running")
+                        .map((a) => a.animationName);
+                    return names.length === 1 && names[0] === "kd-calm";
+                }),
             );
         }
     }
     assert.deepEqual(errors, []);
     console.log(
-        "20 combined banners: active motion, buttons, typography, transparent backgrounds and reduced motion PASS",
+        "20 combined banners: active motion, buttons, typography, transparent backgrounds and the calm version PASS",
     );
 } finally {
     await browser.close();

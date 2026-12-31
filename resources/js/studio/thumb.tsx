@@ -33,10 +33,11 @@ export const asPage = (item: Data): Data =>
         : { footer: { mode: "none" }, ...item.document };
 
 function Picture({ item, settings }: { item: Data; settings: Data }) {
-    const { base, actions } = useStudio();
+    const { base, brand, actions } = useStudio();
     const page = useMemo(() => asPage(item), [item]);
     const refs = useReferences(base, page, settings);
-    return <Page snapshot={snapshot(page, refs, settings, actions)} lang="en" select={() => {}} />;
+    const picture = { ...snapshot(page, refs, settings, actions), brand: brand!.id };
+    return <Page snapshot={picture} lang="en" select={() => {}} />;
 }
 
 /** A small, still picture of a draft. It is drawn only when it scrolls into view. */

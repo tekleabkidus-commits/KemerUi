@@ -226,6 +226,21 @@ export function SectionSettings({
             : n.content;
     const shared = ctx.modules.find((item: Data) => item.id === n.shared_module_id);
 
+    if (n.kind === "promo_widget")
+        return (
+            <>
+                <header className="k-inspector-head">
+                    <h2>{describe(n).name}</h2>
+                </header>
+                <div className="k-form k-inspector-body">
+                    <p>
+                        Here you only choose where it sits. Its codes, words and colors are edited in
+                        Promo codes, and every page that has it follows.
+                    </p>
+                    <Button onClick={() => ctx.promo()}>Open Promo codes</Button>
+                </div>
+            </>
+        );
     return (
         <>
             <header className="k-inspector-head">

@@ -30,6 +30,23 @@ html[data-embedded]::-webkit-scrollbar {
     padding: var(--space);
     margin-inline: auto;
 }
+/* The frame of the promo widget has one height on phones and one from 700
+   pixels on, in every design and state. See resources/js/promo/promo.css. */
+.cms section.promo_widget {
+    container-type: inline-size;
+}
+.cms section.promo_widget > iframe {
+    display: block;
+    width: 100%;
+    height: 292px;
+    border: 0;
+    color-scheme: light;
+}
+@container (min-width: 700px) {
+    .cms section.promo_widget > iframe {
+        height: 224px;
+    }
+}
 .cms .chosen {
     outline: 3px solid #376dff;
     outline-offset: -3px;

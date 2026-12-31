@@ -59,8 +59,12 @@ export function hasPresentation(type: string, content: Data) {
 
 // One observer per visible design keeps offscreen card effects idle, including
 // horizontal overflow. Preview and public output share the same lifecycle.
+// `paused` is for the decoration of a card. `held` is for a row that slides by
+// itself, which also waits for a finger. A phone that asks for less motion gets
+// a calm version of the decoration from the style sheet, and no sliding row.
 function useMotionState(ref: RefObject<HTMLElement | null>) {
   const [paused, pause] = useState(true);
+  const [held, hold] = useState(true);
   const [reduced, reduce] = useState(false);
   useEffect(() => {
     const host = ref.current;
@@ -74,17 +78,15 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
     let coolUntil = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const update = () => {
+      const still =
+        document.hidden ||
+        !visible ||
+        hovered ||
+        focused ||
+        root?.hasAttribute("data-paused") === true;
       reduce(media.matches);
-      pause(
-        media.matches ||
-          document.hidden ||
-          !visible ||
-          hovered ||
-          focused ||
-          touching ||
-          Date.now() < coolUntil ||
-          root?.hasAttribute("data-paused") === true,
-      );
+      pause(still);
+      hold(still || media.matches || touching || Date.now() < coolUntil);
     };
     const hover = (event: PointerEvent) => {
       if (event.pointerType === "mouse") {
@@ -122,13 +124,11 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       timer = setTimeout(update, 2250);
       update();
     };
-    const intersection = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        update();
-      },
-      { threshold: 0.05 },
-    );
+    // Any part in view counts: of a long section a phone never shows much.
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
     intersection.observe(host);
     const mutation = new MutationObserver(update);
     if (root)
@@ -161,7 +161,7 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       window.removeEventListener("pointercancel", release);
     };
   }, [ref]);
-  return { paused, reduced };
+  return { paused, held, reduced };
 }
 /** The same section element is retained: opt-in motion adds no layout wrapper. */
 export function ModuleMotionSection({ motion, children, ...props }: Data) {
@@ -235,7 +235,7 @@ export function DesignRail({
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLDivElement>(null);
-  const { paused, reduced } = useMotionState(outer);
+  const { held, reduced } = useMotionState(outer);
   const [stopped, stop] = useState(false);
   const [overflowing, overflow] = useState(true);
   const [edges, edge] = useState({ start: true, end: false });
@@ -292,7 +292,7 @@ export function DesignRail({
     const el = viewport.current,
       line = track.current,
       group = first.current;
-    if (!el || !line || !group || !endless || paused || stopped) return;
+    if (!el || !line || !group || !endless || held || stopped) return;
     let raf = 0,
       last = performance.now(),
       rest = 0,
@@ -332,11 +332,11 @@ export function DesignRail({
       el.removeEventListener("wheel", wheel);
       line.style.transform = "";
     };
-  }, [signature, endless, paused, stopped, interval]);
+  }, [signature, endless, held, stopped, interval]);
   useEffect(() => {
     const el = viewport.current,
       group = first.current;
-    if (!el || !group || !runningRail || flow || paused || reduced || stopped)
+    if (!el || !group || !runningRail || flow || held || reduced || stopped)
       return;
     // Short times include the movement itself, so that a card still rests.
     const glide = Math.min(900, interval * 0.6);
@@ -406,7 +406,7 @@ export function DesignRail({
     signature,
     runningRail,
     flow,
-    paused,
+    held,
     reduced,
     stopped,
     motion,

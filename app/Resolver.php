@@ -309,6 +309,12 @@ class Resolver
             }
             $n = clone $n;
             $nodes[$i] = $n;
+            if ($n->kind === 'promo_widget') {
+                // Only the place is published. The widget itself always shows the brand's codes of this moment.
+                $n->brand = $this->brand;
+
+                continue;
+            }
             $type = $n->type_key ?? '';
             if ($type) {
                 abort_if(++$this->count > 100, 422, 'Expanded module limit exceeded.');

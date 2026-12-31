@@ -1112,6 +1112,18 @@ function Block({ n, ctx }: Data) {
                     "Publish the shared module first"
                 ) : null;
             }
+            case "promo_widget": {
+                // Published pages carry the brand in the node, drafts have it beside them.
+                const brand = n.brand || s.brand;
+                return brand ? (
+                    <iframe
+                        title="Promo code"
+                        src={"/embed/promo/" + brand + "/widget"}
+                        allow="clipboard-write"
+                        style={select ? { pointerEvents: "none" } : undefined}
+                    />
+                ) : null;
+            }
             case "spacer":
                 return (
                     <div

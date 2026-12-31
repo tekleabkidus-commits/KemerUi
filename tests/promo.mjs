@@ -1,0 +1,227 @@
+// The times, the schedule and the drawing of the promo codes, without a browser.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import {
+    ethiopian,
+    ethiopianClock,
+    ethiopianDay,
+    left,
+    range,
+    soon,
+} from "../resources/js/promo/time.ts";
+import { arts, picture } from "../resources/js/promo/art.ts";
+import { check, columns } from "../resources/js/promo/excel.ts";
+import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
+import { address, buttonText, message, notice, popup, widget } from "../resources/js/promo/view.ts";
+
+const HOUR = 3600000;
+const at = (value) => Date.parse(value + "+03:00");
+const defaults = JSON.parse(fs.readFileSync("contracts/promo_defaults.json", "utf8"));
+const design = defaults.designs[0];
+const live = (more = {}) => ({
+    kind: "live",
+    id: "1",
+    code: "DEMO1",
+    amount: 100,
+    rule: null,
+    ends_at: "2027-01-01T10:00:00Z",
+    design,
+    ...more,
+});
+const show = { now: Date.parse("2027-01-01T09:00:00Z"), show_end: true };
+
+test("Ethiopian days and clock", () => {
+    // Genna is Tahsas 29, Timket is Tir 11, and the year starts on Meskerem 1.
+    assert.equal(ethiopianDay(at("2027-01-07T12:00:00")), "ታኅሣሥ 29");
+    assert.equal(ethiopianDay(at("2027-01-19T00:00:00")), "ጥር 11");
+    assert.deepEqual(ethiopian(at("2027-09-12T00:00:00")), { month: 1, day: 1, year: 2020 });
+    assert.deepEqual(ethiopian(at("2027-09-11T23:59:59")), { month: 13, day: 6, year: 2019 });
+    assert.equal(ethiopianClock(at("2027-01-01T07:00:00")), "ከጠዋቱ 1:00");
+    assert.equal(ethiopianClock(at("2027-01-01T12:30:00")), "ከቀኑ 6:30");
+    assert.equal(ethiopianClock(at("2027-01-01T00:00:00")), "ከሌሊቱ 6:00");
+    assert.equal(ethiopianClock(at("2027-01-01T18:00:00")), "ከምሽቱ 12:00");
+    assert.equal(range(at("2027-01-01T22:00:00"), at("2027-01-02T00:00:00")), "22:00 to 24:00");
+    assert.equal(soon(at("2027-01-02T07:00:00"), at("2027-01-01T23:00:00")), "ነገ ከጠዋቱ 1:00");
+    assert.deepEqual(left(90061000, 0), [1, "01", "01", "01"]);
+});
+
+test("ready holidays are real days", () => {
+    const names = Object.fromEntries(defaults.holidays.map((one) => [one.id, one.from]));
+    assert.equal(ethiopianDay(at(names["genna-2027"] + "T00:00:00")), "ታኅሣሥ 29");
+    assert.equal(ethiopianDay(at(names["timket-2027"] + "T00:00:00")), "ጥር 11");
+    assert.equal(ethiopianDay(at(names["new-year-2020"] + "T00:00:00")), "መስከረም 1");
+    assert.equal(ethiopianDay(at(names["meskel-2020"] + "T00:00:00")), "መስከረም 17");
+});
+
+test("a row of codes, and the next free time", () => {
+    const start = at("2027-01-01T10:00:00");
+    const slots = plan("A1\n B2 ,C3\n\n", start, 2);
+    assert.deepEqual(
+        slots.map((slot) => slot.code),
+        ["A1", "B2", "C3"],
+    );
+    assert.equal(slots[2].start, start + 4 * HOUR);
+    const row = (id, code, from, to) => ({
+        id,
+        code,
+        starts_at: new Date(start + from * HOUR).toISOString(),
+        ends_at: new Date(start + to * HOUR).toISOString(),
+    });
+    const rows = [row("x", "OLD", 1, 3)];
+    // Two codes can show at a time. A third one waits for the first of them to end.
+    assert.equal(clash(slots, rows), undefined);
+    const both = [...rows, row("y", "OLD2", 2, 5)];
+    const one = [{ code: "NEW", start: start + HOUR, end: start + 4 * HOUR }];
+    assert.equal(clash(one, both).code, "OLD");
+    assert.equal(clash(one, both, "x"), undefined);
+    assert.equal(nextRoom(both, one), start + 3 * HOUR);
+    // One code never shows beside itself.
+    assert.equal(clash([{ ...one[0], code: "old" }], rows).code, "OLD");
+    assert.equal(nextRoom(rows, [{ ...one[0], code: "old" }]), start + 3 * HOUR);
+    assert.equal(nextFree(rows, start, 2 * HOUR), start + 3 * HOUR);
+    assert.equal(nextFree(rows, start, HOUR), start);
+    assert.equal(problemOf(slots, start), "");
+    for (const [slot, words] of [
+        [{ code: "A B" }, /space/],
+        [{ code: "A".repeat(25) }, /24/],
+        [{ code: "" }, /Type/],
+        [{ code: "A", end: start }, /after the start/],
+    ])
+        assert.match(problemOf([{ start, end: start + HOUR, ...slot }], start), words);
+    assert.match(problemOf(slots, start + 9 * HOUR), /passed/);
+});
+
+test("the amount is in the button, and an empty one leaves no trace", () => {
+    assert.equal(buttonText(design.button, 1500), "1,500 ብር ሪደም ያድርጉ");
+    assert.equal(buttonText(design.button, null), "ሪደም ያድርጉ");
+    assert.equal(address("https://x.example/?c={code}", "A&B"), "https://x.example/?c=A%26B");
+});
+
+test("words of people never become markup", () => {
+    const bad = `"><img src=x onerror=alert(1)>`;
+    const nasty = { ...design, title: bad, line: bad, button: bad, image: "/x" + bad };
+    for (const html of [
+        widget(live({ code: bad, rule: bad, design: nasty }), {
+            ...show,
+            link: { url: "https://x/?" + bad, open: "same" },
+        }),
+        widget(live({ design: nasty }), { ...show, result: "fail", said: bad }),
+        popup(live({ code: bad, rule: bad, design: nasty }), show),
+        widget({ kind: "holiday", title: bad, line: bad, starts_at: null, design: nasty }, show),
+        message({ kind: "message", title: bad, line: bad, design: nasty }, 0),
+        notice(
+            {
+                kind: "notice",
+                image: "/x" + bad,
+                design: null,
+                note: [{ big: true, runs: [{ t: bad, b: true, a: "https://x/" + bad }] }],
+                background: bad,
+                button: { text: bad, url: "https://x/" + bad },
+            },
+            0,
+        ),
+    ])
+        assert.ok(!html.includes("<img src=x"), html.slice(0, 300));
+});
+
+test("every design draws every state, and only a site's word is a success", () => {
+    for (const one of defaults.designs) {
+        assert.match(widget(live({ design: one }), show), /DEMO1/);
+        assert.match(popup(live({ design: one }), show), /DEMO1/);
+        assert.match(
+            widget(
+                {
+                    kind: "soon",
+                    title: "x",
+                    starts_at: "2027-01-02T00:00:00Z",
+                    amount: 50,
+                    design: one,
+                },
+                show,
+            ),
+            /class="til"/,
+        );
+        assert.match(widget({ kind: "empty", title: "x", line: "", design: one }, show), /solo/);
+    }
+    assert.ok(!/ተሳክቷል/.test(widget(live(), { ...show, result: "site" })));
+});
+
+test("an announcement has a button only when it is on, and only https links", () => {
+    const base = { kind: "notice", image: null, design: null, note: [], background: "light" };
+    const button = { text: "Open", url: "https://t.me/x" };
+    assert.match(
+        notice({ ...base, button }, 0),
+        /<a href="https:&#47;&#47;t\.me|<a href="https:\/\/t\.me/,
+    );
+    assert.ok(!/<a|<button/.test(notice({ ...base, button: null }, 0)));
+    const note = [{ runs: [{ t: "words", a: "javascript:alert(1)" }] }];
+    assert.ok(!/<a/.test(notice({ ...base, note, button: null }, 0)));
+});
+
+test("every design has a picture, a category and words without a bonus", () => {
+    const now = at("2026-12-31T12:00:00");
+    for (const one of defaults.designs) {
+        assert.ok(arts.includes(one.art), one.art);
+        assert.ok(["football", "holiday", "other"].includes(one.group), one.id);
+        assert.ok(one.wish_title && !/undefined|NaN/.test(picture(one, now)), one.id);
+    }
+    const clubs = defaults.designs.filter((one) => one.club);
+    assert.equal(clubs.length, 10);
+    // New Year wishes for the year that begins, this year and every year.
+    const [newyear] = defaults.designs.filter((one) => one.id === "newyear");
+    const wish = (now) =>
+        widget(
+            {
+                kind: "holiday",
+                title: newyear.wish_title,
+                line: "",
+                starts_at: null,
+                design: newyear,
+            },
+            { now, show_end: true },
+        );
+    for (const [day, year] of [
+        ["2026-12-31T12:00:00", 2027],
+        ["2027-01-01T00:00:00", 2027],
+        ["2028-01-01T10:00:00", 2028],
+    ]) {
+        assert.match(wish(at(day)), new RegExp(`መልካም ${year}!`));
+        assert.match(wish(at(day)), new RegExp(`>${year}</text>`));
+    }
+});
+
+test("an Excel sheet is checked row by row before anything is saved", () => {
+    const now = at("2027-02-01T10:00:00");
+    const rows = check(
+        [
+            ["A title above the table"],
+            columns,
+            ["10000001", "DEMO1", 5000, "VIP", "", "", "", "Rule"],
+            [10000002, "DEMO2", "1,500 ብር", "", 46055.5, "2027-02-10 18:30", "Hello", ""],
+            [],
+            ["10000002", "DEMO3", 700, "loyal"],
+            ["10000003", "demo1", 400],
+            ["", "DEMO5", 300],
+            ["10000004", "DEMO 6", 0, "Gold", "2027-02-02 10:00", "2027-02-01 10:00"],
+            ["10000005", "DEMO7", 100, "", "", "01/01/2027"],
+        ],
+        now,
+    );
+    assert.equal(rows.length, 7);
+    assert.deepEqual(
+        rows.map((row) => row.mistakes.length > 0),
+        [false, false, false, true, true, true, true],
+    );
+    assert.deepEqual(
+        [rows[0].design, rows[1].design, rows[2].design, rows[1].amount, rows[1].player],
+        ["vip", "gift", "gem", 1500, "10000002"],
+    );
+    // A date cell of Excel and a typed date are both in Ethiopian time.
+    assert.equal(rows[1].start, at("2026-02-02T12:00:00"));
+    assert.equal(rows[1].end, at("2027-02-10T18:30:00"));
+    assert.match(rows[2].notes[0], /row 4/);
+    assert.match(rows[3].mistakes[0], /Same code as row 3/);
+    assert.throws(() => check([["Name", "Code"]], now), /Player ID/);
+    assert.throws(() => check([columns], now), /no players/);
+});

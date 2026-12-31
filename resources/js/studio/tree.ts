@@ -80,7 +80,9 @@ export function describe(n: Data): { name: string; hint: string } {
     const name =
         n.kind === "shared_module"
             ? "Shared section"
-            : label(n.type_key || n.kind).replace(/^\d+\. /, "");
+            : n.kind === "promo_widget"
+              ? "Promo code"
+              : label(n.type_key || n.kind).replace(/^\d+\. /, "");
     const c = n.content || {};
     const first = (c.items || c.slides || c.actions || [])[0] || {};
     const hint = [c.headline, c.heading, c.title, c.message, c.label, first.title, first.headline]

@@ -14,6 +14,9 @@ import { Editor } from "./studio/editor";
 import { Images } from "./studio/images";
 import { Items, NewItem } from "./studio/items";
 import { Library } from "./studio/library";
+import { PersonalPlace } from "./studio/personal";
+import { PromoPlace } from "./studio/promo";
+import { HolidayWarnings } from "./studio/promo-holidays";
 import { Settings } from "./studio/settings";
 import { places, Shell } from "./studio/shell";
 import { Button, Dialog, Empty } from "./studio/ui";
@@ -40,7 +43,9 @@ function Studio() {
         return (
             <main className="k-plain">
                 <div>
-                    <h1>{session.workspaces.length ? "Create your first brand" : "No brand yet"}</h1>
+                    <h1>
+                        {session.workspaces.length ? "Create your first brand" : "No brand yet"}
+                    </h1>
                     {session.workspaces.length ? (
                         <NewBrand session={session} />
                     ) : (
@@ -52,12 +57,9 @@ function Studio() {
             </main>
         );
     return (
-        <Shell
-            bare={!!editing}
-            create={() => show("page")}
-            newBrand={() => show("brand")}
-        >
+        <Shell bare={!!editing} create={() => show("page")} newBrand={() => show("brand")}>
             <div key={brand.id} className={editing ? undefined : "k-place"}>
+                {!editing && <HolidayWarnings key={path} />}
                 {!allowed(path, brand) ? (
                     <Empty title="You cannot open this">
                         Ask the owner of the brand for access.
@@ -66,6 +68,10 @@ function Studio() {
                     <Editor key={editing[1]} kind={editing[0]} id={editing[1]} />
                 ) : place === "library" ? (
                     <Library />
+                ) : place === "promo" ? (
+                    <PromoPlace />
+                ) : place === "personal" ? (
+                    <PersonalPlace />
                 ) : place === "images" ? (
                     <Images />
                 ) : place === "data" ? (

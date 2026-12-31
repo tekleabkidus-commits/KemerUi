@@ -17,7 +17,13 @@ jobs:
       DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # A slow package server is asked again, so that it can't hold up the checks.
+      - run: |
+          for attempt in 1 2 3; do
+            command -v ffmpeg > /dev/null && break
+            sudo timeout 90 apt-get update && sudo timeout 180 apt-get install -y ffmpeg || true
+          done
+          ffmpeg -version | head -1
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -33,7 +39,7 @@ jobs:
         run: python3 scripts/check-registers.py
       - name: Install the project's Chromium build
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check keyboard interactions
         run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
@@ -50,10 +56,12 @@ jobs:
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
         run: node --import ./tests/ci-report.mjs tests/games-row.mjs
       - name: Check Studio animation lifecycle in the production bundle
-        run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
+        run: |
+          node --import ./tests/ci-report.mjs tests/studio-motion.mjs
+          node --import ./tests/ci-report.mjs tests/motion-phones.mjs
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 12
+        timeout-minutes: 30
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
@@ -87,7 +95,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in pages publish places settings brands; do
+          for check in pages publish places settings brands promo personal promo-site; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
           # Sign-in allows six tries a minute.

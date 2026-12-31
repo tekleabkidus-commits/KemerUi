@@ -1,0 +1,41 @@
+{
+  "days": 7,
+  "designs": [
+    {
+      "id": "vip",
+      "excel": "VIP",
+      "name": "VIP black card",
+      "about": "For the top 1% of your players",
+      "words": {
+        "chip": "ለ1% ተጫዋቾች ብቻ",
+        "title": "የVIP ስጦታዎ ደርሷል",
+        "line": "ለተመረጡ 1% ተጫዋቾች በክብር የተዘጋጀ",
+        "button": "{amount} ብር ሪደም ያድርጉ"
+      }
+    },
+    {
+      "id": "gift",
+      "excel": "Normal",
+      "name": "Ruby gift",
+      "about": "For normal players",
+      "words": {
+        "chip": "ለእርስዎ ብቻ",
+        "title": "ልዩ ስጦታ አለዎት!",
+        "line": "በተለይ ለእርስዎ የመረጥነው ቦነስ",
+        "button": "{amount} ብር ሪደም ያድርጉ"
+      }
+    },
+    {
+      "id": "gem",
+      "excel": "Loyal",
+      "name": "Loyal diamond",
+      "about": "For loyal clients who play often",
+      "words": {
+        "chip": "ለእርስዎ ብቻ",
+        "title": "ስለ ታማኝነትዎ እናመሰግናለን",
+        "line": "ለቋሚ ደንበኛችን የተዘጋጀ ቦነስ",
+        "button": "{amount} ብር ሪደም ያድርጉ"
+      }
+    }
+  ]
+}

@@ -16,6 +16,11 @@ use App\Media;
 use App\Once;
 use App\Ownership;
 use App\PageCopies;
+use App\Promo;
+use App\PromoDelivery;
+use App\PromoKept;
+use App\PromoPersonal;
+use App\PromoTests;
 use App\PublicApi;
 use App\Publishing;
 use App\Scope;
@@ -74,6 +79,21 @@ Route::prefix('api/v1')->group(function () {
                 Route::put('origins', [Studio::class, 'origins']);
                 Route::get('audit-events', [Studio::class, 'audit']);
                 Route::get('audit-events/export', [Studio::class, 'audit'])->middleware('throttle:10,1,audit-export-');
+                Route::get('promo', [Promo::class, 'read']);
+                Route::put('promo', [Promo::class, 'save'])->middleware('throttle:120,1,promo-');
+                Route::post('promo/codes', [Promo::class, 'add'])->middleware('throttle:120,1,promo-');
+                Route::put('promo/codes/{id}', [Promo::class, 'edit'])->whereUuid('id')->middleware('throttle:120,1,promo-');
+                Route::delete('promo/codes/{id}', [Promo::class, 'remove'])->whereUuid('id')->middleware('throttle:120,1,promo-');
+                Route::get('promo/holidays', [Promo::class, 'holidays']);
+                Route::get('promo/results', [Promo::class, 'results']);
+                Route::delete('promo/holidays/{holiday}', [Promo::class, 'dismiss']);
+                Route::put('promo/testers', [PromoTests::class, 'testers'])->middleware('throttle:120,1,promo-');
+                Route::post('promo/tests/{item}', [PromoTests::class, 'start'])->where('item', '[A-Za-z0-9_-]{1,40}')->middleware('throttle:120,1,promo-');
+                Route::delete('promo/tests/{item}', [PromoTests::class, 'stop'])->where('item', '[A-Za-z0-9_-]{1,40}')->middleware('throttle:120,1,promo-');
+                Route::get('promo/personal', [PromoPersonal::class, 'read']);
+                Route::put('promo/personal', [PromoPersonal::class, 'save'])->middleware('throttle:120,1,promo-');
+                Route::post('promo/personal/codes', [PromoPersonal::class, 'upload'])->middleware('throttle:30,1,promo-upload-');
+                Route::match(['delete', 'post'], 'promo/personal/codes/{id}', [PromoPersonal::class, 'one'])->whereUuid('id')->middleware('throttle:120,1,promo-');
                 // brand routes
                 Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
                 Route::post('{kind}/{id}/restore-draft', [Publishing::class, 'restoreDraft'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
@@ -144,6 +164,17 @@ Route::get('embed/v1/refresh', fn () => response()->noContent()->withHeaders(['C
 foreach (['p', 'embed/pages', 'embed/modules'] as $prefix) {
     Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web');
 }
+Route::withoutMiddleware('web')->prefix('embed/promo/{id}')->whereUuid('id')->group(function () {
+    Route::middleware(PromoKept::class)->group(function () {
+        Route::get('state', [PromoDelivery::class, 'state']);
+        Route::get('view', [PromoDelivery::class, 'view']);
+        Route::get('{kind}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['widget', 'popup', 'own', 'notice']);
+        Route::get('{kind}/{name}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['notice'])->where('name', '[A-Za-z0-9_-]{1,60}');
+    });
+    Route::post('player', [PromoDelivery::class, 'mine']);
+    Route::post('redeemed', [PromoDelivery::class, 'redeemed']);
+    Route::post('count', [PromoDelivery::class, 'count']);
+});
 Route::post('public/v1/forms/{id}/submissions', [Inbox::class, 'submit'])->whereUuid('id')->withoutMiddleware('web')->middleware('throttle:8,1,public-v1-forms-{id}-submissions-');
 
 Route::withoutMiddleware('web')->prefix('public/v1')->group(function () {
