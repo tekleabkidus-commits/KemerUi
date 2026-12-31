@@ -146,6 +146,8 @@ Route::middleware(['auth', SecondFactor::class, AuditDenials::class])->group(fun
 });
 Route::get('media/{id}/{file}', [Media::class, 'file'])->whereUuid('id')->whereNumber('file');
 Route::get('preview/{grant}', [Delivery::class, 'preview'])->whereUuid('grant')->middleware(['auth', SecondFactor::class]);
+// Has a browser drop its copies of our files, among them an old embed loader.
+Route::get('embed/v1/refresh', fn () => response()->noContent()->withHeaders(['Clear-Site-Data' => '"cache"', 'Cache-Control' => 'no-store']))->withoutMiddleware('web');
 foreach (['p', 'embed/pages', 'embed/modules'] as $prefix) {
     Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web');
 }

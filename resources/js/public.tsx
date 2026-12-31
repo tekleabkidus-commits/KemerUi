@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { loaderVersion, unnumbered } from "./loader-version";
 import { Page, seeThrough } from "./render";
 import "./public.css";
 const snapshot = JSON.parse(document.getElementById("data")!.textContent!);
@@ -27,6 +28,28 @@ const draw = () =>
         />,
     );
 draw();
+/**
+ * The website runs a copy of the loader that its browser kept. Have the browser
+ * drop it, so that the next visit gets the current file. Once a day is enough
+ * where a website serves a copy of its own.
+ */
+async function refreshLoader() {
+    try {
+        const key = "loader-refreshed",
+            today = new Date().toDateString();
+        if (localStorage.getItem(key) === today) return;
+        localStorage.setItem(key, today);
+    } catch {
+        /* Without storage it may happen at every visit until the copy is gone. */
+    }
+    const path = "/embed/v1/";
+    // Chrome keeps the copy of the website apart from this frame, and only
+    // this answer reaches it. Other browsers replace it with the new download.
+    await fetch(path + "refresh", { credentials: "same-origin", cache: "no-store" });
+    const kind = snapshot.document.kind === "module" ? "section" : "page";
+    for (const query of ["", "?" + kind + "=" + snapshot.public_id])
+        await fetch(path + "loader.js" + query, { cache: "reload" });
+}
 let cleanup = () => {};
 let timer = 0;
 const abort = new AbortController();
@@ -198,6 +221,8 @@ if (
         ) {
             channel_id = d.channel_id;
             last = d.sequence;
+            if (unnumbered(d.payload.capabilities))
+                void refreshLoader().catch(() => {});
             // One consented impression per verified frame handshake. No
             // cross-site identifiers, host storage or visitor properties.
             if (
@@ -264,6 +289,7 @@ if (
         release_id: snapshot.release,
         capabilities: [
             "resize",
+            "loader-" + loaderVersion,
             ...(seeThrough(snapshot.document, embedded) ? ["host-tone"] : []),
         ],
     });
