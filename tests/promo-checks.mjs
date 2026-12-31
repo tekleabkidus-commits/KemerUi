@@ -19,7 +19,8 @@ const visible = (page) =>
 const opens = (page) =>
     page
         .waitForFunction((id) => document.querySelector(id)?.style.opacity === "1", overlay, {
-            timeout: 12000,
+            // As long as the pop-up itself waits for a slow answer, and a little more.
+            timeout: 20000,
         })
         .then(
             () => true,
@@ -67,6 +68,18 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
                 });
             const page = await context.newPage();
             page.on("pageerror", (error) => failures.push(name + ": " + error.message));
+            // What Kemer UI was asked and when it answered, for a visit that goes wrong.
+            const began = Date.now();
+            const heard = [];
+            const hear = (request, end) => {
+                if (request.url().startsWith(kemer.address))
+                    heard.push(
+                        `${Date.now() - began} ms ${request.url().slice(kemer.address.length)} ${end}`,
+                    );
+            };
+            page.on("request", (request) => hear(request, "asked"));
+            page.on("response", (response) => hear(response.request(), response.status()));
+            page.on("requestfailed", (request) => hear(request, request.failure()?.errorText));
             try {
                 await page.goto(site + "?kind=" + kind);
                 if (!unclosed)
@@ -93,7 +106,7 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
                 if (!unclosed) assert.equal(after.kept, 0, name + ": a layer stays hidden");
             } catch (error) {
                 await picture?.(page, "popup-failure");
-                failures.push(name + ": " + error.message);
+                failures.push(name + ": " + error.message + " [" + heard.join(", ") + "]");
             }
             await context.close();
         });
