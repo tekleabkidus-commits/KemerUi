@@ -249,6 +249,7 @@ await run("publish", async (passed, picture) => {
     await button(page, "Publish").click();
     await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
     await button(dialog(page), "Close").click();
+    await page.locator(".k-bar .k-pill.live", { hasText: /^Live$/ }).waitFor();
     passed("the box of the games changes size, and the games flow, in the Studio and live");
 
     // Later
