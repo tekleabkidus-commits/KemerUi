@@ -39,7 +39,7 @@ jobs:
         run: python3 scripts/check-registers.py
       - name: Install the project's Chromium build
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check keyboard interactions
         run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
@@ -52,7 +52,9 @@ jobs:
           node --import ./tests/ci-report.mjs tests/embed-loader.mjs
           node --import ./tests/ci-report.mjs tests/embed-fit.mjs
       - name: Check Studio animation lifecycle in the production bundle
-        run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
+        run: |
+          node --import ./tests/ci-report.mjs tests/studio-motion.mjs
+          node --import ./tests/ci-report.mjs tests/motion-phones.mjs
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
         timeout-minutes: 30

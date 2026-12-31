@@ -58,8 +58,12 @@ export function hasPresentation(type: string, content: Data) {
 
 // One observer per visible design keeps offscreen card effects idle, including
 // horizontal overflow. Preview and public output share the same lifecycle.
+// `paused` is for the decoration of a card. `held` is for a row that slides by
+// itself, which also waits for a finger. A phone that asks for less motion gets
+// a calm version of the decoration from the style sheet, and no sliding row.
 function useMotionState(ref: RefObject<HTMLElement | null>) {
   const [paused, pause] = useState(true);
+  const [held, hold] = useState(true);
   const [reduced, reduce] = useState(false);
   useEffect(() => {
     const host = ref.current;
@@ -73,17 +77,15 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
     let coolUntil = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const update = () => {
+      const still =
+        document.hidden ||
+        !visible ||
+        hovered ||
+        focused ||
+        root?.hasAttribute("data-paused") === true;
       reduce(media.matches);
-      pause(
-        media.matches ||
-          document.hidden ||
-          !visible ||
-          hovered ||
-          focused ||
-          touching ||
-          Date.now() < coolUntil ||
-          root?.hasAttribute("data-paused") === true,
-      );
+      pause(still);
+      hold(still || media.matches || touching || Date.now() < coolUntil);
     };
     const hover = (event: PointerEvent) => {
       if (event.pointerType === "mouse") {
@@ -95,8 +97,12 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       hovered = false;
       update();
     };
+    // A tap or a click also leaves focus behind. Only someone who moves through
+    // the cards with the keyboard needs them to stay still for longer.
     const focus = (event: FocusEvent) => {
-      focused = !(event.target as HTMLElement)?.closest("[data-kd-play]");
+      const target = event.target as HTMLElement;
+      focused =
+        target.matches(":focus-visible") && !target.closest("[data-kd-play]");
       update();
     };
     const blur = (event: FocusEvent) => {
@@ -117,13 +123,11 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       timer = setTimeout(update, 2250);
       update();
     };
-    const intersection = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        update();
-      },
-      { threshold: 0.05 },
-    );
+    // Any part in view counts: of a long section a phone never shows much.
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
     intersection.observe(host);
     const mutation = new MutationObserver(update);
     if (root)
@@ -156,7 +160,7 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       window.removeEventListener("pointercancel", release);
     };
   }, [ref]);
-  return { paused, reduced };
+  return { paused, held, reduced };
 }
 /** The same section element is retained: opt-in motion adds no layout wrapper. */
 export function ModuleMotionSection({ motion, children, ...props }: Data) {
@@ -208,7 +212,7 @@ export function DesignRail({
   const outer = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLDivElement>(null);
-  const { paused, reduced } = useMotionState(outer);
+  const { held, reduced } = useMotionState(outer);
   const [stopped, stop] = useState(false);
   const [overflowing, overflow] = useState(true);
   const [edges, edge] = useState({ start: true, end: false });
@@ -247,7 +251,7 @@ export function DesignRail({
   useEffect(() => {
     const el = viewport.current,
       group = first.current;
-    if (!el || !group || !runningRail || paused || reduced || stopped) return;
+    if (!el || !group || !runningRail || held || reduced || stopped) return;
     const interval = Math.max(
       2500,
       Math.min(20000, content.interval_ms || 5000),
@@ -316,7 +320,7 @@ export function DesignRail({
   }, [
     signature,
     runningRail,
-    paused,
+    held,
     reduced,
     stopped,
     motion,

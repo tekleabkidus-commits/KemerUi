@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chromium, devices, webkit } from "playwright";
 
-const probe = process.argv.includes("--probe");
 const read = (path) => JSON.parse(fs.readFileSync(path));
 const manifest = read("public/build/manifest.json");
 const entry = manifest["resources/js/public.tsx"];
@@ -30,7 +29,11 @@ games.content.items = Array.from({ length: 12 }, (_, i) => ({
 const nodes = [
     games,
     section(4, { animation_style: "tilt", design_preset: "neon" }, { variant: "cards_carousel" }),
-    section(7, { animation_style: "lift", design_preset: "wallet_levitation" }, { variant: "compact_strip" }),
+    section(
+        7,
+        { animation_style: "lift", design_preset: "wallet_levitation" },
+        { variant: "compact_strip" },
+    ),
     section(9, { animation_style: "float" }),
 ];
 const snapshot = {
@@ -52,7 +55,7 @@ const ways = {
 const host = (way) =>
     `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><h1>Website</h1>${ways[way]}<div style="height:1500px"></div></body></html>`;
 
-/** Which sections really move: the place of the moving part, read several times. */
+/** Which sections really move: the place of a moving part in view, read several times. */
 const moving = async (frame) =>
     frame.locator("#root").evaluate(async () => {
         const parts = {
@@ -61,24 +64,26 @@ const moving = async (frame) =>
             lift: ".payment_actions :is(.pa-wallet, .kd-art-front)",
             float: ".faq > *",
         };
-        const seen = Object.fromEntries(Object.keys(parts).map((name) => [name, new Set()]));
-        let rail = new Set();
-        for (let i = 0; i < 8; i++) {
-            for (const [name, selector] of Object.entries(parts)) {
-                const el = document.querySelector(selector);
-                seen[name].add(el ? getComputedStyle(el).transform : "missing");
-            }
-            rail.add(document.querySelector(".icon_navigation .kd-viewport")?.scrollLeft);
+        const middle = (box) => box.left + box.width / 2;
+        const chosen = Object.entries(parts).map(([name, selector]) => [
+            name,
+            [...document.querySelectorAll(selector)].find((el) => {
+                const x = middle(el.getBoundingClientRect());
+                return x > 0 && x < innerWidth;
+            }),
+            new Set(),
+        ]);
+        const row = new Set();
+        for (let i = 0; i < 18; i++) {
+            for (const [, el, seen] of chosen) if (el) seen.add(getComputedStyle(el).transform);
+            row.add(document.querySelector(".icon_navigation .kd-viewport").scrollLeft);
             await new Promise((done) => setTimeout(done, 170));
         }
         return {
             ...Object.fromEntries(
-                Object.entries(seen).map(([name, values]) => [
-                    name,
-                    values.has("missing") ? "missing" : values.size > 2,
-                ]),
+                chosen.map(([name, el, seen]) => [name, el ? seen.size > 3 : "missing"]),
             ),
-            autoslide: rail.size > 1,
+            slides: row.size > 2,
         };
     });
 const swipe = async (page, box) => {
@@ -94,14 +99,18 @@ const swipe = async (page, box) => {
     await touch("touchEnd");
 };
 
-const rows = [];
+const rows = [],
+    wrong = [];
 for (const [name, engine, device, options] of [
     ["android", chromium, devices["Pixel 7"], { executablePath: process.env.CHROMIUM }],
     ["iphone", webkit, devices["iPhone 14"], {}],
 ]) {
     const browser = await engine.launch(options);
-    for (const way of Object.keys(ways))
-        for (const motion of ["no-preference", "reduce"]) {
+    const runs = Object.keys(ways).flatMap((way) =>
+        ["no-preference", "reduce"].map((motion) => [way, motion]),
+    );
+    await Promise.all(
+        runs.map(async ([way, motion]) => {
             const context = await browser.newContext({ ...device, reducedMotion: motion });
             const page = await context.newPage();
             page.setDefaultTimeout(15000);
@@ -113,7 +122,10 @@ for (const [name, engine, device, options] of [
                     return route.fulfill({ contentType: "text/html", body: host(way) });
                 if (url.pathname === "/embed/pages/page")
                     return route.fulfill({ contentType: "text/html", body: inside });
-                if (/^\/(build|design-presets|embed)\//.test(url.pathname) && fs.existsSync("public" + url.pathname))
+                if (
+                    /^\/(build|design-presets|embed)\//.test(url.pathname) &&
+                    fs.existsSync("public" + url.pathname)
+                )
                     return route.fulfill({
                         path: "public" + url.pathname,
                         headers: { "access-control-allow-origin": "*" },
@@ -129,30 +141,53 @@ for (const [name, engine, device, options] of [
                 rows.push({ phone: name, way, motion, step, ...result });
                 return result;
             };
-            await row("opened");
-            const label = await frame.locator(".kd-viewport").first().boundingBox();
-            await page.touchscreen.tap(label.x + label.width / 2, label.y + 3);
-            await page.waitForTimeout(400);
-            await row("just tapped");
-            await page.waitForTimeout(3000);
-            await row("3 s after a tap");
+            const label = `${name}, ${way}, ${motion}: `;
+            const check = async (step, expected) => {
+                const result = await row(step);
+                for (const [part, value] of Object.entries(expected))
+                    if (result[part] !== value) wrong.push(`${label}${step}, ${part}`);
+            };
+            // A row that slides by itself is too much for people who asked for less
+            // motion. The decoration of the cards moves for everybody, only calmer.
+            const slides = motion === "no-preference";
+            await check("opened", { swing: true, tilt: true, slides });
+            const line = await frame.locator(".kd-viewport").first().boundingBox();
+            await page.touchscreen.tap(line.x + line.width / 2, line.y + 3);
+            await check("after a tap", { swing: true, tilt: true });
+            await check("3 s after a tap", { swing: true, tilt: true, slides });
             if (engine === chromium) {
-                await swipe(page, label);
-                await row("just swiped");
-                await page.waitForTimeout(3000);
-                await row("3 s after a swipe");
+                await swipe(page, line);
+                await check("after a swipe", { swing: true, tilt: true });
+                await check("3 s after a swipe", { swing: true, tilt: true, slides });
             }
-            for (const selector of [".payment_actions", ".faq"]) {
-                await frame.locator(selector).scrollIntoViewIfNeeded();
-                await page.waitForTimeout(500);
-                await row("scrolled to " + selector.slice(1));
-            }
+            await frame.locator(".payment_actions").scrollIntoViewIfNeeded();
+            await page.waitForTimeout(400);
+            await check("scrolled to the payment banner", { lift: true });
+            await frame.locator(".faq").scrollIntoViewIfNeeded();
+            await page.waitForTimeout(400);
+            await check("scrolled to the questions", { float: true });
+            // Out of view nothing moves, so that the phone has no work.
+            await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+            await page.waitForTimeout(400);
+            const busy = await frame
+                .locator("#root")
+                .evaluate(
+                    () =>
+                        document
+                            .getAnimations()
+                            .filter(
+                                (one) =>
+                                    one.playState === "running" &&
+                                    one.effect.getTiming().iterations === Infinity,
+                            ).length,
+                );
+            if (busy) wrong.push(`${label}${busy} animations run out of view`);
             assert.deepEqual(errors, []);
             await context.close();
-        }
+        }),
+    );
     await browser.close();
 }
 console.table(rows);
-if (!probe) {
-    // filled in below
-}
+assert.deepEqual(wrong, []);
+console.log("Animations on Android and iPhone, with a finger and with less motion: PASS");

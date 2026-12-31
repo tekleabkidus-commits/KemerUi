@@ -3,7 +3,7 @@
 
 /* Five approved Studio motions for families without a specialized collection.
    The existing section and its layout are retained; nothing moves until an
-   animation is explicitly selected. Focus, pointer interaction, hidden pages
+   animation is explicitly selected. Keyboard focus, the mouse, hidden pages
    and offscreen sections suspend motion through the shared lifecycle hook. */
 .cms [data-module-motion="slide"] > :not(dialog),
 .cms [data-module-motion="slide"] > dialog > * {
@@ -74,6 +74,27 @@
     filter: none !important;
   }
   .cms [data-module-motion]::after { animation: none !important; display: none; }
+  /* A phone or computer that asks for less motion still gets a calm one. */
+  .cms [data-module-motion]:is([data-module-motion="float"], [data-module-motion="tilt"], [data-module-motion="shine"]) > :not(dialog) {
+    animation-name: kd-calm !important;
+    animation-duration: 6s !important;
+    animation-timing-function: ease-in-out !important;
+    animation-iteration-count: infinite !important;
+  }
+  .cms [data-module-motion][data-module-motion-paused="true"] > * {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes kd-calm {
+  50% { translate: 0 -4px; }
+}
+@keyframes kd-calm-swing {
+  0%, 100% { rotate: -3deg; }
+  50% { rotate: 3deg; }
+}
+@keyframes kd-calm-art {
+  0%, 100% { scale: 1.03; }
+  50% { scale: 1.03; translate: 0 1.4%; }
 }
 
 .cms .kd-frame {
@@ -1813,5 +1834,29 @@
   }
   .cms .kd-sheen {
     display: none;
+  }
+  /* Less motion is not none: one part of every animated card moves a little,
+     and nothing turns, flips, sweeps or runs around. */
+  .cms .kd-frame[data-motion]:not([data-motion="none"]) :is(
+    .kd-nav-flipper,
+    .kd-promo-art,
+    .kd-art-front,
+    .kd-clock-emblem,
+    .pa-wallet,
+    .co-emblem,
+    .so-plane,
+    .st-holder > :is(.st-dock, .st-border-wrap)
+  ) {
+    animation-name: kd-calm !important;
+    animation-duration: 6s !important;
+    animation-timing-function: ease-in-out !important;
+    animation-iteration-count: infinite !important;
+  }
+  .cms .kd-frame.kd-navigation[data-motion="swing"] .kd-nav-stage > .kd-nav-flipper {
+    transform-origin: center -6px;
+    animation-name: kd-calm-swing !important;
+  }
+  .cms .kd-frame.kd-promotion[data-motion] .kd-promo-visual > .kd-promo-art {
+    animation-name: kd-calm-art !important;
   }
 }
