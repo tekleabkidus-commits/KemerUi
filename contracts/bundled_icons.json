@@ -112,5 +112,15 @@
     "name": "Fortune Coins 2",
     "src": "/design-presets/fast-games/fortune-coins-2.webp",
     "still": "/design-presets/fast-games/fortune-coins-2-still.webp"
+  },
+  "game_sport": {
+    "name": "Sport",
+    "src": "/design-presets/fast-games/sport.webp",
+    "still": "/design-presets/fast-games/sport-still.webp"
+  },
+  "game_live_sport": {
+    "name": "Live sport",
+    "src": "/design-presets/fast-games/live-sport.webp",
+    "still": "/design-presets/fast-games/live-sport-still.webp"
   }
 }
