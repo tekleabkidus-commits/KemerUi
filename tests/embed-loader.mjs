@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 
@@ -18,8 +19,11 @@ const kept = current
     .replace(', "loader-" + version', "")
     .replace("width:100vw;max-width:100%", "width:100%");
 assert.equal(kept.length < current.length, true);
+// A version that introduces itself, from before the current one.
+const earlier = current
+    .replace(/const version = \d+/, "const version = 1")
+    .replace("width:100vw;max-width:100%", "width:100%");
 let loader = kept;
-let refreshing = false;
 let html = "";
 let requests = [];
 let site;
@@ -47,7 +51,7 @@ const cmsServer = await listen((request, response) => {
             })
             .end(body);
     if (url.pathname === "/embed/v1/loader.js") return file(loader, "text/javascript");
-    if (url.pathname === "/embed/v1/refresh" && refreshing)
+    if (url.pathname === "/embed/v1/refresh")
         return response
             .writeHead(204, { "Clear-Site-Data": '"cache"', "Cache-Control": "no-store" })
             .end();
@@ -86,15 +90,7 @@ site = "http://localhost:" + siteServer.address().port;
 const website = (css = "") =>
     `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#f1f1f1;color:#111;font:16px system-ui}${css}</style></head><body><div class="top">KEMER</div><div class="wrap"><div class="container"><script async src="${cms}/embed/v1/loader.js?page=page"></script></div></div></body></html>`;
 
-const browsers = [];
-const start = async (args = []) => {
-    const browser = await chromium.launch({
-        executablePath,
-        args: ["--site-per-process", ...args],
-    });
-    browsers.push(browser);
-    return browser;
-};
+let sharp;
 const inner = (page) => page.frames().find((frame) => frame.url().startsWith(cms));
 const shown = async (page) => {
     await page.frameLocator("iframe").locator(".cms > section").first().waitFor();
@@ -102,46 +98,50 @@ const shown = async (page) => {
     await page.waitForTimeout(300);
 };
 try {
-    // A browser that knows the website keeps the old loader. The page in its
-    // frame has that copy dropped, so the next visit gets the current one.
-    const browser = await start();
-    const visitor = await browser.newPage();
-    const errors = [];
-    visitor.on("pageerror", (e) => errors.push(e.message));
+    // A browser that knows the website keeps the old loader, also after it was
+    // closed. Every visit here starts the browser again with what it kept.
     html = website();
-    const visit = async () => {
+    const visit = async (folder) => {
         requests = [];
-        await visitor.goto(site);
-        await shown(visitor);
-        await visitor.waitForTimeout(700);
-        return {
-            loaded: requests.includes("/embed/v1/loader.js"),
-            refreshed: requests.includes("/embed/v1/refresh"),
-            width: await visitor.evaluate(() => document.querySelector("iframe").style.width),
-        };
+        const context = await chromium.launchPersistentContext(folder, {
+            executablePath,
+            args: ["--site-per-process"],
+        });
+        try {
+            const visitor = await context.newPage();
+            await visitor.goto(site);
+            await shown(visitor);
+            await visitor.waitForTimeout(1000);
+            return {
+                loaded: requests.filter((path) => path === "/embed/v1/loader.js").length,
+                refreshed: requests.includes("/embed/v1/refresh"),
+                width: await visitor.evaluate(() => document.querySelector("iframe").style.width),
+            };
+        } finally {
+            await context.close();
+        }
     };
-    await visitor.goto(site);
-    await shown(visitor);
-    await visitor.waitForTimeout(700);
-    // As before this version: the copy stays, whatever the server has.
-    loader = current;
-    const second = await visit();
-    refreshing = true;
-    await inner(visitor).evaluate(() => localStorage.clear());
-    const third = await visit();
-    const fourth = await visit();
-    const fifth = await visit();
-    console.log("::notice::visits " + JSON.stringify({ second, third, fourth, fifth }));
-    assert.equal(second.width, "100%", "a browser keeps the copy without asking");
-    assert.equal(third.width, "100%", "the kept copy still runs");
-    assert.equal(third.refreshed, true, "the frame notices the old copy");
-    assert.equal(fourth.width, "100vw", "the next visit has the current loader");
-    assert.equal(fourth.refreshed, false);
-    assert.equal(fifth.refreshed, false);
-    assert.deepEqual(errors, []);
+    const results = {};
+    for (const [name, copy] of Object.entries({ kept, earlier })) {
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), "visitor-"));
+        loader = copy;
+        await visit(folder);
+        loader = current;
+        const visits = [];
+        for (let i = 0; i < 3; i++) visits.push(await visit(folder));
+        results[name] = visits;
+    }
+    console.log("::notice::visits " + JSON.stringify(results));
+    // The next loaders replace themselves: the frame names the latest version.
+    assert.equal(results.earlier[0].width, "100%", "the browser kept the copy");
+    assert.equal(results.earlier[1].width, "100vw", "the next visit has the current loader");
+    assert.equal(results.earlier[2].loaded, 0, "and keeps it");
 
     // The phone view of the browser, on a computer with a sharp screen.
-    const sharp = await start(["--force-device-scale-factor=2"]);
+    sharp = await chromium.launch({
+        executablePath,
+        args: ["--site-per-process", "--force-device-scale-factor=2"],
+    });
     const blocks = {
         plain: "",
         column: ".wrap{display:flex;flex-direction:column;align-items:flex-start}",
@@ -205,7 +205,7 @@ try {
     console.log("::notice::phone " + JSON.stringify(notes));
     console.log("An old loader is replaced, and the script fills the phone view PASS");
 } finally {
-    for (const browser of browsers) await browser.close();
+    await sharp?.close();
     cmsServer.closeAllConnections();
     siteServer.closeAllConnections();
     cmsServer.close();

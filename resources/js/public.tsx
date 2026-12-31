@@ -289,6 +289,7 @@ if (
         release_id: snapshot.release,
         capabilities: [
             "resize",
+            "loader-" + loaderVersion,
             ...(seeThrough(snapshot.document, embedded) ? ["host-tone"] : []),
         ],
     });
