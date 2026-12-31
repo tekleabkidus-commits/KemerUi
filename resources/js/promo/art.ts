@@ -2,6 +2,7 @@
 // Each picture is 475 by 322. `id` keeps the gradients of two pictures apart.
 import type { Look } from "./view";
 import { clockHands, grad, inside, petal, poly, rnd, svg, yearAt } from "./art-kit";
+import { ACT, lively } from "./acts";
 import { CROPS, MORE } from "./art-more";
 
 export { inside, poly, rnd, svg };
@@ -29,7 +30,7 @@ match:u=>svg(`<defs>${grad(u+'a',[[0,'#041a2c'],[1,'#0f6a55']])}<radialGradient 
 ${[[52,46],[428,46]].map(([x,y])=>`<path d="M${x-3} ${y}H${x+3}L${x+6} 170H${x-6}Z" fill="#8aa39c"/><rect x="${x-34}" y="${y-28}" width="68" height="36" rx="4" fill="#23404a"/>${[0,1,2,3].map(i=>[0,1].map(j=>`<circle cx="${x-24+i*16}" cy="${y-18+j*16}" r="6" fill="#fdffe2"/>`).join('')).join('')}`).join('')}
 <g stroke="#dff5ea" stroke-width="1.3" opacity=".75" fill="none">${Array.from({length:14},(_,i)=>`<path d="M${192+i*17} 108L${202+i*15.6} 226"/>`).join('')}${Array.from({length:8},(_,i)=>`<path d="M192 ${108+i*16}H422"/>`).join('')}</g>
 <path d="M189 242V104H425V242" stroke="#fff" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="M193 242V108H421" stroke="#a9c2b8" stroke-width="2" fill="none"/>
-<ellipse cx="142" cy="294" rx="70" ry="11" fill="#06361d" opacity=".6"/><g transform="translate(130 230) rotate(-12)"><circle r="62" fill="url(#${u}b)"/><g clip-path="url(#${u}c)" fill="#13201b"><polygon points="${Array.from({length:5},(_,i)=>{const a=i*1.2566-1.5708;return (22*Math.cos(a)).toFixed(1)+','+(22*Math.sin(a)).toFixed(1)}).join(' ')}"/>${Array.from({length:5},(_,i)=>`<g transform="rotate(${i*72})"><path d="M0-22V-44" stroke="#13201b" stroke-width="3"/><path d="M-19-64L-13-46L0-42L13-46L19-64Z"/><path d="M13-46L30-37M-13-46L-30-37" stroke="#13201b" stroke-width="3"/></g>`).join('')}</g></g>`),
+${ACT}<ellipse cx="142" cy="294" rx="70" ry="11" fill="#06361d" opacity=".6"/><g transform="translate(130 230) rotate(-12)"><circle r="62" fill="url(#${u}b)"/><g clip-path="url(#${u}c)" fill="#13201b"><polygon points="${Array.from({length:5},(_,i)=>{const a=i*1.2566-1.5708;return (22*Math.cos(a)).toFixed(1)+','+(22*Math.sin(a)).toFixed(1)}).join(' ')}"/>${Array.from({length:5},(_,i)=>`<g transform="rotate(${i*72})"><path d="M0-22V-44" stroke="#13201b" stroke-width="3"/><path d="M-19-64L-13-46L0-42L13-46L19-64Z"/><path d="M13-46L30-37M-13-46L-30-37" stroke="#13201b" stroke-width="3"/></g>`).join('')}</g></g>`),
 clock:u=>svg(`<rect width="475" height="322" fill="#ff8a3c"/>${Array.from({length:12},(_,i)=>`<path d="M237 176L${237+420*Math.cos(i*.5236)} ${176+420*Math.sin(i*.5236)}L${237+420*Math.cos(i*.5236+.26)} ${176+420*Math.sin(i*.5236+.26)}Z" fill="#ffa14f"/>`).join('')}
 <ellipse cx="240" cy="304" rx="128" ry="12" fill="#b5470c"/><path d="M150 262L126 304H152L178 280Z" fill="#083a40"/><path d="M324 262L348 304H322L296 280Z" fill="#083a40"/>
 <path d="M190 48Q237 2 284 48" stroke="#083a40" stroke-width="11" fill="none"/><g transform="rotate(-34 237 176)"><path d="M190 58A47 40 0 0 1 284 58Z" fill="#ffd257"/><path d="M237 18A47 40 0 0 1 284 58H237Z" fill="#dd9d1f"/></g><g transform="rotate(34 237 176)"><path d="M190 58A47 40 0 0 1 284 58Z" fill="#ffd257"/><path d="M237 18A47 40 0 0 1 284 58H237Z" fill="#dd9d1f"/></g>
@@ -109,8 +110,11 @@ const CROP: Record<string, string[]> = {
 
 let count = 0;
 /** Every picture has a name of its own, so that two on a page do not share their gradients. */
-const draw = (name: string, view: string, time: number, attributes = "") =>
-    inside(view, () => ART[name]("k" + ++count), time).replace("<svg", "<svg" + attributes);
+const draw = (name: string, view: string, time: number, attributes = "", acts = false) => {
+    const id = "k" + ++count;
+    const drawn = inside(view, () => ART[name](id), time).replace("<svg", "<svg" + attributes);
+    return acts ? lively(name, id, drawn) : drawn;
+};
 
 /** Text that is safe inside HTML and inside its attributes. */
 export const esc = (value: unknown) =>
@@ -118,15 +122,16 @@ export const esc = (value: unknown) =>
 
 const own = (image: string) => `<img src="${esc(image)}" alt="">`;
 
-/** The whole picture of a design or of an announcement. */
-export const picture = (look: Pick<Look, "art" | "image">, time: number) =>
-    look.image ? own(look.image) : draw(look.art, "0 0 475 322", time);
+/** The whole picture of a design or of an announcement. `acts` lets it move. */
+export const picture = (look: Pick<Look, "art" | "image">, time: number, acts = false) =>
+    look.image ? own(look.image) : draw(look.art, "0 0 475 322", time, "", acts);
 
 /** The picture beside the text of the widget. `alone` is a message without a code or countdown. */
 export function crop(look: Look, time: number, alone: boolean): string {
     if (look.image) return own(look.image);
     const [phone, wide, tall = wide] = CROP[look.art];
-    const computer = draw(look.art, wide, time, ' class="d"');
+    const acts = look.backdrop !== "none";
+    const computer = draw(look.art, wide, time, ' class="d"', acts);
     if (alone && look.art === "ticket")
         return (
             draw(
@@ -136,7 +141,7 @@ export function crop(look: Look, time: number, alone: boolean): string {
                 ' class="m" style="background:#0a1a35"',
             ).replace("xMidYMid slice", "xMidYMax meet") + computer
         );
-    return draw(look.art, alone ? tall : phone, time, ' class="m"') + computer;
+    return draw(look.art, alone ? tall : phone, time, ' class="m"', acts) + computer;
 }
 
 /** `{year}` in the words of New Year is the year that begins, the same as in its picture. */

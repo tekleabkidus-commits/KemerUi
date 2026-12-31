@@ -3,6 +3,7 @@
  * Like the first ten it is 475 by 322. `tall` pictures go on above and below
  * that, for the phone widget without a code.
  */
+import { ACT } from "./acts";
 import { grad, petal, poly, rnd, svg, year } from "./art-kit";
 
 export const MORE: Record<string, (u: string) => string> = {};
@@ -22,7 +23,10 @@ const fan = (x: number, y: number, s: number, c: string, hair: string) =>`<g tra
 // prettier-ignore
 const cloth = (x: number, y: number, name: string, size: number, fill: string) =>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="${size}" fill="${fill}">${name}</text>`;
 // prettier-ignore
-const tail = (x: number, y: number, h: number, c: string, b: string, flip = 0) =>`<g transform="translate(${x} ${y})${flip?' scale(-1 1)':''}"><path d="M-24 0H24L27 ${h}H-21Z" fill="${c}"/><path d="M8 0H24L27 ${h}H11Z" fill="#000" opacity=".16"/>${[.36,.56,.76].map(k=>`<path d="M${(-24+3*k).toFixed(1)} ${(h*k).toFixed(0)}H${(24+3*k).toFixed(1)}V${(h*k+h*.1).toFixed(0)}H${(-24+3*k).toFixed(1)}Z" fill="${b}"/>`).join('')}<path d="${Array.from({length:7},(_,i)=>`M${-18+i*7} ${h}l1 12`).join('')}" stroke="${b}" stroke-width="4" stroke-linecap="round"/></g>`;
+const tail = (x: number, y: number, h: number, c: string, b: string, flip = 0) =>`<g transform="translate(${x} ${y})${flip?' scale(-1 1)':''}"><g class="lag"><path d="M-24 0H24L27 ${h}H-21Z" fill="${c}"/><path d="M8 0H24L27 ${h}H11Z" fill="#000" opacity=".16"/>${[.36,.56,.76].map(k=>`<path d="M${(-24+3*k).toFixed(1)} ${(h*k).toFixed(0)}H${(24+3*k).toFixed(1)}V${(h*k+h*.1).toFixed(0)}H${(-24+3*k).toFixed(1)}Z" fill="${b}"/>`).join('')}<path d="${Array.from({length:7},(_,i)=>`M${-18+i*7} ${h}l1 12`).join('')}" stroke="${b}" stroke-width="4" stroke-linecap="round"/></g></g>`;
+/* what the fans swing from side to side, around this point */
+// prettier-ignore
+const swing = (kind: string, x: number, y: number, b: string) =>`<g transform="translate(${x} ${y})"><g class="${kind}"><g transform="translate(${-x} ${-y})">${b}</g></g></g>`;
 /* sky above and ground below the picture: only a tall crop shows them */
 // prettier-ignore
 const tall = (a: string, b: string) =>`<path d="M-100-400H575V1H-100Z" fill="${a}"/><path d="M-100 321H575V800H-100Z" fill="${b}"/>`;
@@ -39,13 +43,13 @@ const joy = (id: string) => (u: string) =>{const q=CLUB[id],r=rnd(id.length*37+5
 <g fill="#fff" opacity=".13"><path d="M44 24L-40 322H150ZM431 24L325 322H515ZM44 24L190 322H300ZM431 24L175 322H285Z"/></g>
 ${[44,431].map(x=>`<circle cx="${x}" cy="26" r="62" fill="url(#${u}b)"/><g fill="#fff"><rect x="${x-26}" y="12" width="52" height="28" rx="4" fill="${mix(q.d,'#ffffff',.2)}"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${x-17+(i%3)*17}" cy="${20+(i>2?13:0)}" r="5"/>`).join('')}</g>`).join('')}
 <g fill="${mix(q.d,q.c,.32)}">${Array.from({length:17},(_,i)=>{const x=i*30-4,y=226+(i%3)*9;return `<circle cx="${x}" cy="${y}" r="13"/><path d="M${x-20} 322V${y+26}Q${x} ${y+8} ${x+20} ${y+26}V322Z"/>${i%2?`<path d="M${x-14} ${y+26}L${x-22} ${y-28}M${x+14} ${y+26}L${x+20} ${y-32}" stroke="${mix(q.d,q.c,.32)}" stroke-width="9" stroke-linecap="round"/>`:''}`}).join('')}</g>
-<g stroke-linecap="round" fill="none"><path d="M182 262Q128 214 98 138M293 262Q347 214 377 138" stroke="${q.c}" stroke-width="34"/><path d="M290 268Q352 214 383 142" stroke="#000" stroke-width="10" opacity=".2"/></g>
+${Array.from({length:44},(_,i)=>{const x=r()*475,y=r()*250,a=r()*180,w=5+r()*5,c=[q.b,q.hi,'#ffd75e','#ffffff'][i%4];return (y>66&&y<165&&x>60&&x<415)||(y>150&&x>185&&x<290)?'':`<rect x="${(-w/2).toFixed(1)}" y="${(-w*.7).toFixed(1)}" width="${w.toFixed(1)}" height="${(w*1.4).toFixed(1)}" rx="1.5" fill="${c}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${a.toFixed(0)})"/>`}).join('')}
+${ACT}${swing('sway',237,398,`<g stroke-linecap="round" fill="none"><path d="M182 262Q128 214 98 138M293 262Q347 214 377 138" stroke="${q.c}" stroke-width="34"/><path d="M290 268Q352 214 383 142" stroke="#000" stroke-width="10" opacity=".2"/></g>
 ${fan(237,212,.98,q.c,'#1d100b')}
 ${tail(98,126,104,q.c,q.b)}${tail(377,126,104,q.c,q.b,1)}
 <path d="M74 82Q237 98 401 82V142Q237 158 74 142Z" fill="${q.c}"/><path d="M74 132Q237 148 401 132V142Q237 158 74 142Z" fill="#000" opacity=".2"/><path d="M74 82Q237 98 401 82V88Q237 104 74 88ZM74 126Q237 142 401 126V132Q237 148 74 132Z" fill="${q.b}"/>
 ${cloth(238,113+q.h*.36,q.n,q.h,q.k)}
-${[98,377].map(x=>`<g transform="translate(${x} 112)"><path d="M-20-16Q-20-30-6-30H8Q21-30 21-14V14Q21 30 4 30H-6Q-20 30-20 14Z" fill="#7a4a2a"/><path d="M-20-14H10M-20 0H12M-20 14H10" stroke="#4d2b15" stroke-width="3" stroke-linecap="round"/></g>`).join('')}
-${Array.from({length:44},(_,i)=>{const x=r()*475,y=r()*250,a=r()*180,w=5+r()*5,c=[q.b,q.hi,'#ffd75e','#ffffff'][i%4];return (y>66&&y<165&&x>60&&x<415)||(y>150&&x>185&&x<290)?'':`<rect x="${(-w/2).toFixed(1)}" y="${(-w*.7).toFixed(1)}" width="${w.toFixed(1)}" height="${(w*1.4).toFixed(1)}" rx="1.5" fill="${c}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${a.toFixed(0)})"/>`}).join('')}`)};
+${[98,377].map(x=>`<g transform="translate(${x} 112)"><path d="M-20-16Q-20-30-6-30H8Q21-30 21-14V14Q21 30 4 30H-6Q-20 30-20 14Z" fill="#7a4a2a"/><path d="M-20-14H10M-20 0H12M-20 14H10" stroke="#4d2b15" stroke-width="3" stroke-linecap="round"/></g>`).join('')}`)}`)};
 // prettier-ignore
 const sad = (id: string) => (u: string) =>{const q=CLUB[id],r=rnd(id.length*53+9),n=mix(q.d,'#23344d',.62);return svg(`<defs>${grad(u+'a',[[0,mix(n,'#000000',.25)],[.7,mix(n,'#8fa6c4',.4)],[1,mix(n,'#ffd9a0',.45)]])}<radialGradient id="${u}b"><stop offset="0" stop-color="#ffe3a6" stop-opacity=".95"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient></defs><rect width="475" height="322" fill="url(#${u}a)"/>${tall(mix(n,'#000000',.25),mix(n,'#000000',.32))}<path d="M72 356H260V700H72Z" fill="${mix(q.c,'#101820',.52)}"/><path d="M219 354H399V700H219Z" fill="${mix(q.c,'#101820',.36)}"/>
 <circle cx="396" cy="96" r="104" fill="url(#${u}b)"/><circle cx="396" cy="96" r="25" fill="#fff0c9"/>
@@ -53,10 +57,10 @@ const sad = (id: string) => (u: string) =>{const q=CLUB[id],r=rnd(id.length*53+9
 <path d="M0 214H475V322H0Z" fill="${mix(n,'#000000',.32)}"/><path d="M0 214H475V221H0Z" fill="${mix(n,'#ffffff',.28)}"/>
 <g fill="${mix(n,'#000000',.12)}">${Array.from({length:3},(_,k)=>Array.from({length:14},(_,i)=>`<rect x="${i*36-10+(k%2)*14}" y="${232+k*32}" width="27" height="20" rx="5"/>`).join('')).join('')}</g>
 <g stroke="#d8e6f7" stroke-width="2.4" stroke-linecap="round" opacity=".5">${Array.from({length:46},()=>{const x=r()*400,y=50+r()*250;return `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-5 17"/>`}).join('')}</g>
-${fan(166,166,1.02,mix(q.c,'#101820',.52),'#1d100b')}${fan(309,172,.98,mix(q.c,'#101820',.36),'#2b1a12')}
-${tail(80,224,72,q.c,q.b)}${tail(395,224,72,q.c,q.b,1)}
+${ACT}${swing('lean',237,372,`${fan(166,166,1.02,mix(q.c,'#101820',.52),'#1d100b')}${fan(309,172,.98,mix(q.c,'#101820',.36),'#2b1a12')}`)}
+${swing('flag',237,240,`${tail(80,224,72,q.c,q.b)}${tail(395,224,72,q.c,q.b,1)}
 <path d="M56 226Q58 200 96 202Q237 222 379 202Q417 200 419 226V250Q418 262 400 262Q237 282 75 262Q57 262 56 250Z" fill="${q.c}"/><path d="M57 252Q58 262 75 262Q237 282 400 262Q418 262 419 250Q400 252 237 268Q75 252 57 252Z" fill="#000" opacity=".22"/><path d="M62 212Q70 201 96 202Q237 222 379 202Q405 201 413 212Q402 208 379 209Q237 229 96 209Q72 208 62 212Z" fill="${q.b}"/>
-${cloth(237.5,241+q.z*.33,q.n,q.z,q.k)}`)};
+${cloth(237.5,241+q.z*.33,q.n,q.z,q.k)}`)}`)};
 // prettier-ignore
 for (const id in CLUB) { MORE[id+'-happy']=joy(id);MORE[id+'-sad']=sad(id);CROPS[id+'-happy']=['24 50 388 300','30 24 415 290','108 -40 258 449'];CROPS[id+'-sad']=['72 72 310 240','40 60 395 250','108 -20 258 449']}
 

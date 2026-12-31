@@ -297,3 +297,35 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .y,.g{--p:var(--gb)}
 :is(.w-ucl .wt,.pp-ucl .panel)::before{content:none}
 @container (min-width:700px){.wt::before,.yt::before{inset:-14px -10px}}
+
+/* Football pictures: the ball flies into the goal, and fans swing the name of their club (acts.ts).
+   Everything is in its approved place at 0%. */
+.act{will-change:transform;pointer-events:none}
+.act :is(.bx,.by,.bs,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes){animation:0s linear infinite both;animation-duration:9s}
+.act :is(.gone,.gl,.fl,.rg,.pp-bit,.yes,.cam){opacity:0}
+.act .bx{animation-name:act-bx}.act .by{animation-name:act-by}.act .bs{animation-name:act-bs}
+.act .fresh .bx{opacity:0;animation-name:act-bx-new}.act .fresh .by{animation-name:act-by-new}
+@keyframes act-bx{0%,24%{transform:none;opacity:1}37%,75%{transform:translate(var(--gx),0);opacity:1}79%{transform:translate(var(--gx),0);opacity:0}79.01%{transform:none;opacity:0}81%,100%{transform:none;opacity:1}}
+@keyframes act-bx-new{0%,23.9%{transform:none;opacity:0}24.5%{opacity:1}37%{transform:translate(var(--gx),0);opacity:1}44%{opacity:1}48%,100%{transform:translate(var(--gx),0);opacity:0}}
+@keyframes act-by{0%,24%{transform:none;animation-timing-function:cubic-bezier(.2,.6,.5,1)}31%{transform:translate(0,var(--top));animation-timing-function:cubic-bezier(.5,0,.8,.6)}37%{transform:translate(0,var(--gy));animation-timing-function:ease-in}43%{transform:translate(0,var(--gd));animation-timing-function:ease-out}45%{transform:translate(0,calc(var(--gd) - 7px));animation-timing-function:ease-in}47%,79%{transform:translate(0,var(--gd))}79.01%{transform:translate(0,-190px);animation-timing-function:ease-in}86%{transform:none;animation-timing-function:ease-out}89%{transform:translate(0,-26px);animation-timing-function:ease-in}92%{transform:none;animation-timing-function:ease-out}94%{transform:translate(0,-7px);animation-timing-function:ease-in}96%,100%{transform:none}}
+@keyframes act-by-new{0%,24%{transform:none;animation-timing-function:cubic-bezier(.2,.6,.5,1)}31%{transform:translate(0,var(--top));animation-timing-function:cubic-bezier(.5,0,.8,.6)}37%{transform:translate(0,var(--gy));animation-timing-function:ease-in}43%,100%{transform:translate(0,var(--gd))}}
+@keyframes act-bs{0%,17%{transform:none;animation-timing-function:ease-in-out}20%{transform:rotate(-14deg);animation-timing-function:ease-in}24%{transform:none;animation-timing-function:cubic-bezier(.1,.6,.4,1)}37%{transform:scale(var(--k)) rotate(480deg)}47%,79%{transform:scale(var(--k)) rotate(580deg)}79.01%,100%{transform:none}}
+.act .sh{animation-name:act-sh;opacity:.6}@keyframes act-sh{0%,24%{opacity:.6}28%,80%{opacity:0}86%,100%{opacity:.6}}
+.act .gone{animation-name:act-gone}@keyframes act-gone{0%,24%{opacity:0}25.5%,85%{opacity:1}87%,100%{opacity:0}}
+.act .gl{animation-name:act-gl}@keyframes act-gl{0%,12%{opacity:0}20%,74%{opacity:.95}80%,100%{opacity:0}}
+.act .nt{animation-name:act-nt}@keyframes act-nt{0%,36.8%{transform:none}38.5%{transform:translate(3px,-1px)}40.5%{transform:translate(-2px,1px)}42.5%{transform:translate(1px,0)}45%,100%{transform:none}}
+.act .fl{animation-name:act-fl}@keyframes act-fl{0%,36.6%{transform:scale(.1);opacity:0}38.5%{transform:scale(1);opacity:1}52%,100%{transform:scale(1.15);opacity:0}}
+.act .rg{animation-name:act-rg}@keyframes act-rg{0%,36.9%{transform:scale(.1);opacity:0}37%{transform:scale(.1);opacity:1}51%,100%{transform:scale(1.5);opacity:0}}
+.act .pp-bit{animation-name:act-bit}@keyframes act-bit{0%,36.9%{transform:scale(.2);opacity:0}37.5%{opacity:1;animation-timing-function:cubic-bezier(.1,.7,.3,1)}48%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:1;animation-timing-function:ease-in}66%,100%{transform:translate(var(--dx),calc(var(--dy) + 70px)) rotate(calc(var(--r)*2));opacity:0}}
+.act .yes{animation-name:act-yes}@keyframes act-yes{0%,37%{transform:scale(.2);opacity:0;animation-timing-function:ease-out}41%{transform:scale(1.18) rotate(-5deg);opacity:1}44%{transform:scale(1) rotate(-3deg)}54%{transform:scale(1.06) rotate(2deg)}66%{transform:scale(1) rotate(-3deg);opacity:1}70%,100%{transform:scale(.8);opacity:0}}
+.act .cam{animation:act-cam 4s linear var(--d) infinite}@keyframes act-cam{0%,90%{opacity:0}94%{opacity:1}100%{opacity:0}}
+.act :is(.sway,.lean,.flag,.lag){animation:act-sway 3s ease-in-out -1.5s infinite alternate}
+@keyframes act-sway{from{transform:rotate(calc(var(--a)*-1)) translate(calc(var(--m)*-1),0)}to{transform:rotate(var(--a)) translate(var(--m),0)}}
+.act .sway{--a:4deg;--m:0px}.act .flag{--a:4.5deg;--m:13px}.act .lean{--a:1.4deg;--m:3px}.act .lag{--a:8deg;--m:0px;animation-delay:-1.05s}
+:is([data-rest],.fx-rest) .act *{animation-play-state:paused}
+/* Less motion: no flying ball and no burst. The ball and the scarf move a little, in their place. */
+@media (prefers-reduced-motion:reduce){
+.act :is(.bx,.by,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes,.cam){animation:none}
+.act .bs{animation:act-sway 4s ease-in-out -2s infinite alternate;--a:7deg;--m:0px}
+.act :is(.sway,.flag,.lean,.lag){animation-duration:5s;animation-delay:-2.5s}.act .sway{--a:1.6deg}.act .flag{--a:1.8deg;--m:5px}.act .lag{--a:3deg}
+}
