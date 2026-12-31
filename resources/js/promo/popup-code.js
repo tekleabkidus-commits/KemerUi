@@ -15,7 +15,7 @@
 (function (KEMER) {
   var mark = document.getElementById('kemerPromo');
   if (!mark) return;
-  var home = new URL(KEMER).origin, WAIT = 8000, kemer = window.kemerPlayer;
+  var home = new URL(KEMER).origin, WAIT = 15000, kemer = window.kemerPlayer;
   mark.id = '';
 
   /* ---- the website's own pop-up ---- */

@@ -19,7 +19,7 @@ const visible = (page) =>
 const opens = (page) =>
     page
         .waitForFunction((id) => document.querySelector(id)?.style.opacity === "1", overlay, {
-            timeout: 12000,
+            timeout: 20000,
         })
         .then(
             () => true,

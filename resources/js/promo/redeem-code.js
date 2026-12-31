@@ -42,7 +42,8 @@
   }
   /* What is live for everybody, and how the website's own form is filled in. */
   function state(fresh) {
-    if (!last || fresh || Date.now() - asked > 60000) {
+    /* The parts of this script ask at the same moment, and share one answer. */
+    if (!last || Date.now() - asked > (fresh ? 1500 : 60000)) {
       asked = Date.now();
       last = get('/state'); last.catch(function () { last = null; });
     }
