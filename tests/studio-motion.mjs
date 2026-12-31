@@ -154,7 +154,7 @@ try {
     for (const [file, name, part] of [
         ["M01_hero", "fireworks", ".burst"],
         ["M07_payment_actions", "coins", ".coin"],
-        ["M14_countdown", "lanterns", ".lantern"],
+        ["M14_countdown", "lanterns", ".lantern"], ["M16_social_strip", "money", ".note"], ["M04_promotion_collection", "confetti", ".bit"], ["M10_rich_text", "snow", ".flake"], ["M28_sticky_actions", "hearts", ".heart"],
     ]) {
         const module = read("contracts/examples/modules/" + file + ".json");
         if (file === "M01_hero") {
@@ -181,6 +181,7 @@ try {
             () => !document.querySelector(".fx-place").classList.contains("fx-rest"),
         );
         assert.equal(await playing(), "running", file);
+        for (const [w, h] of [[1100, 500], [390, 620]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(900); fs.mkdirSync("sec", { recursive: true }); await page.screenshot({ path: `sec/${file}-${w}.jpg`, type: "jpeg", quality: 80 }); }
         const behind = await layer.evaluate((element) => {
             const box = element.parentElement.getBoundingClientRect();
             const own = element.getBoundingClientRect();
