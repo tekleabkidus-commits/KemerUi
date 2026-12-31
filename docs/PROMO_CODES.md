@@ -18,9 +18,9 @@ What shows together is **slides in one pop-up**: announcements first, then perso
 
 ## Designs
 
-The ready designs are in groups: football, holidays and other. Football has five clubs, each with a happy and a sad bonus, a match day and the Champions League. No crest, kit, sponsor or player is drawn. A design has words for a bonus and words for a wish without a code. Its shape, colors, words and picture can be changed, and it can be copied.
+The ready designs are in groups: football, holidays and other. Football has five clubs, each with a happy and a sad bonus, a match day and five nights of the Champions League. No crest, kit, sponsor or player is drawn. A design has words for a bonus and words for a wish without a code. Its shape, colors, words and picture can be changed, and it can be copied.
 
-`contracts/promo_defaults.json` holds the ready designs. A brand that already has settings gets the designs of a newer round once, listed in `contracts/promo_ready.json`, and keeps every change of its own. The night stadium is a picture in `resources/js/promo/scenes`. The browser loads it only while a design with it shows. Another design in the same stadium needs its own picture, one line in `art-more.ts`, and the shape `ucl`.
+`contracts/promo_defaults.json` holds the ready designs. A brand that already has settings gets the designs of a newer round once, listed in `contracts/promo_ready.json`, and keeps every change of its own. The nights of the Champions League are pictures in `resources/js/promo/scenes`. The browser loads those of a design only while that design shows. Another night needs its own pictures, one line in `art-more.ts`, its colors in `promo.css`, and the shape `ucl`.
 
 ## Holidays
 
@@ -40,11 +40,31 @@ The list is visible only to people who may publish. A website gets the codes of 
 
 **How a player is known.** The Redeem script reads the ID from the `player` item that the website keeps in the browser, or from the ID that the website shows. It reads nothing else from that item: no name, no email and no sign-in. It asks again when the player signs in or out.
 
-**What this can't prevent.** A browser can claim any player ID. So an answer holds only the bonus itself, one phone may name only a few IDs in an hour, and a mobile network has a wider limit. What really protects a bonus is that the betting website accepts each code once. A report that a code was redeemed counts only for a code that it spells out, so nobody can remove the codes of others without knowing them.
+**What this can't prevent.** A browser can claim any player ID. So an answer holds only the bonus itself, one phone may name only a few IDs in an hour, and a mobile network has a wider limit. What really protects a bonus is that the betting website accepts each code once. A report about a code counts only for a code that it spells out, so nobody can remove the codes of others without knowing them.
 
 ## A redeemed code goes away
 
-When the website's own form gives an answer that is filled in under Settings, the code disappears for that player on every device. This also works when the player types the code into that form without our button. For a personal code it means that the code is over. A code for everyone goes away for that player only. An answer that isn't filled in changes nothing.
+The website answers in two ways, as it was seen with real codes on December 31, 2026:
+
+- **It worked:** a window over its form, with a picture, a line and a button. Its words depend on the bonus and the language, so the script looks at the window and not at the words. It counts only for a player who is signed in, and not when the window asks for something. The switch for it is under Settings.
+- **It didn't work:** one line, "The promo code does not exist", for a code that is wrong, over or already taken. Nobody can tell these apart, so no text of ours says which one it was.
+
+| Answer | A personal code | A code for everyone |
+| --- | --- | --- |
+| It worked | It is over, on every device | It goes away for that player, on every device |
+| It didn't work | It is over too. **Show again** in the list brings it back | It stays in the widget, and the pop-up doesn't open for it again |
+
+This also works when the player types the code into the website's form without our button. Other words can be filled in under Settings, and an answer that isn't known changes nothing.
+
+## Results, and a code that fails
+
+**Results** shows for each code of the last 90 days how many saw it, pressed Redeem, got the bonus and were refused. The personal codes are one line. Each browser says "seen" and "pressed" once for each code, a little later than it happens, and the server only adds one to a number. "Got the bonus" and "didn't work" come from the website's answers to players who are signed in. A redeem where the script isn't running is not in it, and a browser can send false numbers, so it is not a report about money.
+
+When the website refuses a live code for five different players one after the other, and nobody has got the bonus since, Promo codes warns and offers to stop it. It never stops a code by itself.
+
+## A test on the real website
+
+A test is never needed. **Test** beside a code or an announcement, or **Add as a test** for a new code, shows it for an hour on the real website to the player IDs under **Settings › Test players**, whatever its schedule says. Nobody else sees it. Redeem uses the real code. A test isn't in the results and changes nothing for other players. It ends when the website says that the code worked, after the hour, or with **Stop test**. Switching the code on shows it to everybody, as always.
 
 ## The clock and the secret
 
@@ -70,7 +90,7 @@ The pop-up closes with X, with a tap outside and with Esc. It opens only after t
 
 1. The player taps Redeem once.
 2. The script on the website opens the website's own promo form, fills in the code and presses its button, once. It never tries again by itself.
-3. The website shows its own answer. The widget shows a result only when the words of the website match one of the **answers** in Settings. Every other answer reads "see the result in the website's window".
+3. The website shows its own answer. The widget says that it worked, or that it didn't, only for the answers above. Every other answer reads "see the result in the website's window".
 
 The script never reads or sends the sign-in of the player, and never calls the website's own server. It listens only to Kemer UI's address and to frames that are really ours, and it accepts only a code that shows at that moment. When the player isn't signed in, the website shows its sign-in and the widget claims nothing.
 
@@ -85,6 +105,8 @@ For staff, under `/api/v1/studio/brands/{brand}/`:
 - `PUT/DELETE promo/codes/{id}`: one code, with `If-Match`.
 - `GET promo/holidays`: the holidays to warn about. `DELETE promo/holidays/{holiday}`: not this time.
 - `GET/PUT promo/personal`: the switch, the days, the words of the three designs, and the players that a search finds.
+- `GET promo/results`: the numbers of each code.
+- `PUT promo/testers`, `POST/DELETE promo/tests/{item}`: who sees a test, and a test of a code or an announcement.
 - `POST promo/personal/codes`: the good rows of a file. `PUT/DELETE promo/personal/codes/{id}`: one of them.
 
 For websites, under `/embed/promo/{brand}/`, never stored by a cache:
@@ -93,11 +115,12 @@ For websites, under `/embed/promo/{brand}/`, never stored by a cache:
 - `view`: what the widget shows now, and when that changes.
 - `player`: the same for one player ID, sent in the body and never in the address.
 - `redeemed`: the website has answered a code.
+- `count`: one more browser has seen a code or pressed Redeem.
 - `widget`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
 
 ## Going live
 
-Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players` and `promo_redeemed`. Neither changes another table or an existing page. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
+Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
 
 ## Checks
 

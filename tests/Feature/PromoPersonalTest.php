@@ -255,7 +255,7 @@ class PromoPersonalTest extends BrandCase
         return collect($this->getJson($this->url.'/promo')->assertOk()->json('codes'))->map(fn ($c) => (object) $c)->firstWhere('code', $code);
     }
 
-    private function count(string $id, string $step, array $headers = [])
+    private function tally(string $id, string $step, array $headers = [])
     {
         return $this->post('/embed/promo/'.$this->brand.'/count', ['code' => $id, 'step' => $step], $headers);
     }
@@ -286,11 +286,11 @@ class PromoPersonalTest extends BrandCase
         $all = $this->one('ALL1')->id;
         $mine = $this->player('10000001')->json('mine.0.id');
         foreach ([[$all, 'seen'], [$all, 'seen'], [$all, 'seen'], [$all, 'pressed'], [$mine, 'seen'], [$mine, 'pressed'], [$mine, 'seen']] as [$id, $step]) {
-            $this->count($id, $step)->assertNoContent();
+            $this->tally($id, $step)->assertNoContent();
         }
-        $this->count($all, 'won')->assertUnprocessable();
-        $this->count('nothing', 'seen')->assertUnprocessable();
-        $this->count($all, 'seen', ['Origin' => 'https://other.example'])->assertForbidden();
+        $this->tally($all, 'won')->assertUnprocessable();
+        $this->tally('nothing', 'seen')->assertUnprocessable();
+        $this->tally($all, 'seen', ['Origin' => 'https://other.example'])->assertForbidden();
         $this->report('10000001', 'ALL1');
         $this->report('10000002', 'ALL1', 'fail');
         $this->report('10000001', 'MINE1');
@@ -345,7 +345,7 @@ class PromoPersonalTest extends BrandCase
             $this->assertStringNotContainsString('TRY1', $this->get('/embed/promo/'.$this->brand.'/'.$page)->assertOk()->getContent());
         }
         // Nothing of it is in the results, also when it works. Then the test is over.
-        $this->count($id, 'seen')->assertNoContent();
+        $this->tally($id, 'seen')->assertNoContent();
         $this->report('10000001', 'TRY1', 'fail')->assertNoContent();
         $this->getJson($this->url.'/promo')->assertJsonPath("tests.$id.result", 'fail');
         $this->player('10000001')->assertJsonPath('views.0.code', 'TRY1');
