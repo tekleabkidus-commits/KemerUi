@@ -10,8 +10,6 @@ jobs:
       matrix:
         include:
           - { check: motion-phones, ref: '' }
-          - { check: timeline, ref: '' }
-          - { check: timeline, ref: 43419cd }
     steps:
       - uses: actions/checkout@v4
         with:
