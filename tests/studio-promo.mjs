@@ -491,8 +491,12 @@ await run("promo", async (passed, picture) => {
             .isChecked(),
         true,
     );
+    await page.getByLabel("Before the time left").fill("ያበቃል በ");
+    await page.getByLabel("It worked", { exact: true }).fill("ገብቷል!");
+    await page.locator(".res.ok").getByText("ገብቷል!").first().waitFor();
     await save();
-    const { redeem, settings } = (await promo()).document;
+    const { redeem, settings, words } = (await promo()).document;
+    assert.deepEqual(words, { ends: "ያበቃል በ", ok: "ገብቷል!" });
     assert.deepEqual(redeem.answers[1], { text: "already been used", result: "used" });
     assert.equal(settings.popup, "every_visit");
     await picture(page, "settings");

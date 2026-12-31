@@ -181,10 +181,24 @@ await run("personal", async (passed, picture) => {
     await tab(page, "Bonus waiting");
     await page.getByLabel("Title", { exact: true }).fill("አዲስ ርዕስ");
     await phone.getByText("አዲስ ርዕስ").waitFor();
+    await page.getByLabel("Moving background").selectOption({ label: "Money rain" });
+    await phone.locator(".fx .note").first().waitFor({ state: "attached" });
+    await page.getByLabel("Background color").fill("#102030");
+    assert.equal(
+        await phone
+            .locator(".g-gem")
+            .evaluate((element) => getComputedStyle(element).backgroundColor),
+        "rgb(16, 32, 48)",
+    );
+    await picture(page, "changed-look");
     await button(page, "Save the changes").click();
     await button(page, "Save the changes").waitFor({ state: "detached" });
-    assert.equal((await list()).words.gem.title, "አዲስ ርዕስ");
-    passed("three designs show every state, and their words can be changed");
+    const { gem } = (await list()).words;
+    assert.deepEqual(
+        [gem.title, gem.background, gem.backdrop],
+        ["አዲስ ርዕስ", "#102030", "money"],
+    );
+    passed("three designs show every state, and their words, colors and movement can be changed");
 
     // What one player sees, on a made-up website. No real code is touched.
     await tab(page, "Excel upload");
