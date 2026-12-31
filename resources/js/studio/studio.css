@@ -2076,6 +2076,8 @@ body {
         }
         .k-promo-acts {
             grid-column: 2;
+            flex-wrap: wrap;
+            min-width: 0;
         }
         .k-promo-gap {
             padding-left: 70px;
