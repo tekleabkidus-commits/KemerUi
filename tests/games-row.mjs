@@ -339,7 +339,9 @@ try {
         await rail(page).press("ArrowRight");
         await page.waitForTimeout(700);
         const pressed = await left(page);
-        assert.ok(pressed > focused && pressed - focused <= pitch + 2, "one card by key");
+        // Counted within one round of the row.
+        const further = (pressed - focused + 2 * lap) % lap;
+        assert.ok(further > 0 && further <= pitch + 2, "one card by key, " + further);
         await rail(page).press("ArrowLeft");
         await rail(page).press("ArrowLeft");
         await page.waitForTimeout(700);
