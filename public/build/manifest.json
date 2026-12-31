@@ -1,0 +1,245 @@
+{
+  "_backdrop-DcPueyOi.js": {
+    "file": "assets/backdrop-DcPueyOi.js",
+    "name": "backdrop"
+  },
+  "_fonts-CleM25l0.css": {
+    "file": "assets/fonts-CleM25l0.css",
+    "src": "_fonts-CleM25l0.css"
+  },
+  "_fonts-D75n66mV.js": {
+    "file": "assets/fonts-D75n66mV.js",
+    "name": "fonts",
+    "imports": [
+      "_backdrop-DcPueyOi.js"
+    ],
+    "css": [
+      "assets/fonts-CleM25l0.css"
+    ],
+    "assets": [
+      "assets/ball-DLloxz38.webp",
+      "assets/ucl-pitch-Cert4GcI.webp",
+      "assets/ucl-knockout-pitch-Vgpiqw5Z.webp",
+      "assets/ucl-final-pitch-CkdhT7X1.webp",
+      "assets/ucl-scene-pLKFXZ45.webp",
+      "assets/ucl-tonight-scene-C-yZB-c0.webp",
+      "assets/ucl-week-scene-Cd85C4oj.webp",
+      "assets/ucl-knockout-scene-DI5fetnJ.webp",
+      "assets/ucl-final-scene-Eq01GH1p.webp",
+      "assets/noto-sans-ethiopic-DqhinWt5.woff2",
+      "assets/noto-serif-ethiopic-800-DMVYLQVy.woff2",
+      "assets/sora-latin-BUlRykrX.woff2",
+      "assets/noto-sans-ethiopic-latin-DaEnCI2m.woff2",
+      "assets/noto-serif-ethiopic-800-latin-rOW1zWIF.woff2",
+      "assets/playfair-display-latin-BOwq7MWX.woff2"
+    ]
+  },
+  "_render-DFrd-Gkr.js": {
+    "file": "assets/render-DFrd-Gkr.js",
+    "name": "render",
+    "imports": [
+      "_backdrop-DcPueyOi.js"
+    ],
+    "css": [
+      "assets/render-MvrZSC9O.css"
+    ]
+  },
+  "_render-MvrZSC9O.css": {
+    "file": "assets/render-MvrZSC9O.css",
+    "src": "_render-MvrZSC9O.css"
+  },
+  "node_modules/@fontsource-variable/geist/files/geist-cyrillic-ext-wght-normal.woff2": {
+    "file": "assets/geist-cyrillic-ext-wght-normal-BOzIcAHo.woff2",
+    "src": "node_modules/@fontsource-variable/geist/files/geist-cyrillic-ext-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/geist/files/geist-cyrillic-wght-normal.woff2": {
+    "file": "assets/geist-cyrillic-wght-normal-zH2VbvRe.woff2",
+    "src": "node_modules/@fontsource-variable/geist/files/geist-cyrillic-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/geist/files/geist-extra-wght-normal.woff2": {
+    "file": "assets/geist-extra-wght-normal-DBO0J6kL.woff2",
+    "src": "node_modules/@fontsource-variable/geist/files/geist-extra-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2": {
+    "file": "assets/geist-latin-ext-wght-normal-uV_q8Aq_.woff2",
+    "src": "node_modules/@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2": {
+    "file": "assets/geist-latin-wght-normal-BQdwXu15.woff2",
+    "src": "node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/geist/files/geist-vietnamese-wght-normal.woff2": {
+    "file": "assets/geist-vietnamese-wght-normal-DvJVCQGu.woff2",
+    "src": "node_modules/@fontsource-variable/geist/files/geist-vietnamese-wght-normal.woff2"
+  },
+  "resources/js/admin.tsx": {
+    "file": "assets/admin-JtyTZDJ7.js",
+    "name": "admin",
+    "src": "resources/js/admin.tsx",
+    "isEntry": true,
+    "imports": [
+      "_render-DFrd-Gkr.js",
+      "_backdrop-DcPueyOi.js",
+      "_fonts-D75n66mV.js"
+    ],
+    "css": [
+      "assets/admin-CQeqvYqw.css"
+    ],
+    "assets": [
+      "assets/personal-codes-sample-DjXXQxIq.xlsx",
+      "assets/ucl-sky-CQjVDSRY.webp",
+      "assets/ucl-sky-tall-f01KBTjX.webp",
+      "assets/ucl-tonight-sky-tall-BSfsK40S.webp",
+      "assets/ucl-tonight-sky-C_yxO0bi.webp",
+      "assets/ucl-week-sky-tall-DIvVzBUd.webp",
+      "assets/ucl-week-sky-D4JECE2z.webp",
+      "assets/ucl-knockout-sky-tall-Dssx2E_3.webp",
+      "assets/ucl-knockout-sky-CAlDA_Rq.webp",
+      "assets/ucl-final-sky-tall-X4ib2rp2.webp",
+      "assets/ucl-final-sky-CehbKuOV.webp",
+      "assets/geist-cyrillic-wght-normal-zH2VbvRe.woff2",
+      "assets/geist-cyrillic-ext-wght-normal-BOzIcAHo.woff2",
+      "assets/geist-latin-ext-wght-normal-uV_q8Aq_.woff2",
+      "assets/geist-vietnamese-wght-normal-DvJVCQGu.woff2",
+      "assets/geist-latin-wght-normal-BQdwXu15.woff2",
+      "assets/geist-extra-wght-normal-DBO0J6kL.woff2"
+    ]
+  },
+  "resources/js/promo/fonts/noto-sans-ethiopic-latin.woff2": {
+    "file": "assets/noto-sans-ethiopic-latin-DaEnCI2m.woff2",
+    "src": "resources/js/promo/fonts/noto-sans-ethiopic-latin.woff2"
+  },
+  "resources/js/promo/fonts/noto-sans-ethiopic.woff2": {
+    "file": "assets/noto-sans-ethiopic-DqhinWt5.woff2",
+    "src": "resources/js/promo/fonts/noto-sans-ethiopic.woff2"
+  },
+  "resources/js/promo/fonts/noto-serif-ethiopic-800-latin.woff2": {
+    "file": "assets/noto-serif-ethiopic-800-latin-rOW1zWIF.woff2",
+    "src": "resources/js/promo/fonts/noto-serif-ethiopic-800-latin.woff2"
+  },
+  "resources/js/promo/fonts/noto-serif-ethiopic-800.woff2": {
+    "file": "assets/noto-serif-ethiopic-800-DMVYLQVy.woff2",
+    "src": "resources/js/promo/fonts/noto-serif-ethiopic-800.woff2"
+  },
+  "resources/js/promo/fonts/playfair-display-latin.woff2": {
+    "file": "assets/playfair-display-latin-BOwq7MWX.woff2",
+    "src": "resources/js/promo/fonts/playfair-display-latin.woff2"
+  },
+  "resources/js/promo/fonts/sora-latin.woff2": {
+    "file": "assets/sora-latin-BUlRykrX.woff2",
+    "src": "resources/js/promo/fonts/sora-latin.woff2"
+  },
+  "resources/js/promo/frame.ts": {
+    "file": "assets/frame-CV1zDlxf.js",
+    "name": "frame",
+    "src": "resources/js/promo/frame.ts",
+    "isEntry": true,
+    "imports": [
+      "_fonts-D75n66mV.js"
+    ],
+    "css": [
+      "assets/frame-BWym6S3f.css"
+    ],
+    "assets": [
+      "assets/ucl-sky-CQjVDSRY.webp",
+      "assets/ucl-sky-tall-f01KBTjX.webp",
+      "assets/ucl-tonight-sky-tall-BSfsK40S.webp",
+      "assets/ucl-tonight-sky-C_yxO0bi.webp",
+      "assets/ucl-week-sky-tall-DIvVzBUd.webp",
+      "assets/ucl-week-sky-D4JECE2z.webp",
+      "assets/ucl-knockout-sky-tall-Dssx2E_3.webp",
+      "assets/ucl-knockout-sky-CAlDA_Rq.webp",
+      "assets/ucl-final-sky-tall-X4ib2rp2.webp",
+      "assets/ucl-final-sky-CehbKuOV.webp"
+    ]
+  },
+  "resources/js/promo/personal-codes-sample.xlsx": {
+    "file": "assets/personal-codes-sample-DjXXQxIq.xlsx",
+    "src": "resources/js/promo/personal-codes-sample.xlsx"
+  },
+  "resources/js/promo/scenes/ball.webp": {
+    "file": "assets/ball-DLloxz38.webp",
+    "src": "resources/js/promo/scenes/ball.webp"
+  },
+  "resources/js/promo/scenes/ucl-final-pitch.webp": {
+    "file": "assets/ucl-final-pitch-CkdhT7X1.webp",
+    "src": "resources/js/promo/scenes/ucl-final-pitch.webp"
+  },
+  "resources/js/promo/scenes/ucl-final-scene.webp": {
+    "file": "assets/ucl-final-scene-Eq01GH1p.webp",
+    "src": "resources/js/promo/scenes/ucl-final-scene.webp"
+  },
+  "resources/js/promo/scenes/ucl-final-sky-tall.webp": {
+    "file": "assets/ucl-final-sky-tall-X4ib2rp2.webp",
+    "src": "resources/js/promo/scenes/ucl-final-sky-tall.webp"
+  },
+  "resources/js/promo/scenes/ucl-final-sky.webp": {
+    "file": "assets/ucl-final-sky-CehbKuOV.webp",
+    "src": "resources/js/promo/scenes/ucl-final-sky.webp"
+  },
+  "resources/js/promo/scenes/ucl-knockout-pitch.webp": {
+    "file": "assets/ucl-knockout-pitch-Vgpiqw5Z.webp",
+    "src": "resources/js/promo/scenes/ucl-knockout-pitch.webp"
+  },
+  "resources/js/promo/scenes/ucl-knockout-scene.webp": {
+    "file": "assets/ucl-knockout-scene-DI5fetnJ.webp",
+    "src": "resources/js/promo/scenes/ucl-knockout-scene.webp"
+  },
+  "resources/js/promo/scenes/ucl-knockout-sky-tall.webp": {
+    "file": "assets/ucl-knockout-sky-tall-Dssx2E_3.webp",
+    "src": "resources/js/promo/scenes/ucl-knockout-sky-tall.webp"
+  },
+  "resources/js/promo/scenes/ucl-knockout-sky.webp": {
+    "file": "assets/ucl-knockout-sky-CAlDA_Rq.webp",
+    "src": "resources/js/promo/scenes/ucl-knockout-sky.webp"
+  },
+  "resources/js/promo/scenes/ucl-pitch.webp": {
+    "file": "assets/ucl-pitch-Cert4GcI.webp",
+    "src": "resources/js/promo/scenes/ucl-pitch.webp"
+  },
+  "resources/js/promo/scenes/ucl-scene.webp": {
+    "file": "assets/ucl-scene-pLKFXZ45.webp",
+    "src": "resources/js/promo/scenes/ucl-scene.webp"
+  },
+  "resources/js/promo/scenes/ucl-sky-tall.webp": {
+    "file": "assets/ucl-sky-tall-f01KBTjX.webp",
+    "src": "resources/js/promo/scenes/ucl-sky-tall.webp"
+  },
+  "resources/js/promo/scenes/ucl-sky.webp": {
+    "file": "assets/ucl-sky-CQjVDSRY.webp",
+    "src": "resources/js/promo/scenes/ucl-sky.webp"
+  },
+  "resources/js/promo/scenes/ucl-tonight-scene.webp": {
+    "file": "assets/ucl-tonight-scene-C-yZB-c0.webp",
+    "src": "resources/js/promo/scenes/ucl-tonight-scene.webp"
+  },
+  "resources/js/promo/scenes/ucl-tonight-sky-tall.webp": {
+    "file": "assets/ucl-tonight-sky-tall-BSfsK40S.webp",
+    "src": "resources/js/promo/scenes/ucl-tonight-sky-tall.webp"
+  },
+  "resources/js/promo/scenes/ucl-tonight-sky.webp": {
+    "file": "assets/ucl-tonight-sky-C_yxO0bi.webp",
+    "src": "resources/js/promo/scenes/ucl-tonight-sky.webp"
+  },
+  "resources/js/promo/scenes/ucl-week-scene.webp": {
+    "file": "assets/ucl-week-scene-Cd85C4oj.webp",
+    "src": "resources/js/promo/scenes/ucl-week-scene.webp"
+  },
+  "resources/js/promo/scenes/ucl-week-sky-tall.webp": {
+    "file": "assets/ucl-week-sky-tall-DIvVzBUd.webp",
+    "src": "resources/js/promo/scenes/ucl-week-sky-tall.webp"
+  },
+  "resources/js/promo/scenes/ucl-week-sky.webp": {
+    "file": "assets/ucl-week-sky-D4JECE2z.webp",
+    "src": "resources/js/promo/scenes/ucl-week-sky.webp"
+  },
+  "resources/js/public.tsx": {
+    "file": "assets/public-CbaW3LIW.js",
+    "name": "public",
+    "src": "resources/js/public.tsx",
+    "isEntry": true,
+    "imports": [
+      "_render-DFrd-Gkr.js"
+    ]
+  }
+}
