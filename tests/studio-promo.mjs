@@ -226,7 +226,7 @@ await run("promo", async (passed, picture) => {
         await page.getByRole("img", { name }).getByText("መልካም የጥምቀት በዓል!").waitFor();
     // Another design brings its own words to a wish that nobody has changed.
     await holiday("Mawlid").locator("summary").click();
-    await holiday("Mawlid").getByLabel("Design").selectOption("fitr");
+    await holiday("Mawlid").getByRole("combobox").selectOption("fitr");
     assert.equal(
         await holiday("Mawlid").getByLabel("Wish", { exact: true }).inputValue(),
         "ኢድ ሙባረክ!",
