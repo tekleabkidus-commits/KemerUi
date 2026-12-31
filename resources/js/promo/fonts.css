@@ -1,0 +1,4 @@
+/* Bundled fonts of the promo designs, under the SIL Open Font License beside them. */
+@font-face{font-family:"Noto Sans Ethiopic";font-weight:500 800;font-display:swap;src:url("./fonts/noto-sans-ethiopic.woff2") format("woff2");unicode-range:U+030E,U+1200-1399,U+2D80-2DDE,U+AB01-AB2E}
+@font-face{font-family:"Noto Serif Ethiopic";font-weight:800;font-display:swap;src:url("./fonts/noto-serif-ethiopic-800.woff2") format("woff2");unicode-range:U+030E,U+1200-1399,U+2D80-2DDE,U+AB01-AB2E}
+@font-face{font-family:Sora;font-weight:700 800;font-display:swap;src:url("./fonts/sora-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+2000-206F}

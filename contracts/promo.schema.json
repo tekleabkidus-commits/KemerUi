@@ -1,0 +1,457 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.example/contracts/promo.schema.json",
+  "title": "Promo code settings",
+  "description": "What the Promo codes place keeps for one brand, apart from the codes themselves. Codes are rows of promo_codes, so that a code that has not started never travels with these settings.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "designs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Design"
+      },
+      "minItems": 1,
+      "maxItems": 60
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 50
+    },
+    "messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "soon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 34
+        },
+        "empty": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 34
+        },
+        "empty_line": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "design": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "soon",
+        "empty",
+        "empty_line",
+        "design"
+      ]
+    },
+    "holidays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "line": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 60
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+          },
+          "design": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "title",
+          "line",
+          "from",
+          "to",
+          "design"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 60
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "show_end": {
+          "type": "boolean"
+        },
+        "show_amount_before": {
+          "type": "boolean"
+        },
+        "popup": {
+          "enum": [
+            "new_code",
+            "every_visit"
+          ]
+        }
+      },
+      "required": [
+        "show_end",
+        "show_amount_before",
+        "popup"
+      ]
+    },
+    "redeem": {
+      "$ref": "#/$defs/Redeem"
+    },
+    "notice": {
+      "$ref": "#/$defs/Notice"
+    }
+  },
+  "required": [
+    "enabled",
+    "designs",
+    "rules",
+    "messages",
+    "holidays",
+    "settings",
+    "redeem",
+    "notice"
+  ],
+  "$defs": {
+    "Design": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "from": {
+          "enum": [
+            "ticket",
+            "genna",
+            "adey",
+            "match",
+            "clock",
+            "timket",
+            "fasika",
+            "meskel",
+            "coffee",
+            "cash"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "about": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "line": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "button": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "shape": {
+          "enum": [
+            "ticket",
+            "genna",
+            "adey",
+            "match",
+            "clock",
+            "timket",
+            "fasika",
+            "meskel",
+            "coffee",
+            "cash"
+          ]
+        },
+        "art": {
+          "enum": [
+            "ticket",
+            "genna",
+            "adey",
+            "match",
+            "clock",
+            "timket",
+            "fasika",
+            "meskel",
+            "coffee",
+            "cash"
+          ]
+        },
+        "image": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "title": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "code_box": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "button": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "button_text": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            }
+          },
+          "required": [
+            "background",
+            "text",
+            "title",
+            "code_box",
+            "code",
+            "button",
+            "button_text"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "name",
+        "about",
+        "title",
+        "line",
+        "button",
+        "shape",
+        "art",
+        "image",
+        "colors"
+      ]
+    },
+    "Redeem": {
+      "description": "How a player uses the code. The route, the selectors and the site's own words belong to the betting website, whose provider can change them.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "site",
+            "copy"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(https://[^\\s\"'<>\\\\]+)?$"
+        },
+        "open": {
+          "enum": [
+            "same",
+            "new"
+          ]
+        },
+        "route": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^(/[A-Za-z0-9_-]+)*/popup/[A-Za-z0-9_-]+$"
+        },
+        "box": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "button": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 4,
+                "maxLength": 200
+              },
+              "result": {
+                "enum": [
+                  "ok",
+                  "used",
+                  "expired",
+                  "fail"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "result"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "mode",
+        "url",
+        "open",
+        "route",
+        "box",
+        "button",
+        "message",
+        "answers"
+      ]
+    },
+    "Notice": {
+      "description": "A message in a pop-up of its own. It can only be switched on with the Telegram account that players must use.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "image": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "footer": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "account": {
+          "type": "string",
+          "pattern": "^([A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9])?$"
+        },
+        "button": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "popup": {
+          "enum": [
+            "once",
+            "every_visit"
+          ]
+        }
+      },
+      "required": [
+        "enabled",
+        "title",
+        "text",
+        "image",
+        "footer",
+        "account",
+        "button",
+        "popup"
+      ]
+    }
+  }
+}

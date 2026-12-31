@@ -31,6 +31,7 @@ import { DraftBar } from "./draft-bar";
 import { useQuery } from "./hooks";
 import { cardsOf, PageSettings, SectionSettings, useLocate } from "./inspector";
 import { ItemMenu, visual } from "./item-menu";
+import { PromoSection } from "./promo";
 import { PublishButton, standing, usePublish } from "./publish";
 import { Share } from "./share";
 import { asPage, snapshot } from "./thumb";
@@ -106,6 +107,8 @@ function useContextOf(document: Data, wants: Record<string, boolean>) {
         settings: settings!,
         zone: studio.zone,
         open: studio.open,
+        promo: () => studio.go("promo"),
+        brand: studio.brand!.id,
         lang: "en",
         pages: merge(pages.list.items, refs.pages),
         pagesSearch: pages.list.controls,
@@ -139,7 +142,7 @@ function AddSection({
     close: () => void;
 }) {
     const { base } = useStudio();
-    const [tab, setTab] = useState<"sections" | "designs" | "shared" | "blocks">("sections");
+    const [tab, setTab] = useState<"sections" | "designs" | "shared" | "promo" | "blocks">("sections");
     const [term, setTerm] = useState("");
     const mine = useChoices(tab === "shared" ? base + "modules?picker=1" : "", "shared sections");
     return (
@@ -157,6 +160,7 @@ function AddSection({
                         ["sections", "Sections"],
                         ["designs", "Ready designs"],
                         ["shared", "Shared sections"],
+                        ["promo", "Promo code"],
                         ["blocks", "Layout"],
                     ]}
                 />
@@ -171,6 +175,8 @@ function AddSection({
             </div>
             {tab === "sections" || tab === "designs" ? (
                 <ModulePicker filter={term} view={tab} onAdd={add} />
+            ) : tab === "promo" ? (
+                <PromoSection add={() => add({ id: crypto.randomUUID(), kind: "promo_widget" })} />
             ) : tab === "blocks" ? (
                 <div className="k-tiles">
                     {blocks.map(([type, name, note]) => (
@@ -571,7 +577,7 @@ function VisualEditor({ initial }: { initial: Data }) {
           })
         : { live: false, text: "" };
     const picture = useMemo(
-        () => snapshot(asPage(item), ctx, settings!, actions),
+        () => ({ ...snapshot(asPage(item), ctx, settings!, actions), brand: ctx.brand }),
         [
             item,
             context.modules,

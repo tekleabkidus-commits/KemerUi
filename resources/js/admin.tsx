@@ -14,6 +14,7 @@ import { Editor } from "./studio/editor";
 import { Images } from "./studio/images";
 import { Items, NewItem } from "./studio/items";
 import { Library } from "./studio/library";
+import { PromoPlace } from "./studio/promo";
 import { Settings } from "./studio/settings";
 import { places, Shell } from "./studio/shell";
 import { Button, Dialog, Empty } from "./studio/ui";
@@ -66,6 +67,8 @@ function Studio() {
                     <Editor key={editing[1]} kind={editing[0]} id={editing[1]} />
                 ) : place === "library" ? (
                     <Library />
+                ) : place === "promo" ? (
+                    <PromoPlace />
                 ) : place === "images" ? (
                     <Images />
                 ) : place === "data" ? (

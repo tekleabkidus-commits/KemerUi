@@ -57,15 +57,26 @@ export function frameHeight(measured: Sample[]): { height: number; formula?: str
     return { height, formula: `max(${parts.join(",")})` };
 }
 
-export function frameCode(address: string, item: Data, measured: Sample[]): string {
-    const { height, formula } = frameHeight(measured);
+/** A plain frame that fills the space on a website and shows the website through it. */
+export function frameTag(
+    address: string,
+    title: string,
+    height: number,
+    formula?: string,
+    more = "",
+): string {
     return (
-        `<iframe src="${address}" title="${item.name.replace(/[&"<>]/g, "")}" width="100%" height="${height}"` +
+        `<iframe src="${address}" title="${title.replace(/[&"<>]/g, "")}" width="100%" height="${height}"${more}` +
         // A percentage alone means 300 pixels in a block that takes the width of
         // its content, as many website builders have on phones. A frame that
         // declares light stays transparent on a dark website.
         ` style="display:block;width:100vw;max-width:100%;border:0;color-scheme:light${formula ? ";height:" + formula : ""}"></iframe>`
     );
+}
+
+export function frameCode(address: string, item: Data, measured: Sample[]): string {
+    const { height, formula } = frameHeight(measured);
+    return frameTag(address, item.name, height, formula);
 }
 
 /** Measure the published page or section where nobody sees it, at every width. */

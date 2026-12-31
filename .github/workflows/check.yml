@@ -47,7 +47,7 @@ jobs:
         run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 12
+        timeout-minutes: 18
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
@@ -81,7 +81,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in pages publish places settings brands; do
+          for check in pages publish places settings brands promo; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
           # Sign-in allows six tries a minute.

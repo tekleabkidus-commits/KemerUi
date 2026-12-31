@@ -16,6 +16,8 @@ use App\Media;
 use App\Once;
 use App\Ownership;
 use App\PageCopies;
+use App\Promo;
+use App\PromoDelivery;
 use App\PublicApi;
 use App\Publishing;
 use App\Scope;
@@ -74,6 +76,11 @@ Route::prefix('api/v1')->group(function () {
                 Route::put('origins', [Studio::class, 'origins']);
                 Route::get('audit-events', [Studio::class, 'audit']);
                 Route::get('audit-events/export', [Studio::class, 'audit'])->middleware('throttle:10,1,audit-export-');
+                Route::get('promo', [Promo::class, 'read']);
+                Route::put('promo', [Promo::class, 'save'])->middleware('throttle:120,1,promo-');
+                Route::post('promo/codes', [Promo::class, 'add'])->middleware('throttle:120,1,promo-');
+                Route::put('promo/codes/{id}', [Promo::class, 'edit'])->whereUuid('id')->middleware('throttle:120,1,promo-');
+                Route::delete('promo/codes/{id}', [Promo::class, 'remove'])->whereUuid('id')->middleware('throttle:120,1,promo-');
                 // brand routes
                 Route::match(['get', 'post'], 'media/{id}/usage', [Media::class, 'usage'])->whereUuid('id');
                 Route::post('{kind}/{id}/restore-draft', [Publishing::class, 'restoreDraft'])->whereUuid('id')->whereIn('kind', Documents::KINDS);
@@ -142,6 +149,11 @@ Route::get('preview/{grant}', [Delivery::class, 'preview'])->whereUuid('grant')-
 foreach (['p', 'embed/pages', 'embed/modules'] as $prefix) {
     Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web');
 }
+Route::withoutMiddleware('web')->prefix('embed/promo/{id}')->whereUuid('id')->group(function () {
+    Route::get('state', [PromoDelivery::class, 'state']);
+    Route::get('view', [PromoDelivery::class, 'view']);
+    Route::get('{kind}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['widget', 'popup', 'notice']);
+});
 Route::post('public/v1/forms/{id}/submissions', [Inbox::class, 'submit'])->whereUuid('id')->withoutMiddleware('web')->middleware('throttle:8,1,public-v1-forms-{id}-submissions-');
 
 Route::withoutMiddleware('web')->prefix('public/v1')->group(function () {
