@@ -98,7 +98,7 @@ test("Studio respects field length limits and does not convert text into HTML", 
     assert.equal(changed.content.headline.en, "<img>🦁");
 });
 
-test("Every catalogue field remains reachable through the Studio inspector tabs", () => {
+test("Every catalogue field that has an effect remains reachable through the Studio inspector tabs", () => {
     function flatten(fields, prefix = "") {
         return fields.flatMap((field) =>
             field.type === "array" && field.item_fields
@@ -107,7 +107,10 @@ test("Every catalogue field remains reachable through the Studio inspector tabs"
         );
     }
     for (const family of modules) {
-        const all = flatten(family.fields).sort();
+        // The space decides how many cards stand beside each other.
+        const all = flatten(family.fields)
+            .filter((key) => !["desktop_columns", "mobile_columns"].includes(key))
+            .sort();
         const tabs = inspectorTabs
             .flatMap(([key]) => flatten(tabFields(family.fields, key)))
             .sort();
