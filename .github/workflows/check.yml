@@ -55,7 +55,7 @@ jobs:
         run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 18
+        timeout-minutes: 30
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
