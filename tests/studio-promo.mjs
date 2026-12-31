@@ -267,20 +267,26 @@ await run("promo", async (passed, picture) => {
     };
     await live("ONPAGE1");
     await place(page, "Pages");
-    const id = await newPage(page, "Bonus page", "Empty page");
+    const id = await newPage(page, "Bonus page", "Homepage");
     await page.getByRole("button", { name: "Add section" }).first().click();
     await tab(page, "Promo code");
     await dialog(page).frameLocator("iframe").getByText("ONPAGE1").waitFor();
     await button(dialog(page), "Use it").click();
     await outline(page).filter({ hasText: "Promo code" }).waitFor();
-    await canvas(page).frameLocator("iframe").getByText("ONPAGE1").waitFor();
+    await canvas(page).frameLocator('iframe[title="Promo code"]').getByText("ONPAGE1").waitFor();
     await button(page, "Open Promo codes").waitFor();
     await picture(page, "page-editor");
     await saved(page);
     const { document: made } = await read(page, api + "pages/" + id + "/draft");
-    assert.deepEqual(Object.keys(made.nodes.at(-1)).sort(), ["id", "kind"]);
+    assert.deepEqual(Object.keys(made.nodes.find((node) => node.kind === "promo_widget")).sort(), [
+        "id",
+        "kind",
+    ]);
     await button(page, "Publish").click();
-    await dialog(page).getByRole("heading", { name: "Published" }).waitFor();
+    // The starter page has a button without a link.
+    await dialog(page).getByRole("textbox").fill("https://example.com/play");
+    await button(dialog(page), "Use this link and publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
     await button(dialog(page), "Close").click();
     const visitor = await browser.newContext({ viewport: { width: 1200, height: 800 } });
     const seen = watch(await visitor.newPage());
