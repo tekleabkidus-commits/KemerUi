@@ -1764,6 +1764,13 @@
           }
         },
         {
+          "key": "banner_icon",
+          "type": "icon_ref",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
           "key": "sample_artwork",
           "type": "enum",
           "required": false,
@@ -2849,6 +2856,13 @@
           }
         },
         {
+          "key": "banner_icon",
+          "type": "icon_ref",
+          "required": false,
+          "default": null,
+          "limits": {}
+        },
+        {
           "key": "banner_description",
           "type": "localized_string",
           "required": false,
@@ -3285,6 +3299,13 @@
           "limits": {
             "max_chars": 80
           }
+        },
+        {
+          "key": "banner_icon",
+          "type": "icon_ref",
+          "required": false,
+          "default": null,
+          "limits": {}
         },
         {
           "key": "sample_artwork",
@@ -5264,6 +5285,13 @@
           "limits": {
             "max_chars": 80
           }
+        },
+        {
+          "key": "banner_icon",
+          "type": "icon_ref",
+          "required": false,
+          "default": null,
+          "limits": {}
         },
         {
           "key": "banner_helper",

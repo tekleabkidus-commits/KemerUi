@@ -28,9 +28,9 @@ type Props = {
     fonts: TextStyles;
     l: (value: any) => string;
     heading: ReactNode;
+    icon: (item: Data) => ReactNode;
 };
 type Interactive = Props & {
-    icon: (item: Data) => ReactNode;
     link: (
         action: string,
         title: ReactNode,
@@ -63,6 +63,15 @@ function Copy({
             {heading}
             {children}
         </div>
+    );
+}
+
+/** The banner's own picture, or the drawing that belongs to the design. */
+function Emblem({ content, icon, children }: Pick<Props, "content" | "icon"> & { children: ReactNode }) {
+    return content.banner_icon ? (
+        <span className="kb-custom-icon">{icon({ icon: content.banner_icon })}</span>
+    ) : (
+        children
     );
 }
 
@@ -129,11 +138,13 @@ export function PaymentBanner(
                         </>
                     )}
                     <span className="pa-wallet">
-                        <Mark>
-                            <path d="M5 6.5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3v-12a2 2 0 0 1 2-2h12v3" />
-                            <path d="M20 11h-5a3 3 0 0 0 0 6h5" />
-                            <circle cx="15" cy="14" r=".6" />
-                        </Mark>
+                        <Emblem {...props}>
+                            <Mark>
+                                <path d="M5 6.5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3v-12a2 2 0 0 1 2-2h12v3" />
+                                <path d="M20 11h-5a3 3 0 0 0 0 6h5" />
+                                <circle cx="15" cy="14" r=".6" />
+                            </Mark>
+                        </Emblem>
                     </span>
                 </div>
                 <Copy {...props} prefix="pa">
@@ -206,16 +217,18 @@ export function CountdownBanner(props: CountdownProps) {
         <DesignFrame family="countdown" content={c} className="kb-banner">
             <div className={"co-strip co-" + option.theme}>
                 <div className="co-emblem" aria-hidden="true">
-                    <Mark>
-                        {option.theme === "prism" ? (
-                            <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" />
-                        ) : (
-                            <>
-                                <circle cx="12" cy="12" r="9" />
-                                <path d="M12 6v6l4 2" />
-                            </>
-                        )}
-                    </Mark>
+                    <Emblem {...props}>
+                        <Mark>
+                            {option.theme === "prism" ? (
+                                <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" />
+                            ) : (
+                                <>
+                                    <circle cx="12" cy="12" r="9" />
+                                    <path d="M12 6v6l4 2" />
+                                </>
+                            )}
+                        </Mark>
+                    </Emblem>
                 </div>
                 <Copy {...props} prefix="co">
                     {l(c.banner_description) && (
@@ -311,21 +324,23 @@ export function SocialBanner(props: Interactive) {
                         </>
                     )}
                     <span className="so-plane-disc">
-                        <svg className="so-plane" viewBox="0 0 32 32">
-                            <path
-                                d="m5 15 22-9-5 22-7-8-6 4 1-7Z"
-                                fill="currentColor"
-                                opacity=".2"
-                            />
-                            <path
-                                d="m5 15 22-9-5 22-7-8-6 4 1-7Zm5 2L27 6M15 20 27 6"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.7"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
+                        <Emblem {...props}>
+                            <svg className="so-plane" viewBox="0 0 32 32">
+                                <path
+                                    d="m5 15 22-9-5 22-7-8-6 4 1-7Z"
+                                    fill="currentColor"
+                                    opacity=".2"
+                                />
+                                <path
+                                    d="m5 15 22-9-5 22-7-8-6 4 1-7Zm5 2L27 6M15 20 27 6"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.7"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
+                        </Emblem>
                     </span>
                 </div>
                 <Copy {...props} prefix="so">
@@ -360,7 +375,7 @@ export function FloatingBanner(props: Interactive) {
                         aria-hidden="true"
                         {...fonts.badge}
                     >
-                        K
+                        <Emblem {...props}>K</Emblem>
                     </span>
                     <span {...fonts.heading}>{l(c.banner_kicker)}</span>
                 </span>

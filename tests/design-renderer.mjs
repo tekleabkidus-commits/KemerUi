@@ -57,9 +57,9 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
     ];
     assert.deepEqual(
         fastGames.map((game) => game.name),
-        names,
+        [...names, "Sport", "Live sport"],
     );
-    assert.equal(new Set(fastGames.map((game) => game.src)).size, 23);
+    assert.equal(new Set(fastGames.map((game) => game.src)).size, 25);
     assert.equal(fastGames[8].src, fastGames[9].src);
     assert.deepEqual(
         fastGames.filter((g) => g.still).map((g) => g.name),
@@ -71,6 +71,8 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
             "Bingo Star",
             "Crash Chicken",
             "Fortune Coins 2",
+            "Sport",
+            "Live sport",
         ],
     );
     for (const { src, still } of fastGames) {
@@ -91,7 +93,7 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
                 );
                 const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
                 // Custom flip-capable cards have a second copy on the reverse face.
-                const expected = fastGames.flatMap(({ src }) =>
+                const expected = fastGames.slice(0, 24).flatMap(({ src }) =>
                     design === "standard" ? [src] : [src, src],
                 );
                 assert.deepEqual(sources, expected, [variant, design, lang].join("/"));
@@ -847,4 +849,33 @@ test("Countdown banners use real campaign timing, day counts, message and hide r
     assert.doesNotMatch(end, /co-clock/);
     draft.content.expiry_action = "hide";
     assert.doesNotMatch(render(draft), /kb-banner|co-clock/);
+});
+
+test("a ready-made banner takes the colors and the picture chosen for its section", () => {
+    for (const [type, design, own] of [
+        ["payment_actions", "wallet_levitation", "pa-wallet"],
+        ["countdown", "split_flap", "co-emblem"],
+        ["social_strip", "paper_plane", "so-plane-disc"],
+        ["sticky_actions", "levitating_dock", "st-kmark"],
+    ]) {
+        const draft = applyBanner(node(type), design, undefined, true);
+        assert.doesNotMatch(render(draft), /data-own|kb-accent-ink/, type);
+        const part = (html) => html.slice(html.indexOf(own), html.indexOf(own) + 700);
+        assert.doesNotMatch(part(render(draft)), /★/);
+        draft.style = { ...draft.style, accent_color: "#ffd54a" };
+        draft.content.banner_icon = { source: "bundled", key: "star" };
+        let html = render(draft);
+        assert.match(html, /data-own="accent"/);
+        assert.match(html, /--kb-accent-ink:#000000/);
+        assert.match(part(html), /kb-custom-icon.*★/);
+        draft.style = { background_color: "transparent" };
+        assert.doesNotMatch(render(draft), /data-own/);
+        // Without a text color of its own, dark ink is chosen for a light background.
+        draft.style = { background_color: "#ffffff" };
+        html = render(draft);
+        assert.match(html, /data-own="background text"/);
+        assert.match(html, /--kd-ink:#000000/);
+        draft.style = { text_color: "#112233" };
+        assert.match(render(draft), /data-own="text"/);
+    }
 });
