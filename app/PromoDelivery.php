@@ -115,7 +115,8 @@ final class PromoDelivery
 
     private static function own(string $brand)
     {
-        return DB::table('promo_players')->whereBrand($brand)->whereState('wait')->where('ends_at', '>', now())->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()));
+        // The website refused a code once: its player can still try it again in the widget.
+        return DB::table('promo_players')->whereBrand($brand)->whereIn('state', ['wait', 'fail'])->where('ends_at', '>', now())->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()));
     }
 
     /** Who asks: a kind of browser at a network address, and that address. */
@@ -187,7 +188,7 @@ final class PromoDelivery
         $said = $live ? DB::table('promo_redeemed')->wherePlayer($player)->whereIn('code', array_column($live, 'id'))->get(['code', 'result']) : collect();
         $state['done'] = $said->where('result', '!=', 'fail')->pluck('code')->all();
         // The website refused these once. The widget still shows them, and the pop-up doesn't open for them again.
-        $state['refused'] = $said->where('result', 'fail')->pluck('code')->all();
+        $state['refused'] = [...$rows->where('state', 'fail')->pluck('id'), ...$said->where('result', 'fail')->pluck('code')];
         $next = $saved->enabled ? DB::table('promo_players')->whereBrand($id)->wherePlayer($player)->whereState('wait')->where('starts_at', '>', now())->min('starts_at') : null;
         // What a test player sees and nobody else, before the codes that are live.
         $tests = in_array($player, $saved->testers, true) ? PromoTests::active($id) : [];
@@ -208,11 +209,10 @@ final class PromoDelivery
     /**
      * The website has answered a player's code. A code that worked goes away
      * for that player, on every device. The website has one answer for every
-     * failure: wrong, over or already taken. So a personal code that fails
-     * goes away too, and a code for everyone stays, because it can be one that
-     * the website doesn't know yet. A browser can say anything, so a report
-     * counts only for a code that it spells out, and for an answer that is
-     * switched on or filled in under Settings.
+     * failure: wrong, over or already taken. So a code that fails stays in the
+     * widget until it ends, and the pop-up doesn't open for it again. A browser
+     * can say anything, so a report counts only for a code that it spells out,
+     * and for an answer that is switched on or filled in under Settings.
      */
     public function redeemed(Request $r, string $id)
     {
