@@ -600,9 +600,9 @@ await run("promo", async (passed, picture) => {
             await tab(page, name);
             await page.waitForTimeout(250);
             await fits(name);
+            if (width === 390) await picture(page, "phone-" + name.toLowerCase().replace(" ", "-"));
         }
     }
-    await picture(page, "studio-phone");
     await page.setViewportSize({ width: 1440, height: 900 });
     passed("every part of the place fits a phone and a computer");
 });
