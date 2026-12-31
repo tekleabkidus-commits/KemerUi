@@ -70,15 +70,25 @@ const host = () =>
 body{margin:0;background:#f3f4f6;color:#111;font:600 16px system-ui}.top{background:#07853f;color:#ffe45c;padding:20px}.foot{height:900px}
 </style></head><body><div class="top">WEBSITE</div>${holder}<div class="foot">Below</div></body></html>`;
 
-const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
-    // The same sharpness for the screen and the phone. Where they differ, Chrome
-    // draws a frame of another website too narrow in its view of a phone.
-    args: ["--force-device-scale-factor=2"],
-});
+const launch = (...args) =>
+    chromium.launch({
+        executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+        // The same sharpness for the screen and the phone. Where they differ, Chrome
+        // draws a frame of another website too narrow in its view of a phone.
+        args: ["--force-device-scale-factor=2", ...args],
+    });
+const browsers = {
+    phone: await launch(),
+    // A frame in its own process never hears that the mouse of a test has left.
+    // It does hear a real mouse.
+    computer: await launch(
+        "--disable-features=IsolateOrigins,site-per-process",
+        "--disable-site-isolation-trials",
+    ),
+};
 const errors = [];
-const visitor = async (options) => {
-    const context = await browser.newContext(options);
+const visitor = async (device, options) => {
+    const context = await browsers[device].newContext(options);
     await context.route("**/*", (route) => {
         const url = new URL(route.request().url());
         if (url.origin === site) return route.fulfill({ contentType: "text/html", body: host() });
@@ -175,7 +185,7 @@ try {
         ],
         ["computer", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }],
     ]) {
-        const page = await visitor(options);
+        const page = await visitor(device, options);
         const phone = device === "phone";
         const devtools = await page.context().newCDPSession(page);
         const middle = async () => {
@@ -438,5 +448,5 @@ try {
     assert.deepEqual(errors, []);
     console.log("The games slide in steps or flow, and their box changes size PASS");
 } finally {
-    await browser.close();
+    for (const browser of Object.values(browsers)) await browser.close();
 }
