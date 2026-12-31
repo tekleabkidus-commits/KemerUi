@@ -24,6 +24,8 @@ import {
     navigationLayout,
     ModuleBackground,
     withModuleBackground,
+    pageBackground,
+    withPageBackground,
 } from "../resources/js/studio-editor.tsx";
 
 test("Studio inline edits change only the selected locale and preserve the module identity", () => {
@@ -460,6 +462,20 @@ test("The module background picker separates the theme, transparent and solid st
     assert.doesNotMatch(render("transparent"), /type="color"/);
     assert.match(render("#123abc"), /type="color" value="#123abc"/);
     assert.match(render("#123abc"), /Reset background/);
+});
+
+test("The page background replaces the one an earlier version kept elsewhere", () => {
+    const settings = { background_color: "#123456", theme_overrides: { text_color: "#ffffff" } };
+    const before = structuredClone(settings);
+    assert.equal(pageBackground(settings), "#123456");
+    const clear = withPageBackground(settings, "transparent");
+    assert.deepEqual(clear, {
+        theme_overrides: { text_color: "#ffffff", background_color: "transparent" },
+    });
+    assert.equal(pageBackground(clear), "transparent");
+    assert.deepEqual(withPageBackground(clear), { theme_overrides: { text_color: "#ffffff" } });
+    assert.equal(pageBackground(withPageBackground(undefined)), undefined);
+    assert.deepEqual(settings, before);
 });
 
 test("All module layouts can change and reset a background without editing their cards or sibling styles", () => {

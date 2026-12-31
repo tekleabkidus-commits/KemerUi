@@ -7915,6 +7915,7 @@ components:
           - action.result
           - frame.status
           - host.visibility
+          - host.tone
           - host.destroy
         sequence:
           type: integer
@@ -8005,6 +8006,16 @@ components:
           properties:
             payload:
               $ref: '#/components/schemas/HostVisibilityPayload'
+      - if:
+          properties:
+            type:
+              const: host.tone
+          required:
+          - type
+        then:
+          properties:
+            payload:
+              $ref: '#/components/schemas/HostTonePayload'
       - if:
           properties:
             type:
@@ -8525,6 +8536,17 @@ components:
       additionalProperties: false
       required:
       - visibility
+    HostTonePayload:
+      type: object
+      properties:
+        tone:
+          type: string
+          enum:
+          - dark
+          - light
+      additionalProperties: false
+      required:
+      - tone
     HostDestroyPayload:
       type: object
       properties: {}

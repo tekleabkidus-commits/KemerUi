@@ -14,6 +14,8 @@ The Studio at `/admin` makes pages and shows them on other websites. It is in En
 
 The script of a page never changes. Later versions appear without touching the website again.
 
+Two **Page settings** fit a page into the website around it. **Full width of the website** lets it reach both sides of the window, past the container that holds the script, unless that container hides what sticks out. **Page background → Transparent** shows the website behind the page. Text then turns light on a dark website and dark on a light one, unless the page has its own text color. Both need the script; the plain frame keeps the width it gets.
+
 ## The editor
 
 - **Left**: the sections of the page. Drag them, or use the menu beside each one to move, duplicate, hide, group or remove it. **Add section** offers all 28 kinds with their 86 layouts and the ready designs, with a search.

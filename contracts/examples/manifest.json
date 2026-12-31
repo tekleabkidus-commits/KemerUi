@@ -273,6 +273,12 @@
       "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
     },
     {
+      "file": "messages/host_tone.json",
+      "schema": "../frame_message.schema.json",
+      "expected": "valid",
+      "purpose": "Synthetic protocol message; origin/source/session sequencing checks are outside JSON Schema."
+    },
+    {
       "file": "messages/host_destroy.json",
       "schema": "../frame_message.schema.json",
       "expected": "valid",

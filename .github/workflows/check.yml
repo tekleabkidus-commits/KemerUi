@@ -39,6 +39,10 @@ jobs:
         run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
       - name: Check responsive fixtures
         run: node --import ./tests/ci-report.mjs tests/responsive.mjs
+      - name: Check full width and transparent pages on another website
+        env:
+          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+        run: node --import ./tests/ci-report.mjs tests/embed-fit.mjs
       - name: Check Studio animation lifecycle in the production bundle
         run: node --import ./tests/ci-report.mjs tests/studio-motion.mjs
       - name: Check the Studio against Laravel

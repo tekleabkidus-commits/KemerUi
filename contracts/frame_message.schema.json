@@ -38,6 +38,7 @@
             "action.result",
             "frame.status",
             "host.visibility",
+            "host.tone",
             "host.destroy"
           ]
         },
@@ -191,6 +192,25 @@
             "properties": {
               "payload": {
                 "$ref": "#/$defs/HostVisibilityPayload"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "host.tone"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/HostTonePayload"
               }
             }
           }
@@ -402,6 +422,22 @@
       "additionalProperties": false,
       "required": [
         "visibility"
+      ]
+    },
+    "HostTonePayload": {
+      "type": "object",
+      "properties": {
+        "tone": {
+          "type": "string",
+          "enum": [
+            "dark",
+            "light"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tone"
       ]
     },
     "HostDestroyPayload": {

@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { Page } from "./render";
+import { clearPage, Page } from "./render";
 import "./public.css";
 const snapshot = JSON.parse(document.getElementById("data")!.textContent!);
 const root = document.getElementById("root")!,
@@ -8,7 +8,12 @@ const p = new URL(location.href).searchParams,
     origin = p.get("parent"),
     instance_id = p.get("instance_id");
 const lang = "en";
-app.render(<Page snapshot={snapshot} lang={lang} />);
+let rendered = snapshot;
+// Whether the website behind a transparent page is dark or light.
+let tone: string | undefined;
+const draw = () =>
+    app.render(<Page snapshot={rendered} lang={lang} tone={tone} />);
+draw();
 let cleanup = () => {};
 let timer = 0;
 const abort = new AbortController();
@@ -28,7 +33,6 @@ function rankingDelay(node: any): number {
         ...(node.nodes ?? node.children ?? []).map(rankingDelay),
     );
 }
-let rendered = snapshot;
 const delay = Math.max(
     rankingDelay(snapshot.document),
     snapshot.footer ? rankingDelay(snapshot.footer) : 0,
@@ -74,7 +78,7 @@ async function refreshRankings(release: string) {
         if (JSON.stringify(next.datasets[id]) !== JSON.stringify(data)) return;
     }
     rendered = next;
-    app.render(<Page snapshot={next} lang={lang} />);
+    draw();
 }
 if (snapshot.public_id) {
     const url = new URL(
@@ -125,6 +129,7 @@ if (
         seq = 0,
         last = 0,
         raf = 0;
+    const pageSettings = snapshot.document.settings;
     function send(type: string, payload: object) {
         parent.postMessage(
             {
@@ -220,6 +225,14 @@ if (
             if (d.payload.visibility === "hidden")
                 root.querySelectorAll("video").forEach((v) => v.pause());
         } else if (
+            d.type === "host.tone" &&
+            d.channel_id === channel_id &&
+            ["dark", "light"].includes(d.payload?.tone)
+        ) {
+            last = d.sequence;
+            tone = d.payload.tone;
+            draw();
+        } else if (
             d.type === "host.destroy" &&
             d.channel_id === channel_id &&
             d.payload &&
@@ -237,6 +250,10 @@ if (
     send("frame.ready", {
         renderer_version: "kemer-1",
         release_id: snapshot.release,
-        capabilities: ["resize"],
+        capabilities: [
+            "resize",
+            ...(pageSettings?.full_width ? ["full-width"] : []),
+            ...(clearPage(pageSettings) ? ["host-tone"] : []),
+        ],
     });
 }

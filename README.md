@@ -80,6 +80,7 @@ The browser checks use Chromium at /usr/bin/chromium or CHROMIUM. These two need
 ```bash
 node tests/behaviors.mjs                      # KEMER_OVERLAYS=yes adds popups and sticky bars
 node tests/responsive.mjs
+node tests/embed-fit.mjs                       # KEMER_UI_OUTPUT names a directory for pictures
 node tests/studio-motion.mjs
 ```
 

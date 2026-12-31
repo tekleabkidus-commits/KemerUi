@@ -21,6 +21,55 @@
         else document.addEventListener("DOMContentLoaded", place, { once: true });
     }
     if (window[key]) return;
+    // The space beside an element: up to both sides of the window, or up to the
+    // nearest ancestor that would cut the frame off or scroll sideways.
+    function room(el) {
+        const root = document.documentElement;
+        let left = -window.scrollX,
+            right =
+                left +
+                Math.min(root.clientWidth, root.getBoundingClientRect().width);
+        for (let p = el; p && p !== document.body && p !== root; p = p.parentElement) {
+            const css = getComputedStyle(p);
+            if (css.overflowX === "visible" && !/paint|content|strict/.test(css.contain))
+                continue;
+            const inner = p.getBoundingClientRect().left + p.clientLeft;
+            left = Math.max(left, inner);
+            right = Math.min(right, inner + p.clientWidth);
+        }
+        return [left, right];
+    }
+    const probe = document.createElement("canvas").getContext("2d", {
+        willReadFrequently: true,
+    });
+    function bright(color) {
+        let rgb = color.match(/^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/);
+        if (rgb) rgb = [+rgb[1], +rgb[2], +rgb[3], rgb[4] === undefined ? 1 : +rgb[4]];
+        else if (probe) {
+            // Newer color spaces: let the browser convert them.
+            probe.clearRect(0, 0, 1, 1);
+            probe.fillStyle = color;
+            probe.fillRect(0, 0, 1, 1);
+            rgb = [...probe.getImageData(0, 0, 1, 1).data];
+            rgb[3] /= 255;
+        } else return null;
+        if (rgb[3] < 0.5) return null;
+        const [r, g, b] = rgb.map((v) =>
+            v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+        );
+        return r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.179;
+    }
+    // Is the website dark or light where the frame stands? Without a plain
+    // background color, such as behind a picture, its own text color tells.
+    function hostTone(el) {
+        for (let p = el; p; p = p.parentElement) {
+            const css = getComputedStyle(p);
+            if (css.backgroundImage !== "none") break;
+            const light = bright(css.backgroundColor);
+            if (light !== null) return light ? "light" : "dark";
+        }
+        return bright(getComputedStyle(el).color) ? "dark" : "light";
+    }
     const mounts = new Map();
     const stopped = new WeakSet();
     const active = new Map();
@@ -48,7 +97,9 @@
             url.searchParams.set("consent_state", "granted");
         frame.title = d.title || "Embedded content";
         frame.src = url.href;
-        frame.style.cssText = "width:100%;border:0;height:400px;vertical-align:top";
+        // A frame whose color scheme differs from its document is painted opaque.
+        frame.style.cssText =
+            "width:100%;border:0;height:400px;vertical-align:top;color-scheme:light";
         const initial = Number(d.initialHeight);
         if (Number.isInteger(initial) && initial >= 32 && initial <= 20000)
             frame.style.height = initial + "px";
@@ -82,6 +133,66 @@
                 origin,
             );
         }
+        // Only for pages that ask for it: full width, and a website that shows through.
+        let wide = false,
+            clear = false,
+            tone = "",
+            soon = 0,
+            settled = 0;
+        function fill() {
+            if (!wide || !el.isConnected) return;
+            const box = el.getBoundingClientRect(),
+                css = getComputedStyle(el),
+                start =
+                    box.left +
+                    parseFloat(css.borderLeftWidth) +
+                    parseFloat(css.paddingLeft),
+                [left, right] = room(el);
+            if (!box.width || right <= left) return;
+            // The percentage keeps the frame from stretching its own container.
+            const next = {
+                width: right - left + "px",
+                "max-width": "none",
+                "margin-left": left - start + "px",
+                "margin-right": "calc(100% - " + (right - start) + "px)",
+            };
+            if (frame.dataset.fill === JSON.stringify(next)) return;
+            frame.dataset.fill = JSON.stringify(next);
+            for (const name in next)
+                frame.style.setProperty(name, next[name], "important");
+        }
+        function adapt() {
+            soon = 0;
+            fill();
+            if (!clear || last < 0 || !el.isConnected) return;
+            const now = hostTone(el);
+            if (now === tone) return;
+            tone = now;
+            send("host.tone", ++outgoing, { tone });
+        }
+        function schedule() {
+            if ((wide || clear) && !soon) soon = setTimeout(adapt, 200);
+        }
+        const sizes = new ResizeObserver(fill);
+        // A dark mode switch changes a class or style above the frame, and
+        // often fades: look at once and again when it has settled.
+        const looks = new MutationObserver(() => {
+            schedule();
+            clearTimeout(settled);
+            settled = setTimeout(schedule, 800);
+        });
+        function follow(capabilities) {
+            wide = capabilities.includes("full-width");
+            clear = capabilities.includes("host-tone");
+            if (!wide && !clear) return;
+            if (wide) {
+                sizes.observe(document.documentElement);
+                sizes.observe(el);
+            }
+            for (let p = el; p; p = p.parentElement)
+                looks.observe(p, { attributes: true });
+            adapt();
+        }
         function receive(e) {
             const m = e.data;
             if (
@@ -109,6 +220,7 @@
                     locale: "en",
                     capabilities: ["resize"],
                 });
+                follow(m.payload.capabilities);
             } else if (
                 last >= 0 &&
                 m.channel_id === channel_id &&
@@ -141,6 +253,7 @@
         active.set(instance_id, el);
         mounts.set(el, {
             frame,
+            schedule,
             signature:
                 el.getAttribute("data-modular-cms") +
                 JSON.stringify(el.dataset),
@@ -148,6 +261,10 @@
                 window.removeEventListener("message", receive);
                 cancelAnimationFrame(raf);
                 clearTimeout(timeout);
+                clearTimeout(soon);
+                clearTimeout(settled);
+                sizes.disconnect();
+                looks.disconnect();
                 failure.remove();
                 document.removeEventListener("visibilitychange", visibility);
                 send("host.destroy", ++outgoing, {});
@@ -168,6 +285,7 @@
                         JSON.stringify(el.dataset)
             )
                 m.destroy();
+            else m.schedule();
         document.querySelectorAll("[data-modular-cms]").forEach((el) => {
             if (!mounts.has(el)) mount(el);
         });

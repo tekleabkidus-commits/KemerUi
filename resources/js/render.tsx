@@ -293,7 +293,11 @@ function Carousel({ items, render, c, t, showControls = false }: Data) {
         </div>
     );
 }
-export function Page({ snapshot, lang, selected, select }: Data) {
+/** A page without a background of its own lets the website behind it show. */
+export const clearPage = (settings: Data = {}) =>
+    (settings.theme_overrides?.background_color || settings.background_color) ===
+    "transparent";
+export function Page({ snapshot, lang, selected, select, tone }: Data) {
     const root = useRef<HTMLDivElement>(null),
         [width, size] = useState(390),
         [now, time] = useState(Date.now);
@@ -332,6 +336,19 @@ export function Page({ snapshot, lang, selected, select }: Data) {
         ...(surfaceRadius !== undefined ? { borderRadius: surfaceRadius } : {}),
         ...style(d.settings?.theme_overrides),
     };
+    if (d.settings?.full_width) css.maxWidth = "none";
+    // On a transparent page the text lies on the website itself. Keep the
+    // brand's text color unless it would disappear on that dark or light tone.
+    const own = d.settings?.theme_overrides?.text_color;
+    const themeInk = p.text || "#17243c";
+    if (tone && !own && clearPage(d.settings)) {
+        const lightInk = contrastingInk(themeInk) === "#000000";
+        if (lightInk !== (tone === "dark"))
+            Object.assign(css, {
+                color: tone === "dark" ? "#ffffff" : "#17243c",
+                "--module-surface-ink": themeInk,
+            });
+    }
     // Only the module paints its selected background. A standalone iframe
     // has no page behind it, so let the host show through its clear areas.
     const standalone = d.kind === "module";

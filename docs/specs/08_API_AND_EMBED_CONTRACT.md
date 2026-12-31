@@ -121,7 +121,7 @@ EMBED-001. The recommended installation is one explicit mount element per placem
 
 The loader maintains a registry keyed by instance ID. It creates one frame per live mount, handles duplicate loader execution without duplicate frames, and watches explicit mount appearance/removal during supported SPA navigation. Removing a mount destroys its frame, observers, listeners, queued actions and timers. Recreating the mount must remount content without requiring a full browser reload. A public destroy API stops that placement; remount behavior is explicit and testable.
 
-EMBED-002. Frame width follows the mount's actual available width. The frame reports content height after ready, image decoding, locale changes, accordions/tabs and other layout changes. Height messages are throttled and rounded, validated as finite numbers, and clamped to an agreed range. Proposed initial range is 32-20,000 CSS pixels; a valid larger page needs a documented override, not an infinite resize loop.
+EMBED-002. Frame width follows the mount's actual available width. A page with the `full_width` setting reports the full-width capability, and the loader then extends its frame to both sides of the window, but never past an ancestor that hides or scrolls its overflow. The frame reports content height after ready, image decoding, locale changes, accordions/tabs and other layout changes. Height messages are throttled and rounded, validated as finite numbers, and clamped to an agreed range. Proposed initial range is 32-20,000 CSS pixels; a valid larger page needs a documented override, not an infinite resize loop.
 
 The parent MUST reserve a configurable initial height to reduce layout shifts. The resize algorithm must avoid cyclic parent/frame resizing, nested scrollbars and continuous growth. The renderer uses container width, natural text height and tested image ratios. Plain iframe mode may require a fixed/minimum height or scroll region; the editor must describe this limitation rather than promise automatic sizing without the loader.
 
@@ -142,6 +142,7 @@ Both sides MUST validate the exact expected origin, event.source, instance, chan
 | action.result | Parent to frame | request_id, accepted/rejected/unavailable and safe message |
 | frame.status | Frame to parent | ready/degraded/error with non-sensitive code |
 | host.visibility | Parent to frame | Visible/hidden state for pausing optional activity |
+| host.tone | Parent to frame | Dark or light, sent only to a frame that reports the host-tone capability, so text on a transparent page stays readable |
 | host.destroy | Parent to frame | Cleanup request before placement teardown |
 
 A message cannot create permission that the approved placement lacks. A compromised or malformed frame must not be able to supply a new host destination or JavaScript expression. The parent resolves action_id through the published action registry and the adapter's own supported-action map.

@@ -10,8 +10,10 @@ import {
     inspectorTabs,
     ModuleBackground,
     navigationLayout,
+    pageBackground,
     withBannerSelection,
     withModuleBackground,
+    withPageBackground,
     type InspectorTab,
 } from "../studio-editor";
 import { ModuleTypography } from "../typography-controls";
@@ -460,12 +462,54 @@ export function PageSettings({
                 <Fields
                     fields={[
                         { key: "title", label: "Title", type: "localized_string" },
-                        { key: "max_width", label: "Widest size in pixels", type: "integer" },
+                        // A page over the full width has no widest size.
+                        ...(page && d.settings.full_width
+                            ? []
+                            : [
+                                  {
+                                      key: "max_width",
+                                      label: "Widest size in pixels",
+                                      type: "integer",
+                                  },
+                              ]),
                     ]}
                     v={d.settings}
                     set={(next: Data) => set({ ...d, settings: next })}
                     ctx={ctx}
                 />
+                {page && (
+                    <>
+                        <label data-field="full_width">
+                            <input
+                                type="checkbox"
+                                checked={d.settings.full_width ?? false}
+                                onChange={(event) =>
+                                    settings({ full_width: event.target.checked })
+                                }
+                            />
+                            <span>
+                                Full width of the website
+                                <small>
+                                    With the script, the page reaches both sides of the window.
+                                </small>
+                            </span>
+                        </label>
+                        <ModuleBackground
+                            title="Page background"
+                            path="background_color"
+                            color={pageBackground(d.settings)}
+                            set={(color) =>
+                                set({ ...d, settings: withPageBackground(d.settings, color) })
+                            }
+                        />
+                        {pageBackground(d.settings) === "transparent" && (
+                            <small>
+                                Your website shows behind the page. With the script, text turns
+                                light on a dark website, unless you choose a text color below.
+                            </small>
+                        )}
+                    </>
+                )}
                 {d.footer && kind !== "footers" && (
                     <>
                         <Select
@@ -554,7 +598,7 @@ export function PageSettings({
                 )}
                 <Style
                     v={{ style: d.settings.theme_overrides }}
-                    ctx={ctx}
+                    ctx={page ? { ...ctx, background: true } : ctx}
                     set={(next: Data) => settings({ theme_overrides: next.style })}
                 />
                 <details>
