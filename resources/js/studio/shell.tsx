@@ -62,6 +62,7 @@ const shortcuts: [string, string, string][] = [
     ["library/templates", "Templates", "Library"],
     ["library/footers", "Footers", "Library"],
     ["library/designs", "Designs and motion", "Library"],
+    ["promo/results", "Results of each promo code", "Promo codes"],
     ["promo/designs", "Promo designs", "Promo codes"],
     ["promo/notices", "Announcement pop-ups: warnings, news, greetings", "Promo codes"],
     ["promo/holidays", "Holidays and holiday warnings", "Promo codes"],
@@ -494,7 +495,10 @@ export function Shell({
                                 onClick={() => go(place.key)}
                             >
                                 <place.icon size={18} />
-                                <span>{place.name}</span>
+                                <span>
+                                    {place.name.replace(/ codes$/, "")}
+                                    {/ codes$/.test(place.name) && <i> codes</i>}
+                                </span>
                                 {place.key === "data" && news.data?.inbox_new > 0 && (
                                     <em aria-label={news.data?.inbox_new + " new messages"}>
                                         {news.data?.inbox_new}

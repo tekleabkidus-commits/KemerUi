@@ -303,12 +303,12 @@ await run("promo", async (passed, picture) => {
     await button(page, "Edit Support account").click();
     const on = page.getByRole("switch", { name: /This announcement is/ });
     assert.equal(await on.isDisabled(), true);
-    await page.getByLabel("Link", { exact: true }).fill("t.me/Test_support1");
+    await page.getByLabel(/^Link(?! for)/).fill("t.me/Test_support1");
     await page.getByText("Paste the full link. It starts with https://.").waitFor();
     await page.getByRole("switch", { name: "Button", exact: true }).click();
     assert.equal(await on.isDisabled(), false, "without a button it needs no link");
     await page.getByRole("switch", { name: "Button", exact: true }).click();
-    await page.getByLabel("Link", { exact: true }).fill("https://t.me/Test_support1");
+    await page.getByLabel(/^Link(?! for)/).fill("https://t.me/Test_support1");
     const note = page.getByRole("textbox", { name: "Note", exact: true });
     await note.click();
     await page.keyboard.press("Control+a");

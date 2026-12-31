@@ -1301,6 +1301,9 @@ body {
     .k-side-places button span {
         flex: 1;
     }
+    .k-side-places i {
+        font-style: normal;
+    }
     .k-side-places button:hover,
     .k-settings > nav button:hover {
         background: #e8eae4;
@@ -2869,6 +2872,9 @@ body {
         }
         .k-side-places button span {
             flex: none;
+        }
+        .k-side-places i {
+            display: none;
         }
         .k-side-places [aria-current] {
             box-shadow: none;
