@@ -266,6 +266,9 @@ class PromoPersonalTest extends BrandCase
     {
         $this->live('ALL1');
         $this->upload([$this->row('10000001', 'MINE1')])->assertOk();
+        // Somebody else's failed try leaves the code where it is.
+        $this->report('10000002', 'MINE1', 'fail')->assertNoContent();
+        $this->player('10000001')->assertJsonCount(1, 'mine');
         $this->report('10000001', 'MINE1', 'fail')->assertNoContent();
         $this->player('10000001')->assertJsonPath('mine', [])->assertJsonPath('refused', []);
         $this->getJson($this->url.'/promo/personal')->assertJsonPath('counts.fail', 1)->assertJsonPath('rows.0.status', 'fail');
