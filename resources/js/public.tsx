@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { loaderVersion, outdated } from "./loader-version";
+import { loaderVersion, unnumbered } from "./loader-version";
 import { Page, seeThrough } from "./render";
 import "./public.css";
 const snapshot = JSON.parse(document.getElementById("data")!.textContent!);
@@ -36,7 +36,7 @@ draw();
 async function refreshLoader() {
     try {
         const key = "loader-refreshed",
-            today = new Date().toDateString() + " " + loaderVersion;
+            today = new Date().toDateString();
         if (localStorage.getItem(key) === today) return;
         localStorage.setItem(key, today);
     } catch {
@@ -221,7 +221,7 @@ if (
         ) {
             channel_id = d.channel_id;
             last = d.sequence;
-            if (outdated(d.payload.capabilities))
+            if (unnumbered(d.payload.capabilities))
                 void refreshLoader().catch(() => {});
             // One consented impression per verified frame handshake. No
             // cross-site identifiers, host storage or visitor properties.
@@ -289,6 +289,7 @@ if (
         release_id: snapshot.release,
         capabilities: [
             "resize",
+            "loader-" + loaderVersion,
             ...(seeThrough(snapshot.document, embedded) ? ["host-tone"] : []),
         ],
     });

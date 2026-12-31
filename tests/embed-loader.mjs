@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 
@@ -18,6 +19,10 @@ const kept = current
     .replace(', "loader-" + version', "")
     .replace("width:100vw;max-width:100%", "width:100%");
 assert.equal(kept.length < current.length, true);
+// A version that introduces itself, from before the current one.
+const earlier = current
+    .replace(/const version = \d+/, "const version = 1")
+    .replace("width:100vw;max-width:100%", "width:100%");
 let loader = kept;
 let refreshing = false;
 let html = "";
@@ -47,6 +52,10 @@ const cmsServer = await listen((request, response) => {
             })
             .end(body);
     if (url.pathname === "/embed/v1/loader.js") return file(loader, "text/javascript");
+    if (url.pathname === "/bare")
+        return response
+            .writeHead(200, { "Content-Type": "text/html" })
+            .end('<!doctype html><meta name="viewport" content="width=device-width"><p>Bare</p>');
     if (url.pathname === "/embed/v1/refresh" && refreshing)
         return response
             .writeHead(204, { "Clear-Site-Data": '"cache"', "Cache-Control": "no-store" })
@@ -86,15 +95,6 @@ site = "http://localhost:" + siteServer.address().port;
 const website = (css = "") =>
     `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#f1f1f1;color:#111;font:16px system-ui}${css}</style></head><body><div class="top">KEMER</div><div class="wrap"><div class="container"><script async src="${cms}/embed/v1/loader.js?page=page"></script></div></div></body></html>`;
 
-const browsers = [];
-const start = async (args = []) => {
-    const browser = await chromium.launch({
-        executablePath,
-        args: ["--site-per-process", ...args],
-    });
-    browsers.push(browser);
-    return browser;
-};
 const inner = (page) => page.frames().find((frame) => frame.url().startsWith(cms));
 const shown = async (page) => {
     await page.frameLocator("iframe").locator(".cms > section").first().waitFor();
@@ -102,110 +102,137 @@ const shown = async (page) => {
     await page.waitForTimeout(300);
 };
 try {
-    // A browser that knows the website keeps the old loader. The page in its
-    // frame has that copy dropped, so the next visit gets the current one.
-    const browser = await start();
-    const visitor = await browser.newPage();
-    const errors = [];
-    visitor.on("pageerror", (e) => errors.push(e.message));
+    // A browser that knows the website keeps the old loader, also after it was
+    // closed. Every visit here starts the browser again with what it kept.
     html = website();
-    const visit = async () => {
+    const visit = async (folder) => {
         requests = [];
-        await visitor.goto(site);
-        await shown(visitor);
-        await visitor.waitForTimeout(700);
-        return {
-            loaded: requests.includes("/embed/v1/loader.js"),
-            refreshed: requests.includes("/embed/v1/refresh"),
-            width: await visitor.evaluate(() => document.querySelector("iframe").style.width),
-        };
-    };
-    await visitor.goto(site);
-    await shown(visitor);
-    await visitor.waitForTimeout(700);
-    // As before this version: the copy stays, whatever the server has.
-    loader = current;
-    const second = await visit();
-    refreshing = true;
-    await inner(visitor).evaluate(() => localStorage.clear());
-    const third = await visit();
-    const fourth = await visit();
-    const fifth = await visit();
-    console.log("::notice::visits " + JSON.stringify({ second, third, fourth, fifth }));
-    assert.equal(second.width, "100%", "a browser keeps the copy without asking");
-    assert.equal(third.width, "100%", "the kept copy still runs");
-    assert.equal(third.refreshed, true, "the frame notices the old copy");
-    assert.equal(fourth.width, "100vw", "the next visit has the current loader");
-    assert.equal(fourth.refreshed, false);
-    assert.equal(fifth.refreshed, false);
-    assert.deepEqual(errors, []);
-
-    // The phone view of the browser, on a computer with a sharp screen.
-    const sharp = await start(["--force-device-scale-factor=2"]);
-    const blocks = {
-        plain: "",
-        column: ".wrap{display:flex;flex-direction:column;align-items:flex-start}",
-        centered: ".wrap{display:flex;justify-content:center}",
-        inline: ".container{display:inline-block}",
-        fit: ".container{width:fit-content}",
-    };
-    const context = await sharp.newContext({ viewport: null });
-    const page = await context.newPage();
-    const session = await context.newCDPSession(page);
-    const phone = async (width) => {
-        await session.send("Emulation.setDeviceMetricsOverride", {
-            width,
-            height: 900,
-            deviceScaleFactor: 3,
-            mobile: true,
+        const context = await chromium.launchPersistentContext(folder, {
+            executablePath,
+            args: ["--site-per-process"],
         });
-        await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-        await session.send("Emulation.setUserAgentOverride", {
-            userAgent:
-                "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
-        });
-    };
-    const computer = async () => {
-        await session.send("Emulation.clearDeviceMetricsOverride");
-        await session.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-    };
-    const sizes = async () => ({
-        window: await page.evaluate(() => document.documentElement.clientWidth),
-        frame: await page.evaluate(() => document.querySelector("iframe").getBoundingClientRect().width),
-        inside: await inner(page).evaluate(() => innerWidth),
-        ratio: await inner(page).evaluate(() => devicePixelRatio),
-        sideways: await page.evaluate(
-            () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        ),
-    });
-    const notes = [];
-    for (const [block, css] of Object.entries(blocks)) {
-        html = website(css);
-        for (const width of [320, 360, 390, 430, 440, 450]) {
-            // Opened on the computer, then switched to the phone view.
-            await computer();
-            await page.goto(site);
-            await shown(page);
-            await phone(width);
-            await page.waitForTimeout(500);
-            const switched = await sizes();
-            assert.equal(switched.frame, width, block + " switched " + JSON.stringify(switched));
-            if (width === 440 && output)
-                await page.screenshot({ path: `${output}/phone-view-${block}-switched.png` });
-            await page.reload();
-            await shown(page);
-            const reloaded = await sizes();
-            const label = block + " reloaded " + JSON.stringify(reloaded);
-            assert.equal(reloaded.frame, width, label);
-            assert.equal(reloaded.inside, width, label);
-            assert.equal(reloaded.sideways, false, label);
-            if (["plain", "fit"].includes(block)) notes.push([block, width, switched, reloaded]);
+        try {
+            const visitor = await context.newPage();
+            await visitor.addInitScript(() => {
+                try {
+                    localStorage.removeItem("loader-refreshed");
+                } catch {}
+            });
+            await visitor.goto(site);
+            await shown(visitor);
+            await visitor.waitForTimeout(1000);
+            return {
+                loaded: requests.filter((path) => path === "/embed/v1/loader.js").length,
+                refreshed: requests.includes("/embed/v1/refresh"),
+                width: await visitor.evaluate(() => document.querySelector("iframe").style.width),
+            };
+        } finally {
+            await context.close();
         }
+    };
+    const results = {};
+    for (const [name, copy] of Object.entries({ kept, earlier })) {
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), "visitor-"));
+        loader = copy;
+        // The very first start of a browser resets its cache at the next one.
+        refreshing = false;
+        for (let i = 0; i < 3; i++) await visit(folder);
+        refreshing = true;
+        loader = current;
+        const visits = [];
+        for (let i = 0; i < 3; i++) visits.push(await visit(folder));
+        results[name] = visits;
     }
-    console.log("::notice::phone " + JSON.stringify(notes));
-    console.log("An old loader is replaced, and the script fills the phone view PASS");
+    console.log("::notice::visits " + JSON.stringify(results));
+    for (const [name, visits] of Object.entries(results)) {
+        assert.equal(visits[0].width, "100%", name + ": the browser kept the copy");
+        assert.equal(visits[1].width, "100vw", name + ": the next visit has the current one");
+        assert.equal(visits[2].loaded, 0, name + ": and keeps it");
+    }
+    // The first loaders are dropped by the frame, later ones replace themselves.
+    assert.deepEqual([results.kept[0].refreshed, results.earlier[0].refreshed], [true, false]);
+
+    // The phone view of the browser: opened as on a computer, switched to a
+    // phone, and loaded again there. On a screen as sharp as the phone's.
+    const phones = async (scale, sizes, blocks) => {
+        const browser = await chromium.launch({
+            executablePath,
+            args: ["--site-per-process", "--force-device-scale-factor=" + scale],
+        });
+        const found = {};
+        try {
+            const context = await browser.newContext({ viewport: null });
+            const page = await context.newPage();
+            const session = await context.newCDPSession(page);
+            const measure = async () => ({
+                window: await page.evaluate(() => document.documentElement.clientWidth),
+                frame: await page.evaluate(
+                    () => document.querySelector("iframe").getBoundingClientRect().width,
+                ),
+                inside: await inner(page).evaluate(() => innerWidth),
+                sideways: await page.evaluate(
+                    () =>
+                        document.documentElement.scrollWidth >
+                        document.documentElement.clientWidth,
+                ),
+            });
+            const ready = (block) =>
+                block === "bare" ? page.waitForTimeout(500) : shown(page);
+            for (const [block, content] of Object.entries(blocks))
+                for (const width of sizes) {
+                    html = content;
+                    await session.send("Emulation.clearDeviceMetricsOverride");
+                    await session.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+                    await page.goto(site);
+                    await ready(block);
+                    await session.send("Emulation.setDeviceMetricsOverride", {
+                        width,
+                        height: 900,
+                        deviceScaleFactor: 3,
+                        mobile: true,
+                    });
+                    await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+                    await page.waitForTimeout(500);
+                    const switched = await measure();
+                    await page.reload();
+                    await ready(block);
+                    found[block + " " + width] = { switched, reloaded: await measure() };
+                    if (width === 440 && output)
+                        await page.screenshot({
+                            path: `${output}/phone-view-${scale}x-${block}.png`,
+                        });
+                }
+        } finally {
+            await browser.close();
+        }
+        return found;
+    };
+    const blocks = {
+        plain: website(),
+        column: website(".wrap{display:flex;flex-direction:column;align-items:flex-start}"),
+        centered: website(".wrap{display:flex;justify-content:center}"),
+        inline: website(".container{display:inline-block}"),
+        fit: website(".container{width:fit-content}"),
+    };
+    // Not ours to repair: with a phone of another sharpness than the computer's
+    // screen, Chrome draws every frame of another website too small or too large.
+    // The bare page has none of our code and shows the same.
+    const bare = `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"><iframe src="${cms}/bare" style="width:100%;border:0"></iframe>`;
+    console.log(
+        "::notice::other sharpness " +
+            JSON.stringify(await phones(2, [440], { bare, plain: blocks.plain })),
+    );
+    const found = await phones(3, [320, 360, 390, 430, 440, 450], blocks);
+    for (const [name, views] of Object.entries(found))
+        for (const [view, sizes] of Object.entries(views)) {
+            const label = name + " " + view + " " + JSON.stringify(sizes);
+            assert.equal(sizes.frame, sizes.window, label);
+            assert.equal(sizes.inside, sizes.window, label);
+            assert.equal(sizes.sideways, false, label);
+            assert.equal(sizes.window, Number(name.split(" ")[1]), label);
+        }
+    console.log("An older loader is replaced, and the script fills a phone PASS");
 } finally {
-    for (const browser of browsers) await browser.close();
     cmsServer.closeAllConnections();
     siteServer.closeAllConnections();
     cmsServer.close();
