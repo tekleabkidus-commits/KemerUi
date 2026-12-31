@@ -53,7 +53,7 @@ final class PromoDelivery
         $design = array_column($doc->designs, null, 'id')[$id] ?? $doc->designs[0];
 
         return ['shape' => $design->shape, 'art' => $design->art, 'image' => self::picture($brand, $design->image), 'colors' => $design->colors,
-            'title' => $design->title, 'line' => $design->line, 'button' => $design->button];
+            'title' => $design->title, 'line' => $design->line, 'button' => $design->button, 'backdrop' => $design->backdrop ?? null];
     }
 
     /** One code for everyone, as the frames draw it. */

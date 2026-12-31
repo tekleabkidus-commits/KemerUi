@@ -412,6 +412,28 @@
           "type": "string",
           "minLength": 0,
           "maxLength": 60
+        },
+        "backdrop": {
+          "description": "What moves behind the words. Without it the design has the movement that fits its artwork.",
+          "enum": [
+            "none",
+            "fireworks",
+            "lanterns",
+            "stars",
+            "confetti",
+            "rain",
+            "lights",
+            "coins",
+            "flowers",
+            "petals",
+            "hearts",
+            "snow",
+            "water",
+            "candles",
+            "sparks",
+            "steam",
+            "shine"
+          ]
         }
       },
       "required": [

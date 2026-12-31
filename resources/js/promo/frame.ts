@@ -209,6 +209,13 @@ if (kind === "widget")
         { threshold: 0.5 },
     ).observe(root);
 
+/** The moving background rests while the widget is out of view, and until a pop-up opens. */
+root.toggleAttribute("data-rest", true);
+if (kind === "widget")
+    new IntersectionObserver(([one]) =>
+        root.toggleAttribute("data-rest", !one.isIntersecting),
+    ).observe(root);
+
 /** The website keeps in mind which parts this visitor has looked at. */
 const seen = new Set<string>();
 function see(name?: string) {
@@ -479,7 +486,10 @@ function ready() {
         .then(() => Promise.race([drawn(), wait(500)]))
         .then(() => {
             tell("kemer-promo-ready");
-            if (kind !== "widget") visible = true;
+            if (kind !== "widget") {
+                visible = true;
+                root.removeAttribute("data-rest");
+            }
             look();
         });
 }

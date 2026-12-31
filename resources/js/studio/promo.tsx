@@ -18,7 +18,9 @@ import {
 import defaults from "../../../contracts/promo_defaults.json";
 import calendar from "../../../contracts/holidays.json";
 import { popupEmbed, promoAddress, redeemEmbed, widgetCode } from "../promo/codes";
+import { backdrops } from "../backdrop";
 import { arts, dated } from "../promo/art";
+import { suggestion } from "../promo/moving";
 import { money, resultNames, shapes, type Result, type View } from "../promo/view";
 import { useStudio } from "./context";
 import { useAction, useQuery } from "./hooks";
@@ -943,6 +945,20 @@ function DesignEditor({ promo, design, back }: { promo: Promo; design: Data; bac
                                 </option>
                             ))}
                         </select>
+                    </label>
+                    <label>
+                        Moving background
+                        <select
+                            value={design.backdrop || suggestion(design.art)}
+                            onChange={(event) => change({ backdrop: event.target.value })}
+                        >
+                            {backdrops.map(([key, name]) => (
+                                <option key={key} value={key}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                        <small>It moves behind the words, in the widget and in the pop-up.</small>
                     </label>
                     <div>
                         <span className="k-label">Colors</span>
