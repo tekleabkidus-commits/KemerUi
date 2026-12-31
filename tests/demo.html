@@ -2594,11 +2594,17 @@ svg.ic {
 }
 .wt,
 .yt,
-.pp .panel,
+.panel,
 .gbody {
   isolation: isolate;
 }
-:is(.wt, .yt, .pp .panel, .gbody)::before {
+.w > .rule {
+  border-radius: 0 0 14px 14px;
+}
+.wt::before,
+.yt::before,
+.panel::before,
+.gbody::before {
   content: "";
   position: absolute;
   z-index: -1;
