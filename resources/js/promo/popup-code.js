@@ -5,17 +5,24 @@
  * 2. If a bonus is live, the promo opens over the page after the visitor's
  *    first tap or scroll. This is the same for everybody. Search engines do
  *    not tap or scroll, so they read the normal page.
+ * 3. A player who has a personal code sees it after login, at every visit
+ *    until it is redeemed or its time ends.
+ * 4. Announcements and codes that show at the same time are slides of one
+ *    pop-up. The player moves them, and each part has its own rule for how
+ *    often it shows.
  * The page itself is never hidden or moved, and its address stays the same.
  */
 (function (KEMER) {
   var mark = document.getElementById('kemerPromo');
   if (!mark) return;
-  var home = new URL(KEMER).origin, WAIT = 8000;
+  var home = new URL(KEMER).origin, WAIT = 8000, kemer = window.kemerPlayer;
   mark.id = '';
 
   /* ---- the website's own pop-up ---- */
   var css = document.createElement('style');
-  css.textContent = '[data-kemer-hide],[data-kemer-hide] *{visibility:hidden!important;pointer-events:none!important}';
+  css.textContent = '[data-kemer-hide],[data-kemer-hide] *{visibility:hidden!important;pointer-events:none!important}' +
+    '.kemer-box{position:relative;width:480px;max-width:100%;height:700px;max-height:100%;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)}' +
+    '.kemer-box.own{width:400px;border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.55)}@media(min-width:960px){.kemer-box.own{width:920px;height:520px}}';
   document.head.appendChild(css);
   function inPage(el) { return el && el !== document.body && el !== document.documentElement; }
   /* A layer that holds more than our code and a close button is the page. Never touch it. */
@@ -78,34 +85,58 @@
   }
 
   /* ---- the promo ---- */
-  var overlay = null, frame = null, before = null, from = 0, shown = null, queue = [], visit = [];
+  var overlay = null, frame = null, before = null, from = 0, shown = null, parts = [], visit = [], fits = null;
   function remove() {
     if (overlay) overlay.remove();
-    overlay = frame = shown = null;
+    overlay = frame = shown = fits = null;
     document.removeEventListener('keydown', onKey, true);
     removeEventListener('message', onMessage);
     if (before && before.isConnected && before.focus) before.focus({ preventScroll: true });
-    /* A promo that waits behind a notice opens after the next tap or scroll. */
-    if (queue.length) afterFirstMove();
   }
   function onKey(e) { if (e.key === 'Escape') remove(); }
-  function onMessage(e) { if (frame && e.source === frame.contentWindow && e.origin === home) { if (e.data === 'kemer-promo-close') remove(); if (e.data === 'kemer-promo-ready' && shown) shown(); } }
+  function onMessage(e) {
+    if (!frame || e.source !== frame.contentWindow || e.origin !== home) return;
+    var data = e.data || {};
+    if (data === 'kemer-promo-close') remove();
+    if (data === 'kemer-promo-ready' && shown) shown();
+    /* An announcement by itself is only as tall as what is in it. */
+    if (data.kemer === 'promo-size' && fits) fits(+data.height || 0);
+    if (data.kemer === 'promo-seen') keep(String(data.name));
+  }
+  /* The slides that this visitor has looked at. One that nobody reached comes back at the next visit. */
+  var looked = [];
+  function keep(name) {
+    if (shown) return void looked.push(name);
+    parts.forEach(function (p) {
+      if (p.own || (p.info || '') !== name) return;
+      try {
+        var seen = (localStorage.getItem('kemerPromoSeen') || '').split(' ').filter(function (id) { return id !== p.id; });
+        localStorage.setItem('kemerPromoSeen', seen.concat(p.id).slice(-20).join(' ').trim());
+      } catch (e) {}
+    });
+  }
   function ask(then, none) {
-    var limit = new AbortController(), late = setTimeout(function () { limit.abort(); }, WAIT);
-    fetch(KEMER + '/state', { credentials: 'omit', cache: 'no-store', signal: limit.signal })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (state) {
-        clearTimeout(late); from = Date.now();
-        var seen = [];
+    kemer.state(true).then(function (state) {
+      return kemer.own().then(function (mine) {
+        from = Date.now();
+        var seen = [], done = mine ? mine.done : [], own = !!mine && mine.mine.length > 0, who = kemer.player;
         try { seen = (localStorage.getItem('kemerPromoSeen') || '').split(' '); } catch (e) {}
-        /* What this player still has to see. A notice comes before a promo. */
-        queue = state.popups.filter(function (p) { return visit.indexOf(p.id) < 0 && (!p.once || seen.indexOf(p.id) < 0); });
-        if (queue.length) then(); else if (none) none();
-      }).catch(function () { if (none) none(); });
+        /* What this player still has to see: announcements first, and then the codes. */
+        parts = state.popups.filter(function (p) {
+          /* The personal code and the codes for everybody are slides beside each other. */
+          if (p.codes && (own || p.codes.every(function (id) { return done.indexOf(id) >= 0; }))) return false;
+          return visit.indexOf(p.id) < 0 && (!p.once || seen.indexOf(p.id) < 0);
+        });
+        if (own && visit.indexOf('own ' + who) < 0) parts.push({ id: 'own ' + who, own: true });
+        if (parts.length) then(); else if (none) none();
+      });
+    }).catch(function () { if (none) none(); });
   }
   function show() {
-    var state = queue.shift();
-    visit.push(state.id);
+    var own = parts.some(function (p) { return p.own; }), codes = parts.some(function (p) { return p.codes; }),
+      info = parts.filter(function (p) { return p.info; }).map(function (p) { return p.info; });
+    visit = visit.concat(parts.map(function (p) { return p.id; }));
+    looked = [];
     before = document.activeElement;
     overlay = document.createElement('div');
     overlay.id = 'kemerPromoOverlay';
@@ -114,12 +145,13 @@
     /* Clear, not hidden: a browser draws a hidden frame only later, and players would see it empty. */
     overlay.inert = true;
     var box = document.createElement('div'), x = document.createElement('button');
-    box.style.cssText = 'position:relative;width:480px;max-width:100%;height:700px;max-height:100%;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    box.className = 'kemer-box' + (own ? ' own' : '');
+    fits = function (height) { box.style.height = height ? Math.max(120, Math.min(700, height)) + 'px' : ''; };
     frame = document.createElement('iframe');
     frame.title = 'Promo code'; frame.allow = 'clipboard-write';
     frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
     x.type = 'button'; x.textContent = '\u00d7'; x.setAttribute('aria-label', 'Close');
-    x.style.cssText = 'position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:24px/1 Arial,sans-serif;cursor:pointer;z-index:2';
+    x.style.cssText = 'position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,' + (own ? .5 : .6) + ');color:#fff;font:24px/1 Arial,sans-serif;cursor:pointer;z-index:2';
     x.onclick = remove;
     overlay.onclick = function (e) { if (e.target === overlay) remove(); };
     var late = setTimeout(remove, WAIT);
@@ -128,12 +160,9 @@
       clearTimeout(late); shown = null;
       if (!overlay) return;
       overlay.inert = false; overlay.style.pointerEvents = 'auto'; overlay.style.opacity = '1'; x.focus({ preventScroll: true });
-      try {
-        var seen = (localStorage.getItem('kemerPromoSeen') || '').split(' ').filter(function (id) { return id !== state.id; });
-        localStorage.setItem('kemerPromoSeen', seen.concat(state.id).slice(-20).join(' ').trim());
-      } catch (e) {}
+      looked.forEach(keep);
     };
-    frame.src = KEMER + state.page;
+    frame.src = KEMER + (own || (codes && kemer.player) ? '/own' : codes ? '/popup' : '/notice') + (info.length ? '?info=' + info.join(',') : '');
     box.append(frame, x); overlay.append(box); document.body.append(overlay);
     document.addEventListener('keydown', onKey, true);
     addEventListener('message', onMessage);
@@ -174,6 +203,18 @@
   var first = !window.kemerPromoOn;
   window.kemerPromoOn = true;
   var ready = false, wanted = null, stop = function () {};
+  function look() { ask(function () { ready = true; if (wanted) wanted(); }, function () { stop(); }); }
   closeHost(function () { if (first) afterFirstMove(); });
-  if (first) ask(function () { ready = true; if (wanted) wanted(); }, function () { stop(); });
+  if (first) {
+    look();
+    /* Login or logout without a new page: look again at what this player still has to see. */
+    kemer.change(function () { if (overlay) return; stop(); ready = false; wanted = null; afterFirstMove(); look(); });
+    /* Redeem works in the website's own window. The promo makes room, and comes back with the answer. */
+    kemer.cover = function (step) {
+      if (!overlay) return;
+      if (step === 'close') return remove();
+      overlay.style.display = step === 'hide' ? 'none' : 'flex';
+      if (step === 'show') overlay.querySelector('button').focus({ preventScroll: true });
+    };
+  }
 })(__KEMER__);

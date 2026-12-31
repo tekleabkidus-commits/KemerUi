@@ -4,6 +4,10 @@
     // stands, or at the end of the body when the script is in the head. Without
     // either, the script fills the data-modular-cms elements of the website, also
     // those that appear later. Once for a whole website is enough.
+    // Raise this with every change, here and in resources/js/loader-version.ts.
+    // Browsers keep a copy of this file, for years unless told otherwise. The page
+    // in the frame is always new and names the latest version: see renew().
+    const version = 3;
     const script = document.currentScript;
     const source = new URL(script.src);
     const origin = source.origin;
@@ -56,6 +60,27 @@
         }
         return bright(getComputedStyle(el).color) ? "dark" : "light";
     }
+    // An older copy downloads the file again, for the next visit. It has to happen
+    // here, as browsers keep the copy per website, out of reach of the frame.
+    let renewed = false;
+    function renew(capabilities) {
+        const latest = Math.max(
+            0,
+            ...capabilities.map((c) => Number(/^loader-(\d+)$/.exec(c)?.[1] || 0)),
+        );
+        if (renewed || latest <= version) return;
+        renewed = true;
+        const copies = new Set([source.href]);
+        for (const other of document.scripts)
+            if (other.src.split("?")[0] === origin + source.pathname)
+                copies.add(other.src);
+        for (const url of copies)
+            fetch(url, {
+                cache: "reload",
+                mode: "no-cors",
+                credentials: "include",
+            }).catch(() => {});
+    }
     const mounts = new Map();
     const stopped = new WeakSet();
     const active = new Map();
@@ -84,8 +109,10 @@
         frame.title = d.title || "Embedded content";
         frame.src = url.href;
         // A frame whose color scheme differs from its document is painted opaque.
+        // A percentage alone means 300 pixels in a block that takes the width of
+        // its content, as many websites have on phones.
         frame.style.cssText =
-            "width:100%;border:0;height:400px;vertical-align:top;color-scheme:light";
+            "width:100vw;max-width:100%;border:0;height:400px;vertical-align:top;color-scheme:light";
         const initial = Number(d.initialHeight);
         if (Number.isInteger(initial) && initial >= 32 && initial <= 20000)
             frame.style.height = initial + "px";
@@ -174,9 +201,10 @@
                 send("host.init", ++outgoing, {
                     placement_id: d.placementId || id,
                     locale: "en",
-                    capabilities: ["resize"],
+                    capabilities: ["resize", "loader-" + version],
                 });
                 if (m.payload.capabilities.includes("host-tone")) follow();
+                renew(m.payload.capabilities);
             } else if (
                 last >= 0 &&
                 m.channel_id === channel_id &&

@@ -1,7 +1,7 @@
 // Promo codes as players meet them: the three codes that a person copies from
 // the Studio, pasted once into a made-up betting website.
 import assert from "node:assert/strict";
-import { checkPopup, checkRedeem, checkWidget } from "./promo-checks.mjs";
+import { checkPlayer, checkPopup, checkRedeem, checkWidget } from "./promo-checks.mjs";
 import {
     browser,
     button,
@@ -25,7 +25,12 @@ await run("promo-site", async (passed, picture) => {
     await place(page, "Promo codes");
     // The codes for the website, as a person copies them.
     await tab(page, "Embed codes");
-    const websites = ["http://localhost:8591", "http://localhost:8592", "http://localhost:8593"];
+    const websites = [
+        "http://localhost:8591",
+        "http://localhost:8592",
+        "http://localhost:8593",
+        "http://localhost:8594",
+    ];
     for (const website of websites) {
         await page.getByLabel("Website address").fill(website);
         await button(page, "Allow website").click();
@@ -107,13 +112,37 @@ await run("promo-site", async (passed, picture) => {
         await clear();
         await add([[text, Date.now() - 60000, Date.now() + HOUR]]);
     };
-    kemer.notice = (account) =>
+    kemer.notice = (url) =>
         change((doc) => {
-            doc.notice.account = account;
-            doc.notice.enabled = !!account;
+            doc.notices = doc.notices.slice(0, 1);
+            doc.notices[0].url = url;
+            doc.notices[0].enabled = !!url;
         });
+    // Players of a made-up list: ID, code, amount, design, message, rule and end.
+    kemer.personal = async (rows) => {
+        const list = await read(page, api + "promo/personal");
+        for (const item of list.rows)
+            assert.equal(
+                (await request(page, api + "promo/personal/codes/" + item.id, "DELETE")).status,
+                200,
+            );
+        const result = await request(page, api + "promo/personal/codes", "POST", {
+            file: "Players.xlsx",
+            rows: rows.map(([player, text, amount, design, message, rule, end]) => ({
+                player,
+                code: text,
+                amount,
+                design,
+                message: message || null,
+                rule: rule || null,
+                ends_at: end ? new Date(Math.floor(end / 1000) * 1000).toISOString() : null,
+            })),
+        });
+        assert.equal(result.status, 200, JSON.stringify(result.data));
+    };
     const checks = { browser, kemer, passed, picture };
     await checkWidget({ ...checks, port: 8591 });
     await checkPopup({ ...checks, port: 8592 });
     await checkRedeem({ ...checks, port: 8593 });
+    await checkPlayer({ ...checks, port: 8594 });
 });

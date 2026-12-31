@@ -22,7 +22,7 @@ export const widgetCode = (address: string) =>
 
 /** For the website's own pop-up. Redeem works from here as well. */
 export const popupEmbed = (address: string) =>
-    `<div id="kemerPromo"></div>\n<script>\n${filled(popupCode, address)}\n${filled(redeemCode, address)}\n</script>`;
+    `<div id="kemerPromo"></div>\n<script>\n${filled(redeemCode, address)}\n${filled(popupCode, address)}\n</script>`;
 
 /** For the place of the website where a script runs on every page. */
 export const redeemEmbed = (address: string) =>

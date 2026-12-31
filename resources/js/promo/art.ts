@@ -1,16 +1,12 @@
 // The artwork of the promo designs, drawn in code so that it needs no request.
 // Each picture is 475 by 322. `id` keeps the gradients of two pictures apart.
 import type { Look } from "./view";
-import { hands } from "./time";
+import { clockHands, grad, inside, petal, poly, rnd, svg, yearAt } from "./art-kit";
+import { CROPS, MORE } from "./art-more";
 
-let box = "0 0 475 322";
-let now = 0;
-const poly = (n: number, R: number, r: number, cx: number, cy: number, a0 = 0) =>Array.from({length:n*2},(_,i)=>{const a=a0+i*Math.PI/n-Math.PI/2,q=i%2?r:R;return (cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1)}).join(' ');
-const rnd = (s: number) => () =>(s=(s*16807)%2147483647)/2147483647;
-const svg = (b: string, o = '') =>`<svg viewBox="${box}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"${o}>${b}</svg>`;
-const grad = (id: string, stops: [number, string][], v = 1) =>`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="${v?1:0}">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+export { inside, poly, rnd, svg };
+
 const hut = (x: number, y: number, s: number) =>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="14" cy="50" rx="62" ry="9" fill="#02241a" opacity=".6"/><path d="M-36 0V46Q0 56 36 46V0Z" fill="#d79a5b"/><path d="M8 0V51Q26 50 36 46V0Z" fill="#9c5f35"/><path d="M-10 52V18Q0 8 10 18V52Z" fill="#ffe08a"/><path d="M-54 8Q-22-22-3-62H3Q22-22 54 8Q0 24-54 8Z" fill="#7a4a22"/><path d="M-54 8Q-22-22-3-62H0Q-6-14-20 14Q-40 13-54 8Z" fill="#c08341"/><path d="M-32 11Q-14-20-2-50M14 13Q8-20 2-50M34 11Q16-18 3-48" stroke="#56310f" stroke-width="2" fill="none"/><circle cy="-64" r="5" fill="#e9b765"/></g>`;
-const petal = (x: number, y: number, r: number, rot = 0) =>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${r/50})">${[0,45,90,135,180,225,270,315].map(a=>`<g transform="rotate(${a})"><path d="M0-8C-17-20-15-46 0-50C15-46 17-20 0-8Z" fill="#ffc400"/><path d="M0-8C9-18 13-40 0-50C15-46 17-20 0-8Z" fill="#f09a00"/></g>`).join('')}<circle r="13" fill="#8a4300"/><circle cx="-3" cy="-3" r="8" fill="#c46a08"/></g>`;
 const FID=['፩','፪','፫','፬','፭','፮','፯','፰','፱','፲','፲፩','፲፪'];
 const ART: Record<string, (id: string) => string> = {
 genna:u=>svg(`<defs>${grad(u+'a',[[0,'#3d0820'],[.55,'#a6162b'],[1,'#f27a3d']])}<radialGradient id="${u}b"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
@@ -39,7 +35,7 @@ clock:u=>svg(`<rect width="475" height="322" fill="#ff8a3c"/>${Array.from({lengt
 <path d="M190 48Q237 2 284 48" stroke="#083a40" stroke-width="11" fill="none"/><g transform="rotate(-34 237 176)"><path d="M190 58A47 40 0 0 1 284 58Z" fill="#ffd257"/><path d="M237 18A47 40 0 0 1 284 58H237Z" fill="#dd9d1f"/></g><g transform="rotate(34 237 176)"><path d="M190 58A47 40 0 0 1 284 58Z" fill="#ffd257"/><path d="M237 18A47 40 0 0 1 284 58H237Z" fill="#dd9d1f"/></g>
 <circle cx="237" cy="176" r="118" fill="#0c4f56"/><path d="M237 58A118 118 0 0 1 237 294A132 132 0 0 0 237 58Z" fill="#083a40"/><circle cx="237" cy="176" r="101" fill="#fff6e4"/><path d="M165 105A101 101 0 0 1 308 105A112 112 0 0 0 165 105Z" fill="#e8d6b4"/>
 <g font-family="'Noto Sans Ethiopic',sans-serif" font-weight="800" font-size="21" fill="#54200c" text-anchor="middle">${FID.map((n,i)=>{const a=(i+1)*Math.PI/6;return `<text x="${(237+80*Math.sin(a)).toFixed(1)}" y="${(183.5-80*Math.cos(a)).toFixed(1)}">${n}</text>`}).join('')}</g>
-<g class="hh" transform="rotate(${hands(now)[0]} 237 176)"><path d="M231 186L233 126H241L243 186Z" fill="#54200c"/></g><g class="mh" transform="rotate(${hands(now)[1]} 237 176)"><path d="M233 190L235 100H239L241 190Z" fill="#d1380c"/></g><circle cx="237" cy="176" r="9" fill="#54200c"/><circle cx="237" cy="176" r="3.5" fill="#ffd257"/>`),
+<g class="hh" transform="rotate(${clockHands()[0]} 237 176)"><path d="M231 186L233 126H241L243 186Z" fill="#54200c"/></g><g class="mh" transform="rotate(${clockHands()[1]} 237 176)"><path d="M233 190L235 100H239L241 190Z" fill="#d1380c"/></g><circle cx="237" cy="176" r="9" fill="#54200c"/><circle cx="237" cy="176" r="3.5" fill="#ffd257"/>`),
 ticket:u=>svg(`<defs>${grad(u+'a',[[0,'#0a1a35'],[1,'#1c4c86']])}${grad(u+'b',[[0,'#ffe58a'],[1,'#f0aa22']])}</defs><rect width="475" height="322" fill="url(#${u}a)"/>
 <g fill="#6fa8e6" opacity=".16"><path d="M237 262L60 0H170Z"/><path d="M237 262L210 0H290Z"/><path d="M237 262L330 0H440Z"/></g>
 ${(r=>Array.from({length:44},()=>`<rect x="${(r()*465).toFixed(0)}" y="${(r()*250).toFixed(0)}" width="${(5+r()*6).toFixed(0)}" height="${(4+r()*9).toFixed(0)}" rx="1.5" fill="${['#ffd75e','#2ed089','#ef5067','#f4f8ff'][Math.floor(r()*4)]}" transform="rotate(${(r()*70-35).toFixed(0)} 237 160)"/>`).join(''))(rnd(9))}
@@ -92,18 +88,12 @@ ${[[118,0],[172,0],[226,0],[280,0],[334,0],[145,1],[199,1],[253,1],[307,1],[172,
 ${coin(70,92,34,-18)}${coin(410,84,38,16)}${coin(238,48,30,6)}${coin(40,214,24,20,.7)}${coin(436,206,28,-14,.75)}${coin(134,36,18,30,.6)}${coin(334,30,20,-20,.8)}${coin(92,282,30,-8)}${coin(392,284,32,10)}`)
 });
 
-/** The picture of the notice: a shield that lets the paper plane of the new account through. */
-ART.notice = (u) =>
-    svg(`<defs>${grad(u + "a", [[0, "#0b2f52"], [1, "#1577b8"]])}${grad(u + "b", [[0, "#ffe58a"], [1, "#f0aa22"]])}</defs><rect width="475" height="322" fill="url(#${u}a)"/>
-<g fill="#8fd0ff" opacity=".12"><circle cx="237" cy="160" r="210"/><circle cx="237" cy="160" r="158"/></g><circle cx="237" cy="160" r="112" fill="#8fd0ff" opacity=".16"/>
-<g transform="translate(62 -18) scale(.86)" opacity=".95"><circle cx="74" cy="92" r="36" fill="#c8d6e2"/><path d="M54 92L92 74L84 112L72 102L66 110L66 98Z" fill="#7b8fa1"/><path d="M46 64L102 120M102 64L46 120" stroke="#e5383b" stroke-width="9" stroke-linecap="round"/></g>
-<g transform="translate(237 164)"><path d="M0-112Q46-84 92-82V-8Q88 62 0 106Q-88 62-92-8V-82Q-46-84 0-112Z" fill="#a8690c" transform="translate(5 7)"/><path d="M0-112Q46-84 92-82V-8Q88 62 0 106Q-88 62-92-8V-82Q-46-84 0-112Z" fill="url(#${u}b)"/><path d="M0-92Q38-70 76-67V-8Q72 48 0 86Q-72 48-76-8V-67Q-38-70 0-92Z" fill="#0b4a7a"/>
-<path d="M-54 2L52-44L36 46L4 22L-14 42L-16 12Z" fill="#fff"/><path d="M-16 12L52-44L4 22L-14 42Z" fill="#c9e4f7"/></g>
-<g transform="translate(330 246)"><circle r="33" fill="#0a7a3f"/><circle r="33" fill="none" stroke="#fff" stroke-width="5"/><path d="M-14 1L-4 12L16-11" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
-<g fill="#ffe58a"><circle cx="392" cy="70" r="4"/><circle cx="420" cy="116" r="2.6"/><circle cx="366" cy="42" r="2.6"/><circle cx="60" cy="214" r="3"/><circle cx="106" cy="252" r="2.4"/></g>`);
+Object.assign(ART, MORE);
+/** The names of all pictures. */
+export const arts = Object.keys(ART);
 
-/** The part of each picture that the widget shows: on phones, and on wider screens. */
-const CROP: Record<string, [string, string]> = {
+/** The part of each picture that the widget shows, as in CROPS. */
+const CROP: Record<string, string[]> = {
     ticket: ["95 56 290 200", "40 40 400 230"],
     genna: ["180 8 250 172", "95 14 365 250"],
     adey: ["130 96 270 186", "120 90 355 210"],
@@ -114,14 +104,13 @@ const CROP: Record<string, [string, string]> = {
     meskel: ["120 36 236 176", "96 12 290 290"],
     coffee: ["50 20 290 290", "50 20 290 290"],
     cash: ["100 50 274 190", "60 20 360 290"],
+    ...CROPS,
 };
 
 let count = 0;
-function draw(name: string, view: string, time: number, attributes = ""): string {
-    box = view;
-    now = time;
-    return ART[name]("k" + ++count).replace("<svg", "<svg" + attributes);
-}
+/** Every picture has a name of its own, so that two on a page do not share their gradients. */
+const draw = (name: string, view: string, time: number, attributes = "") =>
+    inside(view, () => ART[name]("k" + ++count), time).replace("<svg", "<svg" + attributes);
 
 /** Text that is safe inside HTML and inside its attributes. */
 export const esc = (value: unknown) =>
@@ -129,21 +118,26 @@ export const esc = (value: unknown) =>
 
 const own = (image: string) => `<img src="${esc(image)}" alt="">`;
 
-/** The whole picture of a design, or of the notice. */
+/** The whole picture of a design or of an announcement. */
 export const picture = (look: Pick<Look, "art" | "image">, time: number) =>
     look.image ? own(look.image) : draw(look.art, "0 0 475 322", time);
 
 /** The picture beside the text of the widget. `alone` is a message without a code or countdown. */
 export function crop(look: Look, time: number, alone: boolean): string {
     if (look.image) return own(look.image);
-    const [phone, wide] = CROP[look.art];
+    const [phone, wide, tall = wide] = CROP[look.art];
+    const computer = draw(look.art, wide, time, ' class="d"');
     if (alone && look.art === "ticket")
-        return draw(
-            "ticket",
-            "95 0 290 322",
-            time,
-            ' style="background:#0a1a35"',
-        ).replace("xMidYMid slice", "xMidYMax meet");
-    if (alone) return draw(look.art, wide, time);
-    return draw(look.art, phone, time, ' class="m"') + draw(look.art, wide, time, ' class="d"');
+        return (
+            draw(
+                "ticket",
+                "95 0 290 322",
+                time,
+                ' class="m" style="background:#0a1a35"',
+            ).replace("xMidYMid slice", "xMidYMax meet") + computer
+        );
+    return draw(look.art, alone ? tall : phone, time, ' class="m"') + computer;
 }
+
+/** `{year}` in the words of New Year is the year that begins, the same as in its picture. */
+export const dated = (text: string, time: number) => text.replaceAll("{year}", String(yearAt(time)));

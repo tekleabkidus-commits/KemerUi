@@ -37,6 +37,19 @@ function website(kind, buttons, popup, form) {
         layer.firstChild.onclick = () => layer.remove();
         document.body.append(layer);
     };
+    // What the website keeps about a player who is signed in. Only the ID is ours to read.
+    window.enter = (id) =>
+        sessionStorage.setItem(
+            "player",
+            JSON.stringify({
+                id,
+                name: "PRIVATE-NAME",
+                email: "PRIVATE-MAIL",
+                token: "PRIVATE-KEY",
+            }),
+        );
+    window.answer = (answers) => (form.answers = answers);
+    window.leave = () => sessionStorage.removeItem("player");
     window.openPopup = () => {
         const root = document.createElement("div");
         const box = `<div style="position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#fff;width:300px;min-height:80px"><header>${buttons[kind]}</header><section class="slot"></section></div>`;
@@ -107,12 +120,13 @@ function website(kind, buttons, popup, form) {
             box.addEventListener("input", () => (value = box.value));
             document.querySelector(".tb--promo-form__cta input").onclick = () => {
                 window.sent.push(value);
+                const [answer, good] = form.answers?.[value] || [form.answer, form.good];
                 setTimeout(() => {
                     box.value = value = "";
-                    if (form.answer)
-                        $("answer").innerHTML = form.good
-                            ? `<div class="success-window">${form.answer}</div>`
-                            : `<div class="tb--notice-wrapper"><div class="tb--notice-container"><div class="tb--notice-content tb--notice-error"><div class="tb--notice-error_sub"><i class="digi_icon-close"></i><span>${form.answer}</span></div></div></div></div>`;
+                    if (answer)
+                        $("answer").innerHTML = good
+                            ? `<div class="success-window">${answer}</div>`
+                            : `<div class="tb--notice-wrapper"><div class="tb--notice-container"><div class="tb--notice-content tb--notice-error"><div class="tb--notice-error_sub"><i class="digi_icon-close"></i><span>${answer}</span></div></div></div></div>`;
                 }, 250);
             };
         }, 200);
@@ -124,7 +138,8 @@ function website(kind, buttons, popup, form) {
 /**
  * Serve the website. `options` can change while it runs: `popup` and `script`
  * are the codes that the owner pasted, `widget` is the frame, and `form` says
- * how the website's own promo code form answers.
+ * how the website's own promo code form answers, to every code or to each one
+ * in `form.answers`.
  */
 export function betting(port, options) {
     const server = http.createServer((request, response) => {

@@ -1,15 +1,75 @@
 /*
- * Redeem with one tap. It fills in this website's own promo code form when a
- * player presses Redeem in the promo widget or pop-up of Kemer UI, and does
- * nothing else. It acts once for each press, sees no login and sends no request
- * of its own to this website: the website's own form does that.
+ * Promo codes of Kemer UI on this website. This part does three things.
+ * 1. Redeem with one tap: when a player presses Redeem in the promo, it fills
+ *    in this website's own promo code form. It acts once for each press.
+ * 2. It sees which code a player types in that form and what the website
+ *    answers, so that a redeemed code goes away for that player.
+ * 3. It tells the promo which player ID is signed in. It reads the ID and
+ *    nothing else about the player, and never the login.
+ * It sends no request of its own to this website: the website's own form does.
  */
 (function (KEMER) {
-  if (window.kemerRedeemOn) return;
+  if (window.kemerPlayer) return;
+  /* An older copy of this code may already answer to Redeem. */
+  var older = window.kemerRedeemOn, home = new URL(KEMER).origin, busy = false, acting = false, frames = [], heard = [];
   window.kemerRedeemOn = true;
-  var home = new URL(KEMER).origin, busy = false;
+  var api = window.kemerPlayer = { cover: null, player: null, state: state, own: own, change: function (then) { heard.push(then); } };
 
-  /* Only a frame of Kemer UI that stands on this page may ask. */
+  function find(selector) { try { return document.querySelector(selector); } catch (e) { return null; } }
+  function texts(selector) {
+    try { return [].map.call(document.querySelectorAll(selector), function (el) { return (el.innerText || '').trim(); }).filter(Boolean); } catch (e) { return []; }
+  }
+  function keep(name, value) {
+    try { if (value === undefined) return JSON.parse(localStorage.getItem(name)) || []; localStorage.setItem(name, JSON.stringify(value.slice(-20))); } catch (e) {}
+    return [];
+  }
+
+  /* ---- the player ---- */
+  function id(value) { value = String(value == null ? '' : value).trim(); return /^[A-Za-z0-9_-]{3,32}$/.test(value) ? value : null; }
+  function look() {
+    var stores = ['sessionStorage', 'localStorage'], found = null, el;
+    for (var i = 0; i < 2 && !found; i++) try { found = id(JSON.parse(window[stores[i]].getItem('player')).id); } catch (e) {}
+    if (!found && (el = find('.ptp-user-id_num span'))) found = id(el.textContent);
+    return found;
+  }
+
+  /* ---- Kemer UI ---- */
+  var last = null, asked = 0;
+  function get(path, body) {
+    var limit = new AbortController(), late = setTimeout(function () { limit.abort(); }, 8000);
+    return fetch(KEMER + path, { method: body ? 'POST' : 'GET', body: body && new URLSearchParams(body), credentials: 'omit', cache: 'no-store', signal: limit.signal })
+      .then(function (r) { clearTimeout(late); if (!r.ok) throw r.status; return r.status === 204 ? null : r.json(); });
+  }
+  /* What is live for everybody, and how the website's own form is filled in. */
+  function state(fresh) {
+    if (!last || fresh || Date.now() - asked > 60000) {
+      asked = Date.now();
+      last = get('/state'); last.catch(function () { last = null; });
+    }
+    return last;
+  }
+  /* What is live for the player who is signed in: nothing is asked when nothing can be. */
+  function own(fresh) {
+    var who = api.player;
+    return state(fresh).then(function (all) {
+      return who && (all.own || all.codes.length) ? get('/player', { player: who }).catch(function () { return null; }) : null;
+    });
+  }
+  /* The website has answered. Kemer UI hears it, at the next visit if not now. */
+  function report(code, result, but) {
+    var who = api.player;
+    if (who) { keep('kemerPromoTell', keep('kemerPromoTell').concat([[who, code, result]])); send(); }
+    else keep('kemerPromoDone', keep('kemerPromoDone').concat(code));
+    each({ kemer: 'promo-gone', code: code }, but);
+  }
+  function send() {
+    var one = keep('kemerPromoTell')[0];
+    if (!one) return;
+    function sent() { keep('kemerPromoTell', keep('kemerPromoTell').filter(function (x) { return x.join() !== one.join(); })); send(); }
+    get('/redeemed', { player: one[0], code: one[1], result: one[2] }).then(sent, function (why) { if (why >= 400 && why < 500 && why !== 429) sent(); });
+  }
+
+  /* ---- our frames on this page ---- */
   function ours(e) {
     if (e.origin !== home || !e.source || e.source === window) return false;
     var w = e.source;
@@ -18,15 +78,21 @@
       return f.contentWindow === w && f.src.indexOf(home + '/') === 0;
     });
   }
-  function find(selector) { try { return document.querySelector(selector); } catch (e) { return null; } }
-  function texts(selector) {
-    try { return [].map.call(document.querySelectorAll(selector), function (el) { return (el.innerText || '').trim(); }).filter(Boolean); } catch (e) { return []; }
+  function each(message, but) {
+    frames = frames.filter(function (w) { return !w.closed; });
+    frames.forEach(function (w) { if (w !== but) w.postMessage(message, home); });
   }
+  function introduce(w) {
+    w.postMessage({ kemer: 'promo-player', player: api.player }, home);
+    if (!api.player) keep('kemerPromoDone').forEach(function (code) { w.postMessage({ kemer: 'promo-gone', code: code }, home); });
+  }
+
+  /* ---- the website's own form ---- */
   function until(test, time, then) {
     var end = Date.now() + time;
-    (function look() {
+    (function again() {
       var found = test();
-      if (found || Date.now() > end) then(found); else setTimeout(look, 100);
+      if (found || Date.now() > end) then(found); else setTimeout(again, 100);
     })();
   }
   /* The button has to stand in the same small form as the code box. */
@@ -41,36 +107,66 @@
     return null;
   }
   function signIn() { return /login|signin|sign-in|returnurl/i.test(location.pathname + location.search); }
+  /* Call this before the press, and what it gives back after it. */
+  function listen(form) {
+    var before = texts(form.message), page = document.body.innerText || '', old = {};
+    /* Words that stood on the page before this press say nothing about it. */
+    form.answers.forEach(function (one) { old[one.text] = page.indexOf(one.text) >= 0; });
+    return function (then) {
+      until(function () {
+        var said = texts(form.message), text = document.body.innerText || '', i, one;
+        for (i = 0; i < form.answers.length; i++) {
+          one = form.answers[i];
+          if (text.indexOf(one.text) < 0) old[one.text] = false; else if (!old[one.text]) return [one.result, one.text];
+        }
+        if (signIn()) return ['login'];
+        if (said.length && said.join() !== before.join()) return ['site'];
+      }, 15000, function (answer) { then(answer ? answer[0] : 'site', answer && answer[1]); });
+    };
+  }
+  function final(result) { return result === 'ok' || result === 'used' || result === 'expired'; }
 
-  function redeem(code, form, done) {
-    /* Our own pop-up makes room for the website's one. */
-    var cover = document.getElementById('kemerPromoOverlay');
-    if (cover) cover.click();
+  /* A code that the player types, without our button. It only looks. */
+  var form = null;
+  function typed(target) {
+    if (acting || !form || !target || target.nodeType !== 1) return;
+    var now = pair(form);
+    if (!now || !(target === now.box || now.button.contains(target))) return;
+    var code = now.box.value.trim();
+    if (!/^\S{1,24}$/.test(code)) return;
+    listen(form)(function (result) { if (final(result)) report(code, result); });
+  }
+  document.addEventListener('click', function (e) { var b = e.target; if (form && b && b.nodeType === 1 && !(b.tagName === 'INPUT' && b.type !== 'button' && b.type !== 'submit')) typed(b); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter') typed(e.target); }, true);
+
+  function redeem(code, personal, done) {
+    /* Our own pop-up makes room for the website's one, and comes back with the answer. */
+    var cover = document.getElementById('kemerPromoOverlay'), hidden = cover && api.cover, pushed = false;
+    if (hidden) api.cover('hide'); else if (cover) cover.click();
+    function end(result, said) {
+      if (!final(result) || !(hidden || personal)) { if (hidden) api.cover('close'); return done(result, said); }
+      done(result, said);
+      setTimeout(function () {
+        if (pushed && location.pathname === form.route) history.back();
+        if (hidden) api.cover('show');
+      }, 1100);
+    }
     if (!pair(form)) {
       history.pushState(history.state, '', form.route);
+      pushed = true;
       dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
     }
     until(function () { return pair(form) || signIn(); }, 8000, function (found) {
-      if (!found) return done('none');
-      if (found === true) return done('login');
-      var before = texts(form.message);
+      if (!found) return end('none');
+      if (found === true) return end('login');
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(found.box, code);
       found.box.dispatchEvent(new Event('input', { bubbles: true }));
       setTimeout(function () {
         var now = pair(form);
-        if (!now || now.box.value !== code) return done('none');
-        var page = document.body.innerText || '';
-        now.button.click();
-        until(function () {
-          var said = texts(form.message), text = document.body.innerText || '', i, answer;
-          for (i = 0; i < form.answers.length; i++) {
-            answer = form.answers[i];
-            /* Words that stood on the page before this press say nothing about it. */
-            if (page.indexOf(answer.text) < 0 && text.indexOf(answer.text) >= 0) return [answer.result, answer.text];
-          }
-          if (signIn()) return ['login'];
-          if (said.length && said.join() !== before.join()) return ['site'];
-        }, 15000, function (answer) { done(answer ? answer[0] : 'site', answer && answer[1]); });
+        if (!now || now.box.value !== code) return end('none');
+        var answer = listen(form);
+        acting = true; now.button.click(); acting = false;
+        answer(end);
       }, 250);
     });
   }
@@ -79,22 +175,40 @@
     var data = e.data;
     if (!data || typeof data !== 'object' || !/^promo-(hello|redeem)$/.test(data.kemer) || !ours(e)) return;
     function reply(message) { e.source.postMessage(message, home); }
-    if (data.kemer === 'promo-hello') return reply({ kemer: 'promo-here' });
-    if (busy || typeof data.id !== 'string' || typeof data.code !== 'string' || !/^\S{1,24}$/.test(data.code)) return;
+    if (data.kemer === 'promo-hello') {
+      if (frames.indexOf(e.source) < 0) frames.push(e.source);
+      reply({ kemer: 'promo-here' });
+      return introduce(e.source);
+    }
+    if (older || busy || typeof data.id !== 'string' || typeof data.code !== 'string' || !/^\S{1,24}$/.test(data.code)) return;
     busy = true;
     reply({ kemer: 'promo-taken', id: data.id });
     function done(result, said) {
       busy = false;
       reply({ kemer: 'promo-result', id: data.id, result: result, said: said || '' });
+      if (final(result)) report(data.code, result, e.source);
     }
-    /* Kemer UI says which code is live and what the form looks like. */
-    fetch(KEMER + '/state', { credentials: 'omit', cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (state) {
-        if (state.code !== data.code) return done('old');
-        var form = state.redeem;
-        if (!form || !/^(\/[\w-]+)*\/popup\/[\w-]+$/.test(form.route)) return done('none');
-        redeem(data.code, form, done);
-      }).catch(function () { done('none'); });
+    /* Kemer UI says which codes are live for this player and what the form looks like. */
+    state(true).then(function (all) {
+      return own().then(function (mine) {
+        var personal = !!mine && mine.mine.some(function (one) { return one.code === data.code; });
+        if (!personal && all.codes.indexOf(data.code) < 0) return done('old');
+        form = all.form;
+        if (!all.redeem || !/^(\/[\w-]+)*\/popup\/[\w-]+$/.test(form.route)) return done('none');
+        redeem(data.code, personal, done);
+      });
+    }).catch(function () { done('none'); });
   });
+
+  api.player = look();
+  send();
+  state().then(function (all) { form = all.form; }).catch(function () {});
+  /* The ID appears after login and goes away after logout. */
+  setInterval(function () {
+    var now = look();
+    if (now === api.player) return;
+    api.player = now;
+    frames.forEach(introduce);
+    heard.forEach(function (then) { then(); });
+  }, 1500);
 })(__KEMER__);

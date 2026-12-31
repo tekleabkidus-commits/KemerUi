@@ -33,7 +33,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .res{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 14px;border-radius:12px;background:#fff;color:#10211b;font-weight:800;font-size:17px;line-height:1.35;text-align:start}
 .res i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--rc)}
 .res i svg{width:22px;height:22px;stroke-width:3}
-.res small{display:block;font-weight:600;color:#3f4d46}
+.res small{display:block;font-size:14px;font-weight:600;color:#3f4d46}
 .res.ok{--rc:#0a7a3f}.res:is(.used,.expired,.site,.manual){--rc:#8a5300}.res.fail{--rc:#b3261e}.res:is(.login,.copied){--rc:#1c4c86}
 .res.load i{background:none;border:4px solid #d5ddd8;border-top-color:#0a7a3f;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}
@@ -139,11 +139,122 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .solo .wt{text-align:center}.solo .wt h3{font-size:clamp(34px,4.4cqw,52px)}.solo .wt p{font-size:19px}
 }
 
-/* ---------- the notice about the support account ---------- */
-.pp-notice{--p:#0b3a61;--pi:#eef7ff;--ph:#ffd75e;--pb:#ffd75e;--pbi:#0b2a45}
+/* ---------- personal codes: three premium designs ---------- */
+.pane{height:100%}
+.gpop{position:relative;width:400px;max-width:100%;height:700px;max-height:100%;border-radius:20px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.gpop.land{width:920px;height:520px}
+.g,.y{font-family:"Noto Sans Ethiopic",Nyala,"Abyssinica SIL",sans-serif;color:var(--gi);background:var(--gb);line-height:1.38}
+.g-vip,.y-vip{--gb:#0d0c0b;--gi:#f4ecdb;--gh:#ecd09a;--gl:#8d6b34;--gc:#171512;--gct:#f6dfae;--gf:linear-gradient(100deg,#b98a45,#f8e6b8 38%,#e2bd78 62%,#b98a45);--gft:#1d1406;--gn:"Playfair Display",Georgia,serif;--gr:rgba(236,208,154,.1)}
+.g-gift,.y-gift{--gb:#fffafb;--gi:#48101f;--gh:#a80f3e;--gl:#e7b3c2;--gc:#fff;--gct:#a80f3e;--gf:linear-gradient(180deg,#c91a50,#a00c38);--gft:#fff;--gn:Sora,system-ui,sans-serif;--gr:#fbe6ec}
+.g-gem,.y-gem{--gb:#04303a;--gi:#e2f8fb;--gh:#fff;--gl:#5fb6c2;--gc:#e9fcff;--gct:#06404c;--gf:linear-gradient(100deg,#8ff0ee,#e6ffff 45%,#9be3f3);--gft:#04262e;--gn:Sora,system-ui,sans-serif;--gr:rgba(143,240,238,.12)}
+.g{container-type:inline-size;width:100%;height:100%;overflow-y:auto}
+.gin{min-height:100%;display:flex;flex-direction:column}
+.gart{position:relative;flex:1 1 0;min-height:200px;overflow:hidden}
+.gart>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gbody{flex:none;display:grid;gap:11px;padding:16px 22px 20px;text-align:center;justify-items:stretch}
+.only{justify-self:center;display:inline-flex;align-items:center;gap:7px;padding:4px 13px;border:1px solid var(--gl);border-radius:99px;font-size:14px;font-weight:600;color:var(--gh);white-space:nowrap}
+.only svg{width:15px;height:15px;stroke-width:2}
+.g h3{font:800 clamp(21px,6.3cqw,29px)/1.25 "Noto Serif Ethiopic","Noto Sans Ethiopic",serif;color:var(--gh)}
+.gam{font:800 21px/1 "Noto Sans Ethiopic",sans-serif;color:var(--gh);white-space:nowrap}
+.gam b{font:800 min(68px,calc(74cqw/var(--al)))/1 var(--gn);letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums}
+.g-vip .gam b,.y-vip .gam b,.g-gem .gam b,.y-gem .gam b{background:var(--gf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.off .gam{opacity:.5}.off .gam b{text-decoration:line-through;text-decoration-thickness:3px}
+.g .gs{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.gco{display:grid;place-items:center;min-height:60px;padding:8px;border-radius:12px;background:var(--gc);color:var(--gct);font:800 min(30px,calc(88cqw/var(--cl)*1.2))/1 Sora,system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap;user-select:all;-webkit-user-select:all}
+.g-vip .gco,.y-vip .gco{box-shadow:inset 0 0 0 1px var(--gl),inset 0 0 0 4px var(--gc),inset 0 0 0 5px #5c4722}
+.g-gift .gco,.y-gift .gco{border:2px dashed #dc7f9b}
+.g-gem .gco,.y-gem .gco{border-radius:4px;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+.gbt{display:grid;place-items:center;text-align:center;text-decoration:none;cursor:pointer;min-height:54px;width:100%;padding:6px 12px;border-radius:12px;background:var(--gf);color:var(--gft);font:800 18px/1.25 "Noto Sans Ethiopic",sans-serif}
+.g-gem .gbt,.y-gem .gbt{border-radius:4px;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+.g-gift .gbt,.y-gift .gbt{border-radius:99px}
+.gbt.alt{background:none;color:var(--gh);box-shadow:inset 0 0 0 2px var(--gl);clip-path:none!important}
+.gmeta{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;font-size:14px;font-weight:600}
+.gmeta b{font-family:Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--gh);white-space:nowrap}
+.grl{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;font-weight:600;line-height:1.35;text-align:start;background:var(--gr);border-radius:10px;padding:8px 12px}
+.grl svg{width:17px;height:17px;opacity:.85}
+.g .res,.y .res{border:1px solid #d9dfda}
+@container (min-width:640px){
+.gin{flex-direction:row;height:100%}
+.gart{flex:0 0 46%}
+.gbody{flex:1;align-content:center;padding:26px 44px 26px 34px;gap:13px}
+.g h3{font-size:29px}.gam b{font-size:min(76px,calc(38cqw/var(--al)))}
+.gco{font-size:min(31px,calc(44cqw/var(--cl)*1.2))}
+}
+/* the widget keeps the same two heights as the widget for everyone */
+.yf{container-type:inline-size;width:100%}
+.y{position:relative;height:292px;overflow:hidden;border-radius:16px;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:9px;padding:12px}
+.y-vip{box-shadow:inset 0 0 0 1px #6d532a}.y-gift{box-shadow:inset 0 0 0 1px #efc4d0}.y-gem{box-shadow:inset 0 0 0 1px #17606d}
+.yart{position:absolute;top:1px;right:1px;width:40cqw;height:128px;overflow:hidden;border-radius:0 15px 0 0}
+.yart svg{position:absolute;inset:0;width:100%;height:100%;display:block}.yart .d{display:none}
+.y-vip .yart{clip-path:polygon(22% 0,100% 0,100% 100%,0 100%)}
+.y-gift .yart{border-radius:0 15px 0 90px}
+.y-gem .yart{clip-path:polygon(24% 0,100% 0,100% 100%,24% 100%,0 50%)}
+.yt{position:relative;align-self:center;display:grid;gap:4px;justify-items:start;padding-right:calc(40cqw - 4px)}
+.yt .only{justify-self:start;padding:2px 9px;font-size:12.5px;gap:5px}
+.yt h3{font:800 clamp(14px,4.4cqw,17px)/1.3 "Noto Serif Ethiopic","Noto Sans Ethiopic",serif;color:var(--gh);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.yt .gam{font-size:15px}.yt .gam b{font-size:min(31px,calc(40cqw/var(--al)))}
+.yt p{font-size:13px;font-weight:600}.yt p b{font-family:Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--gh);white-space:nowrap}
+.yt .gs{display:none}
+.yc{position:relative;display:grid;gap:8px;grid-template-rows:48px 48px}
+.yc .gco{min-height:0;font-size:min(26px,calc(88cqw/var(--cl)*1.15))}.yc .gbt{min-height:48px;font-size:17px}
+.yc .res{grid-row:1/3}.yc .res:has(+.gbt){grid-row:1}.yc .res:has(+.gbt) i{width:30px;height:30px}.yc .res:has(+.gbt){padding:4px 12px;font-size:15px}.yc .res:has(+.gbt) small{font-size:12.5px}
+.y>.grl{border-radius:0;margin:0 -12px -12px;height:40px;padding:0 12px;font-size:13px;line-height:1.25;position:relative}
+.y>.grl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.y.yr{grid-template-rows:minmax(0,1fr) auto 28px}
+.y.yr .yt{gap:2px}.y.yr .yart{height:118px}
+@container (min-width:700px){
+.y{height:224px;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(262px,31cqw,400px);gap:28px;align-items:center;padding:16px 28px 16px calc(clamp(210px,31cqw,360px) + 28px)}
+.yart,.y.yr .yart{right:auto;left:1px;top:1px;width:clamp(210px,31cqw,360px);height:calc(100% - 2px)}.yart .m{display:none}.yart .d{display:block}
+.y-vip .yart{clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
+.y-gift .yart{border-radius:0 120px 120px 0}
+.y-gem .yart{clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%)}
+.yt,.y.yr .yt{padding-right:0;gap:7px}.yt .only{font-size:14px;padding:3px 12px}
+.yt h3{font-size:clamp(18px,2.15cqw,25px)}.yt .gam{font-size:19px}.yt .gam b{font-size:min(44px,calc(24cqw/var(--al)))}
+.yt p{font-size:15px}
+.yc{grid-template-rows:66px 54px;gap:10px}.yc .gco{font-size:min(30px,calc(28cqw/var(--cl)*1.2))}.yc .gbt{min-height:54px;font-size:18px}
+.yc .res:has(+.gbt){font-size:17px;padding:6px 14px}.yc .res:has(+.gbt) small{font-size:14px}
+.y.yr{grid-template-rows:minmax(0,1fr) 30px;row-gap:10px}.y.yr>.grl{grid-column:1/-1;margin:0 -28px -16px;height:40px;font-size:15px}
+.y.yr .yt{gap:3px}.y.yr .only{font-size:13px;padding:1px 10px}.y.yr .yt .gam b{font-size:min(40px,calc(24cqw/var(--al)))}.y.yr .yc{grid-template-rows:62px 52px}
+}
+
+/* slides for two or more bonuses */
+.dkc{container-type:inline-size;width:100%}.gpop .dkc,.pane .dkc{height:100%}
+.deck{position:relative}.rail{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative}.rail::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.dnav button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff}.dnav button:hover:not(:disabled){background:rgba(255,255,255,.16)}.dnav button:disabled{opacity:.3}
+.dnav svg{width:22px;height:22px;stroke-width:2.6}
+.deck-p{display:flex;flex-direction:column;height:100%}.deck-p .rail{flex:1;min-height:0;gap:0}.deck-p .sl{height:100%}
+.deck-p .dnav{flex:none;display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 6px;background:#18151b;color:#fff;font-family:"Noto Sans Ethiopic",sans-serif}
+.dnav{line-height:1.5}
+.deck-p .dnav span{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:800}.dnav em{font-style:normal}
+.dots{display:flex;gap:6px}.dots u{width:9px;height:9px;border-radius:9px;background:#6d6572;transition:width .2s}.dots u.cur{width:22px;background:#fff}
+.deck-w .dnav{position:absolute;right:8px;top:82px;display:flex;align-items:center;border-radius:99px;background:rgba(16,13,18,.78);color:#fff}
+.deck-w .dnav button{width:38px;height:40px}.deck-w .dnav b{font:700 14px Sora,system-ui,sans-serif}
+.deck-p .gart{min-height:170px}
+.land .pp{display:grid;grid-template:minmax(0,1fr) auto/46% minmax(0,1fr)}.land .pp .art{grid-area:1/1/3/2;height:100%}.land .pp .panel{grid-area:1/2;align-content:center;padding:20px 44px 14px 34px}.land .pp>.rule{grid-area:2/2}.land .pp .band{display:none}
+@container (min-width:800px){
+.deck-w{padding:0 56px}.deck-w .dnav{position:static;display:contents}
+.deck-w .dnav button{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;background:rgba(16,13,18,.82)}.deck-w .dnav button:first-child{left:0}.deck-w .dnav button:last-child{right:0}
+.deck-w .dnav span{position:absolute;right:0;top:calc(50% + 28px);width:44px;text-align:center}
+.deck-w .dnav b{color:#fff}
+}
+
+/* ---------- the wish of a design as a pop-up: the whole picture stays in view ---------- */
 .pp-notice .sub{display:grid;gap:8px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
-.pp-notice>footer{flex:none;display:grid;justify-items:center;gap:6px;padding:14px 18px 18px;background:color-mix(in srgb,var(--p) 80%,#000)}
-.pp-notice>footer span{font-size:14px;font-weight:600}
-.pp-notice>footer strong{font:800 clamp(18px,6cqw,26px)/1.2 Sora,system-ui,sans-serif;color:var(--ph);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
-.pp-notice .red{width:100%;margin-top:4px}
+.pp-notice .art{flex:0 1 auto;aspect-ratio:6/5}.pp-notice .panel{flex:1 0 auto;align-content:center}.pp-notice h3{font-size:clamp(25px,7.8cqw,37px)}
+
+/* ---------- a plain announcement, as tall as what is in it ---------- */
+.an{font:500 17px/1.55 "Noto Sans Ethiopic",system-ui,sans-serif;text-align:center}
+.an-light{background:#fff;color:#16201b;--ln:#0b5fae}.an-dark{background:#101820;color:#f4f7f9;--ln:#8fd0ff}
+.an>img,.anp :is(svg,img){display:block;width:100%;height:auto}.anp svg{aspect-ratio:475/322}
+.ant{padding:22px 20px;display:grid;gap:12px;overflow-wrap:anywhere}.an>.ant:first-child{padding-top:60px}
+.ant h3{font-size:24px;line-height:1.35;font-weight:800}.ant b{font-weight:800}.ant a{color:var(--ln);text-underline-offset:3px}.ant p{min-height:1em}
+.anb{padding:0 20px 22px}.an>.anb:first-child,.an>img+.anb,.anp+.anb{padding-top:20px}
+/* beside the codes it fills the whole slide, so that the pop-up keeps one height */
+.sl>.an{height:100%;overflow-y:auto;display:flex;flex-direction:column}.sl>.an>*{flex:none}
+.sl>.an>.ant{margin-block:auto}.sl>.an>.anb{padding-bottom:18px}
+.low{height:auto;max-height:100%;overflow-y:auto}
+.land .sl>.an:has(>img,>.anp){display:grid;grid-template:minmax(0,1fr) auto/46% minmax(0,1fr)}
+.land .sl>.an>:is(img,.anp){grid-area:1/1/3/2;align-self:center}.land .sl>.an>.ant{align-self:center;padding:26px 44px 14px 34px}.land .sl>.an>.anb{padding:0 44px 26px 34px}
+.anb>*{display:grid;place-items:center;width:100%;min-height:52px;padding:8px 14px;border-radius:12px;background:#08784a;color:#fff;font-weight:800;font-size:17px;text-decoration:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:2s!important;transition:none!important}}

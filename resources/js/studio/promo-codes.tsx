@@ -12,10 +12,20 @@ import {
     midnight,
     range,
 } from "../promo/time";
-import { clash, nextFree, nextHour, plan, problemOf, type Slot } from "../promo/schedule";
+import {
+    clash,
+    nextFree,
+    nextHour,
+    nextRoom,
+    over,
+    plan,
+    problemOf,
+    type Slot,
+} from "../promo/schedule";
 import type { View } from "../promo/view";
 import { useStudio } from "./context";
 import { useAction } from "./hooks";
+import { chosen, DesignFilter, everything } from "./promo-designs";
 import { Art, lookOf, PopupPreview, ServerTime, show, WidgetPreview } from "./promo-view";
 import { Button, Dialog, Problem, Tabs } from "./ui";
 
@@ -80,8 +90,11 @@ export function CodeDialog({
     images,
     close,
     saved,
+    holiday,
 }: {
     row?: Data;
+    /** Start from the days and the design of this holiday. */
+    holiday?: Data;
     doc: Data;
     codes: Data[];
     images: Data[];
@@ -92,7 +105,11 @@ export function CodeDialog({
     const { busy, error, run, setError } = useAction();
     const [many, setMany] = useState<"one" | "many">("one");
     const [form, set] = useState(() => {
-        const start = row ? Date.parse(row.starts_at) : nextFree(codes, nextHour(ServerTime.now()));
+        const start = row
+            ? Date.parse(row.starts_at)
+            : holiday
+              ? Math.max(fromIsoDay(holiday.from), nextHour(ServerTime.now()))
+              : nextFree(codes, nextHour(ServerTime.now()));
         return {
             code: row?.code || "",
             list: "",
@@ -100,12 +117,17 @@ export function CodeDialog({
             amount: row ? String(row.amount || "") : "100",
             rule: row ? row.rule || (row.own_rule ? "own" : "") : doc.rules[0]?.id || "",
             own: row?.own_rule || "",
-            design: row?.design || doc.designs[0].id,
+            design: row?.design || holiday?.design || doc.designs[0].id,
             start,
-            end: row ? Date.parse(row.ends_at) : start + HOUR,
+            end: row
+                ? Date.parse(row.ends_at)
+                : holiday
+                  ? fromIsoDay(holiday.to) + 24 * HOUR
+                  : start + HOUR,
         };
     });
     const [blocked, block] = useState<Slot | null>(null);
+    const [at, look] = useState(everything);
     const change = (next: Partial<typeof form>) => {
         set((old) => ({ ...old, ...next }));
         setError("");
@@ -139,7 +161,9 @@ export function CodeDialog({
             if (other) {
                 block(other);
                 throw Error(
-                    `${other.code} already shows ${day(other.start)}, ${range(other.start, other.end)}. Two codes can't show at the same time.`,
+                    slots.some((slot) => slot.code.toLowerCase() === other.code.toLowerCase())
+                        ? `${other.code} already shows ${day(other.start)}, ${range(other.start, other.end)}. A code can't show beside itself.`
+                        : `Two codes already show at that time, and that is the most. The first one, ${other.code}, ends ${day(other.end)} at ${clock(other.end)}.`,
                 );
             }
             const look = {
@@ -174,9 +198,13 @@ export function CodeDialog({
             );
         });
     const last = slots.at(-1);
+    const room = blocked ? nextRoom(codes, slots, row?.id) : 0;
+    const beside = clash(slots, codes, row?.id)
+        ? []
+        : over(codes, form.start, form.end, row?.id).map((item) => item.code || "another code");
     return (
         <Dialog
-            title={row ? "Edit code" : "Add codes"}
+            title={row ? "Edit code" : holiday ? "Add a code for " + holiday.name : "Add codes"}
             size="full"
             close={close}
             foot={
@@ -281,8 +309,9 @@ export function CodeDialog({
                     )}
                     <div>
                         <span className="k-label">Design: {design.name}</span>
+                        <DesignFilter designs={doc.designs} at={at} set={look} />
                         <div className="k-arts">
-                            {doc.designs.map((item: Data) => (
+                            {chosen(doc.designs, at).map((item: Data) => (
                                 <button
                                     key={item.id}
                                     type="button"
@@ -363,6 +392,12 @@ export function CodeDialog({
                                     {ethiopianDay(form.start)}፣{" "}
                                     {ethiopianRange(form.start, form.end)}
                                 </span>
+                                {beside.length > 0 && (
+                                    <>
+                                        <br />
+                                        Together with {beside.join(" and ")}, as slides.
+                                    </>
+                                )}
                             </p>
                         ) : (
                             <p>The end has to be after the start.</p>
@@ -373,15 +408,10 @@ export function CodeDialog({
                         <Button
                             onClick={() => {
                                 const size = Math.max(STEP, form.end - form.start);
-                                const start = nextFree(
-                                    codes.filter((item) => item.id !== row?.id),
-                                    blocked.end,
-                                    many === "many" ? slots.length * form.each * HOUR : size,
-                                );
-                                change({ start, end: start + size });
+                                change({ start: room, end: room + size });
                             }}
                         >
-                            Use the next free time instead
+                            Start at {day(room)} {clock(room)} instead
                         </Button>
                     )}
                 </form>

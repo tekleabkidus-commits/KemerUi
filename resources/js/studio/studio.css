@@ -1662,6 +1662,260 @@ body {
         padding: 0;
         list-style: none;
     }
+    /* Two rows of tabs that choose a category of designs. */
+    .k-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 100%;
+    }
+    label + .k-filter,
+    .k-label + .k-filter {
+        margin-bottom: 8px;
+    }
+    /* A holiday is coming. */
+    .k-warnings {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 22px;
+    }
+    .k-warnings article {
+        display: grid;
+        grid-template-columns: 96px minmax(0, 1fr) auto;
+        gap: 12px 16px;
+        align-items: center;
+        padding: 12px 16px 12px 12px;
+        border-radius: 16px;
+        background: #ffd75e;
+        color: #2a1c00;
+    }
+    .k-warnings h2 {
+        font-size: 18px;
+        line-height: 1.3;
+    }
+    .k-warnings p {
+        color: #4a3500;
+    }
+    .k-warnings .k-btn.ghost {
+        color: #2a1c00;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .k-holiday-list {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .k-holiday-list li {
+        display: grid;
+        grid-template-columns: 66px minmax(0, 1fr);
+        gap: 6px 12px;
+        align-items: center;
+        padding: 12px 0;
+        border-top: 1px solid var(--edge);
+    }
+    .k-holiday-list li small {
+        display: block;
+    }
+    .k-holiday-list li > .k-inline {
+        grid-column: 2;
+    }
+    .k-holiday-list li > details {
+        grid-column: 1 / -1;
+    }
+    /* The note of an announcement. */
+    .k-note-box {
+        border: 1px solid var(--edge-strong);
+        border-radius: var(--radius);
+        background: var(--card);
+        overflow: hidden;
+    }
+    .k-note-box > [role="toolbar"],
+    .k-note-box > [role="toolbar"] + div:not(.k-note-text) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 5px;
+        border-bottom: 1px solid var(--edge);
+    }
+    .k-note-box > [role="toolbar"] {
+        background: var(--paper);
+    }
+    .k-note-box input {
+        flex: 1 1 160px;
+        min-width: 0;
+    }
+    .k-note-text {
+        min-height: 190px;
+        padding: 14px;
+        font: 500 17px/1.55 "Noto Sans Ethiopic", system-ui, sans-serif;
+        overflow-wrap: anywhere;
+    }
+    .k-note-text:focus {
+        outline: 0;
+        box-shadow: inset 0 0 0 2px var(--green);
+    }
+    .k-note-text > * + * {
+        margin-top: 10px;
+    }
+    .k-note-text h3 {
+        font: inherit;
+        font-size: 22px;
+        line-height: 1.35;
+        font-weight: 800;
+    }
+    .k-note-text b {
+        font-weight: 800;
+    }
+    .k-note-text p {
+        color: inherit;
+        font-size: inherit;
+    }
+    .k-note-text a {
+        color: #0b5fae;
+        text-decoration: underline;
+    }
+    .k-low {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 0 0 1px #11151214;
+    }
+    /* Personal codes */
+    .k-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+    .k-steps .k-card {
+        align-content: start;
+    }
+    .k-steps .k-card > .k-btn {
+        justify-self: start;
+    }
+    .k-drop {
+        display: grid;
+        gap: 8px;
+        justify-items: start;
+        padding: 14px;
+        border: 2px dashed var(--edge-strong);
+        border-radius: 14px;
+    }
+    .k-drop[data-hot] {
+        border-color: var(--green);
+        background: var(--green-soft);
+    }
+    .k-players-head {
+        margin: 26px 0 6px;
+    }
+    .k-players {
+        width: 100%;
+        margin-top: 10px;
+        border-collapse: collapse;
+        font-size: 15px;
+    }
+    .k-players th {
+        color: var(--soft);
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+    }
+    .k-players :is(th, td) {
+        padding: 10px 12px 10px 0;
+        border-bottom: 1px solid var(--edge);
+        vertical-align: top;
+    }
+    .k-players td strong {
+        font: 700 15px/1.4 Sora, system-ui, sans-serif;
+        overflow-wrap: anywhere;
+    }
+    .k-players td > span:not(.k-pill) {
+        display: block;
+        color: var(--amber);
+        font-size: 14px;
+        font-weight: 550;
+    }
+    .k-players td > span.bad {
+        color: var(--red);
+    }
+    .k-players td:last-child:not([data-label]) {
+        text-align: right;
+        white-space: nowrap;
+    }
+    .k-players td .k-btn.ghost {
+        min-height: 30px;
+        padding: 0 6px;
+    }
+    .k-players tr[data-bad] td {
+        background: var(--red-soft);
+    }
+    .k-players tr[data-bad] td:first-child {
+        padding-left: 8px;
+    }
+    .k-premium {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+    .k-premium button {
+        display: grid;
+        align-content: start;
+        padding: 0 0 11px;
+        overflow: hidden;
+        border: 3px solid var(--edge);
+        border-radius: 16px;
+        background: var(--card);
+        text-align: left;
+    }
+    .k-premium button[aria-pressed="true"] {
+        border-color: var(--ink);
+    }
+    .k-premium button > span {
+        margin-bottom: 9px;
+    }
+    .k-premium svg {
+        display: block;
+        width: 100%;
+        height: clamp(74px, 13vw, 168px);
+    }
+    .k-premium :is(strong, small) {
+        padding: 0 12px;
+    }
+    .k-premium-stage {
+        margin: 16px 0 18px;
+        background: #1c1a1f;
+        color: #f4eff2;
+    }
+    .k-premium-stage p:not(.k-note) {
+        color: #bdb4bb;
+    }
+    .k-premium-stage > div:last-child {
+        display: grid;
+        gap: 22px;
+        align-content: start;
+        min-width: 0;
+    }
+    .k-phone {
+        max-width: 366px;
+    }
+    .k-gone {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 8px;
+        min-height: 300px;
+        padding: 24px;
+        border: 2px dashed #6d6572;
+        border-radius: 14px;
+        text-align: center;
+    }
+    .k-player {
+        display: grid;
+        gap: 22px;
+        align-items: start;
+    }
     .k-promo-save {
         position: sticky;
         bottom: 14px;
@@ -1698,6 +1952,58 @@ body {
             height: 292px;
         }
     }
+    @media (max-width: 760px) {
+        .k-warnings article {
+            grid-template-columns: 72px minmax(0, 1fr);
+        }
+        .k-warnings article > .k-inline {
+            grid-column: 1 / -1;
+        }
+        .k-players thead {
+            display: none;
+        }
+        .k-players tr {
+            display: grid;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--edge);
+        }
+        .k-players tr[data-bad] {
+            padding: 10px;
+            border-radius: 10px;
+            background: var(--red-soft);
+        }
+        .k-players td,
+        .k-players tr[data-bad] td:first-child {
+            display: grid;
+            grid-template-columns: 104px minmax(0, 1fr);
+            padding: 2px 0;
+            border: 0;
+        }
+        .k-players td::before {
+            content: attr(data-label);
+            color: var(--soft);
+            font-size: 14px;
+        }
+        .k-players td:empty {
+            display: none;
+        }
+        .k-players td > span:not(.k-pill) {
+            grid-column: 2;
+        }
+        .k-players td > .k-pill {
+            justify-self: start;
+        }
+        .k-players td:last-child:not([data-label]) {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        .k-players td:last-child:not([data-label])::before {
+            content: none;
+        }
+        .k-premium small {
+            display: none;
+        }
+    }
     @media (max-width: 620px) {
         .k-promo-list article {
             grid-template-columns: 56px minmax(0, 1fr);
@@ -1712,6 +2018,13 @@ body {
     @media (min-width: 1100px) {
         .k-promo-edit {
             grid-template-columns: 350px minmax(0, 1fr);
+        }
+        .k-player {
+            grid-template-columns: 330px minmax(0, 1fr);
+        }
+        .k-premium-stage {
+            grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+            gap: 30px;
         }
         .k-promo-edit > .k-promo-stage {
             position: sticky;

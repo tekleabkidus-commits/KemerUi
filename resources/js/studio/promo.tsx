@@ -16,17 +16,22 @@ import {
     range,
 } from "../promo/time";
 import defaults from "../../../contracts/promo_defaults.json";
+import calendar from "../../../contracts/holidays.json";
 import { popupEmbed, promoAddress, redeemEmbed, widgetCode } from "../promo/codes";
-import { money, resultNames, shapes, type Notice, type Result, type View } from "../promo/view";
+import { arts, dated } from "../promo/art";
+import { money, resultNames, shapes, type Result, type View } from "../promo/view";
 import { useStudio } from "./context";
 import { useAction, useQuery } from "./hooks";
+import { Known } from "./personal";
 import { CodeDialog } from "./promo-codes";
+import { chosen, DesignFilter, DesignOptions, everything, groups } from "./promo-designs";
+import { Holidays } from "./promo-holidays";
+import { blank, Notices } from "./promo-notices";
 import {
     Art,
     DesignPreview,
     example,
     lookOf,
-    NoticePreview,
     PopupPreview,
     ServerTime,
     show,
@@ -53,21 +58,26 @@ const tabs = [
     ["schedule", "Schedule"],
     ["rules", "Rules"],
     ["designs", "Designs"],
+    ["holidays", "Holidays"],
+    ["notices", "Announcements"],
     ["messages", "Waiting messages"],
-    ["notice", "Notice"],
     ["settings", "Settings"],
     ["embed", "Embed codes"],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 
 /** What every tab works with. A change to `doc` is seen by players after `save`. */
-interface Promo {
+export interface Promo {
     doc: Data;
+    /** The settings that players see now. */
+    saved: Data;
     set: (change: (doc: Data) => Data) => void;
     codes: Data[];
     images: Data[];
     edit: boolean;
     took: (answer: Data, text?: string) => void;
+    /** Holidays whose day the moon decides. */
+    moon: string[];
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -76,7 +86,7 @@ const id = () => crypto.randomUUID().slice(0, 13);
 /** One code and one design, for the pop-up and the widget together. */
 export function PromoPlace() {
     const { path, go, base, can, say, ask } = useStudio();
-    const at = path.split("/")[1];
+    const [, at, wanted] = path.split("/");
     const tab: Tab = tabs.some(([key]) => key === at) ? (at as Tab) : "schedule";
     const query = useQuery(base + "promo", 60000);
     const saved = query.data;
@@ -86,7 +96,7 @@ export function PromoPlace() {
     const dirty = !!draft && !same(draft.doc, saved?.document);
     const { busy, error, run, setError } = useAction();
     const images = useImages(
-        doc ? [...doc.designs.map((design: Data) => design.image), doc.notice.image] : [],
+        doc ? [...doc.designs, ...doc.notices].map((one: Data) => one.image) : [],
     );
 
     // The server says what time it is, once with every answer.
@@ -96,6 +106,7 @@ export function PromoPlace() {
     const took = useCallback(
         (answer: Data, text?: string) => {
             query.setData(answer);
+            window.dispatchEvent(new Event("studio:promo-saved"));
             if (text) say(text);
         },
         [query.setData, say],
@@ -155,6 +166,43 @@ export function PromoPlace() {
         };
     }, []);
 
+    // The holiday that somebody wants a code or a banner for. Its design, its
+    // dates and its words are filled in, and players see nothing until it is saved.
+    const holiday = can.publish && doc?.holidays.find((one: Data) => one.id === wanted);
+    const [notice, openNotice] = useState("");
+    useEffect(() => {
+        if (!holiday || tab !== "notices") return;
+        const design = doc!.designs.find((one: Data) => one.id === holiday.design);
+        const made = {
+            ...blank((holiday.name + " banner").slice(0, 40)),
+            picture: design && !design.image ? holiday.design : null,
+            image: design?.image || null,
+            note: [
+                {
+                    big: true as const,
+                    runs: [{ t: dated(holiday.title, fromIsoDay(holiday.from)) }],
+                },
+                ...(holiday.line ? [{ runs: [{ t: holiday.line }] }] : []),
+            ],
+            from: holiday.from,
+            to: holiday.to,
+            enabled: true,
+        };
+        setDraft({
+            doc: {
+                ...doc!,
+                notices: [...doc!.notices, made],
+                holidays: doc!.holidays.map((one: Data) =>
+                    one === holiday ? { ...one, wish: true } : one,
+                ),
+            },
+            etag: draft?.etag || saved!.etag,
+        });
+        openNotice(made.id);
+        say(holiday.name + " is filled in. Change the words or the picture if you like");
+        history.replaceState(null, "", location.pathname.replace(/\/[^/]+$/, "") + location.search);
+    }, [holiday && tab === "notices" && wanted]);
+
     if (!doc || !saved)
         return (
             <>
@@ -166,6 +214,8 @@ export function PromoPlace() {
     const on = saved.document.enabled;
     const promo: Promo = {
         doc,
+        saved: saved.document,
+        moon: calendar.moon,
         set: (change) => {
             setError("");
             setDraft((old) => ({
@@ -182,7 +232,7 @@ export function PromoPlace() {
         <div className="k-promo">
             <Head
                 title="Promo codes"
-                text="One code and one design, for the pop-up and the widget together. Changes act at once."
+                text="Up to two codes at a time, each with its own design, for the pop-up and the widget together."
             >
                 <div className="k-form">
                     <Toggle
@@ -214,28 +264,38 @@ export function PromoPlace() {
                 set={(key) => go("promo/" + key)}
             />
             <Problem>{error || query.error}</Problem>
-            {tab === "schedule" && <Schedule promo={promo} />}
+            {tab === "schedule" && (
+                <Schedule
+                    key={wanted}
+                    promo={promo}
+                    holiday={holiday || undefined}
+                    done={() => wanted && go("promo/schedule", { replace: true })}
+                />
+            )}
             <fieldset disabled={!can.publish} className="k-plain-fields">
                 {tab === "rules" && <Rules promo={promo} />}
                 {tab === "designs" && <Designs promo={promo} />}
                 {tab === "messages" && <Messages promo={promo} />}
-                {tab === "notice" && (
-                    <NoticeTab
+                {tab === "holidays" && <Holidays promo={promo} />}
+                {tab === "notices" && (
+                    <Notices
                         promo={promo}
-                        on={saved.document.notice.enabled}
-                        ready={!dirty && !!saved.document.notice.account}
-                        flip={() =>
+                        opened={notice}
+                        open={openNotice}
+                        busy={busy}
+                        flip={(one) =>
                             void flip(
                                 (old) => ({
                                     ...old,
-                                    notice: { ...old.notice, enabled: !old.notice.enabled },
+                                    notices: old.notices.map((item: Data) =>
+                                        item.id === one.id
+                                            ? { ...item, enabled: !one.enabled }
+                                            : item,
+                                    ),
                                 }),
-                                saved.document.notice.enabled
-                                    ? "The notice is off"
-                                    : "The notice is on. Players see it now",
+                                one.name + (one.enabled ? " is off" : " is on. Players see it now"),
                             )
                         }
-                        busy={busy}
                     />
                 )}
                 {tab === "settings" && <SettingsTab promo={promo} />}
@@ -256,11 +316,22 @@ export function PromoPlace() {
 
 /* ---------- Schedule ---------- */
 
-function Schedule({ promo }: { promo: Promo }) {
+function Schedule({
+    promo,
+    holiday,
+    done,
+}: {
+    promo: Promo;
+    /** Open the window for a code on these days. */
+    holiday?: Data;
+    done: () => void;
+}) {
     const { doc, codes, images, edit, took } = promo;
     const { base, ask } = useStudio();
     const { busy, error, run } = useAction();
-    const [dialog, open] = useState<{ row?: Data } | null>(null);
+    const [dialog, open] = useState<{ row?: Data; holiday?: Data } | null>(
+        holiday ? { holiday } : null,
+    );
     const [old, setOld] = useState(false);
     const [now, setNow] = useState(ServerTime.now());
     useEffect(() => {
@@ -273,10 +344,12 @@ function Schedule({ promo }: { promo: Promo }) {
         end: Date.parse(row.ends_at),
     })) as Data[];
     const active = doc.enabled ? rows.filter((row) => row.enabled) : [];
-    const live = active.find((row) => row.start <= now && now < row.end);
+    const live = active
+        .filter((row) => row.start <= now && now < row.end)
+        .sort((a, b) => a.end - b.end);
     const next = active.find((row) => row.start > now);
     const wish = doc.holidays.find(
-        (holiday: Data) => holiday.from <= isoDay(now) && isoDay(now) <= holiday.to,
+        (day: Data) => day.wish !== false && day.from <= isoDay(now) && isoDay(now) <= day.to,
     );
     const nameOf = (row: Data) =>
         doc.designs.find((design: Data) => design.id === row.design)?.name || "a removed design";
@@ -309,10 +382,9 @@ function Schedule({ promo }: { promo: Promo }) {
     const remove = async (row: Data) => {
         const answer = await ask({
             title: "Delete " + row.code + "?",
-            text:
-                row === live
-                    ? "Players see it now. It disappears from the pop-up and the widget at once."
-                    : "Its time becomes free again.",
+            text: live.includes(row)
+                ? "Players see it now. It disappears from the pop-up and the widget at once."
+                : "Its time becomes free again.",
             action: "Delete code",
             danger: true,
         });
@@ -331,14 +403,23 @@ function Schedule({ promo }: { promo: Promo }) {
             <div className="k-promo-now">
                 <section className="on">
                     <h2>Players see now</h2>
-                    <strong>
-                        {live ? codeOf(live) : wish ? "Holiday wish" : "Waiting message"}
-                    </strong>
-                    <p>
-                        {live
-                            ? `${birr(live)}until ${midnight(live.end - 1) === midnight(now) ? "" : day(live.end) + " "}${clock(live.end)}, in ${nameOf(live)}`
-                            : "Widget only, no pop-up"}
-                    </p>
+                    {live.map((row) => (
+                        <div key={row.id}>
+                            <strong>{codeOf(row)}</strong>
+                            <p>
+                                {birr(row)}until{" "}
+                                {midnight(row.end - 1) === midnight(now) ? "" : day(row.end) + " "}
+                                {clock(row.end)}, in {nameOf(row)}
+                            </p>
+                        </div>
+                    ))}
+                    {live.length > 1 && <p>Both show as slides, one beside the other.</p>}
+                    {!live.length && (
+                        <>
+                            <strong>{wish ? "Holiday wish" : "Waiting message"}</strong>
+                            <p>Widget only, no pop-up</p>
+                        </>
+                    )}
                 </section>
                 <section>
                     <h2>Next</h2>
@@ -401,7 +482,7 @@ function Schedule({ promo }: { promo: Promo }) {
                     const heading = date !== last;
                     const gap = before && row.start > before && row.start > now ? before : 0;
                     last = date;
-                    before = row.end;
+                    before = Math.max(before, row.end);
                     const design = doc.designs.find((one: Data) => one.id === row.design);
                     const rule =
                         row.own_rule || doc.rules.find((one: Data) => one.id === row.rule)?.text;
@@ -487,12 +568,17 @@ function Schedule({ promo }: { promo: Promo }) {
                 <CodeDialog
                     row={dialog.row}
                     doc={doc}
+                    holiday={dialog.holiday}
                     codes={codes}
                     images={images}
-                    close={() => open(null)}
+                    close={() => {
+                        open(null);
+                        done();
+                    }}
                     saved={(answer, text) => {
                         open(null);
                         took(answer, text);
+                        done();
                     }}
                 />
             )}
@@ -586,8 +672,9 @@ function Rules({ promo }: { promo: Promo }) {
 
 function Designs({ promo }: { promo: Promo }) {
     const { doc, set, codes, images, edit } = promo;
-    const { say } = useStudio();
+    const { say, go } = useStudio();
     const [opened, open] = useState("");
+    const [at, show_] = useState(everything);
     const design = doc.designs.find((one: Data) => one.id === opened);
     // An open design keeps unfinished changes, so it is not an address of its own.
     if (design) return <DesignEditor promo={promo} design={design} back={() => open("")} />;
@@ -603,7 +690,8 @@ function Designs({ promo }: { promo: Promo }) {
         const used =
             uses(codes, "design", one.id) ||
             doc.messages.design === one.id ||
-            doc.holidays.some((holiday: Data) => holiday.design === one.id);
+            doc.holidays.some((holiday: Data) => holiday.design === one.id) ||
+            doc.notices.some((notice: Data) => notice.picture === one.id);
         if (used) return say("A code or a message still uses this design. Change that first");
         set((old) => ({
             ...old,
@@ -616,8 +704,12 @@ function Designs({ promo }: { promo: Promo }) {
                 You choose a design when you add a code. Editing a design changes its pop-up and its
                 widget at once. Duplicate one to make more of your own.
             </p>
+            <div className="k-lead">
+                <DesignFilter designs={doc.designs} at={at} set={show_} />
+                <Button onClick={() => go("personal/designs")}>Personal designs</Button>
+            </div>
             <div className="k-cards-grid">
-                {doc.designs.map((one: Data) => {
+                {chosen(doc.designs, at).map((one: Data) => {
                     const look = lookOf(one, images);
                     const view = example("live", look, doc) as Extract<View, { kind: "live" }>;
                     return (
@@ -718,7 +810,7 @@ function DesignEditor({ promo, design, back }: { promo: Promo; design: Data; bac
             <input
                 lang={lang}
                 maxLength={max}
-                value={design[key]}
+                value={design[key] || ""}
                 onChange={(event) => change({ [key]: event.target.value })}
             />
             {note && <small>{note}</small>}
@@ -759,10 +851,30 @@ function DesignEditor({ promo, design, back }: { promo: Promo; design: Data; bac
                         40,
                         "{amount} turns into the money of each code, like 100.",
                     )}
+                    {text(
+                        "wish_title",
+                        "Title without a bonus",
+                        30,
+                        "For a wish or a message in this design.",
+                    )}
+                    {text("wish_line", "Line without a bonus", 60)}
+                    <label>
+                        Category
+                        <select
+                            value={design.group || "other"}
+                            onChange={(event) => change({ group: event.target.value })}
+                        >
+                            {groups.map(([key, name]) => (
+                                <option key={key} value={key}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                     <div>
                         <span className="k-label">Picture</span>
                         <div className="k-arts">
-                            {shapes.map((art) => (
+                            {arts.map((art) => (
                                 <button
                                     key={art}
                                     type="button"
@@ -849,11 +961,7 @@ function DesignSelect({
         <label>
             Design
             <select value={value} onChange={(event) => set(event.target.value)}>
-                {doc.designs.map((design: Data) => (
-                    <option key={design.id} value={design.id}>
-                        {design.name}
-                    </option>
-                ))}
+                <DesignOptions designs={doc.designs} />
             </select>
         </label>
     );
@@ -861,15 +969,9 @@ function DesignSelect({
 
 function Messages({ promo }: { promo: Promo }) {
     const { doc, set, images } = promo;
-    const { messages, holidays } = doc;
-    const [opened, open] = useState("");
+    const { messages } = doc;
     const change = (next: Data) =>
         set((old) => ({ ...old, messages: { ...old.messages, ...next } }));
-    const setHoliday = (key: string, next: Data) =>
-        set((old) => ({
-            ...old,
-            holidays: old.holidays.map((one: Data) => (one.id === key ? { ...one, ...next } : one)),
-        }));
     const look = (key: string) =>
         lookOf(doc.designs.find((one: Data) => one.id === key) || doc.designs[0], images);
     const next = promo.codes.find(
@@ -879,19 +981,6 @@ function Messages({ promo }: { promo: Promo }) {
         View,
         { kind: "soon" }
     >;
-    const today = isoDay(ServerTime.now());
-    const wish = holidays.find((one: Data) => one.id === opened);
-    const field = (one: Data, key: string, label: string, max: number, lang = "am") => (
-        <label>
-            {label}
-            <input
-                lang={lang}
-                maxLength={max}
-                value={one[key]}
-                onChange={(event) => setHoliday(one.id, { [key]: event.target.value })}
-            />
-        </label>
-    );
     const input = (key: string, label: string, max: number) => (
         <label>
             {label}
@@ -921,100 +1010,6 @@ function Messages({ promo }: { promo: Promo }) {
                         set={(design) => change({ design })}
                     />
                 </Card>
-                <Card
-                    title="Holiday wishes"
-                    text="On these days the widget wishes players a happy holiday when no code is live."
-                >
-                    {holidays.map((one: Data) => (
-                        <details
-                            key={one.id}
-                            open={one.id === opened}
-                            onToggle={(event) => event.currentTarget.open && open(one.id)}
-                        >
-                            <summary>
-                                {one.name}{" "}
-                                <small>
-                                    {one.to < today
-                                        ? "Passed. Choose the date of the next year."
-                                        : `${day(fromIsoDay(one.from))} ${one.from.slice(0, 4)}`}
-                                </small>
-                            </summary>
-                            {field(one, "name", "Holiday, only you see it", 30, "en")}
-                            {field(one, "title", "Wish", 30)}
-                            {field(one, "line", "Line below", 60)}
-                            <div className="k-promo-when">
-                                <label>
-                                    First day
-                                    <input
-                                        type="date"
-                                        value={one.from}
-                                        onChange={(event) => {
-                                            const from = event.target.value;
-                                            if (from)
-                                                setHoliday(one.id, {
-                                                    from,
-                                                    to: one.to < from ? from : one.to,
-                                                });
-                                        }}
-                                    />
-                                </label>
-                                <label>
-                                    Last day
-                                    <input
-                                        type="date"
-                                        value={one.to}
-                                        onChange={(event) => {
-                                            const to = event.target.value;
-                                            if (to)
-                                                setHoliday(one.id, {
-                                                    to,
-                                                    from: one.from > to ? to : one.from,
-                                                });
-                                        }}
-                                    />
-                                </label>
-                            </div>
-                            <DesignSelect
-                                doc={doc}
-                                value={one.design}
-                                set={(design) => setHoliday(one.id, { design })}
-                            />
-                            <Button
-                                icon={Trash2}
-                                kind="ghost"
-                                onClick={() =>
-                                    set((old) => ({
-                                        ...old,
-                                        holidays: old.holidays.filter(
-                                            (item: Data) => item.id !== one.id,
-                                        ),
-                                    }))
-                                }
-                            >
-                                Remove holiday
-                            </Button>
-                        </details>
-                    ))}
-                    <Button
-                        icon={Plus}
-                        onClick={() => {
-                            const date = isoDay(ServerTime.now() + DAY);
-                            const made = {
-                                id: id(),
-                                name: "New holiday",
-                                title: "መልካም በዓል!",
-                                line: "ለእርስዎና ለቤተሰብዎ መልካም በዓል።",
-                                from: date,
-                                to: date,
-                                design: doc.designs[0].id,
-                            };
-                            set((old) => ({ ...old, holidays: [...old.holidays, made] }));
-                            open(made.id);
-                        }}
-                    >
-                        Add a holiday
-                    </Button>
-                </Card>
             </div>
             <div className="k-promo-stage">
                 <div>
@@ -1032,157 +1027,6 @@ function Messages({ promo }: { promo: Promo }) {
                         state={show(doc)}
                         width={1000}
                     />
-                </div>
-                {(wish ? [wish] : holidays.slice(0, 3)).map((one: Data) => (
-                    <div key={one.id}>
-                        <h3>{one.name}</h3>
-                        <WidgetPreview
-                            view={{
-                                kind: "holiday",
-                                title: one.title,
-                                line: one.line,
-                                starts_at: null,
-                                design: look(one.design),
-                            }}
-                            state={show(doc)}
-                            width={1000}
-                        />
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-/* ---------- Notice ---------- */
-
-/** "@name", "t.me/name" and "https://t.me/name" all mean name. */
-export const telegram = (value: string) =>
-    value
-        .trim()
-        .replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\//i, "")
-        .replace(/^@/, "")
-        .replace(/[/?].*$/, "")
-        .slice(0, 32);
-
-function NoticeTab({
-    promo,
-    on,
-    ready,
-    flip,
-    busy,
-}: {
-    promo: Promo;
-    on: boolean;
-    ready: boolean;
-    flip: () => void;
-    busy: boolean;
-}) {
-    const { doc, set, images } = promo;
-    const { base } = useStudio();
-    const files = useChoices(base + "media?picker=1", "files");
-    const [fresh, addFresh] = useState<Data[]>([]);
-    const known = [...images, ...files.items, ...fresh];
-    const { notice } = doc;
-    const change = (next: Data) => set((old) => ({ ...old, notice: { ...old.notice, ...next } }));
-    const bad = notice.account && !/^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$/.test(notice.account);
-    const view = {
-        ...notice,
-        kind: "notice",
-        image: lookOf(notice, known).image,
-    } as Notice;
-    const input = (key: string, label: string, max: number) => (
-        <label>
-            {label}
-            <input
-                lang="am"
-                maxLength={max}
-                value={notice[key]}
-                onChange={(event) => change({ [key]: event.target.value })}
-            />
-        </label>
-    );
-    return (
-        <div className="k-promo-edit">
-            <div className="k-form">
-                <Toggle
-                    checked={on}
-                    disabled={busy || (!on && !ready)}
-                    onChange={flip}
-                    note={
-                        on
-                            ? "Players see it in the pop-up, before a promo. A promo opens after their next tap."
-                            : ready
-                              ? "Switch it on when the text is right."
-                              : "Type the new Telegram account and save first."
-                    }
-                >
-                    The notice is {on ? "on" : "off"}
-                </Toggle>
-                <label>
-                    New Telegram account
-                    <input
-                        autoCapitalize="none"
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder="@account"
-                        aria-invalid={bad ? true : undefined}
-                        value={notice.account && "@" + notice.account}
-                        onChange={(event) => change({ account: telegram(event.target.value) })}
-                    />
-                    <small>
-                        {bad
-                            ? "A Telegram name has 5 to 32 letters, numbers or _."
-                            : "Players are sent to this account, so check it twice."}
-                    </small>
-                </label>
-                {notice.account && !bad && (
-                    <a
-                        className="k-btn"
-                        href={"https://t.me/" + notice.account}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <span>Open it in Telegram to check</span>
-                    </a>
-                )}
-                {input("title", "Title", 60)}
-                <label>
-                    Text
-                    <textarea
-                        lang="am"
-                        rows={6}
-                        maxLength={400}
-                        value={notice.text}
-                        onChange={(event) => change({ text: event.target.value })}
-                    />
-                </label>
-                {input("footer", "Words above the account", 60)}
-                {input("button", "Button", 40)}
-                <MediaField
-                    ctx={{ base, files, media: known }}
-                    title="Your own picture"
-                    value={notice.image || undefined}
-                    onChange={(file) => {
-                        if (file) addFresh((old) => [...old, file]);
-                        change({ image: file?.id || null });
-                    }}
-                />
-                <label>
-                    The notice opens
-                    <select
-                        value={notice.popup}
-                        onChange={(event) => change({ popup: event.target.value })}
-                    >
-                        <option value="every_visit">Every time the website opens</option>
-                        <option value="once">Once for each player</option>
-                    </select>
-                </label>
-            </div>
-            <div className="k-promo-stage">
-                <div className="k-promo-one">
-                    <h3>Notice pop-up</h3>
-                    <NoticePreview notice={view} />
                 </div>
             </div>
         </div>
@@ -1359,6 +1203,7 @@ function SettingsTab({ promo }: { promo: Promo }) {
                     <p>All times are GMT+3, with Ethiopian time beside them.</p>
                 </div>
             </Card>
+            <Known />
             <Card title="What players see after Redeem" text="Samples of every result.">
                 <div className="k-form">
                     <label>
