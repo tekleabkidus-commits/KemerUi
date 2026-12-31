@@ -9,6 +9,10 @@ export const MORE: Record<string, (u: string) => string> = {};
 /** The part that the widget shows: on phones, on wider screens, and on phones without a code. */
 export const CROPS: Record<string, string[]> = {};
 
+/** A picture made for a design. Its lettering is part of it. */
+const stadium = (scene: string) => () =>
+    svg(`<image href="${scene}" width="475" height="322" preserveAspectRatio="none"/>`);
+
 // prettier-ignore
 const mix = (a: string, b: string, k: number) =>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 /* a fan seen from behind: hair, neck and a jacket in the club's colour */
@@ -56,23 +60,11 @@ ${cloth(237.5,241+q.z*.33,q.n,q.z,q.k)}`)};
 // prettier-ignore
 for (const id in CLUB) { MORE[id+'-happy']=joy(id);MORE[id+'-sad']=sad(id);CROPS[id+'-happy']=['24 50 388 300','30 24 415 290','108 -40 258 449'];CROPS[id+'-sad']=['72 72 310 240','40 60 395 250','108 -20 258 449']}
 
-/* a night stadium with its own ball and screen: no badge, trophy or star ball of the competition */
+/* Champions League is back: a picture made for this design (ucl-scene.webp), not drawn in code. The sky behind the text is ucl-sky.webp */
 // prettier-ignore
-MORE.ucl=(u: string)=>{const r=rnd(91),pent=(x: number | string, y: number | string, q: number, a: number, sx = 1, sy = 1)=>`<path transform="translate(${x} ${y}) rotate(${a}) scale(${sx} ${sy})" d="${Array.from({length:5},(_,i)=>{const t=-Math.PI/2+i*2*Math.PI/5;return (i?'L':'M')+(q*Math.cos(t)).toFixed(1)+' '+(q*Math.sin(t)).toFixed(1)}).join('')}Z" fill="#16203f"/>`;
-return svg(`<defs>${grad(u+'a',[[0,'#070d2b'],[.6,'#1b2f7a'],[1,'#3a4fa8']])}${grad(u+'p',[[0,'#1f9a58'],[1,'#0c5c36']])}${grad(u+'t',[[0,'#ff7a1a'],[1,'#ffd75e']],0)}<radialGradient id="${u}l"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="${u}g"><stop offset="0" stop-color="#ffb347" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient><radialGradient id="${u}b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="#eef1f6"/><stop offset="1" stop-color="#98a4bd"/></radialGradient><clipPath id="${u}c"><circle r="52"/></clipPath></defs><rect width="475" height="322" fill="url(#${u}a)"/>${tall('#070d2b','#0c5c36')}
-<g fill="#fff" opacity=".12"><path d="M34 40L120 322H-60ZM441 40L355 322H535ZM34 40L300 322H180ZM441 40L175 322H295Z"/></g>
-<path d="M-20 178Q237 118 495 178V262H-20Z" fill="#0b1440"/><path d="M-20 178Q237 118 495 178V186Q237 126-20 186Z" fill="#ffd75e"/>
-<g>${Array.from({length:4},(_,k)=>Array.from({length:44},(_,i)=>{const x=i*11.2-6+(k%2)*5.6,y=192+k*13-(1-((x-237)/257)**2)*30*(1-k*.18)+k*2;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.7" fill="${['#4a63c4','#ffd75e','#2f449c','#8ea2ea','#33489f','#ff9b4a','#3c54b0'][Math.floor(r()*7)]}"/>`}).join('')).join('')}</g>
-<path d="M-20 240Q237 214 495 240V330H-20Z" fill="url(#${u}p)"/><g fill="#fff" opacity=".07"><path d="M60 231L-10 330H70L112 227ZM170 226L140 330H212L215 225ZM262 225L268 330H342L306 226ZM362 228L410 330H480L414 232Z"/></g><g fill="none" stroke="#fff" stroke-width="3" opacity=".75"><path d="M-20 243Q237 217 495 243"/><ellipse cx="237" cy="290" rx="124" ry="25"/><path d="M-20 290H113M361 290H495"/></g>
-${[34,441].map(x=>`<circle cx="${x}" cy="42" r="66" fill="url(#${u}l)"/><path d="M${x-3} 60H${x+3}V178H${x-3}Z" fill="#2a3c86"/><rect x="${x-30}" y="22" width="60" height="40" rx="5" fill="#26367c"/><g fill="#fff">${Array.from({length:8},(_,i)=>`<circle cx="${x-20+(i%4)*13.4}" cy="${33+(i>3?17:0)}" r="5"/>`).join('')}</g>`).join('')}
-<path d="M112-400V26M363-400V26" stroke="#5b6fc4" stroke-width="4"/><rect x="82" y="20" width="311" height="106" rx="12" fill="#ffd75e"/><rect x="87" y="25" width="301" height="96" rx="8" fill="#060b24"/>
-<g font-family="Sora,sans-serif" font-weight="800" font-size="26" text-anchor="middle"><text x="237.5" y="56" fill="#ffffff">CHAMPIONS LEAGUE</text><text x="237.5" y="107" font-size="52" fill="#ffd75e">IS BACK</text></g>
-<ellipse cx="237" cy="296" rx="50" ry="8" fill="#063319" opacity=".6"/><circle cx="237" cy="216" r="98" fill="url(#${u}g)"/>
-<path d="M-30 330Q60 208 214 172L262 262Q120 262-30 330Z" fill="url(#${u}t)" opacity=".9"/><path d="M-30 330Q92 226 214 194L240 240Q110 258-30 330Z" fill="#fff3c4" opacity=".75"/>
-<g transform="translate(237 218)"><circle r="52" fill="url(#${u}b)"/><g clip-path="url(#${u}c)">${pent(0,0,18,8)}${[0,72,144,216,288].map(a=>{const t=(a-82)*Math.PI/180;return pent((45*Math.cos(t)).toFixed(1),(45*Math.sin(t)).toFixed(1),17,a+188,1,.8)+`<path d="M${(18*Math.cos(t)).toFixed(1)} ${(18*Math.sin(t)).toFixed(1)}L${(32*Math.cos(t)).toFixed(1)} ${(32*Math.sin(t)).toFixed(1)}" stroke="#16203f" stroke-width="2.6"/>`}).join('')}</g><circle r="52" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/></g>
-<g fill="#ffd75e">${Array.from({length:26},()=>`<circle cx="${(20+r()*200).toFixed(0)}" cy="${(170+r()*130).toFixed(0)}" r="${(1.2+r()*2.4).toFixed(1)}"/>`).join('')}</g>`)};
+MORE.ucl=stadium(new URL("./scenes/ucl-scene.webp", import.meta.url).href);
 // prettier-ignore
-CROPS.ucl=['22 0 378 293','20 -10 384 280','78 -70 319 555'];
+CROPS.ucl=['12 14 394 304','8 52 402 245','24 0 428 322'];
 
 // prettier-ignore
 const moon = (x: number, y: number, r: number, f: string, k = 0.36, rot = -28) =>`<path transform="translate(${x} ${y}) rotate(${rot})" d="M0 ${-r}A${r} ${r} 0 1 0 0 ${r}A${(r*(1-k*.42)).toFixed(1)} ${r} 0 1 1 0 ${-r}Z" fill="${f}"/>`;

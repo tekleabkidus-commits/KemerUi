@@ -3,7 +3,7 @@ import { Download, FileSpreadsheet, RotateCcw, Trash2 } from "lucide-react";
 import { api, type Data } from "../model";
 import { deck } from "../promo/deck";
 import { check, read, type Row } from "../promo/excel";
-import sampleFile from "../promo/personal-codes-sample.xlsx?no-inline";
+import sampleFile from "../promo/personal-codes-sample.xlsx?url&no-inline";
 import { ownPopup, ownWidget, premium, sample, type Own } from "../promo/premium";
 import { clock, day, HOUR, isoDay } from "../promo/time";
 import { money, popup, widget, type Result, type View } from "../promo/view";

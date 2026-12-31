@@ -765,6 +765,7 @@ const shapeNames: Record<string, string> = {
     meskel: "Flame edge",
     coffee: "Round window",
     cash: "Banknote",
+    ucl: "Night stadium",
 };
 const colorNames: [string, string][] = [
     ["background", "Background"],

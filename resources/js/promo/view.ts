@@ -17,6 +17,7 @@ export const shapes = [
     "meskel",
     "coffee",
     "cash",
+    "ucl",
 ] as const;
 
 export interface Look {
@@ -249,7 +250,7 @@ export function popup(view: Extract<View, { kind: "live" }>, show: Show): string
 /** The wish of a holiday or a match as a pop-up. */
 export function message(view: Message, now: number): string {
     const { design, line } = view;
-    return `<section class="pp pp-notice" lang="am" style="${paint(design)}"><div class="art">${picture(design, now)}</div><div class="panel"><h3>${esc(dated(view.title, now))}</h3>${line ? `<div class="sub"><p>${esc(line)}</p></div>` : ""}</div></section>`;
+    return `<section class="pp pp-notice pp-${esc(design.shape)}" lang="am" style="${paint(design)}"><div class="art">${picture(design, now)}</div><div class="panel"><h3>${esc(dated(view.title, now))}</h3>${line ? `<div class="sub"><p>${esc(line)}</p></div>` : ""}</div></section>`;
 }
 
 const outside = (url: string) => `href="${esc(url)}" target="_blank" rel="noopener"`;
