@@ -1,0 +1,20 @@
+name: Motion try
+on: push
+permissions:
+  contents: read
+jobs:
+  go:
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [studio-motion, motion-phones, motion-phones-new]
+        copy: [1, 2, 3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci && npx vite build
+      - run: npx playwright install --with-deps chromium webkit && echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - run: node --import ./tests/ci-report.mjs tests/${{ matrix.what }}.mjs
