@@ -125,7 +125,8 @@ try {
     for (const [name, copy] of Object.entries({ kept, earlier })) {
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), "visitor-"));
         loader = copy;
-        await visit(folder);
+        // The very first start of a browser resets its cache at the next one.
+        for (let i = 0; i < 3; i++) await visit(folder);
         loader = current;
         const visits = [];
         for (let i = 0; i < 3; i++) visits.push(await visit(folder));
