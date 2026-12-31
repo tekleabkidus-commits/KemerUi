@@ -43,7 +43,7 @@ await run("promo", async (passed, picture) => {
             const out = [...document.querySelectorAll(".k-promo *")].filter((one) => {
                 const edge = one.parentElement.closest(inside).getBoundingClientRect().right;
                 return (
-                    !one.parentElement.closest(".k-drawing, svg") &&
+                    !one.parentElement.closest(".k-drawing, svg, [role=tablist]") &&
                     one.getBoundingClientRect().right > Math.min(edge, innerWidth) + 1
                 );
             });
@@ -267,20 +267,27 @@ await run("promo", async (passed, picture) => {
     };
     await live("ONPAGE1");
     await place(page, "Pages");
-    const id = await newPage(page, "Bonus page", "Empty page");
+    const id = await newPage(page, "Bonus page", "Homepage");
     await page.getByRole("button", { name: "Add section" }).first().click();
     await tab(page, "Promo code");
     await dialog(page).frameLocator("iframe").getByText("ONPAGE1").waitFor();
     await button(dialog(page), "Use it").click();
     await outline(page).filter({ hasText: "Promo code" }).waitFor();
-    await canvas(page).frameLocator("iframe").getByText("ONPAGE1").waitFor();
+    await canvas(page).frameLocator('iframe[title="Promo code"]').getByText("ONPAGE1").waitFor();
     await button(page, "Open Promo codes").waitFor();
+    await canvas(page).locator('iframe[title="Promo code"]').scrollIntoViewIfNeeded();
     await picture(page, "page-editor");
     await saved(page);
     const { document: made } = await read(page, api + "pages/" + id + "/draft");
-    assert.deepEqual(Object.keys(made.nodes.at(-1)).sort(), ["id", "kind"]);
+    assert.deepEqual(Object.keys(made.nodes.find((node) => node.kind === "promo_widget")).sort(), [
+        "id",
+        "kind",
+    ]);
     await button(page, "Publish").click();
-    await dialog(page).getByRole("heading", { name: "Published" }).waitFor();
+    // The starter page has a button without a link.
+    await dialog(page).getByRole("textbox").fill("https://example.com/play");
+    await button(dialog(page), "Use this link and publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
     await button(dialog(page), "Close").click();
     const visitor = await browser.newContext({ viewport: { width: 1200, height: 800 } });
     const seen = watch(await visitor.newPage());
@@ -293,6 +300,7 @@ await run("promo", async (passed, picture) => {
     await live("ONPAGE2");
     await seen.reload();
     await seen.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE2").waitFor();
+    await frame.scrollIntoViewIfNeeded();
     await picture(seen, "page-phone");
     await visitor.close();
     passed(
