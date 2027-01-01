@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Promotion cards</title>
-<meta name="claude:search" content="A moving mockup of four promotion cards: 10% Cashback, 2 Million Birr Daily Gifts, 2 Goals Ahead and Edit Your Bet. Bundles of money or wrapped gifts fall into a blue-black glass box seen from the side, a scoreboard runs from 0-0 to 2-3, and a live bet is edited in two options. Then the words appear. Three sets of the row in bright colours, with cut-out people standing above the cards, and a larger view of each box with fields to change the words.">
+<meta name="claude:search" content="A moving mockup of six promotion cards: 10% Cashback, 2 Million Birr Daily Gifts, 2 Goals Ahead, Edit Your Bet, Live Cash Out and Partial Cash Out, with a row where each card's colours, person and animation can be mixed. Bundles of money or wrapped gifts fall into a blue-black glass box seen from the side, a scoreboard runs from 0-0 to 2-3, and a live bet is edited in two options. Then the words appear. Three sets of the row in bright colours, with cut-out people standing above the cards, and a larger view of each box with fields to change the words.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;650;750;800&family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light;--ink:#152537;--ground:#f1f1f1}
@@ -119,6 +119,45 @@ label input{margin-top:5px}
 .pair{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 26px}.pair figure{margin:0}.pair figcaption{font-weight:650;text-align:center}
 .pair .stage{zoom:2.1;min-height:106px}
 .wide{grid-template-columns:auto minmax(0,1fr)}
+/* cash out, and three ways to take half */
+.money2{min-width:112px;min-height:92px;max-width:61%;justify-content:center;background:#11263d;overflow:hidden;isolation:isolate}
+.money2 strong{white-space:normal;overflow-wrap:anywhere}.money2>span{font-weight:600;overflow-wrap:anywhere}
+.money2 .scene{position:absolute;left:50%;top:50%;width:110px;height:90px;margin:-45px 0 0 -55px;opacity:0;display:none;font-style:normal}
+.run .scene{display:block;animation:mo-scene var(--E) linear both infinite}
+.money2.run strong{animation:ed-big var(--E) linear both infinite}.money2.run>span{animation:ed-small var(--E) linear both infinite}
+.scene *{position:absolute;box-sizing:border-box}
+.scene .roll,.scene .roll b{position:static;display:block}
+.run .scene .lamp{animation:ed-lamp var(--E) linear both infinite}
+.lab{display:flex;align-items:center;justify-content:center;gap:4px;height:17px;border-radius:9px;background:#ffcf33;color:#2b1500;font-weight:800;font-size:11.5px;line-height:1;white-space:nowrap;padding:0 7px}
+.lab *{position:static}.lab.s{font-size:9px;padding:0 4px}
+.still-on{display:flex;align-items:center;justify-content:center;height:17px;border-radius:9px;background:#0b6b3a;width:30px}.still-on .lamp{position:relative;width:9px;height:9px}
+/* cash out */
+.sum{left:8px;right:8px;top:7px;height:36px;overflow:hidden;color:#fff;font-weight:800;font-size:33px;line-height:36px;letter-spacing:-.04em;text-align:center}
+.up{left:84px;top:14px;width:18px;height:20px}
+.btn{left:7px;right:7px;bottom:8px;height:30px;border-radius:8px;background:#00b558;color:#fff;font-weight:800;font-size:15px;line-height:30px;text-align:center;white-space:nowrap;overflow:hidden;box-shadow:inset 0 -3px 0 #007a3b}
+.btn.m{font-size:12px}.btn.l{font-size:9px}
+.scene .hand{width:24px;height:27px;opacity:1}
+.paid{inset:0;background:radial-gradient(circle at 50% 30%,#ffe37a,#ffc21f 62%,#f0a400)}
+.paid .sum{color:#2b1500;top:5px}.paid svg{left:82px;top:12px;width:20px;height:18px}
+.bn{width:36px;height:15px;background:var(--b0) 0/100% 100%}
+/* 1: the note is cut in half */
+.half{top:16px;width:42px;height:42px;overflow:hidden;transform-origin:50% 60%}.half::before{content:"";position:absolute;top:0;width:84px;height:42px;background:var(--n0) 0/100% 100%}
+.ha{left:13px}.ha::before{left:0}.hb{left:55px}.hb::before{left:-42px}
+.cutline{left:54px;top:10px;height:54px;border-left:2.4px dashed #ffcf33;transform-origin:50% 100%}
+.scis{left:42px;top:58px;width:26px;height:30px}.scis svg{inset:0;width:100%;height:100%;overflow:visible}
+/* 2: half of the pile moves over */
+.tray{bottom:20px;width:46px;height:4px;border-radius:2px;background:#8fb0cf}
+/* 3: the slider stops at half */
+.coin2{left:9px;top:8px;width:46px;height:46px}.coin2 i{top:0;width:23px;height:46px;overflow:hidden}.coin2 i::before{content:"";position:absolute;top:0;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#ffd75a 0 40%,#c98a12 41% 47%,#ffc933 48% 88%,#8a5406 89%)}
+.coin2 .l{left:0}.coin2 .l::before{left:0}.coin2 .r{left:23px}.coin2 .r::before{left:-23px}
+.pc{left:58px;top:15px;width:50px;height:30px;overflow:hidden;color:#fff;font-weight:800;font-size:23px;line-height:30px;letter-spacing:-.04em;text-align:center}
+.track2{left:9px;right:9px;top:70px;height:8px;border-radius:4px;background:#35506d}.track2 b{left:0;top:0;bottom:0;width:46px;border-radius:4px;background:#ffcf33;transform-origin:0 50%}
+.knob{left:0;top:65px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0007}
+.run .k1{animation:var(--k) var(--E) linear both infinite}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.tabs a{min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:22px;background:#152537;color:#fff;font-weight:650;text-decoration:none}
+.mixer{display:grid;gap:7px;padding-top:14px;color:#152537}.mixer button{min-height:58px;font-size:20px;background:#152537;color:#fff;width:100%;border-radius:14px}
+.pair.three .stage{zoom:2}.pair figcaption{max-width:230px;margin:2px auto 0}
+@media(max-width:760px){.pair.three .stage{zoom:2.5}}
 /* ------------------------------------------------------------------------------ */
 .closer{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px 46px;align-items:center;background:var(--dk);color:#fff;border-radius:22px;padding:26px 30px;margin-top:16px}
 .stage{zoom:2.5;position:relative;min-height:138px;display:grid;justify-items:center}
@@ -131,12 +170,14 @@ label input{margin-top:5px}
 @media(max-width:760px){.pair .stage{zoom:2.5}.closer{grid-template-columns:minmax(0,1fr);margin-inline:-18px;border-radius:0;padding:14px 18px 26px;margin-top:0}}
 </style></head><body>
 <header class="wrap"><h1>Promotion cards</h1>
-<p>Three sets with your new pictures, each in its own colours. You can take one set, or mix cards from different sets.</p></header>
+<p>Cash Out and Partial Cash Out are new, with your money pictures. Every row now has six cards, so slide sideways to see them all.</p></header>
 <main class="wrap">
+<nav class="tabs" aria-label="Parts of this page"><a href="#mixrow">Mix your row</a><a href="#sets">The 3 sets</a><a href="#closers">Cash out boxes</a></nav>
+<section class="set" id="mixrow"><h2>Mix your own row</h2><p>Each card is chosen separately, as it would be in your back office. Press a button under a card to change it. It starts with set 2.</p><div class="site"><div class="view" tabindex="0" role="region" aria-label="Your own row"><div class="track" id="mix"></div></div></div></section>
 <div id="sets"></div>
 <h2 style="margin-top:34px">The boxes, larger</h2>
 <div id="closers"></div>
-<section class="still"><div class="stage" style="--dk:#0f6b41" id="s0"></div><div class="stage" style="--dk:#4b2280" id="s1"></div><div class="stage flat" style="--dk:#5a3094" id="s2"></div><div class="stage flat" style="--dk:#164b84" id="s3"></div><p>Phones set to show less motion get these still pictures, with the words always there.</p></section>
+<section class="still"><div class="stage" style="--dk:#0f6b41" id="s0"></div><div class="stage" style="--dk:#4b2280" id="s1"></div><div class="stage flat" style="--dk:#5a3094" id="s2"></div><div class="stage flat" style="--dk:#164b84" id="s3"></div><div class="stage flat" style="--dk:#006b6b" id="s4"></div><div class="stage flat" style="--dk:#8a2b00" id="s5"></div><p>Phones set to show less motion get these still pictures, with the words always there.</p></section>
 </main>
 <script>
 {
@@ -174,7 +215,9 @@ const cards=[
  {k:'cashback',v:'10%',u:'CASHBACK',am:['10%','ተመላሽ'],t:'10% Cashback',p:'Cashback 10%',ac:'#32bd74',dp:'#155937',sf:'#d8ffdf',dk:'#0f6b41',kind:'money'},
  {k:'gift',v:'2M',u:'BIRR DAILY',am:['2 ሚሊዮን','ብር በየቀኑ'],t:'2 Million Birr Daily Gifts',p:'60 Million Birr monthly',ac:'#a46ae1',dp:'#482273',sf:'#f0ddff',dk:'#4b2280',kind:'gift'},
  {k:'two-goals',v:'2UP',u:'GOALS AHEAD',am:['2 ጎል','ሲመሩ ያሸንፋሉ'],w:'WIN',wam:'አሸነፉ',t:'2 Goals Ahead',dk:'#5a3094',kind:'score',ac:'#aa85ef',dp:'#502981',sf:'#eee1ff'},
- {k:'odds',v:'EDIT',u:'YOUR BET',am:['ያስተካክሉ','ውርርድዎን'],w:'LIVE',wam:'ቀጥታ',t:'Edit Your Bet',ac:'#509dea',dp:'#164b84',sf:'#def0ff',dk:'#164b84',kind:'edit',opt:1}];
+ {k:'odds',v:'EDIT',u:'YOUR BET',am:['ያስተካክሉ','ውርርድዎን'],w:'LIVE',wam:'ቀጥታ',t:'Edit Your Bet',ac:'#509dea',dp:'#164b84',sf:'#def0ff',dk:'#164b84',kind:'edit',opts:2},
+ {k:'cash',v:'LIVE',u:'CASH OUT',am:['ቀጥታ','ካሽ አውት'],t:'Live Cash Out',sf:'#d9fff0',dk:'#006b6b',kind:'cash'},
+ {k:'part',v:'PART',u:'CASH OUT',am:['ከፊል','ካሽ አውት'],w:'HALF',wam:'ግማሽ',t:'Partial Cash Out',p:'Cash out half your stake, or any part you like, and let the rest run.',sf:'#ffe9c2',dk:'#8a2b00',kind:'part',opts:3}];
 
 /* the score: when each number comes, in seconds */
 const S=9,GOALS=[[.55,'us',1],[1.05,'us',2],[2,'them',1],[2.35,'them',2],[2.7,'them',3]],WON=3.6,WORDS=4.75,END=8.6;
@@ -209,17 +252,52 @@ const board=`<i class="board" aria-hidden="true"><i class="tile us"><b class="ro
 const finger='<svg viewBox="0 0 24 27"><path d="M7.500 1.300c1.500 0 2.500 1.100 2.500 2.500v7.400l7.800 1.500c2.400.5 3.800 2.300 3.500 4.700l-.7 5.100c-.3 2.100-1.800 3.400-3.900 3.400H10c-1.400 0-2.500-.6-3.400-1.700L1.700 18.300c-.8-1.100-.6-2.300.3-3 .9-.6 2-.4 2.900.4l.1.100V3.800c0-1.400 1-2.500 2.500-2.500z" fill="#ffd9a8" stroke="#152537" stroke-width="1.700" stroke-linejoin="round"/></svg>';
 const coinI='<svg viewBox="0 0 15 15"><circle cx="7.500" cy="7.500" r="6.700" fill="#ffc933" stroke="#8a5406" stroke-width="1.200"/><circle cx="7.500" cy="7.500" r="3.900" fill="none" stroke="#b97c10" stroke-width="1.200"/></svg>',cupI='<svg viewBox="0 0 15 15"><path d="M3.800 1h7.400v4.500a3.700 3.700 0 0 1-7.400 0zM6.700 9h1.600v2.600h2.400V14H4.300v-2.400h2.400z" fill="#00803e"/><path d="M3.800 2.300H1.300c0 2.600 1 3.700 2.800 3.900M11.200 2.300h2.500c0 2.600-1 3.700-2.800 3.900" fill="none" stroke="#00803e" stroke-width="1.200"/></svg>';
 const bet=o=>`<i class="live" aria-hidden="true"><i class="lamp"></i><b class="lw"></b></i><i class="slip" aria-hidden="true">${o===1?`<b class="teams">A<u>1-0</u>B</b><b class="picks"><b>1<s class="p1">1</s></b><b>X</b><b>2<s class="p2">2</s></b></b>`:`<b class="sums"><b>${coinI}<b class="n"><b class="roll"><b>50</b><b>100</b><b>150</b></b></b><b class="plus">+</b></b><b>${cupI}<b class="n"><b class="roll"><b>120</b><b>240</b><b>360</b></b></b></b></b>`}</i><i class="hand h${o}" aria-hidden="true">${finger}</i>`;
-const crate=(c,go)=>`<div class="badge bx ${c.kind==='money'||c.kind==='gift'?'crate':c.kind}${go?' go':''}" data-c="${c.k}" style="--sf:${c.sf}"><strong></strong><span></span>${c.kind==='score'?board:c.kind==='edit'?bet(c.opt):''}</div>`;
+/* cash out and partial cash out: when things happen, in seconds */
+{const E=9,P=t=>(t/E*100).toFixed(2)+'%',WORDS=5,css=[],k=(n,st)=>css.push(`@keyframes ${n}{${st.map(([t,b,e])=>`${Array.isArray(t)?t.map(x=>x==='to'?'to':P(x)).join():t==='to'?'to':P(t)}{${b}${e?`;animation-timing-function:${e}`:''}}`).join('')}}`);
+ const T=(x,y,r=0,z=1,o=1)=>`opacity:${o};transform:translate(${x}px,${y}px) rotate(${r}deg) scale(${z})`,pop='cubic-bezier(.2,.8,.3,1.3)',io='ease-in-out';
+ k('mo-scene',[[0,'opacity:0'],[[.2,WORDS],'opacity:1'],[[WORDS+.18,'to'],'opacity:0']]);
+ const show=(n,t)=>k(n,[[[0,t],'opacity:0;transform:scale(.3)',pop],[[t+.28,'to'],'opacity:1;transform:none']]);
+ /* cash out */
+ k('co-roll',[[[0,.7],'transform:none',io],[[.95,1.3],'transform:translateY(-36px)',io],[[1.55,'to'],'transform:translateY(-72px)']]);
+ k('co-up',[[0,T(0,8,0,1,0)],[.35,T(0,0)],[.7,T(0,0)],[.85,T(0,-5)],[1.1,T(0,0)],[1.3,T(0,0)],[1.45,T(0,-5)],[[1.7,'to'],T(0,0)]]);
+ k('co-hand',[[[0,1.7],T(62,92,0,1,0),'ease-out'],[2.1,T(62,60)],[2.3,T(62,60,0,.84)],[2.45,T(62,60)],[[2.8,'to'],T(62,92,0,1,0)]]);
+ k('co-btn',[[[0,2.25],'transform:none'],[2.33,'transform:scale(.93)'],[[2.5,'to'],'transform:none']]);
+ k('co-paid',[[[0,2.5],'opacity:0;transform:scale(.3)','cubic-bezier(.2,.8,.3,1)'],[2.7,'opacity:1;transform:scale(1.08)'],[[2.85,'to'],'opacity:1;transform:none']]);
+ [0,1,2,3,4,5].forEach(i=>k('co-b'+i,[[[0,2.75+i*.16],T(0,-95,i%2?14:-14)+'','cubic-bezier(.45,.05,.9,.6)'],[3.05+i*.16,T(0,0)],[3.12+i*.16,T(0,-2)],[[3.2+i*.16,'to'],T(0,0)]]));
+ /* 1: cut */
+ k('p1-line',[[[0,.5],'opacity:0;transform:scaleY(0)'],[1,'opacity:1;transform:none'],[2,'opacity:1;transform:none'],[[2.15,'to'],'opacity:0;transform:none']]);
+ k('p1-sc',[[[0,.9],T(0,26,0,1,0),'ease-out'],[1.15,T(0,0)],[2.05,T(0,-56)],[[2.3,'to'],T(0,-80,0,1,0)]]);
+ const snip=(n,a)=>k(n,[[[0,1.1],`transform:rotate(${a}deg)`],...[1.25,1.55,1.85].flatMap(t=>[[t,`transform:rotate(${a*.15}deg)`],[t+.15,`transform:rotate(${a}deg)`]]),['to',`transform:rotate(${a}deg)`]]);snip('p1-s1',22);snip('p1-s2',-22);
+ k('p1-a',[[[0,2.05],'transform:none',pop],[2.35,T(-6,-2,-9)],[2.6,T(-6,-2,-9),io],[[2.95,'to'],T(-5,-5,-5,1.06)]]);
+ k('p1-b',[[[0,2.05],'transform:none',pop],[2.35,T(6,1,8)],[2.6,T(6,1,8),io],[[2.95,'to'],T(5,-5,4,1)]]);
+ show('p-half',2.95);show('p-on',3.3);
+ /* 2: pile */
+ [0,1,2].forEach(i=>{const t=1+(2-i)*.5,d=10+i*20,a=`z-index:${i+1};`,z=`z-index:${6-i};`;k('p2-m'+i,[[[0,t],a+'transform:none',io],[t+.18,a+T(0,-5)],[t+.42,z+T(-50,-5),'ease-in'],[t+.66,z+T(-50,d)],[t+.72,z+T(-50,d-2)],[[t+.78,'to'],z+T(-50,d)]])});
+ k('p2-glow',[[[0,.5],'opacity:0'],[.7,'opacity:1'],[.95,'opacity:1'],[[1.1,'to'],'opacity:0']]);
+ /* 3: slider */
+ k('p3-knob',[[[0,1.1],T(0,0),io],[[2.3,'to'],T(46,0)]]);k('p3-fill',[[[0,1.1],'transform:scaleX(.02)',io],[[2.3,'to'],'transform:none']]);
+ k('p3-hand',[[[0,.6],T(5,98,0,1,0),'ease-out'],[.95,T(5,74)],[1.05,T(5,74,0,.88),io],[2.3,T(51,74,0,.88)],[2.45,T(51,74)],[[2.8,'to'],T(51,98,0,1,0)]]);
+ k('p3-pc',[[[0,1.15],'transform:none'],[1.4,'transform:translateY(-30px)'],[1.65,'transform:translateY(-60px)'],[1.9,'transform:translateY(-90px)'],[2.1,'transform:translateY(-120px)'],[[2.3,'to'],'transform:translateY(-150px)']]);
+ k('p3-l',[[[0,2.35],'transform:none',pop],[[2.65,'to'],T(-5,-2,-10,1.06)]]);k('p3-r',[[[0,2.35],'transform:none',pop],[[2.65,'to'],'opacity:.55;transform:translate(3px,1px)']]);
+ document.head.append(Object.assign(document.createElement('style'),{textContent:css.join('\n')}))}
+const tick=c=>`<svg width="11" height="9" viewBox="0 0 13 11"><path d="M1.5 5.8l3.4 3.4 6.600-7.400" fill="none" stroke="${c}" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const blade=(n,f)=>`<svg viewBox="0 0 26 30" class="k1" style="--k:${n};transform-origin:50% 50%"><path d="M13 15L${f?10.2:15.8} 1.500L${f?15:11} 15z" fill="#e8f1fb" stroke="#0a1626" stroke-width="1.200" stroke-linejoin="round"/><path d="M13 15L${f?17.5:8.5} 22" stroke="#ff5a36" stroke-width="3" stroke-linecap="round"/><circle cx="${f?19:7}" cy="25" r="3.700" fill="none" stroke="#ff5a36" stroke-width="2.800"/></svg>`;
+const kk=n=>`class="k1" style="--k:${n}"`,half=(x,y)=>`<b class="k1 lab hw-box" style="--k:p-half;${x};${y}"><span class="hw"></span>${tick('#0a6b36')}</b>`,on=(x,y)=>`<b class="k1 still-on" style="--k:p-on;${x};${y}"><b class="lamp"></b></b>`;
+const cash=()=>`<i class="scene" aria-hidden="true"><b class="sum"><b class="roll k1" style="--k:co-roll"><b>120</b><b>180</b><b>250</b></b></b><svg class="up k1" style="--k:co-up" viewBox="0 0 18 20"><path d="M9 1.500l7.500 8.500h-4.500v8.500H6V10H1.500z" fill="#2bea76"/></svg><b class="btn k1" style="--k:co-btn"></b><i class="hand k1" style="--k:co-hand;left:0;top:0">${finger}</i><i class="paid k1" style="--k:co-paid"><b class="sum">250</b>${tick('#0a6b36').replace('width="11" height="9" ','')}${[[16,8],[58,8],[37,8],[16,20],[58,20],[37,20]].map(([x,y],i)=>`<b class="bn k1" style="--k:co-b${i};left:${x}px;bottom:${y}px;background-image:var(--b${i%3})"></b>`).join('')}</i></i>`;
+const part=o=>`<i class="scene" aria-hidden="true">${o===1?`<i class="half hb k1" style="--k:p1-b"></i><i class="half ha k1" style="--k:p1-a"></i><b class="cutline k1" style="--k:p1-line"></b><i class="scis k1" style="--k:p1-sc">${blade('p1-s1',0)}${blade('p1-s2',1)}</i>${half('left:5px','bottom:6px')}${on('right:12px','bottom:6px')}`
+ :o===2?`<b class="tray" style="left:7px"></b><b class="tray" style="right:7px"></b>${[5,4,3].map(n=>`<b class="bn" style="right:12px;bottom:${24+(5-n)*10}px;background-image:var(--b${n%3})"></b>`).join('')}${[2,1,0].map(n=>`<b class="bn k1" style="--k:p2-m${2-n};right:12px;bottom:${54+(2-n)*10}px;background-image:var(--b${n})"></b>`).join('')}<b class="k1" style="--k:p2-glow;right:7px;bottom:54px;width:46px;border-top:2.4px dashed #ffcf33"></b>${half('left:3px','bottom:3px')}${on('right:15px','bottom:3px')}`
+ :`<i class="coin2"><i class="r k1" style="--k:p3-r"></i><i class="l k1" style="--k:p3-l"></i></i><b class="pc"><b class="roll k1" style="--k:p3-pc"><b>0%</b><b>10%</b><b>20%</b><b>30%</b><b>40%</b><b>50%</b></b></b><b class="track2"><b class="k1" style="--k:p3-fill"></b></b><b class="knob k1" style="--k:p3-knob;left:9px"></b>${half('right:3px','top:45px')}<i class="hand k1" style="--k:p3-hand;left:0;top:0">${finger}</i>`}</i>`;
+const crate=(c,go)=>`<div class="badge bx ${c.kind==='money'||c.kind==='gift'?'crate':c.kind==='cash'||c.kind==='part'?'money2':c.kind}${go?' go':''}" data-c="${c.k}" style="--sf:${c.sf}"><strong></strong><span></span>${c.kind==='score'?board:c.kind==='edit'?bet(c.opt||1):c.kind==='cash'?cash():c.kind==='part'?part(c.opt||1):''}</div>`;
 /* three sets: pictures and colours. Backgrounds are drawn, a few hundred bytes each */
-const PEOPLE={"Female_Thanks_03": {"w": 229.1, "h": 348.2, "iw": 504, "ih": 766}, "Male_Gift_03": {"w": 233.2, "h": 338.6, "iw": 513, "ih": 745}, "Female_V_Sign_03": {"w": 229.1, "h": 347.7, "iw": 504, "ih": 765}, "Male_V_Sign_01": {"w": 229.1, "h": 338.2, "iw": 504, "ih": 744}, "Male_Thanks_03": {"w": 233.2, "h": 322.3, "iw": 513, "ih": 709}, "Female_Gift_03": {"w": 223.2, "h": 353.2, "iw": 491, "ih": 777}, "Male_V_Sign_02": {"w": 231.4, "h": 326.4, "iw": 509, "ih": 718}, "Female_V_Sign_01": {"w": 221.4, "h": 353.6, "iw": 487, "ih": 778}, "Female_Thanks_02": {"w": 213.2, "h": 353.6, "iw": 469, "ih": 778}, "Male_Gift_01": {"w": 221.4, "h": 343.6, "iw": 487, "ih": 756}, "Female_V_Sign_02": {"w": 223.2, "h": 353.6, "iw": 491, "ih": 778}, "Male_V_Sign_03": {"w": 229.1, "h": 345.0, "iw": 504, "ih": 759}};
+const PEOPLE={"Female_Thanks_03": {"w": 229.1, "h": 348.2, "iw": 504, "ih": 766}, "Male_Gift_03": {"w": 233.2, "h": 338.6, "iw": 513, "ih": 745}, "Female_V_Sign_03": {"w": 229.1, "h": 347.7, "iw": 504, "ih": 765}, "Male_V_Sign_01": {"w": 229.1, "h": 338.2, "iw": 504, "ih": 744}, "Male_Thanks_03": {"w": 233.2, "h": 322.3, "iw": 513, "ih": 709}, "Female_Gift_03": {"w": 223.2, "h": 353.2, "iw": 491, "ih": 777}, "Male_V_Sign_02": {"w": 231.4, "h": 326.4, "iw": 509, "ih": 718}, "Female_V_Sign_01": {"w": 221.4, "h": 353.6, "iw": 487, "ih": 778}, "Female_Thanks_02": {"w": 213.2, "h": 353.6, "iw": 469, "ih": 778}, "Male_Gift_01": {"w": 221.4, "h": 343.6, "iw": 487, "ih": 756}, "Female_V_Sign_02": {"w": 223.2, "h": 353.6, "iw": 491, "ih": 778}, "Male_V_Sign_03": {"w": 229.1, "h": 345.0, "iw": 504, "ih": 759}, "Female_Money_02": {"w": 231.4, "h": 353.6, "iw": 509, "ih": 778}, "Male_Count_01": {"w": 229.1, "h": 353.6, "iw": 504, "ih": 778}, "Male_Money_02": {"w": 235.5, "h": 328.6, "iw": 518, "ih": 723}, "Female_Count_01": {"w": 217.3, "h": 358.6, "iw": 478, "ih": 789}, "Female_Money_01": {"w": 221.4, "h": 358.6, "iw": 487, "ih": 789}, "Male_Money_01": {"w": 231.4, "h": 351.4, "iw": 509, "ih": 773}};
 const SETS=[
- {n:'Set 1: Sunburst',say:'Bright rays and a big sun behind each person.',bg:'sun',who:['Female_Thanks_03','Male_Gift_03','Female_V_Sign_03','Male_V_Sign_01'],opt:1,
-  col:[['#00a651','#35c76d','#ffe03a','#ff5a36'],['#e4007c','#ff4aa2','#ffd12e','#6a20e0'],['#1650f0','#4a86ff','#42e2ff','#ffe03a'],['#ff6200','#ff8f1f','#fff04a','#0b57d0']],panel:['#06391f','#4a0330','#0a1f5c','#5a1e00']},
- {n:'Set 2: Colour blocks',say:'Three strong colours on each card, cut on the diagonal.',bg:'cut',who:['Male_Thanks_03','Female_Gift_03','Male_V_Sign_02','Female_V_Sign_01'],opt:2,
-  col:[['#ffc61a','#00a86b','#ff5d3b','#ffffff'],['#7a2cf5','#ff3d8b','#ffc400','#ffffff'],['#00bfd6','#1540e0','#ffe11a','#ffffff'],['#ff3b30','#ffb000','#3a1078','#ffffff']],panel:['#152537','#152537','#152537','#152537']},
- {n:'Set 3: Night lights',say:'Glowing colours on a dark card, like a stadium at night.',bg:'glow',who:['Female_Thanks_02','Male_Gift_01','Female_V_Sign_02','Male_V_Sign_03'],opt:1,
-  col:[['#04352f','#00e08a','#c8ff2e','#00b3ff'],['#2b0a5e','#ff2fa8','#ff8a1f','#8b3dff'],['#07175e','#00d5ff','#7b3dff','#ff3dbb'],['#4a0a1e','#ff4a1c','#ffc400','#ff1f7a']],panel:['#04211f','#1b0740','#060f3d','#300614']}];
-const shapes={cashback:(c,d)=>`<circle cx="${d[0]}" cy="${d[1]}" r="8" fill="${c}"/><circle cx="${d[0]}" cy="${d[1]}" r="4.6" fill="none" stroke="#0003" stroke-width="1.6"/>`,gift:(c,d)=>`<rect x="${d[0]-7}" y="${d[1]-3}" width="14" height="6" rx="2" fill="${c}" transform="rotate(${d[0]*3%180} ${d[0]} ${d[1]})"/>`,'two-goals':(c,d)=>`<path d="M${d[0]-6} ${d[1]-8}l6 13 6-13" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,odds:(c,d)=>`<path d="M${d[0]-8} ${d[1]}h16M${d[0]} ${d[1]-8}v16" stroke="${c}" stroke-width="4.500" stroke-linecap="round"/>`};
+ {n:'Set 1: Sunburst',say:'Bright rays and a big sun behind each person.',bg:'sun',who:['Female_Thanks_03','Male_Gift_03','Female_V_Sign_03','Male_V_Sign_01','Female_Money_02','Male_Count_01'],opt:[,,,1,,1],
+  col:[['#00a651','#35c76d','#ffe03a','#ff5a36'],['#e4007c','#ff4aa2','#ffd12e','#6a20e0'],['#1650f0','#4a86ff','#42e2ff','#ffe03a'],['#ff6200','#ff8f1f','#fff04a','#0b57d0'],['#009c9c','#20c4bd','#ffe03a','#e0006f'],['#7b1fe0','#9f52f7','#ffd12e','#00d0ff']],panel:['#06391f','#4a0330','#0a1f5c','#5a1e00','#003c40','#2b0a5c']},
+ {n:'Set 2: Colour blocks',say:'Three strong colours on each card, cut on the diagonal.',bg:'cut',who:['Male_Thanks_03','Female_Gift_03','Male_V_Sign_02','Female_V_Sign_01','Male_Money_02','Female_Count_01'],opt:[,,,2,,2],
+  col:[['#ffc61a','#00a86b','#ff5d3b','#ffffff'],['#7a2cf5','#ff3d8b','#ffc400','#ffffff'],['#00bfd6','#1540e0','#ffe11a','#ffffff'],['#ff3b30','#ffb000','#3a1078','#ffffff'],['#00a651','#1437a8','#ffd400','#ffffff'],['#ff7a00','#d6007a','#3ad8ff','#ffffff']],panel:Array(6).fill('#152537')},
+ {n:'Set 3: Night lights',say:'Glowing colours on a dark card, like a stadium at night.',bg:'glow',who:['Female_Thanks_02','Male_Gift_01','Female_V_Sign_02','Male_V_Sign_03','Female_Money_01','Male_Money_01'],opt:[,,,1,,3],
+  col:[['#04352f','#00e08a','#c8ff2e','#00b3ff'],['#2b0a5e','#ff2fa8','#ff8a1f','#8b3dff'],['#07175e','#00d5ff','#7b3dff','#ff3dbb'],['#4a0a1e','#ff4a1c','#ffc400','#ff1f7a'],['#02343f','#00ead0','#ffe000','#0077ff'],['#3a0a4a','#ff4fd8','#ffb300','#5b5bff']],panel:['#04211f','#1b0740','#060f3d','#300614','#02232b','#260633']}];
+const shapes={cashback:(c,d)=>`<circle cx="${d[0]}" cy="${d[1]}" r="8" fill="${c}"/><circle cx="${d[0]}" cy="${d[1]}" r="4.6" fill="none" stroke="#0003" stroke-width="1.6"/>`,gift:(c,d)=>`<rect x="${d[0]-7}" y="${d[1]-3}" width="14" height="6" rx="2" fill="${c}" transform="rotate(${d[0]*3%180} ${d[0]} ${d[1]})"/>`,'two-goals':(c,d)=>`<path d="M${d[0]-6} ${d[1]-8}l6 13 6-13" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,odds:(c,d)=>`<path d="M${d[0]-8} ${d[1]}h16M${d[0]} ${d[1]-8}v16" stroke="${c}" stroke-width="4.500" stroke-linecap="round"/>`,cash:(c,d)=>`<path d="M${d[0]} ${d[1]+8}v-15M${d[0]-6} ${d[1]-2}l6-6 6 6" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,part:(c,d)=>`<path d="M${d[0]-2} ${d[1]-8}a8 8 0 0 0 0 16z" fill="${c}"/><path d="M${d[0]+2} ${d[1]-7}a7 7 0 0 1 0 14z" fill="none" stroke="${c}" stroke-width="2"/>`};
 const spots=[[140,26],[318,18],[38,176],[88,160],[135,185],[316,120]];let gid=0;
 const bgs={
  sun:c=>{let o=`<rect width="330" height="206" fill="${c[0]}"/>`;for(let i=0;i<14;i++){const a=i/14*Math.PI*2,b=a+Math.PI/14,p=t=>`${(216+420*Math.cos(t)).toFixed(0)} ${(92+420*Math.sin(t)).toFixed(0)}`;o+=`<path d="M216 92L${p(a)}L${p(b)}z" fill="${c[1]}"/>`}return o+`<circle cx="216" cy="92" r="112" fill="${c[2]}" opacity=".35"/><circle cx="216" cy="92" r="92" fill="${c[2]}"/>`},
@@ -227,24 +305,30 @@ const bgs={
  glow:c=>{const g=++gid,G=(n,x,y,r,k)=>`<radialGradient id="g${g}${n}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r}"><stop offset="0" stop-color="${k}"/><stop offset="1" stop-color="${k}" stop-opacity="0"/></radialGradient>`,R=n=>`<rect width="330" height="206" fill="url(#g${g}${n})"/>`;
   return `<defs>${G('a',230,70,170,c[1])}${G('b',330,206,150,c[2])}${G('c',60,206,150,c[3])}</defs><rect width="330" height="206" fill="${c[0]}"/>${R('c')}${R('a')}${R('b')}${[66,92,118,146].map((r,i)=>`<circle cx="222" cy="96" r="${r}" fill="none" stroke="#fff" stroke-opacity="${.5-i*.11}" stroke-width="${3-i*.5}"/>`).join('')}<path d="M-10 190L90 90M10 206L70 146M250 20L330 -60M270 40L340 -30" stroke="#fff" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>`}};
 const back=(s,i,c)=>`<svg viewBox="0 0 330 206" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bgs[s.bg](s.col[i])}${spots.map((d,n)=>shapes[c.k](s.bg==='glow'?[s.col[i][2],'#fff',s.col[i][1]][n%3]:n%2?'#fff':s.bg==='sun'?s.col[i][3]:'#152537',d)).join('')}</svg>`;
-$('sets').innerHTML=SETS.map((s,n)=>`<section class="set"><h2>${s.n}</h2><p>${s.say}</p><div class="site"><div class="view" tabindex="0" role="region" aria-label="${s.n}"><div class="track">${cards.slice(0,4).map((c,i)=>{const p=PEOPLE[s.who[i]];return `<article class="card" style="--ac:${s.col[i][1]};--dp:${s.col[i][0]};--sf:${c.sf};--panel:${s.panel[i]}"><div class="shell"><div class="vis"><div class="back">${back(s,i,c)}</div><div class="pop"><img src="img/${s.who[i]}.webp" alt="" width="${p.iw}" height="${p.ih}" ${n?'loading="lazy"':''} style="width:${p.w}px"></div>${crate({...c,opt:s.opt},1)}</div><div class="copy"><h4>${c.t}</h4>${c.p?`<p>${c.p}</p>`:''}</div></div></article>`}).join('')}</div></div></div></section>`).join('');
-const two=cards.slice(0,4),calm=matchMedia('(prefers-reduced-motion:reduce)');
-$('closers').innerHTML=two.map((c,i)=>`<section class="closer${c.opt?' wide':''}" style="--dk:${c.dk}">${c.opt?`<div class="pair">${[1,2].map(o=>`<figure><div class="stage">${crate({...c,opt:o},1)}</div><figcaption>Option ${o}</figcaption></figure>`).join('')}</div>`:`<div class="stage${i>1?' flat':''}">${crate(c,1)}</div>`}<div><h2>${c.t}</h2><p>${['Bundles, loose notes and coins, seen from the side as they fall and stack.','Gifts land one after another and rest on each other.','0‑0, 1‑0, 2‑0, then suddenly 2‑1, 2‑2, 2‑3. The bet still wins, because of the 2‑0.','Set 1 and 3 use option 1, set 2 uses option 2. The green light blinks three times, then the running bet opens. In option 1 the pick changes from 1 to 2. In option 2 the stake goes up, and the possible win changes with it. All numbers are samples.'][i]} Change the words here to try it.</p><div class="fields"><label>Large words<input id="v${i}" maxlength="14" value="${esc(c.v)}"></label><label>Small words<input id="u${i}" maxlength="26" value="${esc(c.u)}"></label>${c.w?`<label>${i===2?'Win word':'Live word'}<input id="w${i}" maxlength="12" value="${c.w}"></label>`:''}</div><div class="row"><button type="button" data-again="${i}">Play again</button><button type="button" class="b" data-am="${i}">Try it in Amharic</button></div></div></section>`).join('');
-$('s0').innerHTML=crate(two[0],0);$('s1').innerHTML=crate(two[1],0);$('s2').innerHTML=crate(two[2],0);$('s3').innerHTML=crate(two[3],0);
+const opt=(c,o)=>c.opts?{...c,opt:o||1}:c;
+const face=(i,cs,ps,o)=>{const c=cards[i],s=SETS[cs],who=SETS[ps].who[i],p=PEOPLE[who];return `<div class="shell" style="--ac:${s.col[i][1]};--dp:${s.col[i][0]};--sf:${c.sf};--panel:${s.panel[i]}"><div class="vis"><div class="back">${back(s,i,c)}</div><div class="pop"><img src="img/${who}.webp" alt="" width="${p.iw}" height="${p.ih}" style="width:${p.w}px"></div>${crate(opt(c,o),1)}</div><div class="copy"><h4>${c.t}</h4>${c.p?`<p>${c.p}</p>`:''}</div></div>`};
+$('sets').innerHTML=SETS.map((s,n)=>`<section class="set"><h2>${s.n}</h2><p>${s.say}</p><div class="site"><div class="view" tabindex="0" role="region" aria-label="${s.n}"><div class="track">${cards.map((c,i)=>`<article class="card">${face(i,n,n,s.opt[i])}</article>`).join('')}</div></div></div></section>`).join('');
+/* the row to mix: every card keeps its own colours, person and animation */
+const mix=cards.map(c=>({c:1,p:1,o:c.opts?2:0})),label=(i,k)=>k==='c'?`Colours: ${SETS[mix[i].c].n.split(': ')[1]}`:k==='p'?`Person: ${mix[i].p+1} of 3`:`Animation: ${mix[i].o} of ${cards[i].opts}`;
+$('mix').innerHTML=cards.map((c,i)=>`<article class="card" id="m${i}"><div class="face">${face(i,1,1,2)}</div><div class="mixer">${['c','p',...(c.opts?['o']:[])].map(k=>`<button type="button" data-mix="${i}" data-k="${k}">${label(i,k)}</button>`).join('')}</div></article>`).join('');
+const two=cards,calm=matchMedia('(prefers-reduced-motion:reduce)');
+$('closers').innerHTML=[4,5,0,1,2,3].map(i=>[two[i],i]).map(([c,i])=>`<section class="closer${c.opts?' wide':''}" style="--dk:${c.dk}">${c.opts?`<div class="pair${c.opts>2?' three':''}">${Array.from({length:c.opts},(_,o)=>o+1).map(o=>`<figure><div class="stage">${crate({...c,opt:o},1)}</div><figcaption>${c.kind==='part'?['1. Cut in half','2. Half of the pile','3. Slide to half'][o-1]:'Animation '+o}</figcaption></figure>`).join('')}</div>`:`<div class="stage${i>1?' flat':''}">${crate(c,1)}</div>`}<div><h2>${c.t}</h2><p>${['Bundles, loose notes and coins, seen from the side as they fall and stack.','Gifts land one after another and rest on each other.','0‑0, 1‑0, 2‑0, then suddenly 2‑1, 2‑2, 2‑3. The bet still wins, because of the 2‑0.','The green light blinks three times, then the running bet opens. In animation 1 the pick changes from 1 to 2. In animation 2 the stake goes up, and the possible win changes with it. All numbers are samples.','The amount goes up, a finger presses the button, and the money drops in. The button uses your small words. All numbers are samples.','Three ways to say that half is taken and the rest still plays. The yellow label is the half you take, and the blinking green light is the half that stays in the game.'][i]} Change the words here to try it.</p><div class="fields"><label>Large words<input id="v${i}" maxlength="14" value="${esc(c.v)}"></label><label>Small words<input id="u${i}" maxlength="26" value="${esc(c.u)}"></label>${c.w?`<label>${['','','Win word','Live word','','Half word'][i]}<input id="w${i}" maxlength="12" value="${c.w}"></label>`:''}</div><div class="row"><button type="button" data-again="${i}">Play again</button><button type="button" class="b" data-am="${i}">Try it in Amharic</button></div></div></section>`).join('');
+$('s0').innerHTML=crate(two[0],0);$('s1').innerHTML=crate(two[1],0);$('s2').innerHTML=crate(two[2],0);[3,4,5].forEach(i=>$('s'+i).innerHTML=crate(two[i],0));
 /* fills a box for the size that its words give it */
-const fill=b=>{const c=two.find(x=>x.k===b.dataset.c),W=b.offsetWidth,H=b.offsetHeight;if(!W||c.kind==='score'||c.kind==='edit'||b.dataset.s===W+'x'+H)return;b.dataset.s=W+'x'+H;
+const fill=b=>{const c=two.find(x=>x.k===b.dataset.c),W=b.offsetWidth,H=b.offsetHeight;if(!W||!b.classList.contains('crate')||b.dataset.s===W+'x'+H)return;b.dataset.s=W+'x'+H;
  b.querySelectorAll('svg,.air,.fog,style').forEach(e=>e.remove());const ps=lay(c.kind,W,H),id='bx'+(b.n??=++uid);
  b.insertAdjacentHTML('beforeend',walls(W,H)+`<b class="air" aria-hidden="true"><b class="pile ${id}">${ps.map(p=>`<i style="width:${p.w.toFixed(1)}px;height:${p.h.toFixed(1)}px;background-image:var(--${p.k}${p.a});${rest(p)}"></i>`).join('')}</b></b><b class="fog" aria-hidden="true"></b>`+glass(W,H)+(b.classList.contains('go')?`<style>${moves(ps,id)}</style>`:''))};
 const boxes=i=>[...document.querySelectorAll(`.bx[data-c="${two[i].k}"]`)];
 const play=i=>{if(!calm.matches)boxes(i).filter(b=>b.classList.contains('go')).forEach(b=>{b.classList.remove('run');void b.offsetWidth;b.classList.add('run')})};
-const words=(i,v,u)=>boxes(i).forEach(b=>{const s=b.querySelector('strong');s.textContent=v;s.className=v.length>7?'longer':v.length>4?'long':'';b.querySelector('span').textContent=u;const w=b.querySelector('.won b');if(w){w.textContent=$('w'+i).value;const n=[...w.textContent].length;w.className=n>7?'l':n>3?'m':''}const l=b.querySelector('.lw');if(l){l.textContent=$('w'+i).value;const n=[...l.textContent].length;l.parentNode.className='live'+(n>6?' l':n>4?' m':'')}fill(b)});
+const words=(i,v,u)=>boxes(i).forEach(b=>{const s=b.querySelector('strong');s.textContent=v;s.className=v.length>7?'longer':v.length>4?'long':'';b.querySelector('span').textContent=u;const w=b.querySelector('.won b');if(w){w.textContent=$('w'+i).value;const n=[...w.textContent].length;w.className=n>7?'l':n>3?'m':''}const l=b.querySelector('.lw');if(l){l.textContent=$('w'+i).value;const n=[...l.textContent].length;l.parentNode.className='live'+(n>6?' l':n>4?' m':'')}const t=b.querySelector('.btn');if(t){t.textContent=u;const n=[...u].length;t.classList.toggle('m',n>10&&n<16);t.classList.toggle('l',n>15)}b.querySelectorAll('.hw').forEach(h=>{h.textContent=$('w'+i).value;h.parentNode.classList.toggle('s',[...h.textContent].length>5)});fill(b)});
 const read=i=>words(i,$('v'+i).value,$('u'+i).value);
-[0,1,2,3].forEach(i=>{read(i);play(i);['v','u','w'].forEach(k=>$(k+i)?.addEventListener('input',()=>{read(i);boxes(i).forEach(b=>b.getAnimations({subtree:true}).forEach(a=>a.currentTime=k==='w'?(i===3?1000:4000):6500));keep()}))});
+[0,1,2,3,4,5].forEach(i=>{read(i);play(i);['v','u','w'].forEach(k=>$(k+i)?.addEventListener('input',()=>{read(i);boxes(i).forEach(b=>b.getAnimations({subtree:true}).forEach(a=>a.currentTime=k==='w'?(i===3?1000:i===5?4200:4000):6500));keep()}))});
 document.querySelectorAll('[data-again]').forEach(b=>b.addEventListener('click',()=>play(+b.dataset.again)));
 document.querySelectorAll('[data-am]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.am,c=two[i],am=b.textContent.includes('Amharic'),w=am?c.am:[c.v,c.u];$('v'+i).value=w[0];$('u'+i).value=w[1];if(c.w)$('w'+i).value=am?c.wam:c.w;b.textContent=am?'Back to English':'Try it in Amharic';read(i);play(i);keep()}));
-const ids=['v0','u0','v1','u1','v2','u2','w2','v3','u3','w3'],hot=window.claude?.hot;
-const keep=()=>hot?.snapshot?.(()=>({w:ids.map(x=>$(x).value)}));
-hot?.ready?.(d=>{if(d?.w){ids.forEach((x,n)=>$(x).value=d.w[n]);[0,1,2,3].forEach(read)}});
+document.querySelectorAll('[data-mix]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.mix,k=b.dataset.k,m=mix[i];if(k==='o')m.o=m.o%cards[i].opts+1;else m[k]=(m[k]+1)%3;b.textContent=label(i,k);const f=document.querySelector(`#m${i} .face`);f.innerHTML=face(i,m.c,m.p,m.o);const n=f.querySelector('.go');read(i);if(!calm.matches)n.classList.add('run');seen.observe(n);ro.observe(n);keep()}));
+const ids=['v0','u0','v1','u1','v2','u2','w2','v3','u3','w3','v4','u4','v5','u5','w5'],hot=window.claude?.hot;
+const keep=()=>hot?.snapshot?.(()=>({w:ids.map(x=>$(x).value),m:mix}));
+hot?.ready?.(d=>{if(d?.w){ids.forEach((x,n)=>$(x).value=d.w[n]);[0,1,2,3,4,5].forEach(read);d.m?.forEach((m,i)=>{Object.assign(mix[i],m);document.querySelectorAll(`[data-mix="${i}"]`).forEach(b=>b.textContent=label(i,b.dataset.k));const f=document.querySelector(`#m${i} .face`);f.innerHTML=face(i,m.c,m.p,m.o);const n=f.querySelector('.go');read(i);if(!calm.matches)n.classList.add('run');seen.observe(n);ro.observe(n)})}});
 /* boxes that nobody sees stand still, so that a phone has little to do */
 const seen=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)),{rootMargin:'60px'});document.querySelectorAll('.go').forEach(b=>seen.observe(b));
 const ro=new ResizeObserver(es=>es.forEach(e=>fill(e.target)));document.querySelectorAll('.crate').forEach(b=>ro.observe(b));
