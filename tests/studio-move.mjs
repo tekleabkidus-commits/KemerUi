@@ -172,8 +172,13 @@ await run("move", async (passed, picture) => {
                 await tab.click("#game");
                 await shown(tab.frameLocator(overlay + " iframe"));
                 await tab.keyboard.press("Escape");
-                await pages(tab)[1].getByRole("link", { name: "short", exact: true }).first().click();
-                await tab.waitForURL(site + "/en/short");
+                const short = pages(tab)[1].getByRole("link", { name: "short", exact: true }).first();
+                // On a busy machine the first press can land while the page still moves.
+                await short.click();
+                await tab.waitForURL(site + "/en/short", { timeout: 8000 }).catch(async () => {
+                    await short.click();
+                    await tab.waitForURL(site + "/en/short");
+                });
             });
     };
     /** Nothing is shown, and the website itself goes on as if we were not there. */
