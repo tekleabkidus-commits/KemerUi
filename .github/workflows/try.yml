@@ -55,12 +55,14 @@ jobs:
           export CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')
           export KEMER_UI_OUTPUT=/tmp/ui
           node tests/games-row.mjs
+          node tests/studio-motion.mjs
+          node tests/motion-phones.mjs
   studio:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        check: [publish, sizes]
+        check: [publish, sizes, pages places settings, brands promo, personal promo-site]
     services:
       postgres:
         image: postgres:17-alpine
