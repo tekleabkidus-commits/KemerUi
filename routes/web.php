@@ -27,6 +27,7 @@ use App\Scope;
 use App\SecondFactor;
 use App\Studio;
 use App\StudioWorkspace;
+use App\Websites;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -77,6 +78,9 @@ Route::prefix('api/v1')->group(function () {
                 Route::post('pages/copy-review', [PageCopies::class, 'handle']);
                 Route::post('pages/copies', [PageCopies::class, 'handle'])->middleware(Once::class);
                 Route::put('origins', [Studio::class, 'origins']);
+                Route::post('origins/ignored', [Websites::class, 'ignore'])->middleware('throttle:60,1,origins-');
+                Route::get('full-links', [Websites::class, 'full']);
+                Route::post('full-links', [Websites::class, 'shorten'])->middleware('throttle:30,1,full-links-');
                 Route::get('audit-events', [Studio::class, 'audit']);
                 Route::get('audit-events/export', [Studio::class, 'audit'])->middleware('throttle:10,1,audit-export-');
                 Route::get('promo', [Promo::class, 'read']);

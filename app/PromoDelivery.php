@@ -370,6 +370,7 @@ final class PromoDelivery
     {
         $r->attributes->set('promo_origins', $brand->origins);
         $origin = $r->header('Origin');
+        Websites::met($r, $brand->id, $brand->origins, $origin);
         if ($origin && in_array($origin, $brand->origins, true)) {
             $response->header('Access-Control-Allow-Origin', $origin);
         }
@@ -393,6 +394,8 @@ final class PromoDelivery
     public function frame(Request $r, string $id, string $kind, string $name = '')
     {
         $brand = self::brand($id);
+        Websites::met($r, $id, $brand->origins, Websites::around($r));
+        $r->attributes->set('promo_origins', $brand->origins);
         $doc = Promo::of($id)->document;
         [$state] = self::now($id, $doc);
         $on = self::notices($id, $doc);

@@ -31,7 +31,8 @@ class StudioWorkspace
         }
         $w = DB::table('workspaces')->whereId($scope->workspace)->firstOrFail();
         $result = ['id' => $w->id, 'name' => $w->name, 'version' => $w->version, 'etag' => '"v'.$w->version.'"',
-            'preferences' => array_intersect_key((array) json_decode($w->preferences), self::defaults()) + self::defaults(), 'can_manage' => $scope->role === 'Owner', 'origins' => json_decode($scope->origins)];
+            'preferences' => array_intersect_key((array) json_decode($w->preferences), self::defaults()) + self::defaults(), 'can_manage' => $scope->role === 'Owner', 'origins' => json_decode($scope->origins),
+            'unlisted' => Websites::unlisted($brand, json_decode($scope->origins))];
         if (in_array($scope->role, ['Owner', 'Administrator'], true)) {
             $result['delivery'] = [
                 'mail_driver' => config('mail.default'), 'mail_from_name' => config('mail.from.name'), 'mail_from_address' => config('mail.from.address'),
