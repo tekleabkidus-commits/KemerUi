@@ -240,7 +240,12 @@ function LinkForm({ link, set, ctx }: { link: Data; set: (next: Data) => void; c
                             const answer = await api(
                                 ctx.base + "destinations/check",
                                 "POST",
-                                link,
+                                // A new link gets its key and its name only when it is saved.
+                                {
+                                    ...link,
+                                    id: link.id || "new",
+                                    label: link.label?.en ? link.label : { en: "New" },
+                                },
                             );
                             show({ link, text: answer.detail });
                         } catch (error) {
