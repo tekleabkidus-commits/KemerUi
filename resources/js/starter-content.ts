@@ -27,7 +27,7 @@ import m26 from "../../contracts/examples/modules/M26_form.json";
 import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
-import { fastGames } from "./bundled-icons";
+import { defaultGames } from "./bundled-icons";
 import catalogue from "../../contracts/module_catalogue.json";
 import { designGroup as lean } from "./design-options";
 export { designGroups, designFamilies, moduleAnimations } from "./design-options";
@@ -121,10 +121,9 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
-            // A row holds 24 cards at most. The pictures after that are only in the list.
-            c.items = fastGames.slice(0, 24).map(({ name, key }, i) => ({
+            c.items = defaultGames.map(({ name, key }) => ({
                 ...item(localized(name), key),
-                highlight: i === 0,
+                highlight: false,
             }));
             break;
         case "promotion_collection":
@@ -140,7 +139,7 @@ export function seedNode(base: Data, now = Date.now()): Data {
             break;
         case "game_showcase":
             c.heading = localized("Explore the games");
-            c.items = ["Featured game", "New arrival", "Matchday favourite", "Spotlight"].map((en) => ({ id: crypto.randomUUID(), title: localized(en), action: UNLINKED }));
+            c.items = defaultGames.map(({ name, key }) => ({ id: crypto.randomUUID(), title: localized(name), game_picture: key, action: UNLINKED }));
             break;
         case "payment_actions":
             c.heading = localized("Your balance. Your control.");
