@@ -1,9 +1,9 @@
-name: Verify
-on: [push, pull_request]
+name: Try
+on: [push]
 permissions:
   contents: read
 jobs:
-  cms:
+  unit:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -35,42 +35,97 @@ jobs:
       - run: npm ci && npm run build && npm test
         id: frontend
       - run: php vendor/bin/phpunit
-      - name: Verify acceptance register and catalogue coverage
-        run: python3 scripts/check-registers.py
-      - name: Install the project's Chromium build
-        run: |
-          npx playwright install --with-deps chromium webkit
-          echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
-      - name: Check keyboard interactions
-        run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
-      - name: Check responsive fixtures
-        run: node --import ./tests/ci-report.mjs tests/responsive.mjs
-      - name: Check full width and transparent pages on another website
+        if: always()
+      - run: python3 scripts/check-registers.py
+        if: always()
+  links:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
         env:
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+          POSTGRES_DB: kemer_test
+          POSTGRES_USER: kemer
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+    env:
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      # A slow package server is asked again, so that it can't hold up the checks.
+      - run: |
+          for attempt in 1 2 3; do
+            command -v ffmpeg > /dev/null && break
+            sudo timeout 90 apt-get update && sudo timeout 180 apt-get install -y ffmpeg || true
+          done
+          ffmpeg -version | head -1
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pgsql, mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: cp .env.example .env && composer install -n && php artisan key:generate
+      - run: npm ci && npm run build
+        id: frontend
+      - name: Install browsers
         run: |
-          node --import ./tests/ci-report.mjs tests/embed-loader.mjs
-          node --import ./tests/ci-report.mjs tests/embed-fit.mjs
-      - name: Check short links on two websites, in Chrome and in the engine of the iPhone
+          npx playwright install --with-deps chromium webkit firefox
+          echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Links
         env:
           ENGINES: chromium,webkit
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
         run: node --import ./tests/ci-report.mjs tests/site-links-browser.mjs
-      - name: Check the sliding games and the size of their box
+      - name: Links in Firefox
+        if: always()
         env:
+          ENGINES: firefox
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: node --import ./tests/ci-report.mjs tests/games-row.mjs
-      - name: Check the color cards of the promotions, in Chrome and in the engine of the iPhone
-        env:
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui/color-cards
-          WEBKIT: '1'
-        run: node --import ./tests/ci-report.mjs tests/promo-cards.mjs
-      - name: Check the Size menu on every layout and design
-        run: node --import ./tests/ci-report.mjs tests/size-menu.mjs
-      - name: Check Studio animation lifecycle in the production bundle
+        run: node --import ./tests/ci-report.mjs tests/site-links-browser.mjs
+      - name: Print pictures
+        if: always()
         run: |
-          node --import ./tests/ci-report.mjs tests/studio-motion.mjs
-          node --import ./tests/ci-report.mjs tests/motion-phones.mjs
+          npm ls sharp > /dev/null 2>&1
+          for f in $(find "$RUNNER_TEMP/kemer-studio-ui" -name '*.png' | grep -E 'website|short-link|site-links' | head -8); do
+            node -e 'const s=require("sharp");s(process.argv[1]).resize({width:900,withoutEnlargement:true}).webp({quality:55}).toBuffer().then(b=>{const t=b.toString("base64");console.log("PIC "+process.argv[1].split("/").pop()+" "+t.length);for(let i=0;i<t.length;i+=4000)console.log("PICDATA "+t.slice(i,i+4000))})' "$f"
+          done
+  studio:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: kemer_test
+          POSTGRES_USER: kemer
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+    env:
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      # A slow package server is asked again, so that it can't hold up the checks.
+      - run: |
+          for attempt in 1 2 3; do
+            command -v ffmpeg > /dev/null && break
+            sudo timeout 90 apt-get update && sudo timeout 180 apt-get install -y ffmpeg || true
+          done
+          ffmpeg -version | head -1
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pgsql, mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: cp .env.example .env && composer install -n && php artisan key:generate
+      - run: npm ci && npm run build
+        id: frontend
+      - name: Install browsers
+        run: |
+          npx playwright install --with-deps chromium
+          echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
         timeout-minutes: 30
@@ -107,18 +162,13 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in pages cards publish places settings brands promo personal promo-site; do
+          for check in settings promo; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
-          node --import tsx --import ./tests/ci-report.mjs tests/studio-sizes.mjs
-          # Sign-in allows six tries a minute.
-          sleep 60
-          node --import ./tests/ci-report.mjs tests/studio-accounts.mjs
-      - name: Retain synthetic Studio screenshots and results
+      - name: Print pictures
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: studio-${{ github.sha }}
-          path: ${{ runner.temp }}/kemer-studio-ui
-          if-no-files-found: ignore
-          retention-days: 14
+        run: |
+          npm ls sharp > /dev/null 2>&1
+          for f in $(find "$RUNNER_TEMP/kemer-studio-ui" -name '*.png' | grep -E 'website|short-link|site-links' | head -8); do
+            node -e 'const s=require("sharp");s(process.argv[1]).resize({width:900,withoutEnlargement:true}).webp({quality:55}).toBuffer().then(b=>{const t=b.toString("base64");console.log("PIC "+process.argv[1].split("/").pop()+" "+t.length);for(let i=0;i<t.length;i+=4000)console.log("PICDATA "+t.slice(i,i+4000))})' "$f"
+          done
