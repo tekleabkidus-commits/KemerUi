@@ -28,8 +28,25 @@ import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
 import { fastGames } from "./bundled-icons";
-export { designGroups, designFamilies, designGroup, moduleAnimations } from "./design-options";
+import catalogue from "../../contracts/module_catalogue.json";
+import { designGroup as lean } from "./design-options";
+export { designGroups, designFamilies, moduleAnimations } from "./design-options";
 import { UNLINKED, type Data } from "./model";
+
+/** The designs of a kind of section, or its animations when it has no designs. */
+export function designGroup(type: string): Data | undefined {
+    const group = lean(type);
+    if (!group.motion_only) return group;
+    const family = catalogue.modules.find((item) => item.type_key === type);
+    return family && {
+        number: 1,
+        module_id: family.id,
+        label: family.name,
+        variant: family.default_variant,
+        collection: null,
+        ...group,
+    };
+}
 
 const examples: Data[] = [m01,m02,m03,m04,m05,m06,m07,m08,m09,m10,m11,m12,m13,m14,m15,m16,m17,m18,m19,m20,m21,m22,m23,m24,m25,m26,m27,m28];
 

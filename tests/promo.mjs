@@ -13,7 +13,9 @@ import {
 import { arts, picture } from "../resources/js/promo/art.ts";
 import { fixed, fixedNames, setFixed } from "../resources/js/promo/fixed.ts";
 import { check, columns } from "../resources/js/promo/excel.ts";
-import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
+import { feature, pictureNames } from "../resources/js/promo/feature.ts";
+import { pictures, tones } from "../resources/js/promo/feature-art.ts";
+import { clash, featureDays, featureOf, featuresWith, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
 import { giftBox } from "../resources/js/promo/gift.ts";
 import { backdrops } from "../resources/js/backdrop.ts";
 import { suggestion } from "../resources/js/promo/moving.ts";
@@ -365,4 +367,47 @@ test("the script reads any sum from the words of the website", () => {
     // Signs in the words of a website are only signs, and a sum can stand at the end.
     assert.equal(says({ text: "ዲፖዚት (ብር) {amount}", result: "deposit" }, "ዲፖዚት (ብር) 2,000")[2], 2000);
     assert.deepEqual(says(defaults.redeem.answers[0], "The promo code does not exist"), ["fail", "The promo code does not exist"]);
+});
+
+test("a feature for each day, in the order of the list", () => {
+    const { features } = defaults;
+    const on = features.list.filter((one) => one.enabled).map((one) => one.id);
+    const noon = (day) => at(day + "T12:00:00");
+    const ids = (from, count, now) => Array.from({ length: count }, (_, i) => featureOf(from, now + i * 24 * HOUR)?.id);
+    assert.deepEqual(ids(features, 8, noon("2027-01-01")), [...on, on[0]]);
+    // The same as on the server: tests/Feature/PromoTest.php.
+    assert.equal(featureOf(features, noon("2027-02-01")).id, "cash");
+    assert.equal(featureOf(features, noon("2026-12-31")).id, "builder");
+    assert.equal(featureOf(features, at("2027-01-01T23:59:59")).id, "partial");
+    assert.equal(featureOf(features, at("2027-01-02T00:00:00")).id, "goals");
+    const days = featureDays(features, noon("2027-01-03"));
+    assert.deepEqual([days.edit, days.cash, days.goals, days.generator], [at("2027-01-03T00:00:00"), at("2027-01-04T00:00:00"), at("2027-01-09T00:00:00"), undefined]);
+    // Another order or a switch leaves today as it is.
+    const now = noon("2027-01-03");
+    const turned = featuresWith(features, [...features.list].reverse(), now);
+    assert.deepEqual(ids(turned, 4, now), ["edit", "goals", "partial", "builder"]);
+    const less = featuresWith(features, features.list.filter((one) => one.id !== "edit"), now);
+    assert.deepEqual(ids(less, 2, now), ["cash", "auto"]);
+    const none = featuresWith(features, [], now);
+    assert.equal(featureOf(none, now), undefined);
+    assert.deepEqual(ids(featuresWith(none, [features.list[1]], now), 2, now), ["goals", "goals"]);
+});
+
+test("every feature has its words and three drawings, and words never become markup", () => {
+    const names = Object.keys(pictures);
+    for (const list of [Object.keys(tones), Object.keys(pictureNames), defaults.features.list.map((one) => one.picture)])
+        assert.deepEqual([...list].sort(), [...names].sort());
+    for (const one of defaults.features.list) {
+        const html = feature(one);
+        assert.equal((html.match(/<li>/g) || []).length, 3);
+        assert.match(html, /<a class="go" href="https:&#47;&#47;kemer|<a class="go" href="https:\/\/kemer/);
+        assert.ok(!/undefined|NaN|<img|https?:\/\/(?!kemer\.co|www\.w3)/.test(html), one.id);
+        // Every cut-out and color that a drawing uses is there.
+        for (const [, id] of html.matchAll(/url\(#([\w-]+)\)/g)) assert.ok(html.includes(`id="${id}"`), one.id + " " + id);
+        assert.ok(html.length < 16000, one.id + " is heavy: " + html.length);
+    }
+    const bad = `"><img src=x onerror=alert(1)>`;
+    const html = feature({ picture: "x", title: bad, text: bad, steps: [bad, bad, bad], button: bad, url: "https://x/" + bad });
+    assert.ok(!html.includes("<img src=x"));
+    assert.ok(!/class="go"/.test(feature({ ...defaults.features.list[0], url: "" })));
 });

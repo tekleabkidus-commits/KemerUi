@@ -9,8 +9,10 @@ A promo code is entered once, with its amount, rule, design, start and end. From
 | A code is live | Amount, code, rule, time left and Redeem | The same, once for each code or on every visit |
 | A player has a personal code | That code in its premium design | The same on every visit, until it is redeemed or has ended |
 | A code is planned | Countdown to it. The code itself stays secret | Nothing |
-| Nothing is planned | A waiting message, or the wish of a holiday | Nothing, or the wish when its holiday asks for one |
-| Promos are off | The waiting message | Announcements only |
+| A holiday | Its wish, with the countdown when a code is planned too | Nothing, or the wish when its holiday asks for one |
+| None of these | The feature of the day | Nothing |
+| Promos are off | The wish of a holiday or the feature of the day | Announcements only |
+| The features are off | The waiting message | Nothing |
 
 Two codes for everyone may show at the same time. The server refuses a third one, and the Studio offers the next free time. Times are typed in Ethiopian time (GMT+3), and the Ethiopian clock stands beside them.
 
@@ -25,6 +27,14 @@ Every design has a **moving background** that fits its event: fireworks for New 
 Every card with a code has a **gift box** that says ቦነስ. It keeps opening, and what comes out fits the event: the star for Genna, a firework for New Year, a ball for a win, a heart for a loss, a crown for VIP. It stands beside the words and never on the picture: in the pop-up and in the wide widget beside the amount, and in the narrow widget beside the code. It stays while a bonus can still be had and after it was won. It is not there after a refusal, and not on announcements, wishes, waiting messages and countdowns. A design without a moving background, and a visitor who asked for less motion, get the box standing open. The word is under Settings › Small lines on every card. `promo/gift.ts` holds the boxes, by the artwork of a design, so a copy of a design keeps its box.
 
 `contracts/promo_defaults.json` holds the ready designs. A brand that already has settings gets the designs of a newer round once, listed in `contracts/promo_ready.json`, and keeps every change of its own. In round 2 the redeem button of the ready designs changed to “{amount} ብር ስጠኝ”; words that somebody wrote stayed. The nights of the Champions League are pictures in `resources/js/promo/scenes`. The browser loads those of a design only while that design shows. Another night needs its own pictures, one line in `art-more.ts`, its colors in `promo.css`, and the shape `ucl`.
+
+## The feature of the day
+
+On a day without a code, a date or a holiday the widget explains one feature of the website in three small pictures: one after the other on a phone, beside each other on a computer. A new one comes at midnight in Ethiopia, in the order of the list, and then again from its start. Only people who may publish change them, under **Waiting messages**: the order, a switch for each one, the words, the drawing and where the button leads. A feature can be on only when all its words are there. Players rely on these words, so nothing goes in that the brand has not confirmed.
+
+The settings keep `first` and `from`: the feature of one day. The server counts the days from there (`Promo::feature`), and the Studio counts in the same way (`featureOf` in `promo/schedule.ts`). A change of the list in the Studio keeps the feature of today and lets the others follow. **Show it today** starts again with another one.
+
+The drawings are code, in `promo/feature-art.ts`: no photo, no logo and no kit of a club. A new drawing needs three pictures and a color there, a name in `promo/feature.ts` and its key in the contract. The widget loads the drawings, their styles and their movement (`feature-day.ts`) only on a day that shows a feature. The movement rests while the widget is out of view. A visitor who asked for less motion moves from picture to picture by hand.
 
 ## Holidays
 
@@ -110,7 +120,7 @@ When the script is missing, doesn't answer within 1.5 seconds or can't find the 
 
 For staff, under `/api/v1/studio/brands/{brand}/`:
 
-- `GET/PUT promo`: rules, designs, messages, holidays, announcements and settings as one [document](../contracts/promo.schema.json), with `If-Match`.
+- `GET/PUT promo`: rules, designs, messages, features, holidays, announcements and settings as one [document](../contracts/promo.schema.json), with `If-Match`.
 - `POST promo/codes`: one or many codes, all or none.
 - `PUT/DELETE promo/codes/{id}`: one code, with `If-Match`.
 - `GET promo/holidays`: the holidays to warn about. `DELETE promo/holidays/{holiday}`: not this time.
@@ -139,6 +149,8 @@ Personal codes are never kept, and a browser uses the answer of `player` for fiv
 ## Going live
 
 Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. Migration `000018` lets three of their columns hold the answer `deposit`. An older version reads such a row as redeemed, so roll that migration back when you go back to one. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
+
+The feature of the day came without a migration: brands with saved settings get the ready features when they are read, and they are on. An older version doesn't know them and refuses to save settings that hold them, so go back with a new version rather than with an old one, or take `features` out of the saved document first.
 
 ## Checks
 

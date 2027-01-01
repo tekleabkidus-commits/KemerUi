@@ -22,12 +22,14 @@ import { backdrops } from "../backdrop";
 import { arts, dated } from "../promo/art";
 import { fixed, fixedNames } from "../promo/fixed";
 import { suggestion } from "../promo/moving";
+import { featureOf } from "../promo/schedule";
 import { money, resultNames, shapes, type Result, type View } from "../promo/view";
 import { useStudio } from "./context";
 import { useAction, useQuery } from "./hooks";
 import { Known } from "./personal";
 import { CodeDialog } from "./promo-codes";
 import { chosen, DesignFilter, DesignOptions, everything, groups } from "./promo-designs";
+import { Features } from "./promo-features";
 import { Holidays } from "./promo-holidays";
 import { Results } from "./promo-results";
 import { Failing, TestButton, Testers, testing, TestNote } from "./promo-tests";
@@ -392,6 +394,7 @@ function Schedule({
     const wish = doc.holidays.find(
         (day: Data) => day.wish !== false && day.from <= isoDay(now) && isoDay(now) <= day.to,
     );
+    const feature = !wish && !next && doc.features.enabled && featureOf(doc.features, now);
     const nameOf = (row: Data) =>
         doc.designs.find((design: Data) => design.id === row.design)?.name || "a removed design";
     const codeOf = (row: Data) => row.code || "Hidden until it starts";
@@ -443,7 +446,13 @@ function Schedule({
                     {live.length > 1 && <p>Both show as slides, one beside the other.</p>}
                     {!live.length && (
                         <>
-                            <strong>{wish ? "Holiday wish" : "Waiting message"}</strong>
+                            <strong>
+                                {wish
+                                    ? "Holiday wish"
+                                    : feature
+                                      ? "Feature: " + feature.title
+                                      : "Waiting message"}
+                            </strong>
                             <p>Widget only, no pop-up</p>
                         </>
                     )}
@@ -1044,43 +1053,49 @@ function Messages({ promo }: { promo: Promo }) {
         </label>
     );
     return (
-        <div className="k-promo-edit">
-            <div className="k-form">
-                <Card
-                    title="A code is coming"
-                    text="The day, time and countdown appear by themselves, in the design of the next code."
-                >
-                    {input("soon", "Title while a code is coming", 34)}
-                </Card>
-                <Card title="Nothing is planned">
-                    {input("empty", "Title while nothing is planned", 34)}
-                    {input("empty_line", "Line below", 60)}
-                    <DesignSelect
-                        doc={doc}
-                        value={messages.design}
-                        set={(design) => change({ design })}
-                    />
-                </Card>
-            </div>
-            <div className="k-promo-stage">
-                <div>
-                    <h3>A code is coming</h3>
-                    <WidgetPreview
-                        view={next ? { ...soon, starts_at: next.starts_at } : soon}
-                        state={show(doc)}
-                        width={1000}
-                    />
+        <>
+            <Features promo={promo} />
+            <div className="k-promo-edit">
+                <div className="k-form">
+                    <Card
+                        title="A code is coming"
+                        text="The day, time and countdown appear by themselves, in the design of the next code."
+                    >
+                        {input("soon", "Title while a code is coming", 34)}
+                    </Card>
+                    <Card
+                        title="Nothing is planned"
+                        text="Players see it when the features are off."
+                    >
+                        {input("empty", "Title while nothing is planned", 34)}
+                        {input("empty_line", "Line below", 60)}
+                        <DesignSelect
+                            doc={doc}
+                            value={messages.design}
+                            set={(design) => change({ design })}
+                        />
+                    </Card>
                 </div>
-                <div>
-                    <h3>Nothing is planned</h3>
-                    <WidgetPreview
-                        view={example("empty", look(messages.design), doc)}
-                        state={show(doc)}
-                        width={1000}
-                    />
+                <div className="k-promo-stage">
+                    <div>
+                        <h3>A code is coming</h3>
+                        <WidgetPreview
+                            view={next ? { ...soon, starts_at: next.starts_at } : soon}
+                            state={show(doc)}
+                            width={1000}
+                        />
+                    </div>
+                    <div>
+                        <h3>Nothing is planned</h3>
+                        <WidgetPreview
+                            view={example("empty", look(messages.design), doc)}
+                            state={show(doc)}
+                            width={1000}
+                        />
+                    </div>
                 </div>
             </div>
-        </div>
+        </>
     );
 }
 

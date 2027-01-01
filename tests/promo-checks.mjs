@@ -386,7 +386,7 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
     await result("ok");
     await page.goto(site);
     // Nobody is signed in on this made-up website, so this browser remembers it.
-    await widget.locator(".k-empty").waitFor();
+    await widget.locator(".fd").waitFor();
     await kemer.live("REDEEM3", { url: link + "{code}", answers });
     await press({ answer: "This code has already been used" });
     await result("used");
@@ -406,7 +406,7 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
     assert.equal(await page.locator(".won .got").isVisible(), true, "the website's window stays");
     await picture?.(page, "redeem-won");
     await page.goto(site);
-    await widget.locator(".k-empty").waitFor();
+    await widget.locator(".fd").waitFor();
     await page.evaluate(() => window.leave());
     passed("the website's window after a code that works is a success, whatever its words are");
 
@@ -519,7 +519,7 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     }
     await Promise.all(
         pages.map((page) =>
-            inside(page).locator(".k-empty, .k-holiday").waitFor({ timeout: 25000 }),
+            inside(page).locator(".fd, .k-holiday").waitFor({ timeout: 25000 }),
         ),
     );
     assert.equal(await inside(phone).getByText("SECOND-CODE").count(), 0);
@@ -762,11 +762,11 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await other.evaluate((set) => window.answer(set), options.form.answers);
     await other.locator('input[name="promoCode"]').fill("FOR-ALL");
     await other.click(".tb--promo-form__cta input");
-    await inside(other).locator(".k-empty").waitFor({ timeout: 10000 });
+    await inside(other).locator(".fd").waitFor({ timeout: 10000 });
     await visit(other);
     await other.waitForTimeout(1500);
     assert.equal(await other.locator(overlay).count(), 0, "nothing is left to show");
-    await inside(other).locator(".k-empty").waitFor();
+    await inside(other).locator(".fd").waitFor();
     // The next player still sees it, with two codes of their own.
     await other.evaluate(() => window.enter(10000002));
     await visit(other);
@@ -940,7 +940,7 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     await page.waitForTimeout(1500);
     assert.equal(reported("ok"), 1);
     await page.goto(site);
-    await widget.locator(".k-empty").waitFor();
+    await widget.locator(".fd").waitFor();
     passed("after the deposit the same button takes the bonus");
 
     // A personal code, in the pop-up: it comes back with the message, and opens at the next visit.

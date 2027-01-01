@@ -15,9 +15,9 @@ export const inspectorTabs: [InspectorTab, string][] = [
     ["more", "More"],
 ];
 const motionKeys =
-    /^(animation_style|autoplay|slide_mode|interval_ms|transition|transition_ms|duration_ms|pause_on_hover|pause_on_focus|animate|speed|show_dots)$/;
+    /^(animation_style|autoplay|slide_mode|interval_ms|transition|transition_ms|duration_ms|box_animation|pause_on_hover|pause_on_focus|animate|speed|show_dots)$/;
 const imageKeys =
-    /^(sample_artwork|artwork_preset|image_ratio|overlay_opacity)$/;
+    /^(sample_artwork|artwork_preset|person_preset|image_ratio|overlay_opacity)$/;
 export function fieldTab(field: Data): InspectorTab {
     if (["design_preset", "image_treatment", "banner_mode"].includes(field.key))
         return "design";

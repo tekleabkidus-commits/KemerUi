@@ -90,6 +90,10 @@ final class PromoDelivery
         } elseif ($next) {
             $idle = ['kind' => 'soon', 'title' => $doc->messages->soon, 'starts_at' => $iso($time($next->starts_at)),
                 'amount' => $doc->settings->show_amount_before ? $next->amount : null, 'design' => self::design($brand, $doc, $next->design)];
+        } elseif ($one = Promo::feature($doc, $now)) {
+            $idle = ['kind' => 'feature', 'picture' => $one->picture, 'title' => $one->title, 'text' => $one->text, 'steps' => $one->steps, 'button' => $one->button, 'url' => $one->url];
+            // Another one from midnight on.
+            $changes[] = $now->setTimezone(self::ZONE)->startOfDay()->addDay();
         } else {
             $idle = $empty;
         }

@@ -1,7 +1,11 @@
 import { zoomOf } from "./rail-drag";
 import {
+  createContext,
+  useContext,
   useEffect,
+  useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -11,6 +15,7 @@ import { useRailDrag } from "./rail-drag";
 import { designGroup } from "./design-options";
 import artwork from "../../contracts/promotion_presets.json";
 import type { Data } from "./model";
+import { backdrop, colorCard, colorDesigns, personPicture } from "./promo-cards";
 import type { TextStyles } from "./typography";
 
 const artworkById: Data = Object.fromEntries(
@@ -175,6 +180,9 @@ export function ModuleMotionSection({ motion, children, ...props }: Data) {
   </section>;
 }
 
+/** Tells what is inside a card whether the card rests. */
+const Resting = createContext(true);
+
 export function DesignFrame({
   family,
   content,
@@ -196,7 +204,7 @@ export function DesignFrame({
       data-motion-paused={paused ? "true" : "false"}
       style={style}
     >
-      {children}
+      <Resting.Provider value={paused}>{children}</Resting.Provider>
     </div>
   );
 }
@@ -654,6 +662,140 @@ export function NavigationDesign({
   );
 }
 
+/** The picture of a person is asked for only once the card is next to what the
+ * visitor sees: in a sliding row that is half a screen to either side. */
+function Person({ person, width }: Data) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [near, come] = useState<"small" | "full">();
+  useEffect(() => {
+    const img = ref.current;
+    if (!img || near) return;
+    const card = img.closest(".kd-promo-visual")!;
+    const row = card.closest(".kd-viewport");
+    let inPage = false,
+      inRow = !row;
+    const check = () => {
+      if (!inPage || !inRow) return;
+      const pixels = img.getBoundingClientRect().width * devicePixelRatio;
+      const save = (navigator as Data).connection?.saveData;
+      come(save || pixels <= 345 ? "small" : "full");
+    };
+    const page = new IntersectionObserver(
+      (all) => ((inPage = all.at(-1)!.isIntersecting), check()),
+      { rootMargin: "300px 0px" },
+    );
+    page.observe(row || card);
+    const side =
+      row &&
+      new IntersectionObserver(
+        (all) => ((inRow = all.at(-1)!.isIntersecting), check()),
+        { root: row, rootMargin: "0px 50%" },
+      );
+    side?.observe(card);
+    return () => {
+      page.disconnect();
+      side?.disconnect();
+    };
+  }, [near]);
+  return (
+    <picture>
+      {near && (
+        <source type="image/avif" srcSet={personPicture(person.id, "avif", near === "small")} />
+      )}
+      <img
+        ref={ref}
+        src={near && personPicture(person.id)}
+        alt={person.alt}
+        width={person.width}
+        height={person.height}
+        decoding="async"
+        style={{ width: `${width}%` }}
+      />
+    </picture>
+  );
+}
+
+/** The box and its words. What moves in it is fetched when the card comes into
+ * view for the first time; until then, and without motion, the words stand still. */
+type Scenes = typeof import("./promo-scenes");
+let fetching: Promise<Scenes> | undefined;
+const fetchScenes = () =>
+  (fetching ??= Promise.all([import("./promo-scenes"), import("./promo-scenes.css")]).then(
+    ([scenes]) => {
+      document.head.append(
+        Object.assign(document.createElement("style"), { textContent: scenes.sheet }),
+      );
+      return scenes;
+    },
+    (error) => {
+      fetching = undefined;
+      throw error;
+    },
+  ));
+const boxShape: Data = { money: "crate", gifts: "crate", score: "score", edit_pick: "edit", edit_stake: "edit", none: "plain" };
+function PromoBox({ kind, value = "", unit = "", prefix = "", word = "", fonts }: Data) {
+  const ref = useRef<HTMLDivElement>(null);
+  const resting = useContext(Resting);
+  const id = useId().replace(/\W/g, "");
+  const shape = boxShape[kind] || "money2";
+  const [scenes, give] = useState<Scenes>();
+  const [running, run] = useState(false);
+  const [[W, H], measure] = useState([0, 0]);
+  useEffect(() => {
+    if (resting || kind === "none") return;
+    let here = true;
+    if (!scenes) fetchScenes().then((s) => here && give(s), () => {});
+    else run(true);
+    return () => {
+      here = false;
+    };
+  }, [resting, scenes, kind]);
+  // A box of money or gifts is filled for the size that its words give it.
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box || !scenes || shape !== "crate") return;
+    const look = () =>
+      measure((old) =>
+        old[0] === box.offsetWidth && old[1] === box.offsetHeight
+          ? old
+          : [box.offsetWidth, box.offsetHeight],
+      );
+    look();
+    const observer = new ResizeObserver(look);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [scenes, shape]);
+  const html = useMemo(
+    () =>
+      scenes && (shape !== "crate" || W)
+        ? scenes.scene({ kind, value: String(value), unit: String(unit), word: String(word), id, W, H })
+        : "",
+    [scenes, shape, kind, value, unit, word, id, W, H],
+  );
+  // The words and the scene start together, also after an edit.
+  useLayoutEffect(() => {
+    if (running)
+      ref.current?.getAnimations?.({ subtree: true }).forEach((a) => (a.currentTime = 0));
+  }, [running, html]);
+  const long = [...String(value)].length;
+  return (
+    <div
+      ref={ref}
+      className={`kd-promo-badge kd-box kd-box-${shape}${["climb", "money_back", "boost", "build", "build_boost"].includes(kind) ? " kd-box-inset" : ""}`}
+      data-box={kind}
+      data-ready={html ? "" : undefined}
+      data-run={running && html ? "" : undefined}
+    >
+      {prefix && <span {...fonts.prefix}>{prefix}</span>}
+      <strong {...fonts.value} className={long > 7 ? "longer" : long > 4 ? "long" : ""}>
+        {value}
+      </strong>
+      {unit && <span {...fonts.unit}>{unit}</span>}
+      {html && <i className="kx" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />}
+    </div>
+  );
+}
+
 export function PromotionDesign({
   fonts = {},
   content,
@@ -671,10 +813,14 @@ export function PromotionDesign({
   const p = artworkById[item.artwork_preset];
   const { design } = presentation("promotion_collection", content, item);
   const pocket = design === "pocket";
-  const cutout = design === "cutout";
+  // The three color designs share the lower card and the tall person of Paper Cut-out.
+  const colored = colorDesigns.includes(design);
+  const cutout = design === "cutout" || colored;
+  const card = colored ? colorCard(item, design, position) : undefined;
+  const wallId = useId().replace(/\W/g, "");
   // Three of the ready pictures show a person. Paper Cut-out has them without
   // their backdrop, taller than the card, as if cut out and stuck on.
-  const figure = cutout && !image && p?.cutout;
+  const figure = !colored && cutout && !image && p?.cutout;
   const atlas = p && {
     backgroundImage: `url(/design-presets/${p.atlas === "first" ? "first-promotions" : "expanded-promotions"}.webp)`,
     backgroundSize: p.atlas === "first" ? "300% 200%" : "300% 300%",
@@ -688,7 +834,14 @@ export function PromotionDesign({
     backgroundSize: p.atlas === "first" ? "3600% 200%" : "3600% 300%",
     backgroundPosition: `${(strip / (3 - 1 / 12)) * 100}% ${p.position.split(" ")[1]}`,
   };
-  const color: CSSProperties = p
+  const color: CSSProperties = card
+    ? ({
+        "--kd-promo-accent": card.colors[1],
+        "--kd-promo-deep": card.colors[0],
+        "--kd-promo-soft": card.soft,
+        "--kd-promo-panel": card.panel,
+      } as CSSProperties)
+    : p
     ? ({
         "--kd-promo-accent": p.accent,
         "--kd-promo-deep": p.deep,
@@ -705,12 +858,33 @@ export function PromotionDesign({
       family="promotion_collection"
       content={content}
       item={item}
-      className="kd-promotion"
+      className={cutout ? "kd-promotion kd-paper" : "kd-promotion"}
       style={color}
     >
       <article className="kd-promo-shell" data-promotion={item.id}>
         <div className="kd-promo-visual">
-          {figure ? (
+          {card && !image ? (
+            <>
+              <span
+                className="kd-promo-plate"
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{
+                  __html: backdrop(design, card.colors, card.pattern, wallId),
+                }}
+              />
+              {card.person && (
+                <div className="kd-promo-pop">
+                  <div className="kd-promo-art kd-promo-figure kd-promo-person">
+                    <Person
+                      key={card.person.id}
+                      person={card.person}
+                      width={(card.person.width / 1.75 / 324) * 100}
+                    />
+                  </div>
+                </div>
+              )}
+            </>
+          ) : figure ? (
             <>
               <span
                 className="kd-promo-plate"
@@ -750,12 +924,23 @@ export function PromotionDesign({
               </div>
             </>
           )}
-          <span className="kd-promo-shade" />
+          {!(card && !image) && <span className="kd-promo-shade" />}
           {/* A label that only repeats the large one would sit on the person. */}
-          {badge && !(figure && badge === value) && (
+          {badge && !((figure || card) && badge === value) && (
             <span className="kd-promo-tag" {...fonts.badge}>{badge}</span>
           )}
-          {value && (
+          {value && card && (
+            <PromoBox
+              key={card.box}
+              kind={card.box}
+              value={value}
+              unit={unit}
+              prefix={prefix}
+              word={l(item.box_word) || card.word}
+              fonts={fonts}
+            />
+          )}
+          {value && !card && (
             <div className="kd-promo-badge">
               {prefix && <span {...fonts.prefix}>{prefix}</span>}
               <strong {...fonts.value} className={String(value).length > 4 ? "long" : ""}>

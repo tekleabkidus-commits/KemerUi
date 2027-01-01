@@ -218,6 +218,78 @@ await run("promo", async (passed, picture) => {
     );
 
     await tab(page, "Waiting messages");
+    // The feature of the day: order, switch, words, a new one, and what players get.
+    const item = (id) => page.locator(`[data-feature="${id}"]`);
+    const order = () =>
+        page.locator("[data-feature] strong").evaluateAll((all) => all.map((one) => one.innerText));
+    const big = page.getByRole("img", { name: "Feature on a computer" });
+    const was = (await promo()).document.features.list.map((one) => one.title);
+    assert.deepEqual(await order(), was);
+    assert.equal(await page.locator("[data-feature] small", { hasText: "Today" }).count(), 1);
+    await fits("Features");
+    for (const { id } of (await promo()).document.features.list) {
+        await item(id).getByRole("button").first().click();
+        await page.waitForTimeout(1300);
+        await picture(page, "feature-" + id);
+    }
+    await button(page, "Move Partial Cash Out down").click();
+    await item("goals").getByRole("button").first().click();
+    await page.getByLabel("What it is, in one or two sentences").fill("ሁለት ግብ ብልጫ");
+    await page.getByLabel("Under picture 2").fill("ሁለተኛ ሥዕል");
+    await big.getByText("ሁለተኛ ሥዕል").waitFor();
+    await page.getByLabel("The button opens").selectOption({ label: "Another page" });
+    await page.getByLabel("Link", { exact: true }).fill("kemer.co/x");
+    assert.equal(await item("goals").getByRole("switch").isChecked(), false, "half a link");
+    await page.getByLabel("Link", { exact: true }).fill("https://kemer.co/en/other");
+    await page.getByLabel("Show 2 Goals Ahead").click();
+    await page.getByLabel("Show Edit Your Bet").click();
+    await item("goals").getByRole("button").first().click();
+    if (await button(page, "Show it today").count()) await button(page, "Show it today").click();
+    await item("goals").getByText("Today").waitFor();
+    await button(page, "Add a feature").click();
+    assert.equal(await page.getByLabel("Show New feature").isDisabled(), true);
+    await page.getByLabel("Name", { exact: true }).fill("Live Cash Out");
+    await page.getByLabel("Drawing").selectOption({ label: "Phone and target" });
+    await picture(page, "feature-new");
+    await save();
+    const { features } = (await promo()).document;
+    assert.deepEqual(
+        features.list.slice(0, 3).map((one) => [one.id, one.enabled]),
+        [["goals", true], ["partial", true], ["edit", false]],
+    );
+    const [goals] = features.list;
+    assert.deepEqual(
+        [goals.text, goals.steps[1], goals.url, features.first, features.list.length],
+        ["ሁለት ግብ ብልጫ", "ሁለተኛ ሥዕል", "https://kemer.co/en/other", "goals", 9],
+    );
+    // The widget itself, on a phone and on a computer, while no code may show.
+    const turn = async (on) => {
+        const { document, etag } = await promo();
+        await request(page, api + "promo", "PUT", { document: { ...document, enabled: on } }, etag);
+    };
+    await turn(false);
+    for (const [width, height] of [[366, 292], [1200, 224]]) {
+        const frame = watch(await browser.newPage({ viewport: { width, height } }));
+        await frame.goto(origin + "/embed/promo/" + fixture.brand + "/widget");
+        const shown = frame.locator(".fd section");
+        await shown.getByText("2 Goals Ahead").waitFor();
+        const box = await shown.boundingBox();
+        assert.deepEqual([box.width, box.height], [width, height]);
+        assert.equal(await frame.locator(".fd .go").getAttribute("href"), goals.url);
+        for (const step of ["1", "2", "3", "1"])
+            await frame.locator(`.fd section[data-s="${step}"]`).waitFor({ timeout: 8000 });
+        await frame.waitForTimeout(1500);
+        await picture(frame, "feature-widget-" + width);
+        if (width < 700) {
+            await frame.locator('.fd [data-to="3"]').click();
+            await frame.locator('.fd section[data-s="3"]').waitFor({ timeout: 1000 });
+        }
+        await frame.close();
+    }
+    watch(page);
+    await turn(true);
+    await page.reload();
+    passed("one feature a day is edited, put in order and switched, and the widget explains it");
     await page.getByLabel("Title while nothing is planned").fill("ቶሎ እንመለሳለን");
     await picture(page, "messages");
     await save();

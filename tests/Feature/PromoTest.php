@@ -178,15 +178,71 @@ class PromoTest extends BrandCase
         $this->open('view')->assertJsonPath('view.code', 'SECOND2');
         $this->assertStringNotContainsString('FIRST1', $answers());
         $this->travelTo('2027-02-01T13:00:00Z');
-        $this->open('view')->assertJsonPath('view.kind', 'empty')->assertJsonPath('view.title', 'አጓጊ ቦነሶች በቅርብ ቀን');
+        $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonPath('empty.title', 'አጓጊ ቦነሶች በቅርብ ቀን');
         $this->open('state')->assertJsonPath('popups', []);
+    }
+
+    public function test_a_day_without_a_code_explains_one_feature_and_the_next_day_another_one(): void
+    {
+        // 31 days after the first one, and seven features are on.
+        $title = fn () => $this->open('view')->assertOk()->json('view.title');
+        $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonPath('view.title', '10% Sport Cashback')->assertJsonPath('view.picture', 'cash')
+            ->assertJsonCount(3, 'view.steps')->assertJsonPath('view.url', 'https://kemer.co/en/promotions')->assertJsonPath('changes_at', '2027-02-01T21:00:00Z')
+            ->assertJsonMissingPath('view.id')->assertJsonMissingPath('view.enabled');
+        $this->open('widget')->assertOk()->assertSee('10% Sport Cashback')->assertDontSee('Partial Cash Out');
+        // It is no reason for a pop-up.
+        $this->open('state')->assertJsonPath('popups', []);
+        $this->open('popup')->assertStatus(410);
+        $days = [];
+        foreach (range(1, 8) as $day) {
+            $this->travelTo("2027-02-0{$day}T20:59:59Z");
+            $days[] = $title();
+        }
+        $this->assertSame(['10% Sport Cashback', 'Auto Cash Out', 'Single Boost', 'Bet Builder', 'Partial Cash Out', '2 Goals Ahead', 'Edit Your Bet', '10% Sport Cashback'], $days);
+        $this->travelTo('2027-02-08T21:00:00Z');
+        $this->assertSame('Auto Cash Out', $title());
+        // A planned code and a live one come first.
+        $this->add([$this->slot('NEXT1', '2027-02-10T09:00:00Z', '2027-02-10T10:00:00Z')])->assertOk();
+        $this->open('view')->assertJsonPath('view.kind', 'soon');
+        $this->travelTo('2027-02-10T09:30:00Z');
+        $this->open('view')->assertJsonPath('view.code', 'NEXT1')->assertJsonPath('idle.kind', 'feature');
+        // From another day on, and the ones that are off have no turn.
+        $this->change(function ($doc) {
+            [$doc->features->first, $doc->features->from] = ['edit', '2027-02-11'];
+            $doc->features->list[1]->enabled = $doc->features->list[3]->enabled = false;
+        })->assertOk();
+        foreach (['2027-02-10T12:00:00Z' => 'Partial Cash Out', '2027-02-11T12:00:00Z' => 'Edit Your Bet', '2027-02-12T12:00:00Z' => 'Auto Cash Out'] as $time => $name) {
+            $this->travelTo($time);
+            $this->assertSame($name, $title());
+        }
+        $this->change(fn ($doc) => $doc->features->enabled = false)->assertOk();
+        $this->open('view')->assertJsonPath('view.kind', 'empty')->assertJsonPath('changes_at', null);
+        $this->change(function ($doc) {
+            $doc->features->enabled = true;
+            $doc->features->list = [];
+        })->assertOk();
+        $this->open('view')->assertJsonPath('view.kind', 'empty');
+    }
+
+    public function test_a_feature_is_on_only_with_all_its_words_and_a_full_link(): void
+    {
+        $this->change(fn ($doc) => $doc->features->list[0]->steps[1] = ' ')->assertUnprocessable();
+        $this->change(function ($doc) {
+            $doc->features->list[0]->steps[1] = '';
+            $doc->features->list[0]->enabled = false;
+        })->assertOk();
+        foreach ([fn ($doc) => $doc->features->list[1]->url = 'javascript:alert(1)', fn ($doc) => $doc->features->list[1]->picture = 'other', fn ($doc) => $doc->features->list[1]->id = 'partial',
+            fn ($doc) => $doc->features->from = '2027-02-30', fn ($doc) => array_pop($doc->features->list[1]->steps), fn ($doc) => $doc->features->list[1]->text = str_repeat('x', 91)] as $bad) {
+            $this->change($bad)->assertUnprocessable();
+        }
+        $this->change(fn ($doc) => $doc->features->list[1]->url = $doc->features->list[1]->button = '')->assertOk();
     }
 
     public function test_switches_holidays_and_the_amount_before_a_code_starts(): void
     {
         $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z'), $this->slot('NEXT1', '2027-02-01T20:00:00Z', '2027-02-02T11:00:00Z')])->assertOk();
         $this->change(fn ($doc) => $doc->enabled = false)->assertOk();
-        $this->open('view')->assertJsonPath('view.kind', 'empty');
+        $this->open('view')->assertJsonPath('view.kind', 'feature');
         $this->open('state')->assertJsonPath('popups', [])->assertJsonPath('code', null);
         $this->change(function ($doc) {
             $doc->enabled = true;
@@ -212,7 +268,7 @@ class PromoTest extends BrandCase
         $this->travelTo('2027-02-02T11:00:00Z');
         $this->open('view')->assertJsonPath('view.kind', 'holiday')->assertJsonPath('view.title', 'መልካም ገና!')->assertJsonPath('changes_at', '2027-02-02T21:00:00Z');
         $this->travelTo('2027-02-02T21:00:00Z');
-        $this->open('view')->assertJsonPath('view.kind', 'empty');
+        $this->open('view')->assertJsonPath('view.kind', 'feature');
     }
 
     /** The first announcement of the ready settings, ready to be switched on. */
@@ -298,7 +354,7 @@ class PromoTest extends BrandCase
         // Nothing reaches players by itself.
         $this->travelTo('2027-02-14T10:00:00Z');
         $this->assertSame(['love' => 0], $near());
-        $this->open('view')->assertJsonPath('view.kind', 'empty');
+        $this->open('view')->assertJsonPath('view.kind', 'feature');
         $this->travelTo('2027-02-10T10:00:00Z');
         $this->change(fn ($doc) => $doc->settings->warn_days = 3)->assertOk();
         $this->assertSame([], $near());
@@ -350,12 +406,13 @@ class PromoTest extends BrandCase
         $old->designs[0]->button = $old->designs[1]->button = Promo::BUTTON[0];
         $old->designs[2]->button = '{amount} ብር ይውሰዱ';
         $old->holidays = array_values(array_filter($old->holidays, fn ($one) => $one->id === 'genna-2027'));
-        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->redeem->dialog, $old->redeem->answers[1]);
+        unset($old->holidays[0]->key, $old->features, $old->notices, $old->ready, $old->settings->warn_days, $old->redeem->dialog, $old->redeem->answers[1]);
         $old->notice = (object) ['enabled' => true, 'title' => 'Title', 'text' => "One\n\nTwo", 'image' => null, 'footer' => 'Foot', 'account' => 'Test_support1', 'button' => 'Open', 'popup' => 'once'];
         DB::table('promos')->insert(['brand' => $this->brand, 'document' => json_encode($old), 'version' => 4, 'updated_at' => now()]);
         $now = $this->getJson($this->url.'/promo')->assertOk()->assertJsonPath('version', 4);
         $doc = json_decode($now->getContent())->document;
         $this->assertTrue($doc->redeem->dialog);
+        $this->assertCount(8, $doc->features->list);
         // The answer that asks for a deposit is new, and comes once.
         $this->assertSame(['fail', 'deposit'], array_column($doc->redeem->answers, 'result'));
         $this->assertObjectNotHasProperty('notice', $doc);

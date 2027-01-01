@@ -1380,14 +1380,14 @@
 /* Paper Cut-out: a lower card, and a person who stands taller than it, with the
    white edge of cut paper. The edge and the shadow are in the picture itself.
    The figure may leave the card at the top, never at the sides or the bottom. */
-.cms .kd-promotion[data-design="cutout"] :is(.kd-promo-shell, .kd-promo-visual) {
+.cms .kd-promotion.kd-paper :is(.kd-promo-shell, .kd-promo-visual) {
   overflow: visible;
 }
-.cms .kd-promotion[data-design="cutout"] .kd-promo-visual {
+.cms .kd-promotion.kd-paper .kd-promo-visual {
   aspect-ratio: 1.6;
   border-radius: 18px;
 }
-.cms .kd-promotion[data-design="cutout"] :is(.kd-promo-plate, .kd-promo-shade, .kd-ornaments) {
+.cms .kd-promotion.kd-paper :is(.kd-promo-plate, .kd-promo-shade, .kd-ornaments) {
   border-radius: inherit;
 }
 .cms .kd-promo-plate {
@@ -1421,7 +1421,7 @@
   object-fit: fill;
 }
 /* A gift box or a ball is shown whole on the lower card, on its own backdrop. */
-.cms .kd-promotion[data-design="cutout"] .kd-promo-art:not(.kd-promo-figure) {
+.cms .kd-promotion.kd-paper .kd-promo-art:not(.kd-promo-figure) {
   inset: 0;
   width: auto;
   aspect-ratio: auto;
@@ -1437,30 +1437,103 @@
   aspect-ratio: 1 / 0.72;
   background-repeat: no-repeat;
 }
-.cms .kd-promotion[data-design="cutout"] .kd-promo-object .kd-promo-atlas {
+.cms .kd-promotion.kd-paper .kd-promo-object .kd-promo-atlas {
   inset: auto 0 -4.4% auto;
   width: 72%;
   aspect-ratio: 1;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%);
   mask-image: linear-gradient(90deg, transparent, #000 24%);
 }
-.cms .kd-promotion[data-design="cutout"] .kd-promo-badge {
+.cms .kd-promotion.kd-paper .kd-promo-badge {
   top: 12px;
   left: 11px;
   gap: 3px;
   padding: 8px 10px;
   background: #11263df2;
 }
-.cms .kd-promotion[data-design="cutout"] .kd-promo-badge strong {
+.cms .kd-promotion.kd-paper .kd-promo-badge strong {
   font-size: 2.1rem;
 }
-.cms .kd-promotion[data-design="cutout"] .kd-promo-badge strong.long {
+.cms .kd-promotion.kd-paper .kd-promo-badge strong.long {
   font-size: 1.7rem;
 }
-.cms .kd-promotion[data-design="cutout"]:has(.kd-promo-figure) .kd-promo-tag {
+.cms .kd-promotion.kd-paper:has(.kd-promo-figure) .kd-promo-tag {
   inset: auto auto 10px 11px;
   max-width: 45%;
   text-align: left;
+}
+/* Sunburst, Color Blocks and Night Lights: the wall is drawn, the person is a
+   picture with the paper edge, and the bonus is played in the small box. */
+.cms .kd-promo-plate > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+}
+.cms .kd-promotion:is([data-design="sunburst"], [data-design="blocks"], [data-design="night"]) .kd-promo-shell {
+  background: var(--kd-bg, var(--kd-promo-panel));
+}
+.cms .kd-promotion .kd-promo-person {
+  inset: 0;
+  width: auto;
+  aspect-ratio: auto;
+}
+.cms .kd-promotion .kd-promo-person img {
+  aspect-ratio: auto;
+  filter: drop-shadow(0 4px 5px #08102257);
+}
+.cms .kd-promotion .kd-promo-person img:not([src]) {
+  visibility: hidden;
+}
+.cms .kd-promotion.kd-paper .kd-box {
+  isolation: isolate;
+  justify-content: center;
+}
+.cms .kd-promotion.kd-paper .kd-box strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cms .kd-promotion.kd-paper .kd-box strong.longer {
+  font-size: 1.2rem;
+}
+.cms .kd-promotion.kd-paper .kd-box > span {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* The box has its size before anything moves in it. */
+.cms .kd-promotion.kd-paper .kd-box-crate {
+  top: 30px;
+  min-width: 94px;
+  min-height: 94px;
+  max-width: 58%;
+  padding: 24px 11px 11px;
+  border: 0;
+}
+.cms .kd-promotion.kd-paper .kd-box-crate[data-ready] {
+  background: none;
+  border-radius: 0;
+}
+.cms .kd-promotion.kd-paper .kd-box-score {
+  min-width: 100px;
+  min-height: 74px;
+  overflow: hidden;
+}
+.cms .kd-promotion.kd-paper .kd-box-edit {
+  min-width: 106px;
+  min-height: 90px;
+  overflow: hidden;
+}
+.cms .kd-promotion.kd-paper .kd-box-money2 {
+  min-width: 112px;
+  min-height: 92px;
+  overflow: hidden;
+}
+/* While its words are being written, the box stands still. */
+.cms .kd-box:focus-within,
+.cms .kd-box:focus-within * {
+  animation: none !important;
 }
 /* Room for the head. Cards of one sliding row keep one line at the top; in a
    grid only the card with a person takes the room. */
@@ -1497,19 +1570,19 @@
   animation: kd-promo-slide 8s ease-in-out infinite;
 }
 /* On the paper cut-out only the person or the object moves, from the ground up. */
-.cms .kd-promotion[data-design="cutout"]:is([data-motion="float"], [data-motion="tilt"], [data-motion="slide"]) .kd-promo-art:not(.kd-promo-figure) {
+.cms .kd-promotion.kd-paper:is([data-motion="float"], [data-motion="tilt"], [data-motion="slide"]) .kd-promo-art:not(.kd-promo-figure) {
   animation: none;
 }
-.cms .kd-promotion[data-design="cutout"] .kd-promo-atlas {
+.cms .kd-promotion.kd-paper .kd-promo-atlas {
   transform-origin: 60% 100%;
 }
-.cms .kd-promotion[data-design="cutout"][data-motion="float"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+.cms .kd-promotion.kd-paper[data-motion="float"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
   animation: kd-cutout-float 6.8s ease-in-out infinite;
 }
-.cms .kd-promotion[data-design="cutout"][data-motion="tilt"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+.cms .kd-promotion.kd-paper[data-motion="tilt"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
   animation: kd-cutout-tilt 8s ease-in-out infinite;
 }
-.cms .kd-promotion[data-design="cutout"][data-motion="slide"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+.cms .kd-promotion.kd-paper[data-motion="slide"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
   animation: kd-cutout-slide 8s ease-in-out infinite;
 }
 .cms .kd-grid .kd-promotion {
@@ -1994,10 +2067,10 @@
   .cms .kd-frame.kd-promotion[data-motion] .kd-promo-visual > .kd-promo-art {
     animation-name: kd-calm-art !important;
   }
-  .cms .kd-frame.kd-promotion[data-design="cutout"][data-motion] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+  .cms .kd-frame.kd-promotion.kd-paper[data-motion] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
     animation-name: kd-cutout-float !important;
   }
-  .cms .kd-frame.kd-promotion[data-design="cutout"] .kd-promo-object {
+  .cms .kd-frame.kd-promotion.kd-paper .kd-promo-object {
     animation: none !important;
   }
 }

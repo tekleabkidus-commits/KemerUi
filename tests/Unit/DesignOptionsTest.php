@@ -282,7 +282,7 @@ class DesignOptionsTest extends TestCase
     public function test_promotion_artwork_is_an_allowlisted_preset_not_a_media_id(): void
     {
         $presets = json_decode(file_get_contents(base_path('contracts/promotion_presets.json')), true)['presets'];
-        $this->assertCount(13, $presets);
+        $this->assertCount(14, $presets);
         foreach ($presets as $preset) {
             $node = $this->example('M04');
             $item = $node->content->items[0];
@@ -295,6 +295,28 @@ class DesignOptionsTest extends TestCase
         }
         $node->content->items[0]->artwork_preset = 'https://untrusted.example/image.webp';
         $this->rejects($node);
+        // The person and the moving box of a color card come from fixed lists as well.
+        $cards = json_decode(file_get_contents(base_path('contracts/promo_cards.json')), true);
+        $node = $this->example('M04');
+        $item = $node->content->items[0];
+        foreach ($cards['designs'] as $design) {
+            $item->design_preset = $design;
+            $item->box_word = (object) ['en' => 'WIN'];
+            foreach ([...array_column($cards['people'], 'id'), 'none'] as $person) {
+                $item->person_preset = $person;
+                Contract::schema('module', $node);
+            }
+            foreach ([...array_column($cards['boxes'], 'key'), 'none'] as $box) {
+                $item->box_animation = $box;
+                Contract::schema('module', $node);
+            }
+            Contract::schema('page_draft', $node, 'ModuleNode');
+        }
+        foreach (['person_preset' => '../people/x', 'box_animation' => 'video', 'box_word' => (object) ['en' => str_repeat('X', 13)]] as $field => $wrong) {
+            $bad = json_decode(json_encode($node));
+            $bad->content->items[0]->{$field} = $wrong;
+            $this->rejects($bad);
+        }
         $node->content->items[0]->artwork_preset = $presets[0]['id'];
         $node->content->items[0]->highlight_value = (object) ['en' => str_repeat('X', 41)];
         $this->rejects($node);
@@ -380,7 +402,7 @@ class DesignOptionsTest extends TestCase
         $this->assertSame(9, $found);
         $promotions = array_values(array_filter($this->designOptionGroups(), fn ($g) => $g['module_id'] === 'M04'))[0];
         $this->assertSame(['D04', 'D06', 'D08', 'D09', 'D10'], array_column($promotions['designs'], 'preview'));
-        $this->assertSame(['neon', 'ticket', 'depth', 'panorama', 'pocket', 'cutout'], array_column($promotions['designs'], 'key'));
+        $this->assertSame(['neon', 'ticket', 'depth', 'panorama', 'pocket', 'cutout', 'sunburst', 'blocks', 'night'], array_column($promotions['designs'], 'key'));
         $this->assertCount(5, $promotions['animations']);
     }
 }
