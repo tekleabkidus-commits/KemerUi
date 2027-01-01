@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, label, UNLINKED, type Data } from "./model";
+import { isShort } from "./site-links";
+import { AddressField } from "./studio/address";
 import { Button, Dialog, Pill, Problem } from "./studio/ui";
 
 const types = [
@@ -116,8 +118,14 @@ function LinkForm({ link, set, ctx }: { link: Data; set: (next: Data) => void; c
                     ))}
                 </select>
             </label>
-            {link.type === "open_url" &&
-                field("url", "Address", { type: "url", placeholder: "https://example.com/deposit" })}
+            {link.type === "open_url" && (
+                <AddressField
+                    title="Address"
+                    field="payload.url"
+                    value={p.url ?? ""}
+                    onChange={(url) => put("url", url)}
+                />
+            )}
             {link.type === "telegram" && (
                 <>
                     {field("username", "Telegram name, without @")}
@@ -209,7 +217,8 @@ function LinkForm({ link, set, ctx }: { link: Data; set: (next: Data) => void; c
                     {field("filename", "File name for the visitor (optional)")}
                 </>
             )}
-            {known && !local.includes(link.type) && (
+            {/* A short link always stays in the tab of the website. */}
+            {known && !local.includes(link.type) && !isShort(p.url) && (
                 <label data-field="target">
                     Open in
                     <select

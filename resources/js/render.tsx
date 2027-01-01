@@ -4,6 +4,7 @@ import { BackdropLayer } from "./backdrop-layer";
 import { textStyles } from "./typography";
 import { useRailDrag } from "./rail-drag";
 import { accountUrl } from "./account-context";
+import { fullAddress, isShort, type Place } from "./site-links";
 import { VideoPlayer } from "./video-player";
 import {
     ActionDesign,
@@ -340,7 +341,7 @@ export function seeThrough(d: Data, embedded?: boolean) {
     if (d.kind === "module") return !!chosen || blends(d, embedded);
     return chosen ? chosen === "transparent" : blends(d, embedded);
 }
-export function Page({ snapshot, lang, selected, select, embedded, tone }: Data) {
+export function Page({ snapshot, lang, selected, select, embedded, tone, place }: Data) {
     const root = useRef<HTMLDivElement>(null),
         [width, size] = useState(390),
         [now, time] = useState(Date.now);
@@ -401,6 +402,12 @@ export function Page({ snapshot, lang, selected, select, embedded, tone }: Data)
         root,
         studio: !!select,
         snapshot,
+        // Where short links open. The Studio only draws them.
+        place: (place || {
+            website: snapshot.websites?.[0] || null,
+            target: "_blank",
+            hint: "",
+        }) as Place,
         lang: locale,
         selected,
         select,
@@ -648,9 +655,8 @@ function Block({ n, ctx }: Data) {
                     {t("Host action unavailable")}
                 </span>
             );
-        let href = a?.payload?.url?.startsWith("https://")
-            ? a.payload.url
-            : null;
+        const short = isShort(a?.payload?.url);
+        let href = fullAddress(a?.payload?.url, ctx.place.website);
         if (a?.type === "telegram")
             href =
                 "https://t.me/" +
@@ -663,7 +669,8 @@ function Block({ n, ctx }: Data) {
                 (a.target === "embed" ? "/embed/pages/" : "/p/") +
                 a.payload.page_public_id +
                 "?locale=" +
-                (a.payload.locale || lang);
+                (a.payload.locale || lang) +
+                ctx.place.hint;
         if (a?.type === "scroll_to" || a?.type === "open_dialog")
             return (
                 <LocalTarget
@@ -684,8 +691,8 @@ function Block({ n, ctx }: Data) {
             href = variant ? "/media/" + asset_id + "/" + variant.file : null;
         }
         if (!href) {
-            // No link chosen yet: it looks finished, but it cannot be pressed.
-            if (id === UNLINKED || (select && id))
+            // No link chosen yet, or no website for it: it looks finished, but it cannot be pressed.
+            if (id === UNLINKED || short || (select && id))
                 return title ? (
                     <a className={treatment} aria-disabled="true" {...typography}>
                         {title}
@@ -719,7 +726,9 @@ function Block({ n, ctx }: Data) {
                         : undefined
                 }
                 target={
-                    a.target === "new_tab"
+                    short
+                        ? ctx.place.target
+                        : a.target === "new_tab"
                         ? "_blank"
                         : a.target === "embed" || a.type === "scroll_to"
                           ? "_self"
@@ -1151,7 +1160,7 @@ function Block({ n, ctx }: Data) {
                 return brand ? (
                     <iframe
                         title="Promo code"
-                        src={"/embed/promo/" + brand + "/widget"}
+                        src={"/embed/promo/" + brand + "/widget" + ctx.place.hint}
                         allow="clipboard-write"
                         style={select ? { pointerEvents: "none" } : undefined}
                     />
@@ -2130,11 +2139,9 @@ function Block({ n, ctx }: Data) {
             case "app_download": {
                 const download = find(c.download_action);
                 const url =
-                    download?.type === "open_url" &&
-                    download.target !== "host" &&
-                    download.payload?.url?.startsWith("https://")
-                        ? download.payload.url
-                        : undefined;
+                    download?.type === "open_url" && download.target !== "host"
+                        ? fullAddress(download.payload?.url, ctx.place.website)
+                        : null;
                 return (
                     <>
                         {image(c.image)}
