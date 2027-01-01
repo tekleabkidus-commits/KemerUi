@@ -134,4 +134,4 @@ jobs:
       - name: pictures
         if: always()
         run: |
-          cd "$RUNNER_TEMP/kemer-studio-ui" && for f in $(ls *size* *games* 2>/dev/null | head -12); do ffmpeg -loglevel error -y -i $f -q:v 5 /tmp/${f%.*}.jpg; done; cd /tmp && tar czf p.tgz *.jpg && echo "FILE p.tgz" && base64 -w 2000 p.tgz && echo END
+          cd "$RUNNER_TEMP/kemer-studio-ui" && for f in $(find . -name '*.png' | grep -E 'size|games' | head -12); do ffmpeg -loglevel error -y -i $f -q:v 5 /tmp/${f%.*}.jpg; done; cd /tmp; ls *.jpg; tar czf p.tgz *.jpg && echo "FILE p.tgz" && base64 -w 2000 p.tgz && echo END
