@@ -297,8 +297,8 @@ final class PromoKept
         $file = self::folder("promo/$brand/players");
         if ($now >= (self::line($file)['until'] ?? 0)) {
             foreach (glob(self::folder("promo-asks/$brand.p/*")) ?: [] as $old) {
-                // The list knows by now what this server heard then.
-                if (filemtime($old) < time() - 10 * self::MARKS) {
+                // The list knows by now what this server heard then. Another visitor may take it away in the same moment.
+                if ((@filemtime($old) ?: PHP_INT_MAX) < time() - 10 * self::MARKS) {
                     @unlink($old);
                 }
             }
@@ -362,7 +362,7 @@ final class PromoKept
     {
         $file = self::folder("promo-asks/$brand.counts");
         $last = self::folder("promo-asks/$brand.flushed");
-        if (! is_file($file) || ! $now && is_file($last) && filemtime($last) > time() - self::FLUSH) {
+        if (! is_file($file) || ! $now && (int) @filemtime($last) > time() - self::FLUSH) {
             return;
         }
         @touch($last);
