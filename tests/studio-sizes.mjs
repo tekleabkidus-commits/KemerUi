@@ -68,7 +68,9 @@ await run("sizes", async (passed, picture) => {
         await button(inspector, "Small").click();
         await turns(section, (now) => now !== before, type + " gets smaller");
         await button(inspector, "Back to normal size").click();
-        await turns(section, (now) => now === before, type + " is as before");
+        // A clock ticks and pictures arrive, so only the height tells.
+        const high = (all) => Number(all.split(",")[0].split("x")[1]);
+        await turns(section, (now) => Math.abs(high(now) - high(before)) <= 1, type + " is as before");
         // The least of every control. Nothing of it may be refused.
         for (const name of names.slice(1)) {
             const field = inspector.getByRole("textbox", { name, exact: true });
