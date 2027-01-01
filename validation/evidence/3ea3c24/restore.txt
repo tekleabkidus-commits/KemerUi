@@ -1,1 +1,0 @@
-Restore verified in isolated PostgreSQL database and private object copy. Object count 141
