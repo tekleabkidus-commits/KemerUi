@@ -24,6 +24,7 @@ class PromoTest extends BrandCase
     protected function tearDown(): void
     {
         \Illuminate\Support\Facades\File::deleteDirectory(storage_path("framework/cache/promo/$this->brand"));
+        \Illuminate\Support\Facades\File::delete(glob(storage_path("framework/cache/promo-asks/$this->brand.*")));
         parent::tearDown();
     }
 
@@ -599,7 +600,8 @@ class PromoTest extends BrandCase
             $this->open($page)->assertOk()->assertDontSee('ONLYMINE')->assertDontSee('made-up-1');
         }
         $files = glob(storage_path("framework/cache/promo/$this->brand/*"));
-        $this->assertCount(5, array_filter($files, fn ($file) => ! str_ends_with($file, '.new')));
+        // The last two are for a player about whom there is nothing to say: that answer, and the marks of the others.
+        $this->assertSame(['own', 'player', 'players', 'popup', 'state', 'view', 'widget'], array_values(array_map(basename(...), array_filter($files, fn ($file) => ! str_ends_with($file, '.new')))));
         foreach ($files as $file) {
             $this->assertStringNotContainsString('ONLYMINE', file_get_contents($file));
             $this->assertStringNotContainsString('made-up-1', file_get_contents($file));

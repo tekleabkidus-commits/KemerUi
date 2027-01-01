@@ -251,6 +251,8 @@ let timer = 0;
 let failures = 0;
 function plan() {
     clearTimeout(timer);
+    // Nobody sees this page now. It asks as soon as somebody comes back to it.
+    if (told && document.hidden) return;
     const due = state.changes_at ? Date.parse(state.changes_at) - now() : Infinity;
     // A little later than the change itself, and not all players in the same instant.
     const change = due + 250 + Math.random() * 1200;

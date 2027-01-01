@@ -228,6 +228,7 @@ final class Promo
     public function results(string $brand)
     {
         $full = self::may($brand);
+        PromoKept::flush($brand, true);
         $answers = DB::table('promo_redeemed')->selectRaw("code, count(*) filter (where result = 'ok') as won, count(*) filter (where result = 'deposit') as deposit, count(*) filter (where result not in ('ok', 'deposit')) as failed")->groupBy('code');
         $codes = DB::table('promo_codes as c')->leftJoin('promo_counts as n', 'n.code', '=', 'c.id')->leftJoinSub($answers, 'r', 'r.code', '=', 'c.id')
             ->where('c.brand', $brand)->where('c.starts_at', '<=', now())->where('c.ends_at', '>', now()->subDays(PromoPersonal::KEEP))

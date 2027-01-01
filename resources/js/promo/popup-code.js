@@ -1,7 +1,8 @@
 /*
- * Promo pop-up for a website that opens its own pop-up on every visit.
- * Paste it once inside that pop-up.
- * 1. The website's own pop-up is hidden and closed at once, always.
+ * Promo pop-up. Paste it once where the website runs a script on every page.
+ * Nothing opens and nothing is loaded for it when no bonus is live.
+ * 1. An older copy of this code can still be inside a pop-up of the website
+ *    that opens on every visit. That pop-up is hidden and closed at once, always.
  * 2. If a bonus is live, the promo opens over the page after the visitor's
  *    first tap or scroll. This is the same for everybody. Search engines do
  *    not tap or scroll, so they read the normal page.
@@ -14,9 +15,8 @@
  */
 (function (KEMER) {
   var mark = document.getElementById('kemerPromo');
-  if (!mark) return;
   var home = new URL(KEMER).origin, WAIT = 15000, kemer = window.kemerPlayer;
-  mark.id = '';
+  if (mark) mark.id = '';
 
   /* ---- the website's own pop-up ---- */
   var css = document.createElement('style');
@@ -32,7 +32,7 @@
     return (copy.textContent || '').trim().length > 80 || copy.querySelectorAll('a[href],img,input').length > 3;
   }
   var host = null, hidden = [];
-  for (var p = mark.parentElement; inPage(p) && !isPage(p); p = p.parentElement) {
+  for (var p = mark && mark.parentElement; inPage(p) && !isPage(p); p = p.parentElement) {
     var c = getComputedStyle(p);
     if (c.position === 'fixed' || (c.position === 'absolute' && +c.zIndex > 0) || p.tagName === 'DIALOG' || p.getAttribute('role') === 'dialog' ||
       /modal|pop-?up|dialog|overlay/i.test(p.getAttribute('class') || '')) host = p;
@@ -179,9 +179,12 @@
     for (var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); inPage(el); el = el.parentElement) if (getComputedStyle(el).position === 'fixed') return el;
     return null;
   }
+  var calms = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'click'];
   function afterFirstMove() {
-    var timer = 0, moved = false, scrolled = 0, normal = layer(), opt = { capture: true, passive: true };
+    var timer = 0, moved = false, scrolled = 0, normal, opt = { capture: true, passive: true };
     function soon() { clearTimeout(timer); timer = setTimeout(open, 350); }
+    /* How the page is before the visitor does anything. This code can run before there is a page. */
+    function calm(e) { if (e.isTrusted && normal === undefined) normal = layer(); }
     function onClick(e) { if (e.isTrusted) soon(); }
     /* A busy page can hear of the scroll before it hears of the finger or the wheel. */
     function onMove(e) { if (e.isTrusted) { moved = true; if (Date.now() - scrolled < 500) soon(); } }
@@ -193,15 +196,18 @@
       /* Typing, or a window that the tap has opened: wait for the next tap or scroll. */
       if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
       if (layer() !== normal && layer()) return;
+      if ([].some.call(document.querySelectorAll('input[type=password]'), function (el) { return el.getClientRects().length; })) return;
       stop();
       if (Date.now() - from > 60000) ask(show); else show();
     }
     stop = function () {
       clearTimeout(timer);
+      calms.forEach(function (t) { document.removeEventListener(t, calm, opt); });
       document.removeEventListener('click', onClick, opt);
       ['wheel', 'touchmove', 'keydown'].forEach(function (t) { document.removeEventListener(t, onMove, opt); });
       document.removeEventListener('scroll', onScroll, opt);
     };
+    calms.forEach(function (t) { document.addEventListener(t, calm, opt); });
     document.addEventListener('click', onClick, opt);
     ['wheel', 'touchmove', 'keydown'].forEach(function (t) { document.addEventListener(t, onMove, opt); });
     document.addEventListener('scroll', onScroll, opt);
