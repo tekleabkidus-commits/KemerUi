@@ -58,10 +58,17 @@ const frame = () => new Promise((done) => requestAnimationFrame(() => done(0)));
 async function put(next: Data) {
     n = next;
     flushSync(() => app.render(<Page key={n.id} snapshot={{ ...sampleSnapshot(n, now), media }} lang="en" />));
-    // The width of the page is known one frame later.
-    await frame();
-    await frame();
-    section = document.getElementById(n.id)!;
+    // The width of the page is known one frame later. A busy machine needs more.
+    const wanted = innerWidth < 768 ? "mobile" : innerWidth < 1024 ? "tablet" : "desktop";
+    let high = -1;
+    for (let wait = 0; wait < 30; wait++) {
+        await frame();
+        await frame();
+        section = document.getElementById(n.id)!;
+        const now = host.scrollHeight;
+        if (now === high && (!section || section.dataset.band === wanted)) break;
+        high = now;
+    }
     const dialog = section?.querySelector<HTMLDialogElement>(":scope > dialog");
     if (n.type_key === "popup" && dialog && !dialog.open) dialog.show();
 }
