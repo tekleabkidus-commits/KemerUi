@@ -57,7 +57,7 @@ function ask(name, visitor, { path = name, body, site } = {}) {
                     "X-Forwarded-For": visitor.address,
                     "User-Agent": visitor.browser,
                     "Accept-Encoding": "gzip",
-                    ...((site || data) && { Origin: site ? SITE : "https://kemer.example" }),
+                    ...((site || data) && { Origin: site ? SITE : "http://kemer.example" }),
                     ...(data && {
                         "Content-Type": "application/x-www-form-urlencoded",
                         "Content-Length": data.length,

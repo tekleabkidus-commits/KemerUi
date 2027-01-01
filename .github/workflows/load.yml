@@ -31,4 +31,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: cp .env.example .env && composer install -n -q --optimize-autoloader && php artisan key:generate && npm ci --silent && npm run build | tail -3
-      - run: bash tool/tests/load.sh ${{ matrix.case }} 20000 1
+      - run: bash tool/tests/load.sh ${{ matrix.case }} 20000 15

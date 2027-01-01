@@ -74,23 +74,25 @@ A test is never needed. **Test** beside a code or an announcement, or **Add as a
 
 ## The clock and the secret
 
-Only the clock of the server decides which code is live. The frame asks again a moment after the time at which something changes, and once a minute otherwise. When the server doesn't answer after a code has ended, the frame shows the waiting message rather than the old code.
+Only the clock of the server decides which code is live. The frame asks again a moment after the time at which something changes, and once a minute otherwise. A page that nobody looks at asks nothing until somebody comes back to it. When the server doesn't answer after a code has ended, the frame shows the waiting message rather than the old code.
 
 A code that hasn't started is never in an answer to a visitor. Staff who may not publish see that a code is planned, and not which.
 
-## The three embed codes
+## The embed codes
 
 | Code | Where | What it does |
 | --- | --- | --- |
 | Widget | Where the widget must stay | A plain frame, full width, without a script |
-| Pop-up | In the pop-up of the website builder | Opens the pop-up on the page, and closes the one of the builder at once |
-| Redeem script | Once for the whole website | Fills in the website's own form after Redeem, sees a code that is redeemed there, and names the player to our frames. The pop-up code already holds it |
+| Website script | Once, where the website runs a script on every page | Opens the pop-up when something is live. Fills in the website's own form after Redeem, sees a code that is redeemed there, and names the player to our frames |
+| Pop-up | Only when a website can't run a script on every page: in the pop-up of the website builder | The same, and it closes the pop-up of the builder at once |
 
-Codes that were pasted before personal codes existed keep working, with one code at a time. The newer parts need the pop-up code and the Redeem script of today, pasted once.
+With the website script the builder's own pop-up stays switched off. When nothing is live, a visit then opens nothing, and asks Kemer UI one small question (`state`). An older pop-up code that is still in the builder's pop-up keeps closing that pop-up, and the promo opens once. The older Redeem script, which the website script replaces, keeps working without a pop-up.
+
+Codes that were pasted before personal codes existed keep working, with one code at a time. The newer parts need the code of today, pasted once.
 
 The website must be in **Settings › Websites**. A page made in Kemer UI gets the widget with **Add section › Promo code**. The page holds only its place, so it can't be edited there, and it follows new codes without being published again.
 
-The pop-up closes with X, with a tap outside and with Esc. It opens only after the visitor's first tap or scroll, for every visitor in the same way. The page behind it stays as it is: nothing is removed, hidden or redirected, and the address doesn't change. The frames themselves are marked `noindex`. When Kemer UI can't be reached, there is nothing to show, or the script fails, nothing opens and the pop-up of the builder still closes.
+The pop-up closes with X, with a tap outside and with Esc. It opens only after the visitor's first tap or scroll, for every visitor in the same way, and never while a sign-in form is open. The page behind it stays as it is: nothing is removed, hidden or redirected, and the address doesn't change. The frames themselves are marked `noindex`. When Kemer UI can't be reached, there is nothing to show, or the script fails, nothing opens and the pop-up of the builder still closes.
 
 ## Redeem
 
@@ -124,7 +126,13 @@ For websites, under `/embed/promo/{brand}/`, never stored by a cache:
 - `count`: one more browser has seen a code or pressed Redeem.
 - `widget`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
 
-What every visitor gets (`state`, `view` and the frames) is worked out at most once in three seconds and kept in a file, which `public/index.php` gives to everybody else before the application starts (`app/PromoKept.php`). So a busy website hardly ever asks the application or the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. Personal codes are never kept: `player` always asks the database, and a browser uses that answer for five minutes at most, or until `mark` changes. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing. When Kemer UI is slow or down, a browser waits 30 seconds, and then longer each time, before it asks again.
+What every visitor gets (`state`, `view` and the frames) is worked out at most once in three seconds and kept in a file, which `public/index.php` gives to everybody else before the application starts (`app/PromoKept.php`). So a busy website hardly ever asks the application or the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing.
+
+Personal codes are never kept, and a browser uses the answer of `player` for five minutes at most, or until `mark` changes. Most players have no personal code and have redeemed nothing, and they all get one and the same answer. That one is kept too, beside a list of marks of the other players. A mark is a short number made from an ID, and the list is renewed every 20 seconds, at once after a change in the Studio, and at once for a player whose answer this server has just heard. A player with a mark is looked up in the database, as before. The limits for phones and addresses hold for both ways. They are counted in a file for each hour, which holds no address and no ID.
+
+`count` adds a line to a file. The numbers go to the database together, about every 10 seconds and when somebody opens Results. A restart of the server can lose the last few seconds of them.
+
+`tests/load.sh` sends made-up visitors to a server on a CI computer that is thrown away: 20,000 a minute for 15 minutes, with no promo, with a live code, and with signed-in players. It never runs against a server that people use. When Kemer UI is slow or down, a browser waits 30 seconds, and then longer each time, before it asks again.
 
 ## Going live
 
