@@ -498,11 +498,13 @@ function VisualEditor({ initial }: { initial: Data }) {
     useEffect(() => {
         if (panel !== "settings" || tab !== "size" || !selected) return;
         if (!matchMedia("(max-width: 860px)").matches) return;
-        const frame = requestAnimationFrame(() =>
-            document
-                .querySelector('.k-canvas section[id="' + CSS.escape(selected) + '"]')
-                ?.scrollIntoView({ block: "start" }),
-        );
+        const frame = requestAnimationFrame(() => {
+            const section = document.querySelector(
+                '.k-canvas section[id="' + CSS.escape(selected) + '"]',
+            );
+            const open = section?.querySelector(":scope > dialog[open]");
+            (open || section)?.scrollIntoView({ block: "start" });
+        });
         return () => cancelAnimationFrame(frame);
     }, [panel, tab, selected]);
     const act: Actions = {
