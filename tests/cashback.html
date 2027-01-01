@@ -41,13 +41,13 @@ button:focus-visible,.view:focus-visible{outline:3px solid #ffb800;outline-offse
 .pile{z-index:-2}
 .pile i{position:absolute;left:0;top:0;width:36px;height:20px;margin:-10px 0 0 -18px;background:var(--note) 0/100% 100%;transform:translate(var(--x),var(--y)) rotate(var(--r))}
 .pile i.c{width:15px;height:15px;margin:-7.5px 0 0 -7.5px;background-image:var(--coin)}
-.veil{z-index:-1;background:#0c1e33;opacity:.74}
+.veil{z-index:-1;background:#0c1e33;opacity:.82}
 .run .pile{animation:mb-out var(--T) linear both infinite}
 .run .veil{animation:mb-veil var(--T) linear both infinite}
 .run strong{animation:mb-big var(--T) linear both infinite}
 .run>span{animation:mb-small var(--T) linear both infinite}
 @keyframes mb-out{0%,92%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.5)}97%,to{transform:translateY(125%)}}
-@keyframes mb-veil{0%,35%{opacity:0}38%,91%{opacity:.74}93%,to{opacity:0}}
+@keyframes mb-veil{0%,35%{opacity:0}38%,91%{opacity:.82}93%,to{opacity:0}}
 @keyframes mb-big{0%,35.5%{opacity:0;transform:scale(.4);animation-timing-function:cubic-bezier(.2,.8,.3,1)}38.5%{opacity:1;transform:scale(1.13)}40%,91%{opacity:1;transform:none}93%,to{opacity:0;transform:none}}
 @keyframes mb-small{0%,38%{opacity:0;transform:translateY(7px);animation-timing-function:ease-out}41%,91%{opacity:1;transform:none}93%,to{opacity:0;transform:none}}
 /* ---------------------------------------------------------------- */
