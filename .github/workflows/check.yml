@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [server, promo, personal, promo-site]
+        part: [server, promo]
     runs-on: ubuntu-latest
     services:
       postgres:

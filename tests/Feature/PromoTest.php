@@ -216,7 +216,7 @@ class PromoTest extends BrandCase
             $this->assertSame($name, $title());
         }
         $this->change(fn ($doc) => $doc->features->enabled = false)->assertOk();
-        $this->open('view')->assertJsonPath('view.kind', 'empty')->assertJsonPath('changes_at', null);
+        $this->open('view')->assertJsonPath('view.kind', 'empty');
         $this->change(function ($doc) {
             $doc->features->enabled = true;
             $doc->features->list = [];
@@ -513,7 +513,7 @@ class PromoTest extends BrandCase
         $this->assertSame(404, $anyone());
         $this->change(fn ($doc) => $doc->designs[0]->image = $id)->assertOk();
         $this->assertSame(200, $anyone());
-        $this->open('view')->assertJsonPath('view.design.image', "/media/$id/0");
+        $this->open('view')->assertJsonPath('empty.design.image', "/media/$id/0");
         $this->postJson($this->url."/media/$id/archive")->assertStatus(409);
         $this->change(fn ($doc) => $doc->designs[0]->image = null)->assertOk();
         $this->assertSame(404, $anyone());

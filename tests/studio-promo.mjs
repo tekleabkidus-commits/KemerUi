@@ -219,7 +219,7 @@ await run("promo", async (passed, picture) => {
 
     await tab(page, "Waiting messages");
     // The feature of the day: order, switch, words, a new one, and what players get.
-    const item = (id) => page.locator(`[data-feature="${id}"]`);
+    const entry = (id) => page.locator(`[data-feature="${id}"]`);
     const order = () =>
         page.locator("[data-feature] strong").evaluateAll((all) => all.map((one) => one.innerText));
     const big = page.getByRole("img", { name: "Feature on a computer" });
@@ -228,24 +228,24 @@ await run("promo", async (passed, picture) => {
     assert.equal(await page.locator("[data-feature] small", { hasText: "Today" }).count(), 1);
     await fits("Features");
     for (const { id } of (await promo()).document.features.list) {
-        await item(id).getByRole("button").first().click();
+        await entry(id).getByRole("button").first().click();
         await page.waitForTimeout(1300);
         await picture(page, "feature-" + id);
     }
     await button(page, "Move Partial Cash Out down").click();
-    await item("goals").getByRole("button").first().click();
+    await entry("goals").getByRole("button").first().click();
     await page.getByLabel("What it is, in one or two sentences").fill("ሁለት ግብ ብልጫ");
     await page.getByLabel("Under picture 2").fill("ሁለተኛ ሥዕል");
     await big.getByText("ሁለተኛ ሥዕል").waitFor();
     await page.getByLabel("The button opens").selectOption({ label: "Another page" });
     await page.getByLabel("Link", { exact: true }).fill("kemer.co/x");
-    assert.equal(await item("goals").getByRole("switch").isChecked(), false, "half a link");
+    assert.equal(await entry("goals").getByRole("switch").isChecked(), false, "half a link");
     await page.getByLabel("Link", { exact: true }).fill("https://kemer.co/en/other");
     await page.getByLabel("Show 2 Goals Ahead").click();
     await page.getByLabel("Show Edit Your Bet").click();
-    await item("goals").getByRole("button").first().click();
+    await entry("goals").getByRole("button").first().click();
     if (await button(page, "Show it today").count()) await button(page, "Show it today").click();
-    await item("goals").getByText("Today").waitFor();
+    await entry("goals").getByText("Today").waitFor();
     await button(page, "Add a feature").click();
     assert.equal(await page.getByLabel("Show New feature").isDisabled(), true);
     await page.getByLabel("Name", { exact: true }).fill("Live Cash Out");
