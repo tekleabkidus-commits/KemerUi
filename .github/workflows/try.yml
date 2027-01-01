@@ -3,22 +3,32 @@ on: [push]
 permissions:
   contents: read
 jobs:
-  build:
+  types:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
+        with: {node-version: '24', cache: npm}
       - run: npm ci
       - run: npx tsc --noEmit
         continue-on-error: true
       - run: npx vite build
       - run: npm test
         continue-on-error: true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: built
-          path: public/build
-          retention-days: 3
+  sizes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm}
+      - run: npm ci
+      - name: bundle
+        run: |
+          cat > /tmp/b.mjs <<'X'
+          import { build } from "vite";
+          await build({ configFile: false, root: process.cwd(), publicDir: false, logLevel: "error",
+            build: { outDir: "/tmp/out", minify: true, cssMinify: false, rollupOptions: { input: "tests/size/index.html", output: { entryFileNames: "page.js", assetFileNames: "[name][extname]" } } } });
+          X
+          cp /tmp/b.mjs ./b.mjs && node b.mjs && ls -l /tmp/out /tmp/out/* && cd /tmp/out && tar czf /tmp/o.tgz . && echo "FILE o.tgz" && base64 -w 2000 /tmp/o.tgz && echo END
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/size-menu.mjs
