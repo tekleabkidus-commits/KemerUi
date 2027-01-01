@@ -36,6 +36,7 @@ await run("promo-site", async (passed, picture) => {
         "http://localhost:8592",
         "http://localhost:8593",
         "http://localhost:8594",
+        "http://localhost:8595",
     ];
     for (const website of websites) {
         await page.getByLabel("Website address").fill(website);
