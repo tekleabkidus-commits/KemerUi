@@ -24,16 +24,17 @@ for (const { type_key: type, variants } of modules as Data[]) {
         cases.push({ name: type + " " + settings.variant + " " + key, n: previewModule(type, settings) });
     }
 }
-// A row or pills with the same designs, and a colored background.
-for (const variant of ["grid", "pill"])
+// The games in every layout, as circles and as whole pictures, also on a color.
+for (const variant of ["rail", "grid", "pill"])
     for (const { key } of designGroup("icon_navigation")!.designs)
-        cases.push({
-            name: "icon_navigation " + variant + " " + key,
-            n: previewModule("icon_navigation", previewSettings("icon_navigation", variant, key)),
-        });
-const solid = structuredClone(cases.find(({ n }) => n.type_key === "icon_navigation" && n.content.design_preset)!.n);
-solid.style = { ...solid.style, background_color: "#3a86d2" };
-cases.push({ name: "icon_navigation on a color", n: solid });
+        for (const shape of ["circle", "full_image"]) {
+            const draft = previewModule("icon_navigation", previewSettings("icon_navigation", variant, key));
+            draft.content.image_treatment = shape;
+            cases.push({ name: ["icon_navigation", variant, key, shape].join(" "), n: draft });
+            if (key !== "gentle_swing") continue;
+            const style = { ...draft.style, background_color: "#3a86d2" };
+            cases.push({ name: ["icon_navigation", variant, shape, "on a color"].join(" "), n: { ...draft, style } });
+        }
 // The same with uploaded pictures.
 const media: Data = {};
 const collect = (value: any) => {
@@ -115,6 +116,7 @@ function facts() {
         height: outer.height,
         boxWidth: frameOf().getBoundingClientRect().width,
         boxHeight: at.height,
+        navHeight: n.type_key === "icon_navigation" ? frameOf().getBoundingClientRect().height : 0,
         room: n.type_key === "popup" ? innerWidth : inner(frameOf().parentElement!),
         space: parseFloat(look.paddingTop),
         side: parseFloat(look.paddingLeft),
@@ -127,7 +129,9 @@ function facts() {
         // A picture that does not reach the edge of its place.
         loose: stage.filter((el) => {
             const image = el.querySelector("img");
-            if (!image || !el.closest(".kd-treatment-full_image")) return false;
+            if (!image) return false;
+            // A circle cuts the sides of a wide picture. Nothing else may show in it.
+            if (el.closest(".kd-treatment-circle") && getComputedStyle(image).objectFit !== "cover") return true;
             const a = el.getBoundingClientRect(),
                 b = image.getBoundingClientRect();
             return Math.max(...(["left", "right", "top", "bottom"] as const).map((k) => Math.abs(a[k] - b[k]))) > 0.6;
@@ -143,8 +147,9 @@ function facts() {
 Object.assign(window, {
     kemer: {
         cases: cases.map(({ name, n }) => ({ name, type: n.type_key })),
-        async draw(i: number, style: Data = {}) {
-            await put({ ...cases[i].n, style: { ...cases[i].n.style, ...style } });
+        async draw(i: number, style: Data = {}, content: Data = {}) {
+            const { n } = cases[i];
+            await put({ ...n, style: { ...n.style, ...style }, content: { ...n.content, ...content } });
             return facts();
         },
         read: () => readSizes(section, n, media, "en"),

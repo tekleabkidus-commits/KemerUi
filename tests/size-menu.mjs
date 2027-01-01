@@ -37,6 +37,9 @@ function promise(key, value, after, normal, nav) {
         if (key === "picture_height") return near(after.stage[1], value) || `picture is ${after.stage}`;
         if (key === "gap") return near(after.gap, value) || `gap is ${after.gap}`;
         if (key === "name") return near(after.name, value) || `name is ${after.name}`;
+        // Between its lowest and highest, the box is as high as the number says.
+        if (key === "box_height")
+            return near(after.navHeight - value, normal.navHeight - nav.box_height.now, 3) || `box is ${after.navHeight} high`;
         return true;
     }
     if (key === "gap") return near(after.gap, value) || `gap is ${after.gap}`;
@@ -63,7 +66,7 @@ async function run(engine, width) {
             say("not on the page");
             continue;
         }
-        const nav = !!found.parts.picture_width;
+        const nav = found.parts.picture_width && found.parts;
         const list = (offered[type] ??= new Set());
         for (const key of Object.keys(found.parts)) list.add(key);
         for (const { key, value, moved, style, ...after } of found.tries) {

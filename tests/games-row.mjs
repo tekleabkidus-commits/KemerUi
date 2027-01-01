@@ -398,10 +398,9 @@ try {
                 return {
                     apart: b.left - a.left,
                     loose: [...section.querySelectorAll(".kd-treatment-full_image .kd-nav-stage")].filter((place) => {
-                        const a = place.getBoundingClientRect(),
-                            b = place.querySelector("img").getBoundingClientRect();
-                        // A featured picture leans. Its middle and size stay.
-                        return Math.abs(a.width - b.width) > 1 || Math.abs(a.height - b.height) > 1;
+                        // Measured without the swing of the design.
+                        const image = place.querySelector("img");
+                        return image.offsetWidth !== place.offsetWidth || image.offsetHeight !== place.offsetHeight;
                     }).length,
                     stars: section.querySelectorAll(".kd-nav-highlight").length,
                     room: section.querySelector("nav").getBoundingClientRect().top - section.getBoundingClientRect().top,

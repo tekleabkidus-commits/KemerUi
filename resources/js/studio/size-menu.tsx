@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Data } from "../model";
 import {
     gameShape,
@@ -24,7 +24,8 @@ function useReading(n: Data, ctx: Data): Reading | undefined {
         () => Object.fromEntries((ctx.media || []).map((item: Data) => [item.id, item.variants])),
         [ctx.media],
     );
-    useEffect(() => {
+    // Before the next picture is drawn, so that the numbers never lag behind.
+    useLayoutEffect(() => {
         const section = find(n.id);
         if (!section) return keep(undefined);
         const read = () => {
