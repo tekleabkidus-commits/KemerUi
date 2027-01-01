@@ -297,6 +297,7 @@ await run("promo", async (passed, picture) => {
     }
     watch(page);
     await turn(true);
+    await page.reload();
     passed("one feature a day is edited, put in order and switched, and the widget explains it");
     await place(page, "Promo codes");
     await tab(page, "Waiting messages");
