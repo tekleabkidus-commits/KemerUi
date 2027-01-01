@@ -1,0 +1,97 @@
+/* The widget measures the place it stands in: the same markup fits a phone and a computer. */
+.w{container-type:inline-size;font-family:Sora,"Noto Sans Ethiopic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;color:#16233b;--on:#16233b;--dim:#5b667a}
+.w.night{color:#fff;--on:#fff;--dim:#a9b3c4}
+.w *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+.w ol,.w ul{list-style:none}.w img{display:block;width:100%;height:100%;object-fit:cover;background:#0002}
+.w u,.w i,.w em{text-decoration:none;font-style:normal}.w a{color:inherit;text-decoration:none;cursor:pointer}
+.w header{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px;flex-wrap:wrap}
+.w h3{font-size:20px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.w header p{font:600 13px/1.3 "Noto Sans Ethiopic",system-ui,sans-serif;color:var(--dim)}.w header p span::before{content:"·";margin:0 6px}
+.w .slide{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}.w .slide::-webkit-scrollbar{display:none}
+
+/* 1 podium */
+.w1{position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(90% 70% at 50% 30%,#0b8f52,transparent 70%),linear-gradient(180deg,#046237,#012b18);color:#fff;--dim:#b9e6cd;isolation:isolate}
+.w1 .beam{position:absolute;inset:0;z-index:-1;background:conic-gradient(from 150deg at 18% -12%,transparent 0 8deg,#ffffff1f 8deg 20deg,transparent 20deg),conic-gradient(from 190deg at 82% -12%,transparent 0 0deg,#ffffff1f 0deg 12deg,transparent 12deg),conic-gradient(from 171deg at 50% -14%,transparent 0 0deg,#ffffff24 0deg 18deg,transparent 18deg)}
+.w1 .stage{padding:14px 12px 0}.w1 header{justify-content:center;text-align:center;flex-direction:column;align-items:center}
+.pod{display:grid;grid-template-columns:1fr 1.14fr 1fr;gap:6px;align-items:end;margin-top:12px}
+.pod li{display:grid;justify-items:center;text-align:center;--m:#dfe6ee;--n:#8996a8;--k:#3b4656}.pod .s1{--m:#ffe27a;--n:#eaa800;--k:#6b4300}.pod .s3{--m:#f6b98a;--n:#b8642c;--k:#5b2608}
+.tile{display:block;width:78%;aspect-ratio:3/2;border-radius:10px;overflow:hidden;border:2.5px solid var(--m);box-shadow:0 8px 16px -4px #0009}.s1 .tile{width:88%;border-width:3px;box-shadow:0 0 0 5px #ffd94a2e,0 10px 20px -4px #000a}
+.pod b{font-size:clamp(17px,5.1cqw,24px);font-weight:800;letter-spacing:-.03em;margin-top:8px;line-height:1.15}.pod .s1 b{font-size:clamp(21px,6.4cqw,32px);color:#ffe27a}
+.pod small{font:600 13px/1.35 "Noto Sans Ethiopic",sans-serif;color:#d5f3e2}
+.pod i{display:block;width:100%;margin-top:8px;border-radius:8px 8px 0 0;position:relative;background:linear-gradient(180deg,var(--m) 0 9px,var(--n) 9px,color-mix(in srgb,var(--n) 62%,#01331c));height:52px;text-align:center}
+.pod .s1 i{height:80px}.pod .s3 i{height:36px}.pod u{display:block;font-size:26px;line-height:1;font-weight:800;color:var(--k);padding-top:14px}.pod .s1 u{font-size:38px;padding-top:20px}.pod .s3 u{font-size:19px;padding-top:12px}
+.rest{background:#00190dd9;padding:6px 12px 8px}
+.rest li{display:grid;grid-template-columns:18px 48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #ffffff17}.rest li:first-child{border:0}.rest li:nth-child(n+4){display:none}
+.rest u{font-weight:800;font-size:15px;color:#8fd3ae;text-align:center}.rest img{width:48px;height:32px;border-radius:6px}
+.rest span{font:700 14px/1.25 "Noto Sans Ethiopic",sans-serif}.rest small{font:500 13px/1.3 "Noto Sans Ethiopic",sans-serif;color:#a5d6bb}.rest span small{display:block}.rest b{font-size:16px;font-weight:800;white-space:nowrap}
+
+/* 2 slips */
+.w2 header,.w6 header{padding:0 4px 10px}.w2 h3,.w6 h3{color:var(--on)}
+.w2 ol{display:flex;gap:12px;padding:2px 4px 16px;width:max-content}
+.w2 li{width:170px;flex:none;scroll-snap-align:start;scroll-margin-left:4px;filter:drop-shadow(0 8px 10px #0b254026) drop-shadow(0 1px 1px #0b254030)}
+.slip{display:block;color:#16233b}.face{display:block;position:relative;height:104px;border-radius:14px 14px 0 0;overflow:hidden}
+.face u{position:absolute;left:8px;top:8px;min-width:28px;height:28px;padding:0 6px;border-radius:9px;background:#fff;color:#16233b;font-weight:800;font-size:15px;line-height:28px;text-align:center}.w2 li:nth-child(1) u{background:#ffd329}.w2 li:nth-child(2) u{background:#dbe3ec}.w2 li:nth-child(3) u{background:#f3b283}
+.paper{display:block;position:relative;background:#fff;padding:13px 14px 20px;--t:7px;
+ mask:radial-gradient(7px at 0 0,#0000 98%,#000) 0 0/51% 50% no-repeat,radial-gradient(7px at 100% 0,#0000 98%,#000) 100% 0/51% 50% no-repeat,conic-gradient(from -45deg at 50% 100%,#0000 90deg,#000 0) 50% 100%/10px 52% repeat-x;
+ -webkit-mask:radial-gradient(7px at 0 0,#0000 98%,#000) 0 0/51% 50% no-repeat,radial-gradient(7px at 100% 0,#0000 98%,#000) 100% 0/51% 50% no-repeat,conic-gradient(from -45deg at 50% 100%,#0000 90deg,#000 0) 50% 100%/10px 52% repeat-x}
+.paper::before{content:"";position:absolute;left:12px;right:12px;top:0;border-top:2px dashed #c9d2dd}
+.paper b{font-size:25px;line-height:1.1;font-weight:800;letter-spacing:-.04em;color:#00763c}.paper i{font:700 13px "Noto Sans Ethiopic",sans-serif;color:#00763c;margin-left:4px}
+.by{display:flex;align-items:center;justify-content:space-between;font:700 14px/1.3 "Noto Sans Ethiopic",sans-serif;margin-top:6px}.by em{font-size:12px;background:#e3f5ea;color:#00592d;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.paper small{display:flex;justify-content:space-between;font:500 13px/1.4 "Noto Sans Ethiopic",sans-serif;color:#5b667a;margin-top:2px}
+
+/* 3 board */
+.w3{border-radius:16px;background:linear-gradient(180deg,#25292e,#15181b);color:#fff;--dim:#aab2bb;padding:14px 12px 12px;box-shadow:inset 0 0 0 1px #ffffff1c,inset 0 2px 0 #ffffff2e}
+.w3 header{padding:0 2px 10px}.cols{display:none}
+.w3 ol{display:grid;gap:5px}.w3 ol li{display:grid;grid-template-columns:16px 42px auto 1fr;gap:8px;align-items:center;background:#0c0e10;border-radius:8px;padding:6px 8px 6px 6px;--z:clamp(11px,3.4cqw,14px)}
+.w3 u{font-size:14px;font-weight:800;color:#ffd329;text-align:center}.w3 img{width:42px;height:28px;border-radius:5px}
+.fl{display:inline-flex;gap:1.5px}.fl i{width:1.02em;height:1.72em;border-radius:3px;font-size:var(--z);line-height:1.72em;text-align:center;font-weight:700;background:linear-gradient(180deg,#343a41 0 49%,#08090a 49% 52%,#272c32 52%);animation:flap .42s ease-out both;animation-delay:calc(var(--r)*.13s + var(--i)*.035s)}
+.fl.m{justify-self:end;color:#ffd329;--z:clamp(13px,4.1cqw,17px)}.fl.g,.fl.t{display:none}
+@keyframes flap{0%{transform:rotateX(-92deg);color:transparent}55%{transform:rotateX(18deg)}100%{transform:none}}
+
+/* 4 strip */
+.w4{display:flex;height:62px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 1px 3px #0b254026,0 6px 14px -8px #0b254040;color:#16233b}.night .w4{background:#1c2430;color:#fff;box-shadow:inset 0 0 0 1px #ffffff1c}
+.tag{flex:none;display:flex;align-items:center;gap:7px;padding:0 20px 0 11px;background:#00703a;color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 100%,0 100%);font-weight:800;font-size:13px;line-height:1.2}.tag svg{width:27px;flex:none}.tag span{width:min-content}
+.flow{flex:1;display:flex;overflow:hidden;-webkit-mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 24px),#0000);mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 24px),#0000)}
+.flow ol{display:flex;flex:none;align-items:center;animation:flow 42s linear infinite}.flow:hover ol{animation-play-state:paused}
+.flow li{display:flex;align-items:center;gap:9px;padding:0 16px;border-right:1px solid #8a97a84d}.flow img{width:54px;height:36px;border-radius:7px;flex:none}
+.flow span{white-space:nowrap}.flow b{display:block;font-size:17px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#00763c}.night .flow b{color:#4fdc93}.flow b small{font-size:13px}.flow span>small{font:600 13px/1.3 "Noto Sans Ethiopic",sans-serif;color:#5b667a}.night .flow span>small{color:#a9b3c4}
+@keyframes flow{to{transform:translateX(-100%)}}
+
+/* 5 spotlight */
+.w5{position:relative;height:306px;border-radius:18px;overflow:hidden;color:#fff;background:#0d1020;isolation:isolate}
+.w5 article{position:absolute;inset:0;background:radial-gradient(80% 90% at 82% 12%,color-mix(in srgb,var(--a) 70%,#fff),transparent 62%),linear-gradient(160deg,var(--a),var(--b) 78%);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}.w5 article.on{opacity:1;visibility:visible}
+.curve{position:absolute;inset:16% 0 74px;width:100%;height:calc(84% - 74px)}.w5 .art{position:absolute;right:-8px;top:12px;width:176px}.w5 .art.jet,.w5 .art.plane{transform:rotate(-20deg)}.w5 .art.balls{right:4px;width:150px}.art svg{display:block;width:100%;overflow:visible}
+.say{position:absolute;left:16px;right:16px;bottom:88px}.tp{position:absolute;bottom:calc(100% + 10px);font-size:14px;font-weight:700;max-width:150px;line-height:1.25;bottom:112px}
+.who{display:flex;align-items:center;flex-wrap:wrap;gap:0 9px;font-weight:700;font-size:16px}.who u{min-width:28px;height:28px;border-radius:9px;background:var(--c);color:#1b0b2a;font-weight:800;text-align:center;line-height:28px}.who small{font:600 14px "Noto Sans Ethiopic",sans-serif;opacity:.86}
+.big{display:flex;align-items:baseline;gap:8px;margin-top:2px}.big b{font-size:clamp(46px,15cqw,62px);line-height:1.05;font-weight:800;letter-spacing:-.055em;text-shadow:0 2px 0 #0003}.big small{font:800 20px "Noto Sans Ethiopic",sans-serif;color:var(--c)}
+.thumbs{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:9px 12px 11px;background:#0000004d}
+.thumbs button{position:relative;height:54px;border:0;border-radius:9px;overflow:hidden;background:#0005;cursor:pointer;color:#fff;opacity:.62}.thumbs button.on{opacity:1;box-shadow:0 0 0 2px #fff}.thumbs img{position:absolute;inset:0}.thumbs span{display:none}
+.thumbs i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#fff;transform:scaleX(0);transform-origin:0 0}.run .thumbs .on i{animation:bar 5s linear both}@keyframes bar{to{transform:none}}
+.run .on .line{stroke-dasharray:1;animation:draw 1.3s ease-out both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.run .on .art svg{animation:fly 1.1s cubic-bezier(.2,.8,.3,1) both,bob 3.6s 1.1s ease-in-out infinite}@keyframes fly{from{transform:translate(-90px,26px) scale(.7);opacity:0}}@keyframes bob{50%{transform:translateY(-5px)}}
+
+/* 6 games */
+.w6 ol{display:flex;gap:12px;padding:0 4px 14px;width:max-content}.w6 ol>li{position:relative;isolation:isolate;overflow:hidden;width:286px;flex:none;scroll-snap-align:start;scroll-margin-left:4px;border-radius:20px;color:#fff;padding:15px 16px 16px;background:linear-gradient(155deg,var(--a),var(--b));box-shadow:0 12px 20px -14px var(--b)}
+.w6 ol>li::before{content:"";position:absolute;z-index:-1;right:-70px;top:-90px;width:270px;height:270px;border-radius:50%;background:color-mix(in srgb,var(--a) 72%,#fff)}
+.w6 .art{position:absolute;z-index:-1;right:-6px;top:20px;width:150px}.w6 .art.jet,.w6 .art.plane{transform:rotate(-16deg)}.w6 .art.balls{width:130px;right:2px;top:12px}
+.w6 h4{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.2;max-width:120px;min-height:50px}
+.best{margin-top:44px}.best small{display:block;font:700 13px "Noto Sans Ethiopic",sans-serif;color:var(--c)}.best b{display:block;font-size:39px;line-height:1.1;font-weight:800;letter-spacing:-.05em}.best span{font:600 14px/1.4 "Noto Sans Ethiopic",sans-serif;opacity:.92}
+.w6 ul{margin:11px 0 13px;border-top:1px solid #ffffff3b}.w6 ul li{display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #ffffff26}.w6 ul span{font:600 14px "Noto Sans Ethiopic",sans-serif}
+.w6 .go{display:grid;place-items:center;height:44px;border-radius:12px;background:#fff;color:var(--b);font-weight:800;font-size:15px}
+
+/* the loading sign keeps the place of the design */
+.wl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:18px;background:#16233b0f;color:var(--dim);font:600 14px "Noto Sans Ethiopic",sans-serif}.night .wl{background:#ffffff14}
+.wl i{width:34px;height:34px;border-radius:50%;border:4px solid #00803c38;border-top-color:#00a14c;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}.l-strip{flex-direction:row}.l-strip i{width:24px;height:24px;border-width:3px}
+
+@container (min-width:700px){
+.w h3{font-size:25px}.w header p{font-size:14px}
+.w1{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);height:346px}.w1 .stage{padding:18px 40px 0;display:flex;flex-direction:column;justify-content:space-between}.pod{gap:12px;max-width:620px;width:100%;margin-inline:auto}.tile{width:96px}.s1 .tile{width:128px}.pod b{font-size:23px}.pod .s1 b{font-size:31px}.pod i{height:58px}.pod .s1 i{height:84px}.pod .s3 i{height:38px}
+.rest{padding:10px 26px;display:grid;align-content:center}.rest li{padding:9px 0;grid-template-columns:22px 60px minmax(0,1fr) auto;gap:14px}.rest li:nth-child(n+4){display:grid}.rest img{width:60px;height:40px}.rest span{font-size:16px}.rest b{font-size:20px}
+.w2 li{width:196px}.face{height:124px}.paper b{font-size:28px}.w2 ol{gap:16px}
+.w3{padding:20px 24px 22px}.cols{display:grid;color:#aab2bb;font:600 13px "Noto Sans Ethiopic",sans-serif;padding:0 14px 7px}.cols,.w3 ol li{grid-template-columns:26px 54px minmax(0,3fr) minmax(0,2.8fr) minmax(0,1.7fr) auto;gap:18px}.cols .c0{grid-column:1}.cols .c1{grid-column:2/4}.cols .c4{text-align:right;width:calc(7*1.02*25px + 9px)}
+.w3 ol li{padding:7px 14px;--z:19px}.w3 u{font-size:18px}.w3 img{width:54px;height:36px}.fl.g,.fl.t{display:inline-flex}.fl.m{--z:25px}.fl.m i{height:1.5em;line-height:1.5em}.w3 ol{gap:6px}
+.w4{height:68px}.tag{font-size:16px;padding:0 30px 0 18px}.tag span{width:auto}.tag svg{width:32px}.flow b{font-size:19px}.flow img{width:60px;height:40px}
+.w5{height:318px}.w5 .art{width:330px;right:7%;top:26px}.w5 .art.balls{width:270px;right:9%;top:18px}.say{left:34px;bottom:auto;top:28px;right:45%}.tp{position:static;max-width:none;font-size:17px;margin-bottom:18px}.who{font-size:19px}.who small{font-size:16px}.big b{font-size:84px}.big small{font-size:28px}
+.thumbs{padding:12px 34px 14px;gap:14px}.thumbs button{height:58px}.thumbs img{width:87px}.thumbs span{display:block;padding-left:87px;font:800 18px Sora,sans-serif;letter-spacing:-.02em}.curve{inset:10% 0 84px;height:calc(90% - 84px)}
+.w6 ol{width:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px}.w6 ol>li{width:auto;padding:20px 22px}.w6 .art{width:210px;right:0;top:18px}.w6 .art.balls{width:180px;right:10px}.w6 h4{font-size:26px;max-width:150px;min-height:62px}.best b{font-size:46px}
+}
+@media (prefers-reduced-motion:reduce){.w *{animation:none!important;transition:none!important}.flow{overflow-x:auto}.flow ol[aria-hidden]{display:none}}

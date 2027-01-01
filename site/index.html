@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fast Games winners widget</title>
+<meta name="claude:search" content="A mockup page for a betting website's daily winners widget. It shows six designs to choose from (podium, paid slips, flip board, live strip, spotlight, by game), each at phone and computer size, with buttons that try the loading sign, the hidden state and the return. Words switch between English and Amharic, and the site between day and night.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="winners.css">
+<style>
+@font-face{font-family:"Noto Sans Ethiopic";font-weight:500 800;src:url(fonts/noto-sans-ethiopic-amharic.woff2) format("woff2");unicode-range:U+1200-139F}
+@font-face{font-family:"Noto Sans Ethiopic";font-weight:500 800;src:url(fonts/noto-sans-ethiopic-latin.woff2) format("woff2");unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:Sora;font-weight:700 800;src:url(fonts/sora-latin.woff2) format("woff2");unicode-range:U+0-FF,U+2000-206F}
+:root{color-scheme:light;--ink:#111512;--soft:#565d57;--gold:#ffd94a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.03em;font-weight:700}h2{font-size:clamp(23px,2.8vw,32px);line-height:1.12;letter-spacing:-.025em;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid #0b9a5e;outline-offset:2px}
+.band{padding:clamp(26px,4vw,52px) max(16px,calc((100vw - 1240px)/2))}
+.lead{max-width:62ch;margin-top:8px;color:var(--soft)}
+.try{background:#00703a;color:#fff}.try .lead{color:#e0f4e7}.try :focus-visible{outline-color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between}.top>div:first-child{flex:1 1 420px}.sets{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;border-radius:12px;padding:3px;background:#00000038}.seg button{border:0;background:none;min-height:42px;padding:0 15px;border-radius:9px;font-weight:600}.seg [aria-pressed=true]{background:#fff;color:#0b3d25}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px;margin:18px -4px 4px;scrollbar-width:none}.chips button{flex:none;min-height:44px;border:1.5px solid #ffffff59;background:none;border-radius:30px;padding:0 16px;font-weight:600}.chips [aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2b1c00}
+.states{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:6px 0 18px}.states p{flex:1 1 320px;font-weight:500}
+.duo{display:grid;grid-template-columns:390px minmax(0,1fr);gap:26px;align-items:start}.duo>*{width:100%}
+.device{max-width:390px;margin:auto;border:9px solid #0d1310;border-radius:38px;overflow:hidden;background:#f1f1f1}
+.screen{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #0003,0 14px 30px -14px #0006;background:#f1f1f1}.fit{overflow:hidden}.fit>div{width:1240px;transform-origin:0 0}
+.site{height:690px;overflow-y:auto;scrollbar-width:none;background:#f1f1f1;color:#16233b;overflow-anchor:none}.fit .site{height:900px}.site.night{background:#101722;color:#fff}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;background:#fff;padding:11px 14px;font-weight:700;font-size:13px}.night .bar{background:#182130}.bar b{font:800 16px Georgia,serif;letter-spacing:.2em;color:#00703a}.night .bar b{color:#4fdc93}.bar span{margin-left:auto;background:#00803c;color:#fff;border-radius:8px;padding:5px 12px}
+.row{display:flex;gap:10px;padding:12px 12px 0;overflow:hidden}.row img{width:72px;height:48px;border-radius:9px;object-fit:cover}.fit .row{gap:16px;padding:16px 18px 0}.fit .row img{width:96px;height:64px}
+.code{margin:12px 8px 0;height:96px;border-radius:14px;background:linear-gradient(110deg,#131316 62%,#3a4663 62%);color:#ffd329;font:800 30px/1 Sora,sans-serif;display:flex;align-items:center;padding:0 18px}.fit .code{margin:16px 18px 0;height:150px;font-size:50px;padding:0 30px}
+.slot{overflow:hidden;padding:0 8px;transition:height .45s cubic-bezier(.4,0,.2,1)}.slot.now{transition:none}.slot>.w{padding-top:14px}.fit .slot{padding:0 18px}.fit .slot>.w{padding-top:18px}
+.promos{padding:16px 12px 30px}.promos h3{font-size:20px}.promos div{display:flex;gap:12px;overflow:hidden;margin-top:10px}.promos i{flex:none;width:200px;height:236px;border-radius:18px;padding:16px;color:#fff;font:800 24px/1.1 Sora,sans-serif;display:flex;align-items:end}.fit .promos{padding:20px 18px 40px}.fit .promos h3{font-size:26px}.fit .promos i{width:288px;height:280px;font-size:32px}
+.six{background:#f1f1f1}.six.night{background:#101722;color:#fff}.six.night .lead,.six.night article>p{color:#b6c0cf}.six article{margin-top:clamp(34px,4.6vw,60px)}.six article>h3{font-size:25px;line-height:1.15;letter-spacing:-.02em}.six article>p{color:var(--soft);max-width:70ch;margin:4px 0 16px}
+.pair{display:grid;grid-template-columns:374px minmax(0,1fr);gap:30px;align-items:center}.pair.wide{grid-template-columns:374px minmax(0,1fr)}
+.rules{background:#fff}.rules ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px 34px;list-style:none;margin-top:20px}.rules b{display:block;font-size:18px;letter-spacing:-.01em}.rules li{color:var(--soft)}.rules b{color:var(--ink)}
+.side{overflow-x:auto;scrollbar-width:none}
+@media(max-width:1000px){.duo,.pair,.pair.wide{grid-template-columns:minmax(0,1fr)}.pair>.w{max-width:390px;width:100%;margin:auto}}
+@media(prefers-reduced-motion:reduce){.slot{transition:none}}
+</style></head><body>
+<section class="band try">
+  <div class="top"><div><h1>Fast Games winners widget</h1><p class="lead">Six designs with the real winners of January 1. Choose one here, then press the buttons to see what players get when the list is gone.</p></div>
+    <div class="sets"><div class="seg" id="lang"><button data-v="en" aria-pressed="true">English</button><button data-v="am" aria-pressed="false">አማርኛ</button></div><div class="seg" id="tone"><button data-v="" aria-pressed="true">Day</button><button data-v="night" aria-pressed="false">Night</button></div></div></div>
+  <div class="chips" id="pick"></div>
+  <div class="states"><div class="seg" id="state"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="loading" aria-pressed="false">Loading</button><button data-v="hidden" aria-pressed="false">Hidden</button><button data-v="back" aria-pressed="false">Back</button></div><p id="say" aria-live="polite"></p></div>
+  <div class="duo"><div class="device"><div class="site" id="phone"></div></div><div class="screen"><div class="fit"><div><div class="site" id="desk"></div></div></div></div></div>
+</section>
+<section class="band six" id="six"><h2>All six, phone and computer</h2><p class="lead">Slide the rows that run off the edge. Tell me the number you like, and anything to change in it.</p><div id="all"></div></section>
+<section class="band rules"><h2>How it behaves</h2><ul>
+  <li><b>Only real winners</b>The rows come from KemerBet's own Daily list. Nothing is made up, and player numbers stay hidden as they are there.</li>
+  <li><b>One place for each player</b>The best win is shown, with “+3 more” beside it. Wins are never added together.</li>
+  <li><b>New about every 10 minutes</b>That is how often KemerBet's list renews. The widget says when it was read.</li>
+  <li><b>Gone after a minute</b>Up to one minute shows the loading sign. Then the widget closes, asks again each minute, and opens when the list is back.</li>
+  <li><b>The page stays still</b>When a player has scrolled past it, the widget opens and closes without moving what they read.</li>
+  <li><b>Any domain</b>The list and every link use short addresses, such as /en/lobby/fastgames, so they follow the site.</li>
+</ul></section>
+<script src="data.js"></script><script src="winners.js"></script>
+<script>{
+const LIST=[["podium","Podium","The three best stand on the steps, the next five beside them. The strongest first look, made for the home page."],
+["slips","Winning slips","A row of paid slips that players slide, like the games row above it. It shows every winner, and sits lightly on the page."],
+["board","Flip board","An airport board whose letters turn over when new winners arrive. Five rows, easy to compare."],
+["strip","Live strip","One thin line that runs by itself. The smallest and lightest, it fits under the menu or near the footer of any page."],
+["spot","Spotlight","One winner at a time, in the colors of the game. It changes every 5 seconds, or when a player taps a picture."],
+["games","By game","The best win of each game with a button to play it. This one sends players into the games."]];
+const $=s=>document.querySelector(s),AT="00:01";let design="podium",lang="en",tone="",state="normal",run=0;const stops=new Map();
+const put=(el,d,load)=>{stops.get(el)?.();el.className="w "+tone;el.innerHTML=load?Winners.loading(d,lang):Winners.html(d,RAW,lang,AT);stops.set(el,load?()=>{}:Winners.live(el))};
+const site=big=>`<div class="bar"><b>KEMER</b>${big?"Sports&emsp;Live&emsp;Fast Games&emsp;Promotion":""}<span>Login</span></div><div class="row">${["aviator","keno","jetx","bingo","hot5","chicken","coins","aviator","keno","jetx","bingo"].map(x=>`<img src="i/${x}.webp" alt="" width="288" height="192">`).join("")}</div><div class="code">5,000 ብር</div><div class="slot"><div class="w"></div></div><div class="promos"><h3>Promotions</h3><div><i style="background:linear-gradient(150deg,#ffb800,#e06a00)">10% cashback</i><i style="background:linear-gradient(150deg,#8b35f0,#4b0fa8)">2M birr daily</i><i style="background:linear-gradient(150deg,#06a3c4,#04556f)">2 goals ahead</i><i style="background:linear-gradient(150deg,#ff3d2e,#a30d0d)">Edit your bet</i></div></div><div class="code"></div>`;
+$("#phone").innerHTML=site(0);$("#desk").innerHTML=site(1);
+const slots=[...document.querySelectorAll(".slot")];
+/* Full height while it is there, 0 when it is hidden. A widget above the part in view changes at once, and the reader's place is kept. */
+const size=(s,open)=>{const box=s.closest(".site"),from=s.offsetHeight,to=open?s.firstElementChild.offsetHeight:0,above=s.offsetTop+from<=box.scrollTop+50&&box.scrollTop>0;s.style.height=from+"px";s.classList.toggle("now",above);s.offsetHeight;s.style.height=to+"px";s.inert=!open;if(above)box.scrollTop+=to-from};
+const TELL={normal:"Normal: the list is there.",loading:"Loading: the sign keeps the widget's place, for up to one minute.",hidden:"Hidden: no box and no gap, the page closes up. The widget asks again each minute.",back:"Back: the list answers again, so the widget opens by itself."};
+const draw=()=>{const me=++run;$("#say").textContent=TELL[state];
+  for(const s of slots){const w=s.firstElementChild;s.closest(".site").className="site "+tone;
+    if(state==="hidden"){size(s,false);continue}
+    put(w,design,state==="loading");if(state==="loading")w.firstElementChild.style.height=(heights.get(s)||300)+"px";else heights.set(s,w.firstElementChild.offsetHeight);size(s,true)}
+  if(state==="back")setTimeout(()=>{if(me===run){state="normal";mark("#state",state)}},2600)};
+const heights=new Map();
+const mark=(id,v)=>document.querySelectorAll(id+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+$("#pick").innerHTML=LIST.map(([id,n],i)=>`<button data-v="${id}" aria-pressed="${!i}">${i+1} ${n}</button>`).join("");
+$("#all").innerHTML=LIST.map(([id,n,t],i)=>`<article id="d${i+1}"><h3>${i+1}. ${n}</h3><p>${t}</p><div class="pair"><div class="w" data-d="${id}"></div><div class="fit"><div><div class="w" data-d="${id}"></div></div></div></div></article>`).join("");
+const gallery=()=>{$("#six").className="band six "+tone;document.querySelectorAll("[data-d]").forEach(el=>put(el,el.dataset.d))};
+const on=(id,f)=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b){mark(id,b.dataset.v);f(b.dataset.v)}});
+on("#pick",v=>{design=v;state="normal";mark("#state",state);draw()});on("#state",v=>{state=v;draw()});
+on("#lang",v=>{lang=v;draw();gallery()});on("#tone",v=>{tone=v;draw();gallery()});
+draw();gallery();
+const fit=()=>document.querySelectorAll(".fit").forEach(f=>{const d=f.firstElementChild,k=f.clientWidth/1240;d.style.transform=`scale(${k})`;f.style.height=d.offsetHeight*k+"px"});
+const ro=new ResizeObserver(fit);document.querySelectorAll(".fit,.fit>div").forEach(x=>ro.observe(x));
+document.fonts.ready.then(()=>{fit();if(state==="normal")slots.forEach(s=>{heights.set(s,s.firstElementChild.firstElementChild.offsetHeight);size(s,true)})});
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;draw()}});
+}</script></body></html>
