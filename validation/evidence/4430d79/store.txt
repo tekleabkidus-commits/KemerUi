@@ -1,0 +1,8 @@
+{"invalid":0,"relationships":[]}
+S3 emulator PUT 403, failed operation, original published revision still readable, no extra outbox row.
+Local purge receiver 503, 202 and wrong-brand 200 stayed pending after Redis acknowledgement.
+Overlapping reconciliation: 3s delayed reply timed out, replay returned the same final receipt while in flight. Five attempts, one receiver key, acknowledgement retained, no further request.
+Reviewed resubmission published. First S3 artifact retained. No external CDN or remote store tested.
+101 pending purges, cache markers 100+1, final release attempted by scan two during slow media reads.
+Queue size, pending purges, failures per scan [[3,101,100],[1,5,4],[1,0,0]]. Oldest asset age 11.262810s at drain, elapsed 13.41s.
+Three slow originals (1.25s per GET), one Redis worker, one page, 102 exact receipts including prior acknowledgement. No live drift or extra retry.

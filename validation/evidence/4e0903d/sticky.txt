@@ -1,0 +1,6 @@
+Synthetic loader bottom en one bar, five links, one host message/visibility listener pair, zero after explicit destroy and route removal, remount succeeded.
+Synthetic loader bottom am one bar, five links, one host message/visibility listener pair, zero after explicit destroy and route removal, remount succeeded.
+Synthetic loader top en one bar, five links, one host message/visibility listener pair, zero after explicit destroy and route removal, remount succeeded.
+Synthetic loader top am one bar, five links, one host message/visibility listener pair, zero after explicit destroy and route removal, remount succeeded.
+Synthetic loader floating en one bar, five links, one host message/visibility listener pair, zero after explicit destroy and route removal, remount succeeded.
+Synthetic loader floating am one bar, five links, one host message/visibility listener pair, zero after explicit destroy and route removal, remount succeeded.

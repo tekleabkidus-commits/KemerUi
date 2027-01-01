@@ -1,0 +1,2 @@
+B01 PASS Viewer could read setup, could not create or manage staff and did not fall through to a different brand on an unauthorized link
+B01 PASS unrelated workspace denied, authorized deep link survived MFA, administrator privilege and origin escalation denied, suspended Viewer lost API and open-screen access

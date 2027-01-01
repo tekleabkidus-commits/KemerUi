@@ -1,0 +1,36 @@
+{
+  "id": "node_m02",
+  "kind": "module",
+  "type_key": "banner_slider",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "full_bleed",
+  "content": {
+    "slides": [
+      {
+        "id": "m02_slides_1_1",
+        "image": {
+          "asset_id": "asset_m02_slides_1",
+          "variant_id": "variant_m02_slides_1",
+          "kind": "image",
+          "alt": {
+            "en": "Synthetic image reference"
+          }
+        },
+        "buttons": []
+      }
+    ],
+    "autoplay": false,
+    "interval_ms": 6000,
+    "transition": "slide",
+    "transition_ms": 180,
+    "show_arrows": true,
+    "show_dots": true
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

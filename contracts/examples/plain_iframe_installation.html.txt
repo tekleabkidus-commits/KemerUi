@@ -1,0 +1,17 @@
+<!-- SYNTHETIC CONTRACT EXAMPLE. Fixed-height plain iframe; no automatic resize.
+     The embedding host and CMS delivery origin must be distinct and approved.
+     The sandbox capability set must match enabled modules and approved actions. -->
+<iframe
+  src="https://cms.example/embed/pages/page_home_example?placement_id=placement_example&amp;locale=en"
+  title="Example modular content"
+  width="100%"
+  height="900"
+  loading="lazy"
+  referrerpolicy="no-referrer"
+  sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+  style="display:block;max-width:100%;border:0"
+></iframe>
+
+<!-- Form submission and other capabilities need explicit tested sandbox support.
+     Native account dialogs and whole-host overlays require an approved adapter.
+     Generated production code must use the actual verified placement and origin. -->

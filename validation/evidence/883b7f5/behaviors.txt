@@ -1,0 +1,55 @@
+AT-M01-02 PASS
+AT-M02-02 PASS
+M02 all slides reachable via keyboard
+AT-M02-03 PASS
+AT-M04-01 PASS
+AT-M04-03 PASS
+AT-M03-01 PASS
+AT-M03-03 PASS
+AT-M06-02 PASS
+AT-M06-01 PASS
+AT-M06-03 PASS
+AT-M05-01 PASS
+AT-M05-03 PASS
+AT-M07-02 PASS
+AT-M07-03 PASS
+AT-M08-02 PASS
+AT-M10-02 PASS
+AT-M11-01 PASS
+M11 masonry keyboard order checked. Screen reader acceptance pending.
+M12 unavailable provider fallback checked. Approved provider rejection pending.
+AT-M13-02 PASS
+AT-M14-01 PASS
+AT-M14-03 PASS
+AT-M15-02 PASS
+AT-M15-03 PASS
+AT-M16-02 PASS
+AT-M16-03 PASS
+AT-M17-01 PASS
+AT-M18-02 PASS
+AT-M21-01 PASS
+AT-M21-02 PASS
+AT-M22-03 PASS
+AT-M23-01 PASS
+AT-M23-02 PASS
+AT-M24-01 PASS
+AT-M24-02 PASS
+AT-M25-03 PASS
+AT-M08-01 PASS
+AT-M08-03 PASS
+AT-M09-03 PASS
+AT-M13-01 PASS
+AT-M13-03 PASS
+AT-M14-02 PASS
+AT-M19-01 PASS
+AT-M19-02 PASS
+AT-M25-01 PASS
+AT-M20-02 PASS
+AT-M19-03 PASS
+AT-M18-03 PASS
+AT-M16-01 PASS
+M08 and M09 hide empty sections
+B01 local destination PASS language, breakpoint, expiry, scroll and dialog focus
+AT-M11-03 PASS
+Grid, masonry, carousel in en/am retained dimensions before and after decode, kept captions on delivery failure and closed on expiry.
+Module interaction checks completed in Chromium

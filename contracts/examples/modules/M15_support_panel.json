@@ -1,0 +1,40 @@
+{
+  "id": "node_m15",
+  "kind": "module",
+  "type_key": "support_panel",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "large_card",
+  "content": {
+    "heading": {
+      "en": "Example heading"
+    },
+    "channels": [
+      {
+        "id": "m15_channels_1_1",
+        "label": {
+          "en": "Example label"
+        },
+        "action": "act_m15_information"
+      }
+    ]
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [
+    {
+      "id": "act_m15_information",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    }
+  ]
+}

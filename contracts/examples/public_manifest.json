@@ -1,0 +1,24 @@
+{
+  "brand_public_id": "brand_public_example",
+  "release_id": "release_example_1",
+  "schema_version": "1.0",
+  "generated_at": "2026-12-21T09:00:00Z",
+  "pages": [
+    {
+      "public_id": "page_home_example",
+      "revision_id": "page_revision_example_1",
+      "artifact_url": "https://cdn.example/releases/release_example_1/home/en.html",
+      "renderer_version": "renderer-example-1",
+      "locale": "en"
+    }
+  ],
+  "modules": [
+    {
+      "public_id": "module_public_example",
+      "revision_id": "module_revision_example_1",
+      "artifact_url": "https://cdn.example/releases/release_example_1/module/en.html",
+      "renderer_version": "renderer-example-1",
+      "locale": "en"
+    }
+  ]
+}

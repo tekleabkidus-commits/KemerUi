@@ -1,0 +1,7 @@
+public/build/manifest.json                                                    2.88 kB │ gzip:  0.46 kB
+public/build/assets/admin-D6X7VcMd.css                                        5.47 kB │ gzip:  1.89 kB
+public/build/assets/public-CYERxQdh.css                                       6.70 kB │ gzip:  2.40 kB
+public/build/assets/public-CQWEkppF.js                                        1.45 kB │ gzip:  0.80 kB
+public/build/assets/admin-Bjcdk-Jw.js                                       121.14 kB │ gzip: 34.56 kB
+public/build/assets/public-DXtiaNpx.js                                      260.85 kB │ gzip: 83.98 kB
+✓ built in 430ms

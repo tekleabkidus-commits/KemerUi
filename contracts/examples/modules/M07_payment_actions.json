@@ -1,0 +1,38 @@
+{
+  "id": "node_m07",
+  "kind": "module",
+  "type_key": "payment_actions",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "two_buttons",
+  "content": {
+    "actions_list": [
+      {
+        "id": "m07_actions_list_1_1",
+        "label": {
+          "en": "Example label"
+        },
+        "action": "act_m07_information",
+        "emphasis": "primary"
+      }
+    ]
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [
+    {
+      "id": "act_m07_information",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    }
+  ]
+}

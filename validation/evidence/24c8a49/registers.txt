@@ -1,0 +1,8 @@
+Compared against public 1242d24be332ee036b2458c71fc38955e0636d70
+ACCEPTANCE_TESTS 175 {'PASS': 158, 'NOT RUN': 13, 'BLOCKED': 4} all non-evidence fields and prior evidence preserved
+NOT RUN AT-M11-02 AT-M12-01 AT-M26-03 AT-M28-03 T-A11Y-02 T-A11Y-03 T-M11 T-M12 T-M14 T-M25 T-M26 T-M28 T-OPS-04
+BLOCKED T-DATA-01 T-DATA-02 T-EMB-06 T-EMB-07
+Modular_CMS_Requirements 232 {'IN PROGRESS': 184, 'IMPLEMENTED': 45, 'NOT STARTED': 1, 'BLOCKED': 2} all non-evidence fields and prior evidence preserved
+VARIANTS 86 {'PASS': 68, 'NOT RUN': 18} all non-evidence fields and prior evidence preserved
+Fully qualified families 22
+Public tree IDs matched 53

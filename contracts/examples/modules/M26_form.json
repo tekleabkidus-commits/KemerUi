@@ -1,0 +1,50 @@
+{
+  "id": "node_m26",
+  "kind": "module",
+  "type_key": "form",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "stacked",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "fields": [
+      {
+        "key": "field_m26_1",
+        "input_type": "text",
+        "label": {
+          "en": "Example label"
+        },
+        "required": false,
+        "options": []
+      }
+    ],
+    "form_definition_id": "example_form_definition_id",
+    "submit_label": {
+      "en": "Example submit label"
+    },
+    "success_message": {
+      "en": "Example success message"
+    },
+    "privacy_action": "act_m26_information"
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [
+    {
+      "id": "act_m26_information",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    }
+  ]
+}

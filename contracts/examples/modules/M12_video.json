@@ -1,0 +1,34 @@
+{
+  "id": "node_m12",
+  "kind": "module",
+  "type_key": "video",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "player",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "source_kind": "uploaded",
+    "video_asset": {
+      "asset_id": "asset_m12_video_asset",
+      "variant_id": "variant_m12_video_asset",
+      "kind": "video"
+    },
+    "poster": {
+      "asset_id": "asset_m12_poster",
+      "variant_id": "variant_m12_poster",
+      "kind": "image",
+      "alt": {
+        "en": "Synthetic image reference"
+      }
+    },
+    "loop": false
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

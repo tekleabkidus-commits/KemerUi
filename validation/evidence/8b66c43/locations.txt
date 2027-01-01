@@ -1,0 +1,3 @@
+locations minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+location_directory cards LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+location_directory list LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry

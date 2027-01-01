@@ -1,0 +1,18 @@
+{
+  "dataset_id": "dataset_m21_synthetic",
+  "version": 1,
+  "etag": "\"dataset-m21-v1\"",
+  "content": {
+    "kind": "leaderboard",
+    "records": [
+      {
+        "id": "row_leaderboard_example",
+        "rank": 1,
+        "public_alias": "Synthetic participant",
+        "score": "100.00",
+        "observed_at": "2026-12-21T09:00:00Z"
+      }
+    ]
+  },
+  "updated_at": "2026-12-21T09:00:00Z"
+}

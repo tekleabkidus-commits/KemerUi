@@ -1,0 +1,19 @@
+{
+  "id": "dataset_snapshot_m21_example",
+  "dataset_id": "dataset_m21_synthetic",
+  "source_draft_version": 1,
+  "content": {
+    "kind": "leaderboard",
+    "records": [
+      {
+        "id": "row_leaderboard_example",
+        "rank": 1,
+        "public_alias": "Synthetic participant",
+        "score": "100.00",
+        "observed_at": "2026-12-21T09:00:00Z"
+      }
+    ]
+  },
+  "approved_at": "2026-12-21T09:00:00Z",
+  "approved_by": "user_example"
+}

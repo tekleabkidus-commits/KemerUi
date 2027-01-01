@@ -1,0 +1,4 @@
+agents minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+agent_directory cards PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+agent_directory list PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+agent_directory featured PASS en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry

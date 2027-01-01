@@ -1,0 +1,10 @@
+Verified 232 requirements, 175 cases, 28 families and 86 catalogue variants
+Cases {'PASS': 158, 'NOT RUN': 13, 'BLOCKED': 4}
+Variants {'PASS': 68, 'NOT RUN': 18}
+ACCEPTANCE_TESTS.csv 175 {'PASS': 158, 'NOT RUN': 13, 'BLOCKED': 4} 29 appended evidence fields, all other fields identical to public 4f1e434.
+BLOCKED T-DATA-01, T-DATA-02, T-EMB-06, T-EMB-07
+NOT RUN AT-M11-02, AT-M12-01, AT-M26-03, AT-M28-03, T-A11Y-02, T-A11Y-03, T-M11, T-M12, T-M14, T-M25, T-M26, T-M28, T-OPS-04
+VARIANTS.csv 86 {'PASS': 68, 'NOT RUN': 18} 10 appended evidence fields, all other fields identical to public 4f1e434.
+22 fully local families of 28 outstanding M11, M12, M14, M25, M26, M28
+Modular_CMS_Requirements.csv 232 {'IN PROGRESS': 184, 'IMPLEMENTED': 45, 'NOT STARTED': 1, 'BLOCKED': 2} 61 appended evidence fields, all other fields identical to public 4f1e434.
+Verified public trees for 53 mapped copies.

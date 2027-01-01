@@ -1,0 +1,42 @@
+{
+  "id": "node_m05",
+  "kind": "module",
+  "type_key": "tournament_showcase",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "prize_hero",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "prizes": [
+      {
+        "id": "m05_prizes_1_1",
+        "label": {
+          "en": "Example label"
+        },
+        "amount": "100.00",
+        "currency": "ETB"
+      }
+    ],
+    "action": "act_m05_information"
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [
+    {
+      "id": "act_m05_information",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    }
+  ]
+}

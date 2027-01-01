@@ -1,0 +1,20 @@
+{
+  "id": "asset_caption_example",
+  "brand_id": "brand_example",
+  "filename": "example-en.vtt",
+  "usage": "caption",
+  "status": "ready",
+  "detected_type": "text/vtt",
+  "size_bytes": 512,
+  "version": 1,
+  "etag": "\"caption-v1\"",
+  "archived_at": null,
+  "variants": [
+    {
+      "id": "variant_caption_example",
+      "url": "https://cdn.example/captions/example-en.vtt",
+      "kind": "caption",
+      "size_bytes": 512
+    }
+  ]
+}

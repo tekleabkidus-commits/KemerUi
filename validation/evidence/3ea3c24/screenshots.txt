@@ -1,0 +1,5 @@
+Local gzip -9 bytes, loader 1737 of 20480 and public JavaScript 85804 of 153600
+Static JavaScript imports exclude the editor entry.
+Chromium 156.0.8078.79
+en PASS at 390 and 360 inside 1440, grouped keyboard focus
+am PASS at 390 and 360 inside 1440, grouped keyboard focus

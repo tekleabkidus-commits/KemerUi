@@ -1,0 +1,20 @@
+Runtime and Redis sample {"php":"8.4.27","pending":0,"reserved":0,"delayed":0,"oldest_pending_age_s":null}
+OPS-006 local cloud Debian amd64 (provider region unavailable), loopback, 4 PHP CLI servers, PostgreSQL, local private disk, no CDN. Published alternating M01 image_left and M01 + M09 FAQ + M10 guide pages, 720x1080 deterministic textured mobile source. Percentiles p50/p75/p95/max.
+First HTTP access per process (OS and DB caches uncontrolled) ms [ 461.107, 618.694, 620.212, 620.212 ] HTML bytes [ 5208, 6303 ]
+Warm requests, 0 errors 120 concurrent 1 ms [ 257.378, 266.162, 304.545, 332.827 ] requests/s 3.8
+Warm requests, 0 errors 120 concurrent 4 ms [ 435.024, 529.181, 745.303, 1010.476 ] requests/s 9.0
+Warm requests, 0 errors 120 concurrent 12 ms [ 1037.995, 1693.684, 2091.105, 2136.204 ] requests/s 10.1
+Chromium 156.0.8078.79 390x844 CSS px DPR 2, 2x CPU slowdown, 80 ms latency 10/2 Mbps, fresh context and disabled HTTP cache per navigation. LCP sampled after image decode + fonts + 600 ms.
+en n=7 LCP ms [ 1732, 1752, 1856, 1856 ] layout shift sum [ 0, 0, 0, 0 ] media bytes [ 408896, 408896, 408896, 408896 ]
+am n=7 LCP ms [ 1704, 1808, 1848, 1848 ] layout shift sum [ 0, 0, 0, 0 ] media bytes [ 408896, 408896, 408896, 408896 ]
+Mixed page, same network and CPU. Fresh then reused browser context with HTTP cache enabled, no object service or CDN. OS, DB, disk page cache uncontrolled. Readiness includes fonts and hero decode. Synthetic iframe only.
+en standalone fresh ready ms 1698 host to frame start ms 0 media transfer bytes 409196 errors 0
+en standalone reused ready ms 915 host to frame start ms 0 media transfer bytes 0 errors 0
+en lab iframe fresh ready ms 1828 host to frame start ms 141 media transfer bytes 409196 errors 0
+en lab iframe reused ready ms 996 host to frame start ms 121 media transfer bytes 0 errors 0
+am standalone fresh ready ms 1752 host to frame start ms 0 media transfer bytes 409196 errors 0
+am standalone reused ready ms 1062 host to frame start ms 0 media transfer bytes 0 errors 0
+am lab iframe fresh ready ms 1782 host to frame start ms 137 media transfer bytes 409196 errors 0
+am lab iframe reused ready ms 1083 host to frame start ms 122 media transfer bytes 0 errors 0
+Runtime and Redis sample {"php":"8.4.27","pending":0,"reserved":0,"delayed":0,"oldest_pending_age_s":null}
+gzip -9 loader bytes 1982 public JS bytes 90925

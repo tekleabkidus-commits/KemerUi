@@ -1,0 +1,8 @@
+T-PUB-03 PASS separate PostgreSQL sessions observed real lock contention. Both committed pages resolve.
+T-OPS-01 PASS abrupt worker exit after pointer write before commit. Previous artifact survived, queued operation retried and replayed exactly once.
+Amharic page rejected untranslated footer title, prior release still readable. Corrected footer published separately.
+Concurrent draft replacement before brand lock PASS, sampled open operation transaction age 0.500648 seconds. Group follower updated only on publication, exact pin and older footer release pin retained media, Amharic alt and identities.
+Owned activation sampled at 0.700416s with 0 blockers before brand lock.
+Schedule PASS private restore remained v4 and only reviewed v3 activated.
+Owned activation sampled at 0.950516s with 0 blockers before brand lock.
+Rejoin PASS reviewed bindings, exact and containing-release pins, original hashes, public identities and sibling draft preserved. Stale schedule conflicted.

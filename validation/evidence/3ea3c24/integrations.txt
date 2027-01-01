@@ -1,0 +1,7 @@
+HTTPS and secure sessions  missing or development only
+SMTP and sender  missing or development only
+Private S3 configuration  missing or development only
+Brand host allowlist  missing or development only
+Provider URL allowlist  missing or development only
+Approved vendor transport and native host adapters  unavailable
+No external requests made. Run the staging verification procedures separately.

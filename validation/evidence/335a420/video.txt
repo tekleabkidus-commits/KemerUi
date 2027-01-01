@@ -1,0 +1,10 @@
+Uploaded MP4 with audio, poster and English and Amharic WebVTT files passed processing, draft readback and publication. Missing captions, wrong asset kinds and unapproved provider rejected.
+player en keyboard caption cue, paused load and seven widths checked
+player am keyboard caption cue, paused load and seven widths checked
+split en keyboard caption cue, paused load and seven widths checked
+split am keyboard caption cue, paused load and seven widths checked
+poster en keyboard caption cue, paused load and seven widths checked
+poster am keyboard caption cue, paused load and seven widths checked
+AT-M12-02 PASS toggled matching caption track with Space and verified its decoded cue.
+AT-M12-03 PASS no play event or autoplay with audible media even when browser autoplay was allowed.
+Uploaded player failure retained alternate copy and keyboard retry recovered metadata in both languages.

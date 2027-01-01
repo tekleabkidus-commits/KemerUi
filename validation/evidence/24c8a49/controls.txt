@@ -1,0 +1,37 @@
+grid en Dark dialog, focus and hover [ '15.17', '11.35', '11.35' ]
+grid am Dark dialog, focus and hover [ '15.17', '11.35', '11.35' ]
+masonry en Dark dialog, focus and hover [ '15.17', '11.35', '11.35' ]
+masonry am Dark dialog, focus and hover [ '15.17', '11.35', '11.35' ]
+carousel en Dark dialog, focus and hover [ '15.17', '11.35', '11.35' ]
+carousel am Dark dialog, focus and hover [ '15.17', '11.35', '11.35' ]
+Sending (disabled) 13.87
+en Focused invalid option 15.51
+stacked en focused summary to rejected option with localized description. Seven widths with 40px module text.
+M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.
+AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message
+AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement
+am Focused invalid option 15.51
+stacked am focused summary to rejected option with localized description. Seven widths with 40px module text.
+Both locales rejected a stale revision with 409, retained answers and requested review.
+T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.
+Sending (disabled) 13.87
+en Focused invalid option 15.51
+compact en focused summary to rejected option with localized description. Seven widths with 40px module text.
+M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.
+AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message
+AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement
+am Focused invalid option 15.51
+compact am focused summary to rejected option with localized description. Seven widths with 40px module text.
+Both locales rejected a stale revision with 409, retained answers and requested review.
+T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.
+Sending (disabled) 13.87
+en Focused invalid option 15.51
+two_column en focused summary to rejected option with localized description. Seven widths with 40px module text.
+M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.
+AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message
+AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement
+am Focused invalid option 15.51
+two_column am focused summary to rejected option with localized description. Seven widths with 40px module text.
+Both locales rejected a stale revision with 409, retained answers and requested review.
+T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.
+Two HTTP processes, shared Redis, collection off. Eight denials then four throttles. [403, 403, 403, 403, 403, 403, 403, 403, 429, 429, 429, 429]

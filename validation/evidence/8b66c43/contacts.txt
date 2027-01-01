@@ -1,0 +1,4 @@
+contacts minimum, full, five invalid inputs per variant, draft readback, linked publication, copy, removal, reset and failed publication preserving live content passed
+form stacked LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+form two_column LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry
+form compact LOCAL en/am, seven widths, standalone and linked page, embeds and nested mobile frame, 200% text, interaction and expiry

@@ -1,0 +1,46 @@
+Mon Dec 21 17:17:39 UTC 2026
+PHP 8.4.27 (cli) (built: Oct 21 2026 07:53:46) (NTS)
+Laravel Framework 13.48.0
+v24.22.3
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+Composer version 2.11.4 2026-12-09 16:36:26
+Checking platform requirements for packages in the vendor dir
+composer-runtime-api 2.2.2 success
+ext-ctype * success provided by symfony/polyfill-ctype
+ext-dom 20031129 success
+ext-fileinfo 8.4.27 success
+ext-filter 8.4.27 success
+ext-hash 8.4.27 success
+ext-iconv 8.4.27 success
+ext-json 8.4.27 success
+ext-libxml 8.4.27 success
+ext-mbstring * success provided by symfony/polyfill-mbstring
+ext-openssl 8.4.27 success
+ext-pcre 8.4.27 success
+ext-phar 8.4.27 success
+ext-session 8.4.27 success
+ext-simplexml 8.4.27 success
+ext-tokenizer 8.4.27 success
+ext-xml 8.4.27 success
+ext-xmlwriter 8.4.27 success
+php 8.4.27 success
+ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers
+  2026_12_21_000009_brand_withdrawal ................................. [1] Ran
+  2026_12_21_000010_dispatch_recovery ................................ [2] Ran
+
+
+  * * * * *  php artisan cms:reconcile ......... Next Due: 11 seconds from now
+  * * * * *  Closure at: routes/console.php:40 . Next Due: 11 seconds from now
+
+PostgreSQL 17.12
+Private storage read and write OK
+Queue and cache round trip OK
+HTTPS and secure sessions  missing or development only
+SMTP and sender  missing or development only
+Private S3 configuration  missing or development only
+Brand host allowlist  missing or development only
+Provider URL allowlist  missing or development only
+Approved vendor transport and native host adapters  unavailable
+No external requests made. Run the staging verification procedures separately.
+.env: OK
+Composer and npm lockfiles and public mapping unchanged.

@@ -1,0 +1,6 @@
+PostgreSQL 17.12
+Private storage read and write OK
+Queue and cache round trip OK
+Retained installation PASS unchanged .env, same database and cache containers, locked dependencies, build, renderer tests, register validation and local admin.
+Saved cloud draft revision 3 readback PASS both script and startup guide matched. Publication required. No independent user review or settings save observed.
+Missing .env with retained services PASS setup stopped before creating a replacement.

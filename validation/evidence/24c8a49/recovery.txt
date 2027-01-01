@@ -1,0 +1,31 @@
+{"invalid":0,"relationships":[]}
+Concurrent identical creation PASS two PostgreSQL lock waiters, one page and matching 201 receipts.
+Conflicting request bodies PASS one 201 and one 409.
+Two editors claiming one slug PASS one 201, one 409 and one persisted page.
+In-flight save denied after demotion, version unchanged.
+Simultaneous draft writes PASS one 200 and one 412 with current ETag.
+Publication recovery PASS same job, aborted pointer transaction, Redis reservation expiry, replacement worker, one release and one outbox record after redelivery.
+Authorization replay PASS demotion denied the receipt, restoration returned the same page.
+Replacement PASS prior live FAQ survived interruption, approved text replaced it after redelivery and the unrelated draft stayed private.
+Media recovery PASS simultaneous completion, interruption before ready, receipt replay, Redis redelivery, original and variant bytes verified.
+Redis refusal PASS two dispatches and two cache markers failed visibly, no queue entries or acknowledgements, live pointer preserved.
+Pre-dispatch recovery PASS two committed receipts before Redis push, zero queue entries, two jobs after lease expiry, original IDs and bytes, no duplicate dispatch.
+Reconciliation PASS three releases, three local cache acknowledgements after interrupted marker, two unreferenced files reported without deletion, no invalid live artifacts.
+Contracts PASS management successes and errors validated against OpenAPI, error request IDs and no-store headers checked.
+Processor CPU limit PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.
+Processor memory limit PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.
+Processor timeout PASS, child reaped, temporary files cleared, original retained, serving continued and explicit retry succeeded.
+SIGKILL during conversion PASS open transaction 0.094037s, zero blockers, backend gone, children reaped, original SHA-256 matched, scratch reclaimed, asset age at recovery 7.803831s, queue drained and public revision unchanged.
+{"invalid":0,"relationships":[]}
+SIGKILL during conversion PASS open transaction 0.052141s, zero blockers, backend gone, children reaped, original SHA-256 matched, scratch reclaimed, asset age at recovery 7.758036s, queue drained and public revision unchanged.
+SIGKILL during conversion PASS open transaction 0.097584s, zero blockers, backend gone, children reaped, original SHA-256 matched, scratch reclaimed, asset age at recovery 7.876099s, queue drained and public revision unchanged.
+SIGKILL during conversion PASS open transaction 0.055924s, zero blockers, backend gone, children reaped, original SHA-256 matched, scratch reclaimed, asset age at recovery 7.968132s, queue drained and public revision unchanged.
+{"invalid":0,"relationships":[]}
+S3 emulator PUT 403, failed operation, original published revision still readable, no extra outbox row.
+Local purge receiver 503, 202 and wrong-brand 200 stayed pending after Redis acknowledgement.
+Overlapping reconciliation: 3s delayed reply timed out, replay returned the same final receipt while in flight. Five attempts, one receiver key, acknowledgement retained, no further request.
+Reviewed resubmission published. First S3 artifact retained. No external CDN or remote store tested.
+Independent-brand writes during three delayed conversions, unblocked transaction ages with advisory lock held (s) ["0.634287","0.605803","0.609338"]
+101 pending purges, cache markers 100+1, final release attempted by scan two during slow media reads.
+Queue size, pending purges, failures per scan [[1,101,100],[0,5,4],[0,0,0]]. Oldest asset age 6.429035s at drain, elapsed 6.65s.
+Three slow originals (1.25s per GET), one Redis worker, one page, 102 exact receipts including prior acknowledgement. No live drift or extra retry.

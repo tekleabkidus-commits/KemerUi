@@ -1,0 +1,13 @@
+{
+  "protocol": "modular-cms",
+  "version": 1,
+  "instance_id": "instance_example_1",
+  "type": "action.result",
+  "channel_id": "channel_example_1",
+  "sequence": 2,
+  "payload": {
+    "request_id": "request_example_1",
+    "status": "accepted",
+    "message": "Example accepted result"
+  }
+}

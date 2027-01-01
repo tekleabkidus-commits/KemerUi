@@ -1,0 +1,2 @@
+T-PUB-03 PASS separate PostgreSQL sessions observed real lock contention. Both committed pages resolve.
+T-OPS-01 PASS abrupt worker exit after pointer write before commit. Previous artifact survived, queued operation retried and replayed exactly once.

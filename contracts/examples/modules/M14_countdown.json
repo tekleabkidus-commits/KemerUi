@@ -1,0 +1,26 @@
+{
+  "id": "node_m14",
+  "kind": "module",
+  "type_key": "countdown",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "digits",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "ends_at": "2027-01-01T21:00:00Z",
+    "timezone": "Africa/Addis_Ababa",
+    "ended_text": {
+      "en": "Example ended text"
+    },
+    "expiry_action": "message",
+    "show_days": true
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

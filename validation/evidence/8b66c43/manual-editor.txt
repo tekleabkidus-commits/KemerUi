@@ -1,0 +1,9 @@
+leaderboard Studio selected cards, table, podium and read back podium
+results_feed Studio selected table, list, cards and read back cards
+statistics Studio selected large, tiles, strip and read back strip
+agent_directory Studio selected list, cards, featured and read back featured
+location_directory Studio selected list, cards, map_list and read back map_list
+form Studio selected two_column, stacked, compact and read back compact
+sticky_actions Studio selected floating, bottom, top and read back top
+popup Studio selected bottom_sheet, modal, side_drawer and read back side_drawer
+PASS manual data and popup settings persisted, private preview matched chosen layouts and live retained previous settings.

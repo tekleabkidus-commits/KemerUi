@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "etag": "\"destinations-v1\"",
+  "actions": [
+    {
+      "id": "privacy_policy",
+      "type": "open_url",
+      "label": {
+        "en": "Example privacy information"
+      },
+      "payload": {
+        "url": "https://demo.example/privacy"
+      },
+      "target": "new_tab"
+    },
+    {
+      "id": "support",
+      "type": "open_url",
+      "label": {
+        "en": "Example support"
+      },
+      "payload": {
+        "url": "https://demo.example/support"
+      },
+      "target": "new_tab"
+    }
+  ]
+}

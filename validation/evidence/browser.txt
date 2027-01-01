@@ -1,0 +1,5 @@
+
+> browser
+> node tests/browser.mjs
+
+PASS login, brand, draft, autosave, queue, standalone, 2 frames, resize and remount

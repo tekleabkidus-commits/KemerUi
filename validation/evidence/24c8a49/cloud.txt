@@ -1,0 +1,153 @@
+Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.
+OK Isolated staging mode
+OK HTTPS origin and encrypted session
+OK PHP 8.4 and extensions
+OK PostgreSQL
+OK Private S3 configuration
+OK Redis default queue and shared cache
+OK Vite and embed loader
+OK Collection, outbound mail, purge and providers off
+Configuration only. Services not contacted.
+
+   INFO  Preparing database.
+
+  Creating migration table ....................................... 7.64ms DONE
+
+   INFO  Running migrations.
+
+  0001_01_01_000000_create_users_table .......................... 13.64ms DONE
+  0001_01_01_000001_create_cache_table ........................... 6.38ms DONE
+  0001_01_01_000002_create_jobs_table ........................... 17.16ms DONE
+  2026_12_21_000001_cms ......................................... 27.19ms DONE
+  2026_12_21_000002_requests ..................................... 3.10ms DONE
+  2026_12_21_000003_staff ........................................ 5.87ms DONE
+  2026_12_21_000004_management ................................... 4.57ms DONE
+  2026_12_21_000005_template_kind ................................ 1.38ms DONE
+  2026_12_21_000006_integrations ................................. 8.20ms DONE
+  2026_12_21_000007_authority .................................... 3.87ms DONE
+  2026_12_21_000008_media_details ................................ 2.01ms DONE
+  2026_12_21_000009_brand_withdrawal ............................. 1.24ms DONE
+  2026_12_21_000010_dispatch_recovery ............................ 2.27ms DONE
+  2026_12_21_000011_delivery_review .............................. 2.79ms DONE
+  2026_12_21_000012_placement_scope .............................. 2.52ms DONE
+
+
+  Migration name .............................................. Batch / Status
+  0001_01_01_000000_create_users_table ............................... [1] Ran
+  0001_01_01_000001_create_cache_table ............................... [1] Ran
+  0001_01_01_000002_create_jobs_table ................................ [1] Ran
+  2026_12_21_000001_cms .............................................. [1] Ran
+  2026_12_21_000002_requests ......................................... [1] Ran
+  2026_12_21_000003_staff ............................................ [1] Ran
+  2026_12_21_000004_management ....................................... [1] Ran
+  2026_12_21_000005_template_kind .................................... [1] Ran
+  2026_12_21_000006_integrations ..................................... [1] Ran
+  2026_12_21_000007_authority ........................................ [1] Ran
+  2026_12_21_000008_media_details .................................... [1] Ran
+  2026_12_21_000009_brand_withdrawal ................................. [1] Ran
+  2026_12_21_000010_dispatch_recovery ................................ [1] Ran
+  2026_12_21_000011_delivery_review .................................. [1] Ran
+  2026_12_21_000012_placement_scope .................................. [1] Ran
+
+Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.
+OK Isolated staging mode
+OK HTTPS origin and encrypted session
+OK PHP 8.4 and extensions
+OK PostgreSQL
+OK Private S3 configuration
+OK Redis default queue and shared cache
+OK Vite and embed loader
+OK Collection, outbound mail, purge and providers off
+PostgreSQL 17.12 migrations present
+{"invalid":0,"relationships":[]}
+{"worker_age_s":null,"scheduler_age_s":null,"queue_depth":0,"oldest_due_s":0,"oldest_processing_s":0,"failed_jobs":0,"failed_media":0,"failed_or_conflicted_operations":0,"pending_markers":0}
+Wiring only. Worker media, heartbeat and delivery unverified.
+Owner created. Remove the verifier and enroll MFA at /admin.
+Refusing bootstrap on a populated installation.
+Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.
+OK Isolated staging mode
+OK HTTPS origin and encrypted session
+OK PHP 8.4 and extensions
+OK PostgreSQL
+OK Private S3 configuration
+OK Redis default queue and shared cache
+OK Vite and embed loader
+OK Collection, outbound mail, purge and providers off
+PostgreSQL 17.12 migrations present
+{"invalid":0,"relationships":[]}
+{"worker_age_s":null,"scheduler_age_s":null,"queue_depth":0,"oldest_due_s":0,"oldest_processing_s":0,"failed_jobs":0,"failed_media":0,"failed_or_conflicted_operations":0,"pending_markers":0}
+Missing or stale scheduler_age_s
+Queued PNG conversion and FAQ publication completed. Encrypted comparison saved.
+Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.
+OK Isolated staging mode
+OK HTTPS origin and encrypted session
+OK PHP 8.4 and extensions
+OK PostgreSQL
+OK Private S3 configuration
+OK Redis default queue and shared cache
+OK Vite and embed loader
+OK Collection, outbound mail, purge and providers off
+PostgreSQL 17.12 migrations present
+{"invalid":0,"relationships":[]}
+{"worker_age_s":52,"scheduler_age_s":52,"queue_depth":0,"oldest_due_s":0,"oldest_processing_s":0,"failed_jobs":0,"failed_media":0,"failed_or_conflicted_operations":0,"pending_markers":0}
+Worker read, decryption, WebP, SVG, H.264, AAC and cache return passed.
+Recent pulses present. Confirm sustained progress, HTTPS, MFA, object privacy and retained delivery separately.
+Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.
+OK Isolated staging mode
+OK HTTPS origin and encrypted session
+OK PHP 8.4 and extensions
+OK PostgreSQL
+OK Private S3 configuration
+OK Redis default queue and shared cache
+OK Vite and embed loader
+OK Collection, outbound mail, purge and providers off
+Configuration only. Services not contacted.
+
+   INFO  Nothing to migrate.
+
+
+  Migration name .............................................. Batch / Status
+  0001_01_01_000000_create_users_table ............................... [1] Ran
+  0001_01_01_000001_create_cache_table ............................... [1] Ran
+  0001_01_01_000002_create_jobs_table ................................ [1] Ran
+  2026_12_21_000001_cms .............................................. [1] Ran
+  2026_12_21_000002_requests ......................................... [1] Ran
+  2026_12_21_000003_staff ............................................ [1] Ran
+  2026_12_21_000004_management ....................................... [1] Ran
+  2026_12_21_000005_template_kind .................................... [1] Ran
+  2026_12_21_000006_integrations ..................................... [1] Ran
+  2026_12_21_000007_authority ........................................ [1] Ran
+  2026_12_21_000008_media_details .................................... [1] Ran
+  2026_12_21_000009_brand_withdrawal ................................. [1] Ran
+  2026_12_21_000010_dispatch_recovery ................................ [1] Ran
+  2026_12_21_000011_delivery_review .................................. [1] Ran
+  2026_12_21_000012_placement_scope .................................. [1] Ran
+
+Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.
+OK Isolated staging mode
+OK HTTPS origin and encrypted session
+OK PHP 8.4 and extensions
+OK PostgreSQL
+OK Private S3 configuration
+OK Redis default queue and shared cache
+OK Vite and embed loader
+OK Collection, outbound mail, purge and providers off
+PostgreSQL 17.12 migrations present
+{"invalid":0,"relationships":[]}
+{"worker_age_s":55,"scheduler_age_s":55,"queue_depth":0,"oldest_due_s":0,"oldest_processing_s":0,"failed_jobs":0,"failed_media":0,"failed_or_conflicted_operations":0,"pending_markers":0}
+Wiring only. Worker media, heartbeat and delivery unverified.
+Same key decrypted the record. Published revision, original and WebP digests survived worker replacement.
+Deferred: SMTP, provider refusal, live data, native host, CDN and managed recovery.
+OK Isolated staging mode
+OK HTTPS origin and encrypted session
+OK PHP 8.4 and extensions
+OK PostgreSQL
+OK Private S3 configuration
+OK Redis default queue and shared cache
+OK Vite and embed loader
+OK Collection, outbound mail, purge and providers off
+PostgreSQL 17.12 migrations present
+{"invalid":0,"relationships":[]}
+{"worker_age_s":1,"scheduler_age_s":1,"queue_depth":0,"oldest_due_s":0,"oldest_processing_s":0,"failed_jobs":0,"failed_media":0,"failed_or_conflicted_operations":0,"pending_markers":0}
+Worker read, decryption, WebP, SVG, H.264, AAC and cache return passed.
+Recent pulses present. Confirm sustained progress, HTTPS, MFA, object privacy and retained delivery separately.

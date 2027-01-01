@@ -1,0 +1,3 @@
+AT-M07-01 PASS changed first action in Studio, retained independent withdrawal route after reload.
+AT-M10-01 PASS rejected formatted and plain markup, saved plain edits without losing marks or links.
+AT-M10-03 PASS H2/H3, H3/H4, H6 without skipped levels, persisted H3/H4 across reload.

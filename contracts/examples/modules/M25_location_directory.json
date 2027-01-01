@@ -1,0 +1,31 @@
+{
+  "id": "node_m25",
+  "kind": "module",
+  "type_key": "location_directory",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "cards",
+  "content": {
+    "title": {
+      "en": "Example title"
+    },
+    "locations": [
+      {
+        "id": "m25_locations_1_1",
+        "name": {
+          "en": "Example name"
+        },
+        "address": {
+          "en": "Example address"
+        }
+      }
+    ],
+    "search_enabled": true
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

@@ -1,0 +1,5 @@
+Restore verified in kemer_restore_1797884673 and [private temporary directory]. Object count 1224
+
+real	0m6.242s
+user	0m2.135s
+sys	0m1.501s

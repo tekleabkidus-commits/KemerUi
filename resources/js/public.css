@@ -1,0 +1,1083 @@
+@import "./design-presets.css";
+@import "./banner-collection.css";
+@import "./backdrop.css";
+/* Inside another website only the website has a scroll bar. Content taller than
+   its frame still scrolls by touch, wheel and keyboard. */
+html[data-embedded] {
+    scrollbar-width: none;
+}
+html[data-embedded]::-webkit-scrollbar {
+    display: none;
+}
+.cms {
+    container-type: inline-size;
+    margin: auto;
+    font:
+        1rem/1.55 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    --space: 18px;
+    --gap: 14px;
+    --primary: #2949c8;
+    --on: white;
+    --surface: white;
+    --line: #dfe4ee;
+    --alt: #eff3f9;
+}
+.cms * {
+    box-sizing: border-box;
+    min-width: 0;
+}
+.cms section {
+    padding: var(--space);
+    margin-inline: auto;
+}
+/* The frame of the promo widget has one height on phones and one from 700
+   pixels on, in every design and state. See resources/js/promo/promo.css. */
+.cms section.promo_widget {
+    container-type: inline-size;
+}
+.cms section.promo_widget > iframe {
+    display: block;
+    width: 100%;
+    height: 292px;
+    border: 0;
+    color-scheme: light;
+}
+@container (min-width: 700px) {
+    .cms section.promo_widget > iframe {
+        height: 224px;
+    }
+}
+.cms .chosen {
+    outline: 3px solid #376dff;
+    outline-offset: -3px;
+}
+.cms img,
+.cms video {
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: inherit;
+}
+.cms h2,
+.cms h3,
+.cms p {
+    margin: 0.45em 0;
+}
+.cms .row,
+.cms .columns > .structure,
+.cms .row > .structure {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--gap);
+}
+/* As many cards in a row as the space really has, on any screen. --card-min is
+   the narrowest a card of that kind may be. It grows a little with the page,
+   so a large screen shows more cards and also larger ones. */
+.cms {
+    --card-min: 240px;
+}
+.cms .collection {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, var(--item-width, var(--card-min))), 1fr)
+    );
+    gap: var(--gap);
+}
+.cms .promotion_collection {
+    --card-min: max(280px, 18cqi);
+}
+.cms .icon_navigation {
+    --card-min: max(92px, 7cqi);
+}
+.cms .icon_navigation[data-custom-design="true"] {
+    --card-min: max(104px, 8cqi);
+}
+.cms .game_showcase {
+    --card-min: max(140px, 11cqi);
+}
+.cms .image_gallery {
+    --card-min: max(160px, 18cqi);
+}
+.cms :is(.statistics, .tournament_showcase) {
+    --card-min: 150px;
+}
+/* A few pictures share the row without growing out of proportion. */
+.cms :is(.icon_navigation.grid, .cards_grid, .art_grid, .provider_logos, .image_gallery.grid)
+    :is(.collection, .kd-grid) {
+    max-inline-size: calc(
+        var(--count, 99) * (2 * var(--item-width, var(--card-min)) + var(--gap))
+    );
+}
+/* The cards of a slide that fit beside each other. */
+.cms .cms-slides {
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    gap: var(--gap);
+}
+.cms div.row,
+.cms .chips .collection,
+.cms .compact_strip .collection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.cms .tile,
+.cms .callout,
+.cms details,
+.cms .banner {
+    padding: var(--space);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+.cms a,
+.cms button,
+.cms summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 15px;
+    min-height: 44px;
+    min-inline-size: min(44px, 100%);
+    max-width: 100%;
+    font: inherit;
+    font-weight: 600;
+    background: var(--alt);
+    color: var(--module-surface-ink, inherit);
+    border-radius: 10px;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+}
+.cms .primary,
+.cms [aria-selected="true"],
+.cms [aria-current="true"] {
+    color: var(--on);
+    background: var(--primary);
+}
+.cms .inline-link {
+    display: inline;
+    min-height: 0;
+    min-inline-size: 0;
+    padding: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    text-align: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+.cms summary {
+    width: 100%;
+    justify-content: space-between;
+    background: transparent;
+}
+.cms summary:after {
+    content: "+";
+}
+.cms details[open] summary:after {
+    content: "−";
+}
+.cms :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+}
+.cms .rail .collection,
+.cms .horizontal_rail .collection {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x mandatory;
+    padding: 6px;
+}
+.cms :is(.rail, .horizontal_rail) .tile {
+    flex: none;
+    width: min(210px, 80%);
+    scroll-snap-align: start;
+}
+.cms :is(.stacked, .compact_list, .tier_list, .list) .collection {
+    grid-template-columns: 1fr;
+}
+.cms .symbol {
+    display: inline-block;
+    font-size: 1.5em;
+    width: 1.6em;
+}
+.cms .banner {
+    display: grid;
+    align-items: center;
+    gap: var(--gap);
+    overflow: hidden;
+}
+.cms .image_overlay .banner:has(img) {
+    padding: 0;
+    gap: 0;
+    color: white;
+}
+.cms .image_overlay .banner:has(img) > * {
+    grid-area: 1/1;
+    height: 100%;
+    object-fit: cover;
+}
+.cms .image_overlay .banner > div {
+    padding: var(--space);
+    display: grid;
+    align-content: center;
+    position: relative;
+}
+.cms .full_bleed,
+.cms .full_bleed .banner {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+}
+.cms .provider_logos img {
+    object-fit: contain !important;
+}
+.cms .pill a {
+    border-radius: 40px;
+}
+.cms .pill .tile,
+.cms .compact_strip .tile {
+    background: none;
+    border: none;
+    padding: 0;
+}
+.cms .compact_card,
+.cms .compact {
+    --space: 8px;
+}
+.cms .prize_hero strong {
+    display: block;
+    font-size: 1.8em;
+}
+.cms footer {
+    border-top: 1px solid var(--line);
+    margin-top: 24px;
+}
+@container (min-width:768px) {
+    .cms :is(.split, .image_left, .image_right) .banner,
+    .cms .split:not(.banner_slider) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--gap);
+    }
+    .cms .image_right .banner img {
+        order: 1;
+    }
+}
+@container (max-width:767px) {
+    .cms .columns > .structure,
+    .cms .row > .structure {
+        grid-template-columns: 1fr;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cms .fade {
+        animation: fade 0.4s ease;
+    }
+    .cms .slide {
+        animation: slide 0.4s ease;
+    }
+}
+@keyframes fade {
+    from {
+        opacity: 0.2;
+    }
+}
+@keyframes slide {
+    from {
+        transform: translateX(10px);
+    }
+}
+.cms dialog {
+    border: 0;
+    border-radius: 18px;
+    max-width: min(90%, 760px);
+    max-height: 90%;
+    overflow: auto;
+}
+.cms dialog::backdrop {
+    background: #132042a6;
+}
+.cms .masonry .collection {
+    columns: var(--item-width, var(--card-min));
+    display: block;
+}
+.cms .masonry .tile {
+    break-inside: avoid;
+}
+.cms .announcement.urgent {
+    border-inline-start: 5px solid #aa302a;
+}
+.cms .countdown time {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    font-variant-numeric: tabular-nums;
+}
+.cms .digits time small {
+    display: block;
+    font-size: max(0.875rem, 0.45em);
+}
+.cms .deadline,
+.cms :is(.support_panel, .social_strip) small {
+    display: block;
+    margin-block: 0.6em;
+}
+.cms .support_panel.compact .collection {
+    grid-template-columns: 1fr;
+}
+@container (min-width: 720px) {
+    .cms .support_panel.large_card .collection {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+.cms .digits time {
+    font-size: clamp(1rem, 6cqw, 3rem);
+    font-variant-numeric: tabular-nums;
+}
+.cms .inline h2 {
+    display: inline;
+    font-size: 1em;
+    margin-right: 10px;
+}
+.cms .card,
+.cms .large_card,
+.cms .benefits {
+    background: var(--alt);
+    border-radius: 18px;
+}
+.cms .single_strip .collection {
+    display: flex;
+    flex-wrap: wrap;
+}
+.cms .chips a,
+.cms .pills button {
+    border-radius: 36px;
+}
+.cms .underline button {
+    border-bottom: 3px solid currentColor;
+    border-radius: 0;
+}
+.cms .tabs [role="tab"][aria-selected="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+    text-decoration: underline;
+}
+.cms .tabs .empty-panel:not(:only-child) {
+    display: none;
+}
+.cms .tabs [role="tablist"][aria-orientation="vertical"] {
+    flex-direction: column;
+}
+.cms table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.cms :is(th, td) {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+.cms .links .row a {
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+}
+.cms input:not([type="checkbox"]),
+.cms textarea,
+.cms select {
+    font: inherit;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.cms label {
+    display: block;
+    margin: 12px 0;
+}
+.cms .podium .tile:first-child,
+.cms .featured .tile:first-child {
+    background: var(--alt);
+    font-size: 1.25em;
+}
+.cms .large h3 {
+    font-size: 2em;
+}
+.cms .table .collection {
+    grid-template-columns: 1fr;
+}
+.cms .table .tile,
+.cms .strip .collection {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    flex-wrap: wrap;
+}
+@container (min-width:768px) {
+    .cms .two_column form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--gap);
+    }
+}
+.cms dialog.bottom_sheet {
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+    width: 100%;
+}
+.cms dialog.side_drawer {
+    margin: 0 0 0 auto;
+    width: min(90%, 430px);
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+}
+.cms .sticky_actions:has(.row) {
+    position: sticky;
+    bottom: var(--offset);
+    z-index: 2;
+    background: var(--surface);
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -5px 25px #0001;
+    max-height: 40dvh;
+    overflow: auto;
+}
+.cms .sticky_actions:not(:has(.row)) {
+    display: none;
+}
+.cms .sticky_actions.top:has(.row) {
+    top: var(--offset);
+    bottom: auto;
+    padding-top: calc(12px + env(safe-area-inset-top));
+}
+.cms .sticky_actions.floating:has(.row) {
+    width: fit-content;
+    margin: 0 12px 10px auto;
+    border-radius: 24px;
+}
+.cms :focus-visible {
+    scroll-margin-block: 42dvh;
+}
+.cms .payment_actions.two_buttons .collection {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.cms :is(.two_buttons, .stacked) .tile > a {
+    display: flex;
+    justify-content: center;
+}
+.cms .highlight {
+    background: var(--alt);
+    font-weight: 700;
+}
+.cms :is(.announcement, .rich_text).warning {
+    border-inline-start: 5px solid #ab6210;
+}
+.cms :is(.announcement, .rich_text).success {
+    border-inline-start: 5px solid #247140;
+}
+.cms :is(.announcement, .rich_text).information {
+    border-inline-start: 5px solid var(--primary);
+}
+.cms .video video {
+    max-height: 78dvh;
+    background: #111;
+    object-fit: contain;
+}
+.cms .video video + button {
+    margin-block-start: 0.5em;
+}
+.cms .video video + button[aria-pressed="true"] {
+    text-decoration: underline;
+}
+.cms .video.poster video {
+    width: 100%;
+    aspect-ratio: 16/9;
+    object-fit: contain;
+}
+.cms .step_guide.compact li {
+    margin-block: 0.4em;
+}
+.cms .step_guide.compact li h3 {
+    margin-block: 0.2em;
+}
+.cms .agent_directory.featured .tile:first-child {
+    grid-column: 1/-1;
+}
+.cms .image_gallery .gallery-frame {
+    display: grid;
+    border-radius: inherit;
+    background: var(--alt);
+    color: var(--ink, #17243c);
+}
+.cms .image_gallery .gallery-frame > * {
+    grid-area: 1 / 1;
+}
+.cms .image_gallery .gallery-frame[data-failed="true"] img {
+    visibility: hidden;
+}
+.cms .image_gallery .gallery-frame [role="status"] {
+    place-self: center;
+    padding: 0.25em;
+}
+.cms .image_gallery dialog[open] {
+    width: min(90%, 760px);
+}
+.cms .image_gallery dialog .gallery-frame {
+    margin-top: 0.5em;
+}
+.cms .image_gallery .thumbnail {
+    padding: 0;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+}
+.cms :is(.results_feed, .leaderboard).table .tile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.cms .tile {
+    max-inline-size: min(100%, var(--item-width, 100%));
+}
+.cms :is(.rail, .horizontal_rail) .tile {
+    width: min(var(--item-width, 210px), 80%);
+}
+.cms [data-stacking="horizontal"] .collection {
+    display: flex;
+    overflow-x: auto;
+}
+.cms [data-stacking="horizontal"] .tile {
+    flex: 0 0 min(var(--item-width, 210px), 90%);
+}
+.cms [data-stacking="vertical"] :is(.collection, .kd-grid, ol) {
+    display: grid;
+    grid-template-columns: 1fr;
+}
+.cms [data-stacking="vertical"] .tile {
+    width: 100%;
+}
+.cms .faq .question {
+    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-block: 0.25rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.cms .faq .question + div:not([hidden]) {
+    padding: 0.75rem 1rem;
+}
+.cms .step_guide.cards ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
+    gap: var(--gap, 1rem);
+    padding: 0;
+}
+.cms .step_guide.cards li {
+    list-style-position: inside;
+    padding: var(--space, 1rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.8rem;
+}
+.cms .step_guide li::marker {
+    font-weight: bold;
+}
+.cms .hero .banner {
+    overflow: visible;
+    position: relative;
+}
+.cms .hero .banner > div {
+    border-radius: inherit;
+}
+.cms .banner-description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.cms .hero.image_only .banner > div:not(:has(.row)) {
+    position: absolute;
+}
+.cms :is(.hero, .banner_slider)[data-stacking="vertical"] .banner {
+    grid-template-columns: minmax(0, 1fr);
+}
+.cms .hero.image_overlay .banner:has(img) > div > div:first-child {
+    text-shadow:
+        0 1px 4px #000,
+        0 0 2px #000;
+}
+.cms :is(.hero, .banner_slider) .secondary {
+    background: var(--surface);
+    color: var(--primary);
+    border: 1px solid currentColor;
+}
+.cms :is(.hero, .banner_slider) .text {
+    background: transparent;
+    text-decoration: underline;
+}
+.cms :is(.hero, .banner_slider) .banner :focus-visible {
+    outline: 3px solid var(--primary);
+    box-shadow: 0 0 0 6px var(--surface);
+    outline-offset: 0;
+}
+
+.cms .banner_slider [aria-roledescription="carousel"] > .row {
+    justify-content: center;
+    padding-block: 10px;
+}
+.cms .banner_slider [aria-roledescription="carousel"] button {
+    min-width: 44px;
+}
+.cms .banner_slider.full_bleed .banner > div {
+    padding-inline: var(--space);
+    padding-bottom: var(--space);
+}
+.cms .banner_slider .banner > div:has(> div:empty):not(:has(.row)) {
+    display: none;
+}
+.cms .banner_slider.split .banner:not(:has(h2, h3, h4, p, a)) {
+    grid-template-columns: 1fr;
+}
+.cms .icon_navigation .tile {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+.cms .icon_navigation :is(a, button) {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 4px;
+    text-align: center;
+}
+.cms .icon_navigation.pill .collection {
+    display: flex;
+    flex-wrap: wrap;
+}
+.cms .icon_navigation.pill :is(a, button) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    padding-inline: 14px;
+    border-radius: 2em;
+}
+.cms .icon_navigation.pill :is(a, button) > span:nth-child(2) {
+    flex: 1 1 7em;
+}
+.cms .icon_navigation.grid .collection {
+    gap: min(var(--gap), 2cqi);
+}
+.cms .icon_navigation .symbol,
+.cms .icon_navigation .symbol img {
+    max-width: 100%;
+}
+.cms .icon_navigation .symbol img {
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+/* Fast Games uses both square and landscape source images. */
+.cms .game-icon {
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+    background: #0b1523;
+}
+.cms .icon_navigation .symbol .game-icon img {
+    aspect-ratio: 3 / 2;
+    height: 100%;
+}
+.cms .icon_navigation .tile .symbol:has(.game-icon) {
+    width: 5em;
+    border-radius: 8px;
+}
+.cms .icon_navigation.grid .tile:has(.game-icon) :is(a, button) {
+    justify-content: flex-start;
+}
+.cms .icon_navigation .tile:has(.game-icon) [aria-hidden="true"] {
+    max-width: 100%;
+}
+.cms .kd-navigation .game-icon {
+    position: absolute;
+    inset: 0;
+}
+.cms .icon_navigation .kd-treatment-circle .symbol .game-icon img {
+    aspect-ratio: 1;
+}
+.cms .icon_navigation .kd-rail:has(.game-icon) .kd-controls button {
+    width: auto;
+    height: auto;
+    padding: 8px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+}
+.cms .icon_navigation .kd-rail:has(.game-icon) .kd-controls button:disabled {
+    opacity: 0.45;
+}
+.cms .icon_navigation:is(.grid, .pill) > nav:has(.game-icon) {
+    overflow: clip;
+}
+.cms .icon_navigation.grid .kd-grid:has(.game-icon) {
+    gap: min(12px, 2cqi);
+}
+.cms .icon_navigation .kd-grid:has(.game-icon) .kd-navigation {
+    max-width: 100%;
+    margin-inline: auto;
+}
+.cms .icon_navigation .kd-grid:has(.game-icon) .kd-nav-stage {
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+.cms .icon_navigation .kd-grid:has(.game-icon) .kd-treatment-full_image .kd-nav-stage {
+    aspect-ratio: 130 / 92;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-rail-item {
+    max-width: 100%;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-navigation {
+    width: auto;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button) {
+    flex-flow: row wrap;
+    border: 1px solid #7193ae55;
+    border-radius: 2em;
+    padding: 5px 14px 5px 6px;
+    gap: 8px;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-nav-label {
+    flex: 0 1 auto;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-nav-stage {
+    width: 52px;
+}
+.cms .icon_navigation.pill .kd-grid:has(.game-icon) .kd-treatment-full_image .kd-nav-stage {
+    width: 74px;
+}
+.cms .promotion_collection .promotion {
+    display: grid;
+    gap: var(--gap);
+    align-items: center;
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+.cms .promotion_collection .promotion img {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+.cms .promotion_collection .promotion img[hidden] {
+    display: none;
+}
+@container (min-width: 600px) {
+    .cms .compact_list .promotion:has(img:not([hidden])) {
+        grid-template-columns: minmax(100px, 32%) 1fr;
+    }
+}
+.cms .game_showcase .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5em;
+    padding: 10px;
+}
+.cms .game_showcase .tile :is(a, button) {
+    width: 100%;
+    margin-block-start: auto;
+    padding-inline: 6px;
+}
+.cms .game_showcase small {
+    padding: 0.2em 0.65em;
+    border-radius: 1em;
+    background: var(--alt);
+}
+.cms .rail-controls {
+    justify-content: flex-end;
+    margin-block-end: 0.75em;
+}
+.cms .tournament_showcase .collection {
+    margin-block: 1em;
+    grid-template-columns: 1fr;
+}
+.cms .tournament_showcase strong {
+    font-variant-numeric: tabular-nums;
+}
+.cms .tournament_showcase .prize-summary img {
+    border-radius: 12px;
+}
+.cms .prize_hero .tile:first-child {
+    grid-column: 1 / -1;
+    background: var(--alt);
+    text-align: center;
+}
+.cms .prize_hero .tile:not(:first-child) strong {
+    font-size: 1.1em;
+}
+.cms :is(.compact_card, .tier_list).tournament_showcase .tile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 1em;
+    padding-block: 0.55em;
+}
+.cms .tier_list.tournament_showcase .collection {
+    gap: 0;
+}
+.cms .tier_list.tournament_showcase .tile {
+    border: none;
+    border-block-end: 1px solid var(--line);
+    border-radius: 0;
+}
+.cms .prize-terms {
+    white-space: pre-line;
+}
+@container (min-width: 650px) {
+    .cms .prize_hero .collection {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
+    }
+    .cms .tournament_showcase .prize-summary:has(img) {
+        display: grid;
+        grid-template-columns: 44% 1fr;
+        align-items: center;
+        gap: var(--gap);
+    }
+    .cms .compact_card .prize-summary:has(img) {
+        grid-template-columns: 25% 1fr;
+    }
+}
+.cms .payment_actions .tile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.cms .payment_actions .tile > :is(a, .primary, .secondary) {
+    flex: 1 1 9em;
+    gap: 0.5em;
+    text-align: center;
+}
+.cms .payment_actions .tile .symbol {
+    flex-shrink: 0;
+}
+.cms .payment_actions .secondary {
+    border: 1px solid currentColor;
+}
+.cms .payment_actions.compact_strip .tile {
+    flex: 1 1 12em;
+}
+.cms .payment_actions dialog {
+    max-inline-size: min(36rem, 94%);
+    max-block-size: 85dvh;
+    overflow: auto;
+}
+.cms .rich_text .prose {
+    max-inline-size: 70ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.cms .rich_text .prose :is(ul, ol) {
+    padding-inline-start: 1.5em;
+}
+.cms .rich_text .tone-label {
+    display: block;
+    font-size: 0.92em;
+}
+.cms .rich_text.callout {
+    margin-block: 0.6em;
+    background: var(--alt);
+}
+@container (min-width: 768px) {
+    .cms .rich_text.split {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: 2em;
+    }
+    .cms .rich_text.split .prose:only-child {
+        grid-column: 1 / -1;
+    }
+}
+
+.cms .tabs [role="tablist"][aria-orientation="horizontal"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px;
+}
+.cms .tabs [role="tab"] {
+    flex-shrink: 0;
+    max-inline-size: 100%;
+}
+.cms .comparison_table .tile .highlight {
+    padding: 0.4em;
+    border-inline-start: 3px solid currentColor;
+}
+.cms .app_download canvas {
+    display: block;
+    margin-block: 1em;
+}
+.cms .app_download.split > :only-child {
+    grid-column: 1/-1;
+}
+.cms .legal.full .prose {
+    max-inline-size: 68ch;
+    line-height: 1.65;
+}
+.cms .legal.compact .prose p {
+    margin-block: 0.5em;
+}
+.cms .legal.links .row {
+    gap: 1em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cms .metric-enter {
+        animation: metric-enter 300ms ease-out;
+    }
+    @keyframes metric-enter {
+        from {
+            opacity: 0.6;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+}
+.cms :is(.agent_directory, .location_directory) input {
+    max-width: 100%;
+}
+
+/* Keep top-layer dialogs and native controls on the same resolved theme. */
+.cms dialog,
+.cms form input:not([type="checkbox"]),
+.cms form select,
+.cms form textarea {
+    color: var(--module-surface-ink, inherit);
+    background-color: var(--surface);
+}
+.cms form :is(input:not([type="checkbox"]), select, textarea) {
+    border-color: currentColor;
+    min-block-size: 44px;
+}
+.cms form [aria-invalid="true"] {
+    border-width: 2px;
+    border-style: dashed;
+}
+.cms form :disabled {
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+    cursor: not-allowed;
+}
+.cms :is(dialog, form) button:enabled:hover {
+    text-decoration: underline;
+}
+.cms :is(dialog, form) :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 0;
+    box-shadow: 0 0 0 6px #101828;
+}
+@media (forced-colors: active) {
+    .cms :is(dialog, form) :focus-visible {
+        outline-color: Highlight;
+    }
+}
+
+
+/* Custom preset containers keep the legacy collection wrappers neutral. */
+.cms .icon_navigation[data-custom-design=true]>nav{border-radius:18px;padding:8px;background:var(--kd-bg,#142a3e);color:var(--kd-ink,#dceaf7);border:1px solid #7193ae55}
+.cms :is(.payment_actions,.social_strip)[data-custom-design=true] .collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.cms :is(.payment_actions,.social_strip)[data-custom-design=true] .tile{display:block;border:0;background:transparent;padding:0;min-width:0}
+.cms .sticky_actions[data-custom-design=true] .row>span{flex:1 1 auto;min-width:0;max-width:100%}
+.cms .sticky_actions[data-custom-design=true].floating .row{padding:0;background:transparent;border:0;box-shadow:none}
+.cms .icon_navigation[data-custom-design=true] .kd-navigation :is(a,button){gap:12px;padding:12px 5px;background:var(--kd-bg,transparent);color:inherit}
+.cms .kd-countdown .kd-countdown-copy>a{background:var(--kd-accent,#d8c2ef);color:var(--kd-button-ink,#322241)}
+
+/* Explicit module backgrounds apply to the outer surface only. A banner
+   paints an extra panel, and a popup's visible panel is a top-layer dialog. */
+.cms :is(.hero, .banner_slider)[data-module-background] .banner {
+    background: transparent;
+}
+.cms .popup[data-module-background] > dialog {
+    background-color: var(--kd-bg);
+    color: inherit;
+}
+.cms .sticky_actions[data-module-background="transparent"]:has(.row) {
+    box-shadow: none;
+}
+.cms .countdown[data-module-background="transparent"] .kd-countdown {
+    color: inherit;
+}
+/* The theme still supplies the fill for controls and individual cards.
+   Keep their foreground readable on a contrasting module background. */
+.cms :is(.tile, .highlight, .callout:not(section), .step_guide.cards li, .game_showcase small) {
+    color: var(--module-surface-ink, inherit);
+}
+.cms :is(.hero, .banner_slider)[data-module-background] .text {
+    color: inherit;
+}
+.cms [data-custom-design][data-module-background="transparent"] :is(.kd-promotion, .kd-action) {
+    --kd-bg: initial;
+}
+/* A tab's content can include other modules with independent settings. */
+.cms .tabs[data-module-background] > [role="tabpanel"] {
+    --kd-bg: initial;
+    --kd-ink: initial;
+    --module-surface-ink: initial;
+}
+
+/* A chosen M03 surface belongs to the whole section, including the spaces
+   between cards. Leave the artwork, badges and focus rings intact. */
+.cms .icon_navigation[data-module-background] > nav,
+.cms .icon_navigation[data-module-background] .tile,
+.cms .icon_navigation[data-module-background] .kd-navigation,
+.cms .icon_navigation[data-module-background] :is(.tile, .kd-navigation) :is(a, button, .kd-nav-disabled) {
+    background: transparent;
+    color: inherit;
+}
+.cms .icon_navigation[data-module-background="transparent"] > nav,
+.cms .icon_navigation[data-module-background="transparent"].pill .kd-grid:has(.game-icon) .kd-navigation :is(a, button) {
+    border-color: transparent;
+}
+
+/* Keep horizontal scrolling native on touch devices without displaying
+   editing chrome. Page, dialog and other vertical scrollbars are unaffected. */
+.cms[data-live] :is(.kd-viewport, .collection, [role="tablist"][aria-orientation="horizontal"]) {
+    scrollbar-width: none;
+}
+.cms[data-live] :is(.kd-viewport, .collection, [role="tablist"][aria-orientation="horizontal"])::-webkit-scrollbar {
+    display: none;
+}
+.cms[data-live] :is(.kd-viewport, .collection, .cms-carousel) {
+    -webkit-user-drag: none;
+}
+.cms[data-live] [data-dragging] {
+    scroll-snap-type: none;
+    user-select: none;
+    cursor: grabbing;
+}
+
+/* Allow a larger number face to grow instead of clipping animated digits.
+   The original preset geometry stays in place when no override is set. */
+.cms .kd-countdown[data-design] .kd-number[data-text-role="value"] {
+    min-width: 2em;
+    min-height: 1.6em;
+    line-height: max(1.55em, 47px);
+}
+.cms .kd-countdown .kd-clock-unit:has([data-text-role]) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}

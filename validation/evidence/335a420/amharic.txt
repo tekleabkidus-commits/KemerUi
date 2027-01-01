@@ -1,0 +1,12 @@
+Checking Shared modules
+Checking Standard footers
+Checking Pages
+Checking server validation
+Studio review at 200% root 320 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 360 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 390 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 430 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 768 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 1024 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Studio review at 200% root 1440 { overflow: 0, minWidth: 100, minHeight: 64, motion: true }
+Amharic-only brand, three lists 25+2, nested missing translation focus, last-window Follow and selected footer, saved and published, standalone and embed requested en resolved am, seven widths 200% root, English restored.

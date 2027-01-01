@@ -1,0 +1,9 @@
+OPS-006 local cloud Debian amd64 (provider region unavailable), loopback, 4 PHP CLI servers, PostgreSQL, local private disk, no CDN. Published bilingual M01 image_left linked page, 720x1080 deterministic textured mobile source. Percentiles p50/p75/p95/max.
+First HTTP access per process (OS and DB caches uncontrolled) ms [ 515.047, 530.333, 843.973, 843.973 ] HTML bytes 5208
+Warm requests 120 concurrent 1 ms [ 230.934, 241.76, 299.74, 436.314 ] requests/s 4.2
+Warm requests 120 concurrent 4 ms [ 347.234, 440.457, 518.143, 763.264 ] requests/s 11.3
+Warm requests 120 concurrent 12 ms [ 1015.874, 1322.642, 1740.14, 1878.974 ] requests/s 11.6
+Chromium 156.0.8078.79 390x844 CSS px DPR 2, 2x CPU slowdown, 80 ms latency 10/2 Mbps, fresh context and disabled HTTP cache per navigation. LCP sampled after image decode + fonts + 600 ms.
+en n=7 LCP ms [ 1560, 1672, 1800, 1800 ] layout shift sum [ 0, 0, 0, 0 ] media bytes [ 408896, 408896, 408896, 408896 ]
+am n=7 LCP ms [ 1672, 1728, 1816, 1816 ] layout shift sum [ 0, 0, 0, 0 ] media bytes [ 408896, 408896, 408896, 408896 ]
+gzip -9 loader bytes 1982 public JS bytes 90925

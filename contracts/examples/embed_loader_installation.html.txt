@@ -1,0 +1,18 @@
+<!-- SYNTHETIC CONTRACT EXAMPLE. The .example delivery service is not deployed.
+     Each published page has its own line. Paste it where the page should appear.
+     The website must be listed under Share, Allowed websites. -->
+<script async src="https://cms.example/embed/v1/loader.js?page=2f7c0c1e-0000-4000-8000-000000000001"></script>
+
+<!-- A shared section has its own line too. -->
+<script async src="https://cms.example/embed/v1/loader.js?section=2f7c0c1e-0000-4000-8000-000000000002"></script>
+
+<!-- Sites that manage their own elements can load the script once and mark each
+     place instead. Keep instance IDs unique. Remove an element to unmount it. -->
+<div
+  data-modular-cms
+  data-page-id="2f7c0c1e-0000-4000-8000-000000000001"
+  data-placement-id="placement_example"
+  data-instance-id="instance_example_1"
+></div>
+<script async src="https://cms.example/embed/v1/loader.js"></script>
+<!-- Never paste administrative sessions, private previews or provider tokens here. -->

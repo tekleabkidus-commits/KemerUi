@@ -1,0 +1,9 @@
+4430d796ab355716387949b54e736383e0682e62
+c6b08bc0f773f300287be7291933b2150f949f37
+c224f8e67f9f35a75c8cd398888ff0da938966ba39947c4882a1ce48999e5961  composer.lock
+3b35ec141ef5eaae1a5f623a61887651086402d40efe63c98ac8225795fdcc65  package-lock.json
+✓ 2306 modules transformed.
+public/build/assets/public-BY6bhnkq.js                                        4.05 kB │ gzip:  1.91 kB
+public/build/assets/admin-CD9V8keO.js                                       231.17 kB │ gzip: 61.33 kB
+public/build/assets/public-CqdijZoC.js                                      279.84 kB │ gzip: 90.39 kB
+✓ built in 987ms

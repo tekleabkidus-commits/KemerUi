@@ -1,0 +1,18 @@
+stacked en focused summary to rejected option with localized description. Seven widths with 40px module text.
+M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.
+AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message
+AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement
+stacked am focused summary to rejected option with localized description. Seven widths with 40px module text.
+T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.
+two_column en focused summary to rejected option with localized description. Seven widths with 40px module text.
+M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.
+AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message
+AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement
+two_column am focused summary to rejected option with localized description. Seven widths with 40px module text.
+T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.
+compact en focused summary to rejected option with localized description. Seven widths with 40px module text.
+M26 keyboard: focused summary linked to rejected option and referenced a visible field error. Assistive technology pending.
+AT-M26-01 PASS rejected unknown option with HTTP 422, visible error and no success message
+AT-M26-02 PASS lost response after durable acceptance, unchanged retry body and key, identical receipt and single acknowledgement
+compact am focused summary to rejected option with localized description. Seven widths with 40px module text.
+T-FORM-02 browser check passed for English and Amharic select labels with the same key. Two logical submissions produced two stored receipts.

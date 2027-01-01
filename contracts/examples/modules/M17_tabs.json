@@ -1,0 +1,106 @@
+{
+  "id": "node_m17",
+  "kind": "module",
+  "type_key": "tabs",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "underline",
+  "content": {
+    "tabs": [
+      {
+        "id": "m17_tabs_1_1",
+        "label": {
+          "en": "Example label"
+        },
+        "child_ids": [
+          "node_m17_child_1"
+        ]
+      },
+      {
+        "id": "m17_tabs_2_2",
+        "label": {
+          "en": "Example label"
+        },
+        "child_ids": [
+          "node_m17_child_2"
+        ]
+      }
+    ],
+    "initial_tab_id": "m17_tabs_1_1",
+    "activation": "manual"
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [],
+  "children": [
+    {
+      "id": "node_m17_child_1",
+      "kind": "module",
+      "type_key": "rich_text",
+      "schema_version": "1.0",
+      "renderer_version": "renderer-example-1",
+      "variant": "plain",
+      "content": {
+        "body": {
+          "en": {
+            "type": "doc",
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Synthetic tab 1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "tone": "neutral"
+      },
+      "style": {},
+      "responsive": {},
+      "visibility": {
+        "enabled": true
+      },
+      "actions": []
+    },
+    {
+      "id": "node_m17_child_2",
+      "kind": "module",
+      "type_key": "rich_text",
+      "schema_version": "1.0",
+      "renderer_version": "renderer-example-1",
+      "variant": "plain",
+      "content": {
+        "body": {
+          "en": {
+            "type": "doc",
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Synthetic tab 2"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "tone": "neutral"
+      },
+      "style": {},
+      "responsive": {},
+      "visibility": {
+        "enabled": true
+      },
+      "actions": []
+    }
+  ]
+}

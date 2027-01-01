@@ -1,0 +1,31 @@
+{
+  "id": "node_m11",
+  "kind": "module",
+  "type_key": "image_gallery",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "grid",
+  "content": {
+    "items": [
+      {
+        "id": "m11_items_1_1",
+        "image": {
+          "asset_id": "asset_m11_items_1",
+          "variant_id": "variant_m11_items_1",
+          "kind": "image",
+          "alt": {
+            "en": "Synthetic image reference"
+          }
+        }
+      }
+    ],
+    "lightbox": false,
+    "desktop_columns": 3
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": []
+}

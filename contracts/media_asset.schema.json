@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.example/contracts/media_asset.schema.json",
+  "title": "Media processing and retirement state",
+  "description": "Self-contained extraction aligned with OpenAPI 3.1. Synthetic fixtures demonstrate shape only.",
+  "x-document-status": "SPECIFICATION_ONLY_NOT_IMPLEMENTED",
+  "$ref": "#/$defs/Media",
+  "$defs": {
+    "Media": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "brand_id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "filename": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "uploading",
+            "validating",
+            "processing",
+            "ready",
+            "rejected",
+            "failed"
+          ]
+        },
+        "detected_type": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "etag": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "size_bytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "icon",
+                  "video",
+                  "caption"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "kind",
+              "size_bytes"
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "caption"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "width": false,
+                    "height": false
+                  }
+                },
+                "else": {
+                  "required": [
+                    "width",
+                    "height"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "rejection_code": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "usage": {
+          "type": "string",
+          "enum": [
+            "image",
+            "icon",
+            "video",
+            "caption"
+          ]
+        },
+        "archived_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Retirement marker separate from processing status."
+        },
+        "processing_error_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "brand_id",
+        "filename",
+        "status",
+        "version",
+        "etag",
+        "variants",
+        "usage"
+      ],
+      "description": "Processing status is independent of archived_at. Uploaded is an event; quarantine is a storage zone. Captions have no image dimensions."
+    }
+  }
+}

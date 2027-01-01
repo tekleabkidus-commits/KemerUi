@@ -1,0 +1,23 @@
+{
+  "id": "dataset_snapshot_m22_example",
+  "dataset_id": "dataset_m22_synthetic",
+  "source_draft_version": 1,
+  "content": {
+    "kind": "results",
+    "records": [
+      {
+        "id": "row_result_example",
+        "public_alias": "Synthetic participant",
+        "event_label": {
+          "en": "Synthetic demonstration event"
+        },
+        "event_at": "2026-12-21T09:00:00Z",
+        "amount": "0.00",
+        "currency": "ETB",
+        "observed_at": "2026-12-21T09:00:00Z"
+      }
+    ]
+  },
+  "approved_at": "2026-12-21T09:00:00Z",
+  "approved_by": "user_example"
+}

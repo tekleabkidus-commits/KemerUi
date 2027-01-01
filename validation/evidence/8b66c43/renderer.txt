@@ -1,0 +1,5 @@
+Baseline assets/public-DoeQRPXP.js 1 retained releases, standalone and embed, stable revisions, shared update and footer, no unrelated draft
+Upgrade assets/public-2-EwWcLt.js 2 retained releases, standalone and embed, stable revisions, shared update and footer, no unrelated draft
+Application rollback with expanded schema assets/public-DoeQRPXP.js 2 retained releases, standalone and embed, stable revisions, shared update and footer, no unrelated draft
+Return to candidate assets/public-2-EwWcLt.js 2 retained releases, standalone and embed, stable revisions, shared update and footer, no unrelated draft
+T-OPS-03 PASS isolated PHP and renderer switch on the same origin with PostgreSQL and retained private storage.
