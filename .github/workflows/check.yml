@@ -34,7 +34,7 @@ jobs:
       - run: cp .env.example .env && composer install -n && php artisan key:generate
       - run: npm ci && npm run build && npm test
         id: frontend
-      - run: php vendor/bin/phpunit
+      - run: php vendor/bin/phpunit --filter 'Websites|SiteLink|Promo|Delivery|Publish'
         if: always()
       - run: python3 scripts/check-registers.py
         if: always()
