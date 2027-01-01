@@ -1,5 +1,5 @@
 import http from 'http';import fs from 'fs';import path from 'path';import {createRequire} from 'module';
-const require=createRequire(process.env.MODS+'/');const ts=require('typescript');
+
 const R=process.env.REPO+'/resources/js/';
 export const tr=f=>ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{target:'ES2022',module:'ESNext'}}).outputText.replace(/^import "\.\/.*css";$/mg,'').replace(/import words from "[^"]+";/,()=>'const words='+fs.readFileSync(process.env.REPO+'/contracts/promo_personal.json','utf8')+';').replace(/from "(\.[^"]+)"/g,(m,p)=>/\?raw$/.test(p)?m:`from "${p}.js"`);
 const doc=()=>JSON.parse(fs.readFileSync(process.env.REPO+'/contracts/promo_defaults.json','utf8'));
@@ -11,14 +11,14 @@ export async function kemer(port){
   const views=L.map(l=>({kind:'live',id:'id-'+l[0],code:l[0],amount:100,rule:D.rules[0].text,ends_at:iso(l[2]),design:des(l[3]||'ticket')}));
   const t=[...L.map(l=>l[2]),...(x?[x[1]]:[])];
   return {L,s:{now:iso(n),changes_at:t.length?iso(Math.min(...t)):null,empty,idle,views,view:views[0]||idle,own:!!test||mine.some(m=>/wait|fail|deposit/.test(m.state)&&Date.parse(m.ends_at)>n),show_end:true,redeem:{mode:D.redeem.mode,url:D.redeem.url,open:D.redeem.open}}}};
- http.createServer(async(q,r)=>{let body='';for await(const c of q)body+=c;body=new URLSearchParams(body);const u=new URL(q.url,A),p=u.pathname;const h={'access-control-allow-origin':'*','cache-control':'no-store'};
+ http.createServer(async(q,r)=>{let body='';for await(const c of q)body+=c;body=new URLSearchParams(body);const u=new URL(q.url,A),p=u.pathname;const h={'access-control-allow-origin':'*','referrer-policy':'no-referrer','cache-control':'no-store'};
   const send=(t,b,c=200)=>{r.writeHead(c,{...h,'content-type':t});r.end(b)};
-  if(p.startsWith('/js/')){const f=R+p.slice(4);return p.endsWith('.js')?send('text/javascript',tr(f.replace(/\.js$/,'.ts'))):p.endsWith('.css')?send('text/css',fs.readFileSync(f)):send('font/woff2',fs.readFileSync(f))}
+  if(p.startsWith('/js/')){const f=R+p.slice(4);return p.endsWith('.js')?send('text/javascript',fs.readFileSync(process.env.REPO+'/mo/js/'+p.slice(4),'utf8')):p.endsWith('.css')?send('text/css',fs.readFileSync(f)):send('font/woff2',fs.readFileSync(f))}
   const k=p.split('/').pop(),{L,s}=now(),n=D.notices[0];
   if(k==='state')return send('application/json',JSON.stringify({now:s.now,own:s.own,popups:[...(n.enabled?[{id:'n1',once:false,page:'/notice/support',info:'support'}]:[]),...(L.length?[{id:'id-'+[...L].sort((a,b)=>b[1]-a[1])[0][0],once:D.settings.popup==='new_code',page:'/popup',codes:L.map(l=>'id-'+l[0])}]:[])],code:L[0]?L[0][0]:null,codes:L.map(l=>l[0]),form:D.redeem,redeem:D.redeem.mode==='site'?D.redeem:null}));
   if(k==='player'){log.push('player '+body.get('player'));const T=test&&test[1]===body.get('player');return send('application/json',JSON.stringify({...s,...(T?{tests:[test[0]],test_notices:[],views:[{kind:'live',test:true,id:'id-'+test[0],code:test[0],amount:10,rule:null,ends_at:iso(Date.now()+36e5),design:des('cash')},...s.views]}:{}),mine:mine.filter(m=>m.player===body.get('player')&&/wait|fail|deposit/.test(m.state)&&Date.parse(m.ends_at)>Date.now()),done:done.filter(d=>d[0]===body.get('player')&&!/fail|deposit/.test(d[2])).map(d=>'id-'+d[1]),refused:mine.filter(m=>m.player===body.get('player')&&m.state==='fail').map(m=>m.id).concat(done.filter(d=>d[0]===body.get('player')&&d[2]==='fail').map(d=>'id-'+d[1]))}))}
   if(k==='redeemed'){log.push('redeemed '+[...body.values()].join(' '));const c=body.get('code').toLowerCase();for(const m of mine)if(m.code.toLowerCase()===c)m.state=body.get('result');for(const l of codes)if(l[0].toLowerCase()===c)done.push([body.get('player'),l[0],body.get('result')]);return send('text/plain','',204)}
-  if(k==='count')return send('text/plain','',204);
+  if(k==='count')console.log('COUNT from',q.headers.origin,(q.headers['user-agent']||'').slice(13,60));if(k==='count')return send('text/plain','',204);
   if(k==='view')return send('application/json',JSON.stringify(s));
   const infos=n.enabled&&/support/.test(u.search+p)?[{name:'support',kind:'notice',image:null,design:null,note:n.note,background:n.background,button:n.has_button?{text:n.button,url:n.url}:null}]:[];if(k==='popup'&&!L.length&&!infos.length||/notice/.test(p)&&!infos.length)return send('text/html','gone',410);
   s.infos=infos;

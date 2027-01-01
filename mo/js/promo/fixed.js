@@ -1,0 +1,47 @@
+/**
+ * The short lines that every card has around the words of its design. A brand
+ * can write its own in Promo codes › Settings. An empty one keeps the line here.
+ * The keys are also listed in the promo contract.
+ */
+export const fixed = {
+    bonus: "ቦነስ",
+    ends: "የሚያበቃው በ",
+    starts: "ይጀምራል",
+    days: "ቀን",
+    hours: "ሰዓት",
+    minutes: "ደቂቃ",
+    seconds: "ሰከንድ",
+    copy: "ኮፒ",
+    copy_done: "ኮፒ ሆኗል",
+    copy_hand: "ኮዱን ይጫኑ",
+    enter: "ኮዱን ማስገቢያ",
+    load: "በማስገባት ላይ…",
+    ok: "ተሳክቷል!",
+    ok_line: "ቦነስዎ ገብቷል።",
+    used: "ይህን ኮድ አስቀድመው ተጠቅመዋል።",
+    expired: "ይህ ኮድ አብቅቷል።",
+    fail: "ኮዱ አልሰራም።",
+    fail_line: "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።",
+    deposit: "መጀመሪያ {amount} ብር ዲፖዚት ያድርጉ።",
+    deposit_line: "ከዚያ ተመልሰው ቦነስዎን ይውሰዱ።",
+    deposit_go: "ዲፖዚት ያድርጉ",
+    login: "መጀመሪያ ይግቡ።",
+    login_line: "ከገቡ በኋላ እንደገና «ስጠኝ» ይጫኑ።",
+    site: "ውጤቱን በድረ ገጹ መስኮት ይመልከቱ።",
+    copied: "ኮዱ ኮፒ ተደርጓል።",
+    copied_line: "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።",
+    manual: "ኮዱን ተጭነው ኮፒ ያድርጉ።",
+    player: "የተጫዋች መለያ",
+};
+/** What each line is, for the person who edits it. */
+export const fixedNames = [
+    ["Gift box", [["bonus", "On the box that opens"]]],
+    ["Countdown", [["ends", "Before the time left"], ["starts", "After the start of the next code"], ["days", "Days"], ["hours", "Hours"], ["minutes", "Minutes"], ["seconds", "Seconds"]]],
+    ["Buttons and labels", [["copy", "Copy button"], ["copy_done", "Copy button, when it worked"], ["copy_hand", "Copy button, when it did not"], ["enter", "Button to the redeem page"], ["player", "Player ID"]]],
+    ["After Redeem", [["load", "While it is sent"], ["ok", "It worked"], ["ok_line", "It worked, second line"], ["fail", "It didn’t work"], ["fail_line", "It didn’t work, second line"], ["used", "Already used"], ["expired", "Expired"], ["deposit", "Needs a deposit. {amount} turns into the money that the website asks for"], ["deposit_line", "Needs a deposit, second line"], ["deposit_go", "Button to the deposit page"], ["login", "Not signed in"], ["login_line", "Not signed in, second line"], ["site", "Another answer"], ["copied", "Code copied"], ["copied_line", "Code copied, second line"], ["manual", "Copy it by hand"]]],
+];
+let own = {};
+/** Draw with these lines from now on. One frame, and one Studio page, is of one brand. */
+export const setFixed = (lines) => void (own = lines || {});
+/** A line as text that is safe inside HTML. */
+export const say = (key) => (own[key]?.trim() || fixed[key]).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
