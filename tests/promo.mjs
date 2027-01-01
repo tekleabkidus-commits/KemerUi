@@ -322,6 +322,8 @@ test("the moving parts ask for no motion library and move only what is cheap", (
                 assert.ok(["transform", "opacity", "animation-timing-function"].includes(property), name + " " + property);
         assert.match(css, /prefers-reduced-motion:\s*reduce/);
         assert.match(css, /animation-play-state:\s*paused/);
+        // The build drops a short form without a name, and its parts stand still for players.
+        assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /animation:\s*0s(?![^;}]*var\()/);
     }
 });
 

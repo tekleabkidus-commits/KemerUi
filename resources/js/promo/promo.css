@@ -302,9 +302,10 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 @container (min-width:700px){.wt::before,.yt::before{inset:-14px -10px}}
 
 /* Football pictures: the ball flies into the goal, and fans swing the name of their club (acts.ts).
-   Everything is in its approved place at 0%. */
+   Everything is in its approved place at 0%. The times are written one by one: the build turns
+   "animation:0s ..." without a name into "animation:none", and then nothing moves on a website. */
 .act{will-change:transform;pointer-events:none}
-.act :is(.bx,.by,.bs,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes){animation:0s linear infinite both;animation-duration:9s}
+.act :is(.bx,.by,.bs,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes){animation-duration:9s;animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both}
 .act :is(.gone,.gl,.fl,.rg,.pp-bit,.yes,.cam){opacity:0}
 .act .bx{animation-name:act-bx}.act .by{animation-name:act-by}.act .bs{animation-name:act-bs}
 .act .fresh .bx{opacity:0;animation-name:act-bx-new}.act .fresh .by{animation-name:act-by-new}
@@ -327,7 +328,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .act .sway{--a:4deg;--m:0px}.act .flag{--a:4.5deg;--m:13px}.act .lean{--a:1.4deg;--m:3px}.act .lag{--a:8deg;--m:0px;animation-delay:-1.05s}
 /* A club: the ball starts big in front of the fans and is behind them at the goal. When the club won, the fans
    lower the scarf to see the kick, and they jump. When it lost, the ball comes back from the bar. */
-.act .club :is(.near,.far,.fans,.bar){animation:0s linear infinite both;animation-duration:9s}
+.act .club :is(.near,.far,.fans,.bar){animation-duration:9s;animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both}
 .act .club :is(.near,.far){opacity:0}
 .act .club .near{animation-name:club-near}@keyframes club-near{0%,12.9%{opacity:0}13%,33%{opacity:1}33.01%,100%{opacity:0}}
 .act .joy .far{animation-name:joy-far}@keyframes joy-far{0%,33%{opacity:0}33.01%,51%{opacity:1}55%,100%{opacity:0}}
