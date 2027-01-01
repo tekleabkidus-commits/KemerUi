@@ -1,4 +1,4 @@
-import catalogue from "../../contracts/module_catalogue.json";
+import { common_settings } from "../../contracts/module_catalogue.json";
 import { activeBanner } from "./banner-options";
 import { bundledIcon } from "./bundled-icons";
 import { presentation } from "./design-renderer";
@@ -10,7 +10,7 @@ import { zoomOf } from "./rail-drag";
  * chose: everything else stays as its design has it. Phones follow the same
  * sizes until they get their own.
  */
-const { percent, px } = catalogue.common_settings.style.size;
+const { percent, px } = common_settings.style.size;
 const kept: Record<string, { minimum: number; maximum: number }> = { ...percent, ...px };
 /** What the menu offers, in pixels on the screen and in percent. */
 const offered: Record<string, [number, number]> = {
