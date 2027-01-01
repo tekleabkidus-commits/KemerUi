@@ -3,12 +3,19 @@ on: push
 permissions:
   contents: read
 jobs:
-  shots:
+  motion:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [7c23045fc1d0b95852727ef69aa49b271c69c5aa, 5bef61b6e49d820fda4771f22112aa8a17141e54]
+        test: [studio-motion, motion-phones]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm i --no-save --ignore-scripts playwright@1.66.1 && npx playwright install --with-deps chromium webkit
-      - run: node shots.mjs
+      - run: npm ci --audit false && npx vite build && npx playwright install --with-deps chromium webkit
+      - run: node tests/${{ matrix.test }}.mjs
