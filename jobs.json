@@ -1,0 +1,6 @@
+[{"name":"happy-pop","ids":["arsenal-happy"],"what":"popup","where":"phone","w":370,"cols":6,"zoom":0.8},
+{"name":"sad-pop","ids":["arsenal-sad"],"what":"popup","where":"phone","w":370,"cols":6,"zoom":0.8},
+{"name":"happy-phone","ids":["united-happy"],"what":"widget","where":"phone","w":370,"cols":5},
+{"name":"sad-phone","ids":["united-sad"],"what":"widget","where":"phone","w":370,"cols":5},
+{"name":"happy-desk","ids":["city-happy"],"what":"widget","where":"desk","w":1160,"cols":3,"zoom":0.6},
+{"name":"sad-desk","ids":["city-sad"],"what":"widget","where":"desk","w":1160,"cols":3,"zoom":0.6}]
