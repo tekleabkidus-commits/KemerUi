@@ -59,7 +59,7 @@ await run("settings", async (passed, picture) => {
     for (const [typed, answer] of [
         ["en/promotions", /Start with a slash for your own website/],
         ["//evil.example", /Start with one slash/],
-        ["http://betting.example/en", /must start with https/],
+        ["http://another.example/en", /must start with https/],
     ]) {
         await address.fill(typed);
         await address.blur();
