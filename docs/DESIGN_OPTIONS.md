@@ -118,9 +118,13 @@ This setting applies to the whole module, even while a card is selected. Cards, 
 
 In **Animated icon navigation → Motion**, turn on **Auto slide** to switch to Rail and set the interval from 1 to 20 seconds. **How it slides** offers one card at a time, or a steady flow that goes round without an end, where the seconds are the time one card takes to pass. Switching to Grid or Pill turns off Auto slide. Automatic motion pauses when hidden, outside the viewport, hovered or focused. A tap doesn't stop anything for good: a sliding row goes on about two seconds later. Phones and computers that ask for less motion get a calm version, in which one part of each animated card moves a little, and rows don't slide by themselves.
 
-In **Animated icon navigation → Design**, **Box height** sets the space above and below the cards and **Box width** the part of the available width that the box takes, never less than 240 pixels. **Reset box height** and **Reset box width** return to the size of the design. With a chosen box height, the star of a featured card in a grid or pill layout moves to the corner of its picture.
+## Size
 
-A rail with a design is compact on its own: the cards stand close together, in circles as well as full images, the box ends 8 pixels below the names, and featured cards show no star. This also applies to rows made earlier, once their page or section is shown again.
+Every section has a **Size** tab. It changes the whole section at once (**Everything together**, or Small, Normal and Large), the box alone (**Box width**, and the space above, below and at the sides), and the parts that the section has: words, icons, the height of its pictures, the width of its cards and the space between them. Games have exact sizes: picture width, the height when **Keep the shape** is off, the space between the pictures, and the size of the names. One number counts for all pictures. Each change shows on the page at once, also by pulling the green handles there.
+
+Only chosen sizes are saved, in `style.size`, so a section that nobody resized stays as its design has it. A number outside the range becomes the nearest possible one and never stops saving. Phones follow the same sizes until **Same size on both** is turned off. Pictures of games fill their place from edge to edge, without a line around them. `resources/js/size.ts` holds what each section offers, and `tests/size-menu.mjs` tries every control on every layout and design.
+
+A rail with a design is compact on its own: the cards stand close together, in circles as well as full images, the box ends 10 pixels below the names, and featured cards show no star. This also applies to rows made earlier, once their page or section is shown again.
 
 Studio previews retain the navigation controls. Published pages and embeds omit the arrows, counts, dots, playback buttons and horizontal scrollbars. Visitors can swipe or drag horizontally and use the left and right arrow keys on a focused rail or slideshow. Space toggles autoplay on a focused slideshow or sets whether a rail resumes after focus leaves.
 
