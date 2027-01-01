@@ -74,9 +74,9 @@ export async function signIn(page, credentials) {
 }
 
 /** The same requests as the Studio makes, with its account and CSRF token. */
-export const request = (page, endpoint, method = "GET", body, etag) =>
+export const request = (page, endpoint, method = "GET", body, etag, key) =>
     page.evaluate(
-        async ({ endpoint, method, body, etag }) => {
+        async ({ endpoint, method, body, etag, key }) => {
             const slot = new URL(location.href).searchParams.get("_account") || "";
             const target = new URL(endpoint, location.origin);
             if (slot) target.searchParams.set("_account", slot);
@@ -88,12 +88,13 @@ export const request = (page, endpoint, method = "GET", body, etag) =>
                     "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
                     ...(slot ? { "X-Studio-Account": slot } : {}),
                     ...(etag ? { "If-Match": etag } : {}),
+                    ...(key ? { "Idempotency-Key": key } : {}),
                 },
                 ...(body === undefined ? {} : { body: JSON.stringify(body) }),
             });
             return { status: response.status, data: await response.json().catch(() => null) };
         },
-        { endpoint, method, body, etag },
+        { endpoint, method, body, etag, key },
     );
 export async function read(page, endpoint) {
     const result = await request(page, endpoint);

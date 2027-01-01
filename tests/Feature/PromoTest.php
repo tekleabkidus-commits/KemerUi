@@ -513,6 +513,8 @@ class PromoTest extends BrandCase
         foreach (['content-type', 'cache-control', 'vary', 'x-robots-tag', 'referrer-policy', 'x-content-type-options', 'access-control-allow-origin'] as $name) {
             $this->assertSame($first->headers->get($name), $sent[$name], $name);
         }
+        // The application notes a website that is not in the list, once in ten minutes.
+        $this->assertNull($this->kept('state', 'https://other.example'));
         foreach ([null, 'https://other.example'] as $origin) {
             $this->assertStringNotContainsStringIgnoringCase('Allow-Origin', implode(' ', $this->kept('state', $origin)[0]));
         }
