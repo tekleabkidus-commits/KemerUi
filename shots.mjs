@@ -1,4 +1,8 @@
 import { chromium } from "playwright"; import fs from "node:fs"; fs.mkdirSync("shots",{recursive:true});
-const b=await chromium.launch();const p=await b.newPage({viewport:{width:1420,height:900},deviceScaleFactor:2});p.on("requestfailed",r=>console.log("FAILED",r.url()));p.on("pageerror",e=>console.log("ERR",e.message));
-await p.goto("file://"+process.cwd()+"/tests/site/index.html");await p.waitForTimeout(700);await p.screenshot({path:"shots/all.jpg",type:"jpeg",quality:88,fullPage:true});await b.close();
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:1420,height:480},deviceScaleFactor:2});p.on("requestfailed",r=>console.log("FAILED",r.url()));p.on("pageerror",e=>console.log("ERR",e.message));
+await p.goto("file://"+process.cwd()+"/tests/site/index.html");await p.waitForTimeout(900);
+const set=t=>p.evaluate(t=>document.getAnimations().forEach(a=>{a.pause();a.currentTime=t}),t);
+await set(6000);const row=p.locator(".row");for(const [i,x] of [0,1384,2768,9999].entries()){await row.evaluate((e,x)=>e.scrollLeft=x,x);await p.waitForTimeout(150);await p.screenshot({path:`shots/row${i}.jpg`,type:"jpeg",quality:88})}
+const T=[300,600,900,1200,1500,1800,2200,2700,3200],r=[];for(let i=0;i<14;i++){const s=p.locator(".c").nth(i);await s.scrollIntoViewIfNeeded();for(const t of T){await set(t);const q=await s.boundingBox();r.push((await p.screenshot({type:"jpeg",quality:75,clip:{x:q.x,y:q.y+85,width:200,height:205}})).toString("base64"))}}
+const q=await b.newPage({viewport:{width:1480,height:300}});await q.setContent(`<body style="margin:4px;background:#888"><div style="display:grid;grid-template-columns:repeat(9,160px);gap:3px">${r.map(x=>`<img src="data:image/jpeg;base64,${x}" width="160">`).join("")}</div>`);await q.waitForTimeout(400);await q.screenshot({path:"shots/story.jpg",type:"jpeg",quality:82,fullPage:true});await b.close();
 for(const f of fs.readdirSync("shots"))console.log("FILE "+f+"\n"+fs.readFileSync("shots/"+f).toString("base64").match(/.{1,20000}/g).join("\n")+"\nEND");
