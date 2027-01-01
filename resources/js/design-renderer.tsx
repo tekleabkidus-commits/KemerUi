@@ -608,6 +608,7 @@ export function NavigationDesign({
   featuredLabel = "Featured",
   // An uploaded picture with the shape of its place: no part is cut off.
   whole = false,
+  letters,
   action,
 }: Data) {
   const p = presentation("icon_navigation", content, item);
@@ -625,7 +626,14 @@ export function NavigationDesign({
         </span>
         <span className="kd-nav-sweep" />
       </span>
-      <span className="kd-nav-label" {...fonts.label}>{title}</span>
+      <span
+        className="kd-nav-label"
+        {...fonts.label}
+        // A very long name gets smaller letters, unless the section has its own.
+        style={letters ? { fontSize: letters, ...fonts.label?.style } : fonts.label?.style}
+      >
+        {title}
+      </span>
       {badge && <small className="kd-nav-badge" {...fonts.badge}>{badge}</small>}
       {highlighted && (
         <span className="kd-nav-highlight" aria-label={featuredLabel}>

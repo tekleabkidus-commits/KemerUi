@@ -124,16 +124,16 @@
 }
 
 /* A designed row, grid or line of pills of games, in exact sizes. ---------- */
-.cms .icon_navigation[data-nav-size].rail {
+.cms .icon_navigation[data-nav-box].rail {
     padding-block: 6px;
 }
-.cms .icon_navigation[data-nav-size][data-module-background="solid"] {
+.cms .icon_navigation[data-nav-box][data-module-background="solid"] {
     padding: 0;
 }
-.cms .icon_navigation[data-nav-size][data-custom-design="true"] > nav {
+.cms .icon_navigation[data-nav-box][data-custom-design="true"] > nav {
     padding: 0 calc(var(--nav-side) - 6px);
 }
-.cms .icon_navigation[data-nav-size] :is(.kd-viewport, .kd-grid) {
+.cms .icon_navigation[data-nav-box] :is(.kd-viewport, .kd-grid) {
     padding: var(--nav-space) 6px;
 }
 .cms .icon_navigation[data-nav-size] .kd-controls {
