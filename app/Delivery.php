@@ -30,7 +30,7 @@ class Delivery
         abort_unless($snapshot->document->settings->delivery->$flag ?? true, 404);
         $snapshot->release = $b->live;
         $snapshot->public_id = $id;
-        $snapshot->origins = $frame ? array_merge([rtrim(config('app.url'), '/')], json_decode($b->origins)) : [];
+        $snapshot->origins = $frame ? array_values(array_unique([rtrim(config('app.url'), '/'), $r->getSchemeAndHttpHost(), ...json_decode($b->origins)])) : [];
         if ($frame) {
             Websites::met($r, $b->id, json_decode($b->origins), Websites::around($r));
         }

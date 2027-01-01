@@ -214,6 +214,8 @@ await run("move", async (passed, picture) => {
     await place(page, "Settings");
     await setting(page, /^Websites/);
     await button(page, "Make " + fresh + " the main website").click();
+    await button(page, "Make " + named + " the main website").waitFor();
+    assert.equal((await read(page, api + "workspace")).origins[0], fresh);
     await page.getByRole("heading", { name: "Links that stay on one domain" }).waitFor();
     await page.getByRole("cell", { name: "/en/full", exact: true }).waitFor();
     await page.getByRole("cell", { name: "/en/casino/popup/promocodes", exact: true }).waitFor();
