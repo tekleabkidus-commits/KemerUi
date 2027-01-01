@@ -5508,6 +5508,19 @@
                       }
                     ]
                   },
+                  "game_picture": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^game_[a-z0-9_]+$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "provider": {
                     "anyOf": [
                       {

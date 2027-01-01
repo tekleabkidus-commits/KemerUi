@@ -890,6 +890,23 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     </small>
                 </>
             );
+        } else if (k === "game_picture") {
+            control = (
+                <>
+                    <Select
+                        title="Game picture"
+                        path={path}
+                        value={x}
+                        emptyLabel="No game picture"
+                        items={fastGames.map(({ key, name }, i) => ({
+                            id: key,
+                            name: `${i + 1}. ${name}`,
+                        }))}
+                        onChange={(value: string) => change(value || undefined)}
+                    />
+                    <small>An uploaded image takes the place of this picture.</small>
+                </>
+            );
         } else if (onCard && k === "person_preset") {
             control = (
                 <PersonField
