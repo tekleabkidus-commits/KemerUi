@@ -1206,6 +1206,7 @@ function Block({ n, ctx }: Data) {
                                         art={icon(x)}
                                         title={l(x.label)}
                                         badge={l(x.badge)}
+                                        letters={nav?.exact ? nav.small[l(x.label)] : undefined}
                                         whole={
                                             nav &&
                                             Math.abs((shapeOf(x, s.media) || 0) * nav.width / nav.height - 1) < 0.1

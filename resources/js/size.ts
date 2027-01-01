@@ -63,9 +63,12 @@ export function withPhone(n: Data, apart: boolean, band: string): Data {
 
 /** The bundled game pictures are 288 by 185 pixels. Their box has the same shape. */
 export const gameShape = 185 / 288;
-const navigationKeys = ["all", "picture_width", "picture_height", "gap", "name", "hide_names", "box_space", "box_side"];
+const layoutKeys = ["all", "picture_width", "picture_height", "gap", "name", "hide_names"];
+const boxKeys = ["box_space", "box_side"];
 
-const isSized = (size: Sizes) => navigationKeys.some((key) => size[key] != null);
+const has = (size: Sizes, keys: string[]) => keys.some((key) => size[key] != null);
+/** Whether the pictures have exact sizes. Rows always do, a grid or pills once somebody chose one. */
+const isExact = (n: Data, band: string) => n.variant === "rail" || has(sizesOf(n, band), layoutKeys);
 
 let pen: CanvasRenderingContext2D | null | undefined;
 /** How wide a name is, in parts of its letter size. */
@@ -91,6 +94,10 @@ export interface Navigation {
     /** Height of a picture for each pixel of its width. */
     shape: number;
     shown: boolean;
+    /** Every size counts, or only the space around a grid that arranges itself. */
+    exact: boolean;
+    /** The letters of names that are longer than most others. */
+    small: Record<string, number>;
 }
 
 /**
@@ -106,9 +113,9 @@ export function navigationSize(
 ): Navigation | undefined {
     const c = n.content || {};
     const size = sizesOf(n, band);
-    const rail = n.variant === "rail",
-        pill = n.variant === "pill";
-    if (!always && !rail && !isSized(size)) return;
+    const pill = n.variant === "pill";
+    const exact = isExact(n, band);
+    if (!always && !exact && !has(size, boxKeys)) return;
     const look = presentation("icon_navigation", c);
     const circle = look.treatment === "circle";
     const k = (size.all ?? 100) / 100;
@@ -127,18 +134,24 @@ export function navigationSize(
     const fits = (words: string[]) =>
         words.length ? Math.floor((room - 1) / Math.max(0.5, ...words.map(wide))) : 40;
     const largest = clamp(fits(names.flatMap((name) => name.split(/\s+/))), 8, 40);
+    // On its own every name stays on one line. The few longest ones get smaller
+    // letters, so that they don't make all the others small.
     const wanted = (circle ? 13 : 14) * k;
+    const lines = names.filter(Boolean).map((name) => fits([name])).sort((a, b) => a - b);
     const name = Math.round(
         size.name != null
             ? clamp(size.name * k, 8, largest)
-            : clamp(Math.min(wanted, Math.max(11, fits(names))), 8, largest),
+            : clamp(Math.min(wanted, lines[Math.floor(lines.length / 5)] ?? 40), 9, 40),
     );
+    const small: Record<string, number> = {};
+    if (size.name == null && !pill)
+        for (const text of names) if (fits([text]) < name) small[text] = Math.max(8, fits([text]));
     const moves = look.motion;
     const least = moves === "swing" ? Math.ceil(width * 0.07) : moves === "none" ? 0 : 6;
     const space = Math.round(Math.max(least, clamp((size.box_space ?? 10) * k, 0, 120)));
     const solid = !!n.style?.background_color?.startsWith("#");
     const side = Math.round(clamp((size.box_side ?? (solid ? 32 : 14)) * k, 6, 120));
-    return { width, height, gap, name, space, side, least, largest, shape, shown: !size.hide_names };
+    return { width, height, gap, name, space, side, least, largest, shape, shown: !size.hide_names, exact, small };
 }
 
 /** Height for each pixel of width, for a bundled picture or an uploaded one. */
@@ -175,7 +188,8 @@ export function sizeAttributes(n: Data, band: string, nav?: Navigation): { data:
     // A floating bar is narrower than its place, so there 100% is a choice as well.
     if (size.box_width != null && (size.box_width < 100 || n.type_key === "sticky_actions")) use("box_width", "width", size.box_width + "%");
     if (nav) {
-        data["data-nav-size"] = nav.shown ? "named" : "";
+        data["data-nav-box"] = "";
+        if (nav.exact) data["data-nav-size"] = nav.shown ? "named" : "";
         Object.assign(css, {
             "--nav-width": nav.width + "px",
             "--nav-height": nav.height + "px",
@@ -295,6 +309,8 @@ export function measureSizes(section: HTMLElement, n: Data, band: string): Recor
         30,
         popup ? 94 : 100,
     );
+    found.box_width.low = kept.box_width.minimum;
+    found.box_width.now = Math.max(found.box_width.low, found.box_width.now);
     // Words on a picture stay in its middle: the height of the picture says it all.
     if (!cover) add("box_space", number(look.paddingTop));
     // The words keep at least 160 pixels.
@@ -308,10 +324,23 @@ export function measureNavigation(section: HTMLElement, n: Data, band: string, n
     const rows = section.querySelector<HTMLElement>(".kd-viewport, .kd-grid");
     // The pictures with their names, and the line around the box.
     const content = (rows ? rows.clientHeight - 2 * number(getComputedStyle(rows).paddingTop) : 0) + 2;
-    // A grid that nobody resized spreads its pictures over the whole width.
-    const [one, two] = [...section.querySelectorAll(".kd-grid .kd-nav-stage")].map((el) => el.getBoundingClientRect());
-    if (n.variant === "grid" && !isSized(size) && one && two && two.left > one.right)
-        nav.gap = Math.min(offered.gap[1], Math.round((two.left - one.right) / zoomOf(section)));
+    // A grid that nobody resized spreads its pictures over the whole width. The
+    // menu starts with what stands there.
+    const [one, two] = [...section.querySelectorAll<HTMLElement>(".kd-grid .kd-nav-stage")];
+    if (!nav.exact && one && rows) {
+        nav.width = one.offsetWidth;
+        nav.height = one.offsetHeight;
+        if (n.variant === "grid" && two && two.offsetTop === one.offsetTop)
+            nav.gap = clamp(
+                Math.round(two.getBoundingClientRect().left - one.getBoundingClientRect().right),
+                ...offered.gap,
+            );
+    }
+    if (rows && !nav.exact) {
+        const inner = getComputedStyle(rows);
+        nav.space = number(inner.paddingTop);
+        nav.side = number(inner.paddingLeft) + number(getComputedStyle(rows.closest("nav")!).paddingLeft);
+    }
     const found: Record<string, Part> = {};
     const add = (key: string, now: number, low: number, high: number) =>
         (found[key] = { key, now, low, high: Math.max(low, high) });
@@ -360,8 +389,9 @@ export function writeSize(n: Data, reading: Reading, key: string, value: number)
     const part = parts[key];
     const next = part ? clamp(Math.round(value), part.low, part.high) : Math.round(value);
     if (!nav || key === "box_width") return withSizes(n, band, { [key]: next });
-    // The first change keeps the distance that the pictures of a grid have.
-    if (n.variant === "grid" && !isSized(sizesOf(n, band)) && key !== "gap") n = withSizes(n, band, { gap: nav.gap });
+    // The first change of a grid starts with the pictures as they stand there.
+    if (n.variant === "grid" && !nav.exact && !key.startsWith("box_"))
+        n = withSizes(n, band, { gap: nav.gap, picture_width: nav.width });
     if (key === "all") return withSizes(n, band, { all: next });
     const k = (sizesOf(n, band).all ?? 100) / 100;
     const before = (size: number) => Math.round((size / k) * 100) / 100;
