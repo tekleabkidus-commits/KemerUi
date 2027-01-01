@@ -101,6 +101,26 @@ class BrandAppearanceTest extends BrandCase
         $this->assertDatabaseHas('media', ['id' => $logo, 'state' => 'ready']);
     }
 
+    public function test_a_brand_keeps_its_own_small_words_and_only_known_ones(): void
+    {
+        $document = Documents::find($this->brand, 'settings')->document;
+        $document->words = (object) ['Days' => 'ቀን', 'This content has ended.' => 'አልቋል'];
+        $saved = $this->saveSettings($document);
+        $this->assertSame(['Days' => 'ቀን', 'This content has ended.' => 'አልቋል'], $saved['document']['words']);
+        $this->assertSame('published', $this->release($this->settingsPath())['status']);
+
+        $path = $this->settingsPath().'/draft';
+        $etag = $this->getJson($path)->assertOk()->json('etag');
+        foreach ([['Weeks' => 'ሳምንት'], ['Days' => 7], ['Days' => str_repeat('a', 81)]] as $words) {
+            $invalid = json_decode(json_encode($document));
+            $invalid->words = (object) $words;
+            $this->putJson($path, ['document' => $invalid], ['If-Match' => $etag])->assertUnprocessable();
+        }
+        unset($document->words);
+        $this->saveSettings($document);
+        $this->getJson($path)->assertOk()->assertJsonMissingPath('document.words');
+    }
+
     public function test_logo_rejects_foreign_unready_non_image_and_undescribed_publication_references(): void
     {
         $foreign = $this->brandFor($this->owner);

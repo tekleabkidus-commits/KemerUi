@@ -179,6 +179,8 @@ await run("promo", async (passed, picture) => {
     const wide = page.getByRole("img", { name: "Widget on a computer" });
     await wide.getByText("100 ብር ይውሰዱ").waitFor();
     assert.equal(await wide.locator(".w-fasika").count(), 1);
+    await page.getByLabel("Moving background").selectOption({ label: "Snow" });
+    await wide.locator(".fx .flake").first().waitFor({ state: "attached" });
     await button(page, "Choose image").click();
     await dialog(page).getByRole("button", { name: "Use Studio brand logo.webp" }).click();
     await wide
@@ -197,8 +199,8 @@ await run("promo", async (passed, picture) => {
     await save();
     const design = (await promo()).document.designs[0];
     assert.deepEqual(
-        [design.title, design.shape, design.colors.background, design.image],
-        ["አዲስ ርዕስ", "fasika", "#203040", fixture.logo],
+        [design.title, design.shape, design.colors.background, design.image, design.backdrop],
+        ["አዲስ ርዕስ", "fasika", "#203040", fixture.logo, "snow"],
     );
     await button(page, "Reset to the ready design").click();
     await save();
@@ -461,6 +463,7 @@ await run("promo", async (passed, picture) => {
         "9",
         "7 (78%)",
         "1 (11%)",
+        "0",
         "6",
     ]);
     assert.equal(await page.locator(".k-results tr").filter({ hasText: "TRY10" }).count(), 0);
@@ -480,8 +483,8 @@ await run("promo", async (passed, picture) => {
     await tab(page, "Settings");
     await page.getByText("The website's answers").click();
     await button(page, "Add an answer").click();
-    await page.getByLabel("Words of the website 2").fill("already been used");
-    await page.getByLabel("Meaning 2").selectOption("used");
+    await page.getByLabel("Words of the website 3").fill("already been used");
+    await page.getByLabel("Meaning 3").selectOption("used");
     await page.getByLabel("The pop-up opens").selectOption("every_visit");
     assert.equal(
         await page
@@ -489,11 +492,20 @@ await run("promo", async (passed, picture) => {
             .isChecked(),
         true,
     );
+    await page.getByLabel("Before the time left").fill("ያበቃል በ");
+    await page.getByLabel("It worked", { exact: true }).fill("ገብቷል!");
+    await page.locator(".res.ok").getByText("ገብቷል!").first().waitFor();
     await save();
-    const { redeem, settings } = (await promo()).document;
-    assert.deepEqual(redeem.answers[1], { text: "already been used", result: "used" });
+    const { redeem, settings, words } = (await promo()).document;
+    assert.deepEqual(words, { ends: "ያበቃል በ", ok: "ገብቷል!" });
+    assert.deepEqual(redeem.answers[2], { text: "already been used", result: "used" });
     assert.equal(settings.popup, "every_visit");
     await picture(page, "settings");
+    // An empty field goes back to the standard line, which the checks of the website read.
+    await page.getByLabel("Before the time left").fill("");
+    await page.getByLabel("It worked", { exact: true }).fill("");
+    await save();
+    assert.equal((await promo()).document.words, undefined);
     const master = page.getByRole("switch", { name: /Promos are/ });
     const all = answer("PUT");
     await master.click();

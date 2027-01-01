@@ -53,6 +53,19 @@ await run("settings", async (passed, picture) => {
         await page.locator(".k-loading").first().waitFor({ state: "detached" });
         assert.equal(await page.locator(".k-problem").count(), 0, String(name));
     }
+    await setting(page, /look/i);
+    await page.getByRole("tab", { name: "Small words" }).or(button(page, "Small words")).first().click();
+    await page.getByLabel("Days", { exact: true }).fill("ቀን");
+    await page.getByLabel("Ends", { exact: true }).fill("ያበቃል");
+    await saved(page);
+    await picture(page, "small-words");
+    const words = async () => (await read(page, api + "settings/draft")).document.words;
+    assert.deepEqual(await words(), { Days: "ቀን", Ends: "ያበቃል" });
+    await page.getByLabel("Ends", { exact: true }).fill("");
+    await saved(page);
+    assert.deepEqual(await words(), { Days: "ቀን" });
+    passed("the small words that sections add can be written anew");
+
     await setting(page, /^Trash/);
     await page
         .locator(".k-row, .k-item")

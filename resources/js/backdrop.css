@@ -1,0 +1,83 @@
+/* The moving backgrounds of backdrop.ts. A card gives its own colours as --f1,
+   --f2 and --f3. Only transform and opacity move, so nothing is painted again. */
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;contain:strict;--fh:var(--fx-height,320px);--c1:var(--f1,#ffd75e);--c2:var(--f2,#fff);--c3:var(--f3,#ff8a5c)}
+.fx-big{--fh:var(--fx-height,760px)}
+.fx i,.fx b{position:absolute;display:block}
+.fx i{left:var(--x,0);animation:0s linear var(--d,0s) infinite}
+.fx svg{display:block;width:100%;height:100%;overflow:visible}
+
+.fx .wide{display:none}
+@container (min-width:700px){.fx .wide{display:block}}
+
+/* bursts and stars stay in their place */
+.fx .burst{top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);color:var(--c1);opacity:0;animation-name:fx-burst;animation-duration:var(--t);animation-timing-function:cubic-bezier(.12,.7,.3,1)}
+.fx .c1{color:var(--c2)}.fx .c2{color:var(--c3)}
+@keyframes fx-burst{0%{transform:scale(.06);opacity:0}6%{opacity:1}34%{transform:scale(1);opacity:.95}58%{transform:scale(1.1) translateY(4%);opacity:0}100%{transform:scale(1.1);opacity:0}}
+.fx .star{top:var(--y);width:var(--s);height:var(--s);background:var(--c2);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation-name:fx-twinkle;animation-duration:var(--t);animation-timing-function:ease-in-out}
+.fx .star:nth-child(3n){background:var(--c1)}
+@keyframes fx-twinkle{0%,100%{transform:scale(.3);opacity:.1}50%{transform:scale(1) rotate(45deg);opacity:.95}}
+.fx .fall-star{top:var(--y);width:90px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--c2),transparent);opacity:0;animation-name:fx-fall-star;animation-duration:var(--t);animation-timing-function:ease-in}
+@keyframes fx-fall-star{0%,72%{transform:rotate(-24deg) translateX(120px);opacity:0}78%{opacity:1}94%,100%{transform:rotate(-24deg) translateX(-220px);opacity:0}}
+
+/* things that fall */
+.fx :is(.bit,.flower,.petal,.flake,.bead,.drop,.note,.mint){top:-44px;width:var(--s);height:var(--s);opacity:var(--o);animation-name:fx-down;animation-duration:var(--t)}
+@keyframes fx-down{to{transform:translate3d(var(--w),calc(var(--fh) + 50px),0) rotate(var(--r))}}
+.fx .bit{height:calc(var(--s)*.55);border-radius:1px;background:var(--c1)}.fx .bit.v1{background:var(--c2)}.fx .bit.v2{background:var(--c3);border-radius:50%;height:calc(var(--s)*.7);width:calc(var(--s)*.7)}.fx .bit.v3{background:var(--c1);width:calc(var(--s)*.4);height:calc(var(--s)*1.3)}
+.fx .drop{width:1.5px;border-radius:2px;background:linear-gradient(transparent,var(--c2));opacity:calc(var(--o)*.55);animation-name:fx-rain}
+@keyframes fx-rain{from{transform:rotate(9deg)}to{transform:translate3d(-54px,calc(var(--fh) + 50px),0) rotate(9deg)}}
+.fx .flake{border-radius:50%;background:#fff;opacity:calc(var(--o)*.85)}
+.fx .bead{border-radius:0 60% 60% 60%;background:linear-gradient(135deg,#fff,#9adfff);opacity:calc(var(--o)*.75);animation-name:fx-bead;animation-timing-function:ease-in}
+@keyframes fx-bead{from{transform:rotate(45deg)}to{transform:translate3d(0,calc(var(--fh) + 50px),0) rotate(45deg)}}
+.fx .flower{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='%23ffc400' stroke='%23e08a00' stroke-width='2.5'%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z'/%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z' transform='rotate(45)'/%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z' transform='rotate(90)'/%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z' transform='rotate(135)'/%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z' transform='rotate(180)'/%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z' transform='rotate(225)'/%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z' transform='rotate(270)'/%3E%3Cpath d='M0-8C-17-20-15-46 0-49C15-46 17-20 0-8Z' transform='rotate(315)'/%3E%3C/g%3E%3Ccircle r='13' fill='%238a4300'/%3E%3C/svg%3E") 50%/contain no-repeat}
+.fx .petal{border-radius:100% 0 100% 20%;height:calc(var(--s)*.7);background:linear-gradient(135deg,var(--c2),var(--c1))}.fx .petal:nth-child(3n){background:linear-gradient(135deg,var(--c2),var(--c3))}
+
+.fx .note{height:calc(var(--s)*.5);color:#1c8f55;opacity:1;animation-name:fx-note;perspective:220px}.fx .note.v1{color:#2ba568}.fx .note.v2{color:#0f7a63}.fx .note.v3{color:#c0881d}
+@keyframes fx-note{0%{transform:rotate(-16deg)}25%{transform:translate3d(16px,calc((var(--fh) + 60px)*.25),0) rotate(14deg)}50%{transform:translate3d(-10px,calc((var(--fh) + 60px)*.5),0) rotate(-12deg)}75%{transform:translate3d(18px,calc((var(--fh) + 60px)*.75),0) rotate(16deg)}100%{transform:translate3d(-4px,calc(var(--fh) + 60px),0) rotate(-14deg)}}
+.fx .note b{inset:0;animation:fx-flip calc(var(--t)*.45) ease-in-out var(--d) infinite alternate}
+@keyframes fx-flip{from{transform:rotateX(-58deg)}to{transform:rotateX(52deg)}}
+.fx .mint{opacity:1}.fx .mint b{inset:0;border-radius:50%;background:radial-gradient(circle,#ffe9a0 0 34%,#d99a1c 36% 44%,#ffd45c 46% 78%,#c98812 80%);box-shadow:inset 0 0 0 1px #a86c08;animation:fx-spin 1.5s linear var(--d) infinite}
+
+/* things that rise */
+.fx :is(.coin,.heart,.ember,.spark,.wisp){bottom:-60px;width:var(--s);height:var(--s);opacity:0;animation-name:fx-up;animation-duration:var(--t)}
+@keyframes fx-up{0%{transform:none;opacity:0}12%,72%{opacity:var(--o)}100%{transform:translate3d(var(--w),calc(var(--fh)*-1),0);opacity:0}}
+.fx .coin b{inset:0;border-radius:50%;background:radial-gradient(circle,#ffe9a0 0 34%,#d99a1c 36% 44%,#ffd45c 46% 78%,#c98812 80%);box-shadow:inset 0 0 0 1px #a86c08;animation:fx-spin 3.2s linear var(--d) infinite}
+@keyframes fx-spin{to{transform:rotateY(360deg)}}
+.fx .heart{background:var(--c1);clip-path:path("M12 21C4 15 0 11 0 6.5A6 6 0 0 1 12 4.2A6 6 0 0 1 24 6.5C24 11 20 15 12 21Z");width:24px;height:24px;zoom:calc(var(--z,1))}
+.fx .heart.v1{background:var(--c3);zoom:.7}.fx .heart.v2{zoom:.85}.fx .heart.v3{background:var(--c3);zoom:1.15}
+.fx :is(.ember,.spark){border-radius:50%;background:radial-gradient(circle,#fff6d0 0 25%,#ffb43c 55%,transparent 72%);width:calc(var(--s)*1.7);height:calc(var(--s)*1.7)}
+.fx .spark:nth-child(3n){background:radial-gradient(circle,#ffe9b0 0 25%,#ff6a2c 55%,transparent 72%)}
+.fx .wisp{height:calc(var(--s)*1.5);border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.34),transparent);animation-name:fx-steam}
+@keyframes fx-steam{0%{transform:scale(.5);opacity:0}25%{opacity:1}100%{transform:translate3d(var(--w),calc(var(--fh)*-.95),0) scale(1.5,1.9);opacity:0}}
+
+/* the rest */
+.fx .lantern{top:-4px;width:var(--s);height:calc(var(--s)*2.5);margin-left:calc(var(--s)/-2);color:var(--c1);transform-origin:50% 0;animation-name:fx-swing;animation-duration:var(--t);animation-timing-function:ease-in-out}
+@keyframes fx-swing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.fx .beam{bottom:-10%;width:90px;height:135%;margin-left:-45px;transform-origin:50% 100%;background:linear-gradient(0deg,var(--c2),transparent 88%);clip-path:polygon(46% 100%,54% 100%,100% 0,0 0);opacity:.26;animation-name:fx-sweep;animation-duration:var(--t);animation-timing-function:ease-in-out}
+.fx-big .beam{width:190px;margin-left:-95px}
+@keyframes fx-sweep{0%,100%{transform:rotate(var(--a))}50%{transform:rotate(var(--b))}}
+.fx .ring{top:var(--y);width:var(--s);height:calc(var(--s)*.42);margin-left:calc(var(--s)/-2);border:2px solid #cdefff;border-radius:50%;animation-name:fx-ring;animation-duration:var(--t);animation-timing-function:ease-out}
+@keyframes fx-ring{0%{transform:scale(.1);opacity:0}12%{opacity:.7}80%,100%{transform:scale(1.15);opacity:0}}
+.fx .flame{top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,84,.5),transparent);animation-name:fx-flicker;animation-duration:var(--t);animation-timing-function:ease-in-out}
+@keyframes fx-flicker{0%,100%{transform:scale(.8);opacity:.35}30%{transform:scale(1.06);opacity:.8}55%{transform:scale(.92);opacity:.55}78%{transform:scale(1.1);opacity:.9}}
+.fx .band{left:0;top:-20%;width:46%;height:140%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3) 45%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.3) 55%,transparent);animation-name:fx-band;animation-duration:var(--t);animation-timing-function:ease-in-out}
+@keyframes fx-band{0%,20%{transform:translateX(-130%) skewX(-18deg)}70%,100%{transform:translateX(330%) skewX(-18deg)}}
+
+/* Out of view, or while the pop-up is closed, everything rests. */
+:is([data-rest],.fx-rest) .fx :is(i,b){animation-play-state:paused}
+/* Less motion: nothing flies, falls or bursts. The parts light up softly in their place. */
+@media (prefers-reduced-motion:reduce){
+.fx i,.fx b{animation:none}
+.fx :is(.bit,.flower,.petal,.flake,.bead,.note,.mint,.coin,.heart,.ember,.spark,.star,.burst,.flame){top:var(--y);bottom:auto;transform:none;animation:fx-calm 7s ease-in-out var(--d) infinite}
+.fx .burst{transform:scale(.8)}
+.fx :is(.drop,.ring,.wisp,.band,.fall-star){display:none}
+.fx .lantern{animation:fx-calm-swing 8s ease-in-out var(--d) infinite}
+.fx .beam{transform:rotate(var(--a));animation:fx-calm-beam 9s ease-in-out var(--d) infinite}
+}
+@keyframes fx-calm{0%,100%{opacity:.12}50%{opacity:.75}}
+@keyframes fx-calm-swing{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes fx-calm-beam{0%,100%{opacity:.12}50%{opacity:.28}}
+
+/* In a section of Kemer UI the movement lies on the panel that paints the background. */
+:where([data-backdrop]:not(dialog)){position:relative}
+[data-backdrop]{isolation:isolate}
+.fx-place{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;--f1:var(--kd-accent,#ffbf3a);--f2:color-mix(in srgb,currentColor 35%,var(--f1));--f3:#ff7d5c}

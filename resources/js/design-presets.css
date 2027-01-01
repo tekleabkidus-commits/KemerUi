@@ -3,7 +3,7 @@
 
 /* Five approved Studio motions for families without a specialized collection.
    The existing section and its layout are retained; nothing moves until an
-   animation is explicitly selected. Focus, pointer interaction, hidden pages
+   animation is explicitly selected. Keyboard focus, the mouse, hidden pages
    and offscreen sections suspend motion through the shared lifecycle hook. */
 .cms [data-module-motion="slide"] > :not(dialog),
 .cms [data-module-motion="slide"] > dialog > * {
@@ -74,6 +74,27 @@
     filter: none !important;
   }
   .cms [data-module-motion]::after { animation: none !important; display: none; }
+  /* A phone or computer that asks for less motion still gets a calm one. */
+  .cms [data-module-motion]:is([data-module-motion="float"], [data-module-motion="tilt"], [data-module-motion="shine"]) > :not(dialog) {
+    animation-name: kd-calm !important;
+    animation-duration: 6s !important;
+    animation-timing-function: ease-in-out !important;
+    animation-iteration-count: infinite !important;
+  }
+  .cms [data-module-motion][data-module-motion-paused="true"] > * {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes kd-calm {
+  50% { translate: 0 -4px; }
+}
+@keyframes kd-calm-swing {
+  0%, 100% { rotate: -3deg; }
+  50% { rotate: 3deg; }
+}
+@keyframes kd-calm-art {
+  0%, 100% { scale: 1.03; }
+  50% { scale: 1.03; translate: 0 1.4%; }
 }
 
 .cms .kd-frame {
@@ -1356,6 +1377,106 @@
   letter-spacing: 0.15em;
   color: #e7f2fa;
 }
+/* Paper Cut-out: a lower card, and a person who stands taller than it, with the
+   white edge of cut paper. The edge and the shadow are in the picture itself.
+   The figure may leave the card at the top, never at the sides or the bottom. */
+.cms .kd-promotion[data-design="cutout"] :is(.kd-promo-shell, .kd-promo-visual) {
+  overflow: visible;
+}
+.cms .kd-promotion[data-design="cutout"] .kd-promo-visual {
+  aspect-ratio: 1.6;
+  border-radius: 18px;
+}
+.cms .kd-promotion[data-design="cutout"] :is(.kd-promo-plate, .kd-promo-shade, .kd-ornaments) {
+  border-radius: inherit;
+}
+.cms .kd-promo-plate {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 100%;
+}
+.cms .kd-promo-pop {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 0 17px 17px;
+  clip-path: inset(-100% 0 0 0 round 0 0 17px 17px);
+  pointer-events: none;
+}
+.cms .kd-promotion .kd-promo-figure {
+  top: auto;
+  bottom: 0;
+  z-index: 0;
+  transform: none;
+  transform-origin: 70% 100%;
+}
+.cms .kd-promotion .kd-promo-figure img {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: auto;
+  max-width: none;
+  object-fit: fill;
+}
+/* A gift box or a ball is shown whole on the lower card, on its own backdrop. */
+.cms .kd-promotion[data-design="cutout"] .kd-promo-art:not(.kd-promo-figure) {
+  inset: 0;
+  width: auto;
+  aspect-ratio: auto;
+  overflow: hidden;
+  border-radius: inherit;
+  transform: none;
+}
+/* The empty left side of the same picture, drawn wide, fills what is left of the
+   wall next to it. */
+.cms .kd-promo-wall {
+  position: absolute;
+  inset: auto 0 -4.4% 0;
+  aspect-ratio: 1 / 0.72;
+  background-repeat: no-repeat;
+}
+.cms .kd-promotion[data-design="cutout"] .kd-promo-object .kd-promo-atlas {
+  inset: auto 0 -4.4% auto;
+  width: 72%;
+  aspect-ratio: 1;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%);
+  mask-image: linear-gradient(90deg, transparent, #000 24%);
+}
+.cms .kd-promotion[data-design="cutout"] .kd-promo-badge {
+  top: 12px;
+  left: 11px;
+  gap: 3px;
+  padding: 8px 10px;
+  background: #11263df2;
+}
+.cms .kd-promotion[data-design="cutout"] .kd-promo-badge strong {
+  font-size: 2.1rem;
+}
+.cms .kd-promotion[data-design="cutout"] .kd-promo-badge strong.long {
+  font-size: 1.7rem;
+}
+.cms .kd-promotion[data-design="cutout"]:has(.kd-promo-figure) .kd-promo-tag {
+  inset: auto auto 10px 11px;
+  max-width: 45%;
+  text-align: left;
+}
+/* Room for the head. Cards of one sliding row keep one line at the top; in a
+   grid only the card with a person takes the room. */
+.cms .kd-rail:has(.kd-promo-figure) {
+  margin-top: -12px;
+}
+.cms .kd-rail:has(.kd-promo-figure) .kd-promotion,
+.cms .kd-grid .kd-promotion:has(.kd-promo-figure) {
+  padding-top: 49.5%;
+}
+.cms .kd-rail:has(.kd-promo-figure) > .kd-viewport {
+  padding-top: 0;
+}
+.cms .kd-grid:has(.kd-promo-figure) {
+  align-items: end;
+}
 .cms .kd-promotion[data-motion="float"] .kd-promo-art {
   animation: kd-promo-float 6.8s ease-in-out infinite;
 }
@@ -1374,6 +1495,22 @@
 }
 .cms .kd-promotion[data-motion="slide"] .kd-promo-art {
   animation: kd-promo-slide 8s ease-in-out infinite;
+}
+/* On the paper cut-out only the person or the object moves, from the ground up. */
+.cms .kd-promotion[data-design="cutout"]:is([data-motion="float"], [data-motion="tilt"], [data-motion="slide"]) .kd-promo-art:not(.kd-promo-figure) {
+  animation: none;
+}
+.cms .kd-promotion[data-design="cutout"] .kd-promo-atlas {
+  transform-origin: 60% 100%;
+}
+.cms .kd-promotion[data-design="cutout"][data-motion="float"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+  animation: kd-cutout-float 6.8s ease-in-out infinite;
+}
+.cms .kd-promotion[data-design="cutout"][data-motion="tilt"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+  animation: kd-cutout-tilt 8s ease-in-out infinite;
+}
+.cms .kd-promotion[data-design="cutout"][data-motion="slide"] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+  animation: kd-cutout-slide 8s ease-in-out infinite;
 }
 .cms .kd-grid .kd-promotion {
   width: 100%;
@@ -1763,6 +1900,25 @@
     transform: translate(1.5%, -50%) scale(1.035);
   }
 }
+@keyframes kd-cutout-float {
+  50% {
+    transform: scale(1.02);
+  }
+}
+@keyframes kd-cutout-tilt {
+  0%,
+  100% {
+    transform: scale(1.02) rotate(-0.7deg);
+  }
+  50% {
+    transform: scale(1.02) rotate(0.9deg);
+  }
+}
+@keyframes kd-cutout-slide {
+  50% {
+    transform: translateX(2.5%);
+  }
+}
 @keyframes kd-promo-float {
   0%,
   100% {
@@ -1813,5 +1969,35 @@
   }
   .cms .kd-sheen {
     display: none;
+  }
+  /* Less motion is not none: one part of every animated card moves a little,
+     and nothing turns, flips, sweeps or runs around. */
+  .cms .kd-frame[data-motion]:not([data-motion="none"]) :is(
+    .kd-nav-flipper,
+    .kd-promo-art,
+    .kd-art-front,
+    .kd-clock-emblem,
+    .pa-wallet,
+    .co-emblem,
+    .so-plane,
+    .st-holder > :is(.st-dock, .st-border-wrap)
+  ) {
+    animation-name: kd-calm !important;
+    animation-duration: 6s !important;
+    animation-timing-function: ease-in-out !important;
+    animation-iteration-count: infinite !important;
+  }
+  .cms .kd-frame.kd-navigation[data-motion="swing"] .kd-nav-stage > .kd-nav-flipper {
+    transform-origin: center -6px;
+    animation-name: kd-calm-swing !important;
+  }
+  .cms .kd-frame.kd-promotion[data-motion] .kd-promo-visual > .kd-promo-art {
+    animation-name: kd-calm-art !important;
+  }
+  .cms .kd-frame.kd-promotion[data-design="cutout"][data-motion] :is(.kd-promo-figure, .kd-promo-atlas, .kd-promo-art:not(.kd-promo-figure) > img) {
+    animation-name: kd-cutout-float !important;
+  }
+  .cms .kd-frame.kd-promotion[data-design="cutout"] .kd-promo-object {
+    animation: none !important;
   }
 }

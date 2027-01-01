@@ -58,8 +58,12 @@ export function hasPresentation(type: string, content: Data) {
 
 // One observer per visible design keeps offscreen card effects idle, including
 // horizontal overflow. Preview and public output share the same lifecycle.
+// `paused` is for the decoration of a card. `held` is for a row that slides by
+// itself, which also waits for a finger. A phone that asks for less motion gets
+// a calm version of the decoration from the style sheet, and no sliding row.
 function useMotionState(ref: RefObject<HTMLElement | null>) {
   const [paused, pause] = useState(true);
+  const [held, hold] = useState(true);
   const [reduced, reduce] = useState(false);
   useEffect(() => {
     const host = ref.current;
@@ -73,17 +77,15 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
     let coolUntil = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const update = () => {
+      const still =
+        document.hidden ||
+        !visible ||
+        hovered ||
+        focused ||
+        root?.hasAttribute("data-paused") === true;
       reduce(media.matches);
-      pause(
-        media.matches ||
-          document.hidden ||
-          !visible ||
-          hovered ||
-          focused ||
-          touching ||
-          Date.now() < coolUntil ||
-          root?.hasAttribute("data-paused") === true,
-      );
+      pause(still);
+      hold(still || media.matches || touching || Date.now() < coolUntil);
     };
     const hover = (event: PointerEvent) => {
       if (event.pointerType === "mouse") {
@@ -95,8 +97,12 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       hovered = false;
       update();
     };
+    // A tap or a click also leaves focus behind. Only someone who moves through
+    // the cards with the keyboard needs them to stay still for longer.
     const focus = (event: FocusEvent) => {
-      focused = !(event.target as HTMLElement)?.closest("[data-kd-play]");
+      const target = event.target as HTMLElement;
+      focused =
+        target.matches(":focus-visible") && !target.closest("[data-kd-play]");
       update();
     };
     const blur = (event: FocusEvent) => {
@@ -117,13 +123,12 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       timer = setTimeout(update, 2250);
       update();
     };
-    const intersection = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        update();
-      },
-      { threshold: 0.05 },
-    );
+    // Any part in view counts: of a long section a phone never shows much. A busy
+    // phone tells several changes at once, the oldest first: only the last one holds.
+    const intersection = new IntersectionObserver((entries) => {
+      visible = entries.at(-1)!.isIntersecting;
+      update();
+    });
     intersection.observe(host);
     const mutation = new MutationObserver(update);
     if (root)
@@ -156,7 +161,7 @@ function useMotionState(ref: RefObject<HTMLElement | null>) {
       window.removeEventListener("pointercancel", release);
     };
   }, [ref]);
-  return { paused, reduced };
+  return { paused, held, reduced };
 }
 /** The same section element is retained: opt-in motion adds no layout wrapper. */
 export function ModuleMotionSection({ motion, children, ...props }: Data) {
@@ -208,7 +213,7 @@ export function DesignRail({
   const outer = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLDivElement>(null);
-  const { paused, reduced } = useMotionState(outer);
+  const { held, reduced } = useMotionState(outer);
   const [stopped, stop] = useState(false);
   const [overflowing, overflow] = useState(true);
   const [edges, edge] = useState({ start: true, end: false });
@@ -247,7 +252,7 @@ export function DesignRail({
   useEffect(() => {
     const el = viewport.current,
       group = first.current;
-    if (!el || !group || !runningRail || paused || reduced || stopped) return;
+    if (!el || !group || !runningRail || held || reduced || stopped) return;
     const interval = Math.max(
       2500,
       Math.min(20000, content.interval_ms || 5000),
@@ -316,7 +321,7 @@ export function DesignRail({
   }, [
     signature,
     runningRail,
-    paused,
+    held,
     reduced,
     stopped,
     motion,
@@ -558,7 +563,25 @@ export function PromotionDesign({
   total,
 }: Data) {
   const p = artworkById[item.artwork_preset];
-  const pocket = presentation("promotion_collection", content, item).design === "pocket";
+  const { design } = presentation("promotion_collection", content, item);
+  const pocket = design === "pocket";
+  const cutout = design === "cutout";
+  // Three of the ready pictures show a person. Paper Cut-out has them without
+  // their backdrop, taller than the card, as if cut out and stuck on.
+  const figure = cutout && !image && p?.cutout;
+  const atlas = p && {
+    backgroundImage: `url(/design-presets/${p.atlas === "first" ? "first-promotions" : "expanded-promotions"}.webp)`,
+    backgroundSize: p.atlas === "first" ? "300% 200%" : "300% 300%",
+    backgroundPosition: p.position,
+  };
+  // A narrow strip from the empty left side of the same picture, drawn twelve
+  // times as wide. The sheets have three pictures in a row.
+  const strip = p && (parseFloat(p.position) / 100) * 2 + 0.02;
+  const wall = p && {
+    ...atlas,
+    backgroundSize: p.atlas === "first" ? "3600% 200%" : "3600% 300%",
+    backgroundPosition: `${(strip / (3 - 1 / 12)) * 100}% ${p.position.split(" ")[1]}`,
+  };
   const color: CSSProperties = p
     ? ({
         "--kd-promo-accent": p.accent,
@@ -581,24 +604,51 @@ export function PromotionDesign({
     >
       <article className="kd-promo-shell" data-promotion={item.id}>
         <div className="kd-promo-visual">
-          <div className="kd-promo-art">
-            {image ||
-              (p && (
-                <span
-                  className="kd-promo-atlas"
-                  role="img"
-                  aria-label={p.artLabel}
-                  style={{
-                    backgroundImage: `url(/design-presets/${p.atlas === "first" ? "first-promotions" : "expanded-promotions"}.webp)`,
-                    backgroundSize:
-                      p.atlas === "first" ? "300% 200%" : "300% 300%",
-                    backgroundPosition: p.position,
-                  }}
-                />
-              ))}
-          </div>
+          {figure ? (
+            <>
+              <span
+                className="kd-promo-plate"
+                style={{ backgroundImage: `url(/design-presets/cutouts/${p.id}-backdrop.webp)` }}
+              />
+              <div className="kd-promo-pop">
+                <div className="kd-promo-art kd-promo-figure">
+                  <img
+                    src={`/design-presets/cutouts/${p.id}.webp`}
+                    alt={p.artLabel}
+                    width={800}
+                    height={figure.height}
+                    loading="lazy"
+                    style={{ width: `${figure.width}%` }}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={cutout && !image ? "kd-promo-art kd-promo-object" : "kd-promo-art"}>
+                {cutout && !image && atlas && (
+                  <span
+                    className="kd-promo-wall"
+                    style={wall}
+                  />
+                )}
+                {image ||
+                  (atlas && (
+                    <span
+                      className="kd-promo-atlas"
+                      role="img"
+                      aria-label={p.artLabel}
+                      style={atlas}
+                    />
+                  ))}
+              </div>
+            </>
+          )}
           <span className="kd-promo-shade" />
-          {badge && <span className="kd-promo-tag" {...fonts.badge}>{badge}</span>}
+          {/* A label that only repeats the large one would sit on the person. */}
+          {badge && !(figure && badge === value) && (
+            <span className="kd-promo-tag" {...fonts.badge}>{badge}</span>
+          )}
           {value && (
             <div className="kd-promo-badge">
               {prefix && <span {...fonts.prefix}>{prefix}</span>}

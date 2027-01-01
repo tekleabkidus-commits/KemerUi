@@ -133,13 +133,83 @@ try {
     await state("true");
     await page.evaluate(() => window.scrollTo(0, 0));
     await state("false");
+    // Less motion is a calm version, which pauses in the same way.
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await state("true");
     await page.waitForFunction(
-        () => getComputedStyle(document.querySelector(".hero > .banner")).animationName === "none",
+        () =>
+            getComputedStyle(document.querySelector(".hero > .banner")).animationName === "kd-calm",
     );
-    assert.equal(await animated.evaluate((element) => getComputedStyle(element).transform), "none");
-    console.log("Studio module motion: hover, focus, offscreen and reduced-motion pause PASS");
+    await state("false");
+    await section.hover();
+    await state("true");
+    assert.equal(
+        await animated.evaluate((element) => getComputedStyle(element).animationPlayState),
+        "paused",
+    );
+    await page.mouse.move(2, 2);
+    console.log("Studio module motion: hover, focus, offscreen pause and calm version PASS");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+
+    // A moving background plays behind the words of a section, and rests out of view.
+    for (const [file, name, part] of [
+        ["M01_hero", "fireworks", ".burst"],
+        ["M07_payment_actions", "coins", ".coin"],
+        ["M14_countdown", "lanterns", ".lantern"],
+    ]) {
+        const module = read("contracts/examples/modules/" + file + ".json");
+        if (file === "M01_hero") {
+            module.variant = "text_only";
+            delete module.content.image;
+        }
+        module.style = { ...module.style, backdrop: name };
+        html = fixture("none", {
+            default_locale: "en",
+            locales: ["en"],
+            settings: { locale_fallback: { enabled: true, fallback_locale: "en" } },
+            nodes: [module],
+        });
+        // An address of its own: the browser would go back to where the last page was left.
+        await page.goto("http://127.0.0.1:8000/studio-motion-test?locale=en&part=" + file);
+        const layer = page.locator(".cms [data-backdrop] > .fx-place");
+        await layer.locator(part).first().waitFor({ state: "attached" });
+        assert.equal(await layer.count(), 1, file);
+        const playing = () =>
+            layer
+                .locator(part)
+                .first()
+                .evaluate((element) => getComputedStyle(element).animationPlayState);
+        await page.waitForFunction(
+            () => !document.querySelector(".fx-place").classList.contains("fx-rest"),
+        );
+        assert.equal(await playing(), "running", file);
+        const behind = await layer.evaluate((element) => {
+            const box = element.parentElement.getBoundingClientRect();
+            const own = element.getBoundingClientRect();
+            const words = [...element.parentElement.querySelectorAll("h1,h2,h3,p,a,button,time")]
+                .filter((one) => one.getClientRects().length);
+            return {
+                fills: Math.abs(own.width - box.width) <= 4 && Math.abs(own.height - box.height) <= 4,
+                free: words.every((one) => {
+                    const { left, top, width, height } = one.getBoundingClientRect();
+                    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+                    return !hit?.closest(".fx-place");
+                }),
+                words: words.length,
+            };
+        });
+        assert.ok(behind.fills && behind.free && behind.words, file + JSON.stringify(behind));
+        assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            file,
+        );
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForFunction(() =>
+            document.querySelector(".fx-place").classList.contains("fx-rest"),
+        );
+        assert.equal(await playing(), "paused", file);
+    }
+    console.log("Moving backgrounds of sections: behind the words, and at rest out of view PASS");
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     for (const [motion, name] of [
@@ -167,7 +237,6 @@ try {
         "kd-module-shine",
     );
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await state("true");
     assert.equal(
         await page
             .locator(".hero")
@@ -330,22 +399,21 @@ try {
                 );
             }
             await page.emulateMedia({ reducedMotion: "reduce" });
-            await page.waitForFunction(
-                () =>
-                    document.querySelectorAll('.kb-banner[data-motion-paused="true"]').length === 4,
-            );
-            assert.ok(
-                await frames.evaluateAll((banners) =>
-                    banners.every((b) =>
-                        b.getAnimations({ subtree: true }).every((a) => a.playState !== "running"),
-                    ),
-                ),
+            // One part of each banner still moves a little. Nothing else does.
+            await page.waitForFunction(() =>
+                Array.from(document.querySelectorAll(".kb-banner")).every((b) => {
+                    const names = b
+                        .getAnimations({ subtree: true })
+                        .filter((a) => a.playState === "running")
+                        .map((a) => a.animationName);
+                    return names.length === 1 && names[0] === "kd-calm";
+                }),
             );
         }
     }
     assert.deepEqual(errors, []);
     console.log(
-        "20 combined banners: active motion, buttons, typography, transparent backgrounds and reduced motion PASS",
+        "20 combined banners: active motion, buttons, typography, transparent backgrounds and the calm version PASS",
     );
 } finally {
     await browser.close();

@@ -2777,6 +2777,36 @@
         "brand_frame": {
           "type": "boolean"
         },
+        "backdrop": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "fireworks",
+                "lanterns",
+                "stars",
+                "confetti",
+                "rain",
+                "lights",
+                "coins",
+                "money",
+                "flowers",
+                "petals",
+                "hearts",
+                "snow",
+                "water",
+                "candles",
+                "sparks",
+                "steam",
+                "shine"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "min_height": {
           "anyOf": [
             {
@@ -4624,7 +4654,8 @@
                           "ticket",
                           "depth",
                           "panorama",
-                          "pocket"
+                          "pocket",
+                          "cutout"
                         ]
                       },
                       {
@@ -4824,7 +4855,8 @@
                 "ticket",
                 "depth",
                 "panorama",
-                "pocket"
+                "pocket",
+                "cutout"
               ]
             },
             {
@@ -5595,6 +5627,16 @@
         },
         "banner_kicker": {
           "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -6827,6 +6869,16 @@
               "type": "null"
             }
           ]
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -7339,6 +7391,16 @@
         },
         "banner_kicker": {
           "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -9634,6 +9696,16 @@
         },
         "banner_helper": {
           "$ref": "#/$defs/BannerLabel"
+        },
+        "banner_icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,

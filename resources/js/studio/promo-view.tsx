@@ -4,6 +4,7 @@ import { picture } from "../media";
 import "../promo/fonts.css";
 import sheet from "../promo/promo.css?inline";
 import { picture as artwork } from "../promo/art";
+import { setFixed } from "../promo/fixed";
 import { DAY, HOUR, midnight } from "../promo/time";
 import {
     message,
@@ -110,12 +111,15 @@ export const Art = ({ look }: { look: Pick<Look, "art" | "image"> }) => {
 export const PHONE_WIDTH = 366;
 type Live = Extract<View, { kind: "live" }>;
 
-export const show = (doc: Data, more: Partial<Show> = {}): Show => ({
-    now: ServerTime.now(),
-    show_end: doc.settings.show_end,
-    copy: doc.redeem.mode === "copy",
-    ...more,
-});
+export function show(doc: Data, more: Partial<Show> = {}): Show {
+    setFixed(doc.words);
+    return {
+        now: ServerTime.now(),
+        show_end: doc.settings.show_end,
+        copy: doc.redeem.mode === "copy",
+        ...more,
+    };
+}
 
 export function WidgetPreview({
     view,

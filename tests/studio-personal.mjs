@@ -171,7 +171,7 @@ await run("personal", async (passed, picture) => {
     const phone = page.getByRole("group", { name: "Pop-up on a phone" });
     await phone.locator("[data-redeem]").click();
     await phone.locator(".res.ok").waitFor();
-    for (const state of ["Not accepted", "Ended", "Two codes"]) {
+    for (const state of ["Needs a deposit", "Not accepted", "Ended", "Two codes"]) {
         await tab(page, state);
         await picture(page, "state-" + state.split(" ")[0].replace("’", "").toLowerCase());
     }
@@ -181,10 +181,24 @@ await run("personal", async (passed, picture) => {
     await tab(page, "Bonus waiting");
     await page.getByLabel("Title", { exact: true }).fill("አዲስ ርዕስ");
     await phone.getByText("አዲስ ርዕስ").waitFor();
-    await button(page, "Save the words").click();
-    await button(page, "Save the words").waitFor({ state: "detached" });
-    assert.equal((await list()).words.gem.title, "አዲስ ርዕስ");
-    passed("three designs show every state, and their words can be changed");
+    await page.getByLabel("Moving background").selectOption({ label: "Money rain" });
+    await phone.locator(".fx .note").first().waitFor({ state: "attached" });
+    await page.getByLabel("Background color").fill("#102030");
+    assert.equal(
+        await phone
+            .locator(".g-gem")
+            .evaluate((element) => getComputedStyle(element).backgroundColor),
+        "rgb(16, 32, 48)",
+    );
+    await picture(page, "changed-look");
+    await button(page, "Save the changes").click();
+    await button(page, "Save the changes").waitFor({ state: "detached" });
+    const { gem } = (await list()).words;
+    assert.deepEqual(
+        [gem.title, gem.background, gem.backdrop],
+        ["አዲስ ርዕስ", "#102030", "money"],
+    );
+    passed("three designs show every state, and their words, colors and movement can be changed");
 
     // What one player sees, on a made-up website. No real code is touched.
     await tab(page, "Excel upload");
@@ -202,6 +216,13 @@ await run("personal", async (passed, picture) => {
     await picture(page, "player-redeemed");
     await button(page, "Visit the site again").click();
     await page.getByText(/^A personal bonus is waiting/).waitFor();
+    // A deposit first: the pop-up says how much, and opens again at the next visit.
+    await tab(page, "Deposit first");
+    await site.locator(".gpop [data-redeem]").first().click();
+    await site.locator(".gpop .res.deposit").getByText("500 ብር").waitFor();
+    await picture(page, "player-deposit");
+    await button(page, "Visit the site again").click();
+    await site.locator(".gpop .res.deposit").waitFor();
     // What the site doesn't accept stays in the widget, and the pop-up leaves it out.
     await tab(page, "Not accepted");
     await site.locator(".gpop [data-redeem]").first().click();

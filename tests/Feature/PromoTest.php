@@ -70,6 +70,13 @@ class PromoTest extends BrandCase
         $this->change(fn ($doc) => $doc->enabled = false, '"v0"')->assertStatus(412);
         $this->change(fn ($doc) => $doc->enabled = false)->assertOk()->assertHeader('ETag', '"v2"');
         $this->assertDatabaseHas('audit', ['brand' => $this->brand, 'event' => 'promo.off', 'version' => 2]);
+        // Short lines of its own: only the known ones, and gone when they are taken away.
+        $this->change(fn ($doc) => $doc->words = (object) ['ends' => 'ያበቃል በ'])->assertOk()->assertJsonPath('document.words', ['ends' => 'ያበቃል በ']);
+        $this->change(fn ($doc) => $doc->words = (object) ['other' => 'x'])->assertUnprocessable();
+        $this->change(fn ($doc) => $doc->words = (object) ['ends' => str_repeat('x', 81)])->assertUnprocessable();
+        $this->change(function ($doc) {
+            unset($doc->words);
+        })->assertOk()->assertJsonMissingPath('document.words');
         // A second brand of the same owner has its own.
         $other = $this->brandFor($this->owner);
         $this->getJson('/api/v1/studio/brands/'.$other.'/promo')->assertOk()->assertJsonPath('version', 0);
@@ -339,13 +346,17 @@ class PromoTest extends BrandCase
             unset($one->group, $one->kind, $one->wish_title, $one->wish_line);
         }
         $old->designs[0]->title = 'My title';
+        $old->designs[0]->button = $old->designs[1]->button = Promo::BUTTON[0];
+        $old->designs[2]->button = '{amount} ብር ይውሰዱ';
         $old->holidays = array_values(array_filter($old->holidays, fn ($one) => $one->id === 'genna-2027'));
-        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->redeem->dialog);
+        unset($old->holidays[0]->key, $old->notices, $old->ready, $old->settings->warn_days, $old->redeem->dialog, $old->redeem->answers[1]);
         $old->notice = (object) ['enabled' => true, 'title' => 'Title', 'text' => "One\n\nTwo", 'image' => null, 'footer' => 'Foot', 'account' => 'Test_support1', 'button' => 'Open', 'popup' => 'once'];
         DB::table('promos')->insert(['brand' => $this->brand, 'document' => json_encode($old), 'version' => 4, 'updated_at' => now()]);
         $now = $this->getJson($this->url.'/promo')->assertOk()->assertJsonPath('version', 4);
         $doc = json_decode($now->getContent())->document;
         $this->assertTrue($doc->redeem->dialog);
+        // The answer that asks for a deposit is new, and comes once.
+        $this->assertSame(['fail', 'deposit'], array_column($doc->redeem->answers, 'result'));
         $this->assertObjectNotHasProperty('notice', $doc);
         $this->assertCount(1, $doc->notices);
         $notice = $doc->notices[0];
@@ -357,13 +368,21 @@ class PromoTest extends BrandCase
         $this->assertSame('My title', $designs['ticket']->title);
         $this->assertSame(['other', 'holiday', 'ethiopian'], [$designs['ticket']->group, $designs['genna']->group, $designs['genna']->kind]);
         $this->assertArrayHasKey('arsenal-happy', $designs);
+        // The redeem button says its new words, unless somebody wrote other ones.
+        $this->assertSame([Promo::BUTTON[1], Promo::BUTTON[1], '{amount} ብር ይውሰዱ', Promo::BUTTON[1]],
+            array_map(fn ($id) => $designs[$id]->button, ['ticket', 'genna', 'adey', 'arsenal-happy']));
         $this->assertArrayNotHasKey('meskel', $designs);
         // A holiday that has passed waits at its next date, and new ones wish nothing by themselves.
         $days = array_column($doc->holidays, null, 'id');
         $this->assertSame('2028-01-07', $days['genna-2027']->from);
         $this->assertFalse($days['fitr']->wish);
         $this->change(fn ($doc) => $doc->holidays = [])->assertOk()->assertJsonPath('version', 5)->assertJsonPath('document.holidays', []);
-        $this->getJson($this->url.'/promo')->assertJsonPath('document.holidays', [])->assertJsonPath('document.ready', 1);
+        $this->getJson($this->url.'/promo')->assertJsonPath('document.holidays', [])->assertJsonPath('document.ready', 3);
+        // From then on the words are the person's own, also the old ones.
+        $this->change(fn ($doc) => $doc->designs[0]->button = Promo::BUTTON[0])->assertOk();
+        $this->getJson($this->url.'/promo')->assertJsonPath('document.designs.0.button', Promo::BUTTON[0]);
+        $this->change(fn ($doc) => array_pop($doc->redeem->answers))->assertOk();
+        $this->getJson($this->url.'/promo')->assertJsonCount(1, 'document.redeem.answers');
     }
 
     public function test_designs_and_rules_in_use_stay_and_bad_settings_are_refused(): void
@@ -563,7 +582,7 @@ class PromoTest extends BrandCase
         $this->assertNotNull($this->kept($good));
         $this->open('notice/'.$names[0])->assertOk();
         $this->assertNotNull($this->kept('notice/'.$names[0]));
-        foreach (['notice?info='.implode(',', array_reverse($names)), $good.',made-up', $good.','.$names[1], $good.',t-1234-a1'] as $other) {
+        foreach (['notice?info='.implode(',', array_reverse($names)), $good.',made-up', $good.','.$names[1], $good.',t-1234-a1', str_replace(',', ',,', $good), 'widget?info='.$names[0], 'state?info='.$names[0]] as $other) {
             $this->open($other)->assertOk();
             $this->assertNull($this->kept($other), $other);
         }

@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * The Personal codes place of the Studio: a list from Excel in which a player
@@ -29,6 +30,9 @@ final class PromoPersonal
 
     private const WORDS = ['chip' => 24, 'title' => 30, 'line' => 60, 'button' => 34];
 
+    /** Colors of the brand's own for one design. */
+    private const COLORS = ['background', 'text', 'heading', 'code_box', 'code', 'button_color', 'button_text'];
+
     private static function ready(): object
     {
         return json_decode(file_get_contents(base_path('contracts/promo_personal.json')));
@@ -43,12 +47,23 @@ final class PromoPersonal
             'file' => $row->file ?? null, 'uploaded_at' => $row->uploaded_at ?? null, 'version' => $row->version ?? 0];
     }
 
+    /** The moving backgrounds, as the contract of the designs lists them. */
+    private static function backdrops(): array
+    {
+        $contract = json_decode(file_get_contents(base_path('contracts/promo.schema.json')));
+
+        return array_values(array_filter($contract->{'$defs'}->Design->properties->backdrop->enum));
+    }
+
     /** The words of the three designs, with the changes of this brand. */
     public static function words(object $saved): array
     {
         $all = [];
         foreach (self::ready()->designs as $design) {
             $all[$design->id] = array_merge((array) $design->words, (array) ($saved->words->{$design->id} ?? []));
+            if ($all[$design->id]['button'] === Promo::BUTTON[0]) {
+                $all[$design->id]['button'] = Promo::BUTTON[1];
+            }
         }
 
         return $all;
@@ -69,7 +84,7 @@ final class PromoPersonal
         $may = in_array(Scope::check($brand)->role, ['Owner', 'Administrator', 'Publisher'], true);
         $saved = self::of($brand);
         $list = fn () => DB::table('promo_players')->whereBrand($brand);
-        $status = "case when state <> 'wait' then state when ends_at <= ? then 'end' when starts_at > ? then 'soon' else 'wait' end";
+        $status = "case when state not in ('wait', 'deposit') then state when ends_at <= ? then 'end' when starts_at > ? then 'soon' else state end";
         $counts = $list()->selectRaw("$status as status, count(*) as n", [now(), now()])->groupBy('status')->pluck('n', 'status');
         $find = trim((string) $r->query('q', ''));
         $found = $list()->when($find !== '', fn ($q) => $q->where(fn ($q) => $q->whereRaw('strpos(lower(player), ?) > 0', [mb_strtolower($find)])
@@ -94,10 +109,14 @@ final class PromoPersonal
             abort_unless($r->header('If-Match') === self::etag($old), 412, 'Somebody else changed Personal codes. Reload and try again.');
             $rules = ['enabled' => 'required|boolean', 'days' => 'required|integer|min:1|max:60', 'words' => 'required|array:vip,gift,gem'];
             foreach (['vip', 'gift', 'gem'] as $design) {
-                $rules["words.$design"] = 'required|array:'.implode(',', array_keys(self::WORDS));
+                $rules["words.$design"] = 'required|array:'.implode(',', [...array_keys(self::WORDS), ...self::COLORS, 'backdrop']);
                 foreach (self::WORDS as $word => $max) {
                     $rules["words.$design.$word"] = 'required|string|max:'.$max;
                 }
+                foreach (self::COLORS as $color) {
+                    $rules["words.$design.$color"] = ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/D'];
+                }
+                $rules["words.$design.backdrop"] = ['sometimes', 'string', Rule::in(self::backdrops())];
             }
             $data = $r->validate($rules, ['words.*' => 'Fill in every text, and keep it short.', 'days' => 'Choose between 1 and 60 days.']);
             DB::table('promo_personal')->upsert(['brand' => $brand, 'enabled' => $data['enabled'], 'days' => $data['days'],
@@ -147,7 +166,7 @@ final class PromoPersonal
             foreach (array_chunk($rows, 500) as $some) {
                 DB::table('promo_players')->upsert($some, ['brand', 'key'], ['player', 'code', 'amount', 'design', 'message', 'rule', 'starts_at', 'ends_at', 'uploaded_at', 'place']);
             }
-            abort_if(DB::table('promo_players')->whereBrand($brand)->where('ends_at', '>', $now)->whereState('wait')->count() > self::LIMIT, 422, 'The list is full. Remove codes that you do not need.');
+            abort_if(DB::table('promo_players')->whereBrand($brand)->where('ends_at', '>', $now)->whereIn('state', ['wait', 'deposit'])->count() > self::LIMIT, 422, 'The list is full. Remove codes that you do not need.');
             DB::table('promo_personal')->upsert(['brand' => $brand, 'file' => $data['file'], 'uploaded_at' => $now], ['brand'], ['file', 'uploaded_at']);
             Scope::audit($brand, 'promo.personal_uploaded', $brand, count($rows));
         });

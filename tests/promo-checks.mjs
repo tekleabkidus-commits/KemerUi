@@ -859,3 +859,129 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     for (const page of [guest, phone, other]) await page.context().close();
     server.close();
 }
+
+/** The website knows the code, and wants a deposit first. Its player can come back and take the bonus. */
+export async function checkDeposit({ browser, kemer, port, passed, picture }) {
+    const first = (sum) => [`Deposit ${sum} ETB to activate the Promo Code.`];
+    const options = {
+        ...{ widget: kemer.widget, script: kemer.redeem, cashier: true, above: 1500 },
+        form: { redraws: true, closes: 600, answers: { "DEP-ALL": first("500") } },
+    };
+    const server = await betting(port, options);
+    const site = "http://localhost:" + port + "/";
+    const errors = [];
+    const sent = [];
+    const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    context.on("request", (request) => sent.push(request.url() + " " + request.postData()));
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    const widget = page.frameLocator("#block iframe[title='Promo code']");
+    const owes = widget.locator(".res.deposit");
+    const enter = async (player) => {
+        await page.goto(site);
+        await page.evaluate((id) => window.enter(id), player);
+        await page.goto(site);
+        await widget.locator("[data-redeem]").first().waitFor();
+        // The frame and the script find each other.
+        await page.waitForTimeout(1300);
+    };
+    const reported = (word) => sent.filter((one) => one.includes("result=" + word)).length;
+
+    await kemer.personal([]);
+    await kemer.live("DEP-ALL", { popup: "new_code" });
+    await enter(10000011);
+    await widget.locator("[data-redeem]").click();
+    await page.waitForFunction(() => window.sent.length === 1, null, { timeout: 15000 });
+    await page.waitForFunction(() => location.pathname === "/", null, { timeout: 15000 });
+    await owes.waitFor({ timeout: 15000 });
+    assert.match(await owes.innerText(), /500 ብር ዲፖዚት/);
+    assert.deepEqual(await page.evaluate(() => window.sent), ["DEP-ALL"]);
+    await page.waitForFunction(() => {
+        const box = document.querySelector("#block iframe").getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= innerHeight;
+    });
+    await page.waitForTimeout(500);
+    await picture?.(page, "deposit-widget");
+    passed("the player comes back to the widget, which says how much the website wants first");
+
+    await widget.locator("[data-deposit]").click();
+    await page.waitForFunction(() => window.cash === 1);
+    await page.goto(site);
+    await owes.waitFor();
+    assert.match(await owes.innerText(), /500 ብር/);
+    assert.equal(reported("deposit"), 1);
+    assert.equal(reported("fail"), 0);
+    passed(
+        "the button leads to the website's own deposit, and the card says the same at the next visit",
+    );
+
+    // Another player on this browser sees the code as it is.
+    await enter(10000012);
+    assert.equal(await owes.count(), 0);
+    options.form.answers["DEP-ALL"] = first("1,500.00");
+    await page.goto(site);
+    await page.waitForTimeout(1300);
+    await widget.locator("[data-redeem]").click();
+    await widget.getByText("1,500 ብር").waitFor({ timeout: 15000 });
+    passed("any sum is read from the website's answer, and it stays with that player");
+
+    // After the deposit the same button takes the bonus, and the code goes away.
+    options.form.answers["DEP-ALL"] = [WON, true];
+    await enter(10000011);
+    await owes.waitFor();
+    await widget.locator("[data-redeem]").click();
+    await page.locator(".won .got").waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1500);
+    assert.equal(reported("ok"), 1);
+    await page.goto(site);
+    await widget.locator(".k-empty").waitFor();
+    passed("after the deposit the same button takes the bonus");
+
+    // A personal code, in the pop-up: it comes back with the message, and opens at the next visit.
+    Object.assign(options, { popup: kemer.popup, script: "", above: 0 });
+    options.form.answers = { "OWN-DEP": first("2000"), "DEP-ALL": first("500") };
+    await kemer.personal([["10000013", "OWN-DEP", 750, "vip"]]);
+    const visit = async () => {
+        await page.goto(site);
+        await page.waitForFunction(() => window.closed_ > 0);
+        await page.waitForTimeout(900);
+        await game(page);
+        assert.ok(await opens(page));
+        await page.waitForTimeout(700);
+    };
+    await page.goto(site);
+    await page.evaluate(() => window.enter(10000013));
+    await visit();
+    const own = promo(page);
+    await own.locator("[data-redeem]").first().click();
+    await own.locator(".res.deposit").waitFor({ timeout: 15000 });
+    await page.locator(overlay).waitFor({ state: "visible", timeout: 10000 });
+    assert.match(await own.locator(".res.deposit").innerText(), /2,000 ብር/);
+    await page.waitForTimeout(3500);
+    assert.equal(await page.evaluate(() => location.pathname), "/");
+    await picture?.(page, "deposit-popup");
+    await visit();
+    await own.locator(".res.deposit").waitFor();
+    await own.locator("[data-deposit]").click();
+    await page.waitForFunction(() => window.cash === 1);
+    assert.equal(await page.locator(overlay).count(), 0, "the pop-up is in the way");
+    passed("the pop-up of a personal code says it too, and opens again until the bonus is taken");
+
+    // Typed in the website's own form, without our button.
+    options.form = { answer: first("300")[0] };
+    await page.evaluate(() => window.enter(10000014));
+    await page.goto(site);
+    await widget.locator(".wcode").waitFor();
+    await page.waitForTimeout(1300);
+    await page.evaluate(() => {
+        history.pushState(null, "", "/en/sport/popup/promocodes");
+        dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await page.locator('input[name="promoCode"]').fill("dep-all");
+    await page.click(".tb--promo-form__cta input");
+    await widget.getByText("300 ብር").waitFor({ timeout: 10000 });
+    passed("a code that is typed in the website's own form gets the message too");
+    assert.deepEqual(errors, []);
+    await context.close();
+    server.close();
+}

@@ -46,7 +46,7 @@
   height: 100%;
   object-fit: contain;
 }
-.cms .kb-banner :is(.pa-wallet, .so-plane-disc, .co-emblem) .kb-custom-icon {
+.cms .kb-banner :is(.pa-wallet, .so-plane-disc, .co-emblem, .st-kmark) .kb-custom-icon {
   height: 65%;
   width: 65%;
 }
@@ -2332,4 +2332,47 @@
   .cms .kb-banner .co-old {
     display: none;
   }
+}
+
+/* Colors chosen for the section replace those of a ready-made banner. */
+.cms [data-own~="background"] .kb-banner :is(.pa-strip, .co-strip, .so-strip, .st-holder .st-dock) {
+  background: var(--kd-bg);
+  border-color: color-mix(in srgb, var(--kd-ink, currentColor) 22%, transparent);
+}
+.cms [data-own~="text"] .kb-banner :is(.pa-strip, .co-strip, .so-strip, .st-holder .st-dock),
+.cms [data-own~="text"] .kb-banner :is(.co-strip, .so-strip, .pa-strip) :is(h2, h3, h4, h5, h6),
+.cms [data-own~="text"] .kb-banner :is(.co-strip, .st-scene) :is(.co-emblem, .co-colon, .co-label, .st-access) {
+  color: var(--kd-ink);
+}
+.cms [data-own~="text"] .kb-banner :is(.pa-strip, .co-strip, .so-strip) :is(p, .pa-kicker, .co-kicker, .so-eyebrow) {
+  color: color-mix(in srgb, var(--kd-ink) 82%, transparent);
+}
+.cms [data-own~="text"] .kb-banner :is(.pa-strip, .st-scene) :is(.pa-withdraw, .st-support) {
+  color: var(--kd-ink);
+  border-color: color-mix(in srgb, var(--kd-ink) 40%, transparent);
+  background: transparent;
+}
+.cms [data-own~="text"] .kb-banner .co-strip .co-number {
+  color: var(--kd-ink);
+  border-color: color-mix(in srgb, var(--kd-ink) 24%, transparent);
+  background: color-mix(in srgb, var(--kd-ink) 8%, transparent);
+}
+.cms [data-own~="accent"] .kb-banner .so-strip {
+  --so-accent: var(--kd-accent);
+  --so-ink: var(--kb-accent-ink);
+}
+.cms [data-own~="accent"] .kb-banner :is(.pa-strip, .st-scene, .co-strip) :is(.pa-deposit, .st-deposit, .co-action),
+.cms [data-own~="accent"] .kb-banner .pa-strip .pa-wallet {
+  background: var(--kd-accent);
+  border-color: transparent;
+  color: var(--kb-accent-ink);
+}
+.cms [data-own~="accent"] .kb-banner .co-strip :is(.co-emblem, .co-colon),
+.cms [data-own~="accent"] .kb-banner .st-scene .st-kmark {
+  color: var(--kd-accent);
+  border-color: color-mix(in srgb, var(--kd-accent) 45%, transparent);
+  background: transparent;
+}
+.cms [data-own~="accent"] .kb-banner .pa-strip .pa-trace rect {
+  stroke: var(--kd-accent);
 }

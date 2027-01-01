@@ -1,3 +1,4 @@
+@import "../backdrop.css";
 /*
  * The promo widget and pop-ups. The frames on a website use this sheet, and
  * the previews in the Studio load it inside a shadow root, so neither the
@@ -35,6 +36,9 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .res i svg{width:22px;height:22px;stroke-width:3}
 .res small{display:block;font-size:14px;font-weight:600;color:#3f4d46}
 .res.ok{--rc:#0a7a3f}.res:is(.used,.expired,.site,.manual){--rc:#8a5300}.res.fail{--rc:#b3261e}.res:is(.login,.copied){--rc:#1c4c86}
+.res.deposit{--rc:#8a5300}.cpy.half{flex:1;display:grid;place-items:center;text-align:center;text-decoration:none;padding:4px 8px}
+:is(.w:not(.w-ticket),.pp) .cpy.half{background:color-mix(in srgb,var(--p) 78%,#0000)}
+.wc .res.deposit{grid-row:1;padding:4px 12px;font-size:min(15px,4.1cqw);line-height:1.25}.wc .res.deposit i{width:30px;height:30px}.wc .res.deposit small{font-size:13px}
 .res.load i{background:none;border:4px solid #d5ddd8;border-top-color:#0a7a3f;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}
 .amt{font-weight:800;line-height:1;color:var(--ph);letter-spacing:-.02em;white-space:nowrap;text-shadow:0 .055em 0 color-mix(in srgb,var(--ph) 38%,var(--p))}
@@ -57,7 +61,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .wt .cd{font-size:14px}
 .wc{position:relative;display:grid;gap:8px;height:106px;grid-template-rows:50px 48px}
 .wcode{display:grid;place-items:center;border-radius:8px;background:var(--cb);color:var(--ci);font:800 min(27px,calc(100cqw/var(--cl)*1.15))/1 Sora,system-ui,sans-serif;white-space:nowrap;user-select:all;-webkit-user-select:all}
-.wc .res{grid-row:1/3}
+.wc .res:not(.deposit){grid-row:1/3}
 .til{grid-row:1/3;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}
 .til span{display:grid;place-content:center;justify-items:center;border-radius:10px;background:var(--cb);color:var(--ci);font-size:14px;font-weight:600}
 .til b{font:800 30px/1.1 Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -197,7 +201,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .yt .gs{display:none}
 .yc{position:relative;display:grid;gap:8px;grid-template-rows:48px 48px}
 .yc .gco{min-height:0;font-size:min(26px,calc(88cqw/var(--cl)*1.15))}.yc .gbt{min-height:48px;font-size:17px}
-.yc .res{grid-row:1/3}.yc .res:has(+.gbt){grid-row:1}.yc .res:has(+.gbt) i{width:30px;height:30px}.yc .res:has(+.gbt){padding:4px 12px;font-size:15px}.yc .res:has(+.gbt) small{font-size:12.5px}
+.yc .res:not(.deposit){grid-row:1/3}.yc .res.deposit{padding:4px 12px;font-size:min(15px,4.1cqw);line-height:1.25}.yc .res.deposit i{width:30px;height:30px}.yc .res.deposit small{font-size:12.5px}.yc .res:has(+.gbt){grid-row:1}.yc .res:has(+.gbt) i{width:30px;height:30px}.yc .res:has(+.gbt){padding:4px 12px;font-size:15px}.yc .res:has(+.gbt) small{font-size:12.5px}
 .y>.grl{border-radius:0;margin:0 -12px -12px;height:40px;padding:0 12px;font-size:13px;line-height:1.25;position:relative}
 .y>.grl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .y.yr{grid-template-rows:minmax(0,1fr) auto 28px}
@@ -279,4 +283,52 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .land .sl>.an:has(>img,>.anp){display:grid;grid-template:minmax(0,1fr) auto/46% minmax(0,1fr)}
 .land .sl>.an>:is(img,.anp){grid-area:1/1/3/2;align-self:center}.land .sl>.an>.ant{align-self:center;padding:26px 44px 14px 34px}.land .sl>.an>.anb{padding:0 44px 26px 34px}
 .anb>*{display:grid;place-items:center;width:100%;min-height:52px;padding:8px 14px;border-radius:12px;background:#08784a;color:#fff;font-weight:800;font-size:17px;text-decoration:none}
-@media(prefers-reduced-motion:reduce){*{animation-duration:2s!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.res i{animation-duration:2s!important}*{transition:none!important}}
+
+/* ---------- the moving background: over the picture, behind every word ---------- */
+.w,.y,.pp,.g{--f1:var(--ph);--f2:var(--pi);--f3:var(--pb)}
+.y,.g{--f1:var(--gh);--f2:#fff;--f3:var(--gl)}
+.pp,.gin{position:relative}
+.pp>:is(.panel,.rule,.band),.w>.rule,.gbody{position:relative}
+.y-gift,.g-gift{--f2:#dfa03a}
+.w,.y{isolation:isolate}
+/* a veil in the colour of the card lies between the movement and the words */
+.wt,.yt,.panel,.gbody{isolation:isolate}
+.w>.rule{border-radius:0 0 14px 14px}
+.wt::before,.yt::before,.panel::before,.gbody::before{content:"";position:absolute;z-index:-1;inset:0;--v:color-mix(in srgb,var(--p,var(--gb)) 66%,transparent);background:var(--v);pointer-events:none}
+.wt::before,.yt::before{inset:-14px var(--aw,40cqw) -14px -28px;background:linear-gradient(90deg,var(--v) 80%,transparent)}
+.y,.g{--p:var(--gb)}
+:is(.w-ucl .wt,.pp-ucl .panel)::before{content:none}
+@container (min-width:700px){.wt::before,.yt::before{inset:-14px -10px}}
+
+/* Football pictures: the ball flies into the goal, and fans swing the name of their club (acts.ts).
+   Everything is in its approved place at 0%. */
+.act{will-change:transform;pointer-events:none}
+.act :is(.bx,.by,.bs,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes){animation:0s linear infinite both;animation-duration:9s}
+.act :is(.gone,.gl,.fl,.rg,.pp-bit,.yes,.cam){opacity:0}
+.act .bx{animation-name:act-bx}.act .by{animation-name:act-by}.act .bs{animation-name:act-bs}
+.act .fresh .bx{opacity:0;animation-name:act-bx-new}.act .fresh .by{animation-name:act-by-new}
+@keyframes act-bx{0%,24%{transform:none;opacity:1}37%,75%{transform:translate(var(--gx),0);opacity:1}79%{transform:translate(var(--gx),0);opacity:0}79.01%{transform:none;opacity:0}81%,100%{transform:none;opacity:1}}
+@keyframes act-bx-new{0%,23.9%{transform:none;opacity:0}24.5%{opacity:1}37%{transform:translate(var(--gx),0);opacity:1}44%{opacity:1}48%,100%{transform:translate(var(--gx),0);opacity:0}}
+@keyframes act-by{0%,24%{transform:none;animation-timing-function:cubic-bezier(.2,.6,.5,1)}31%{transform:translate(0,var(--top));animation-timing-function:cubic-bezier(.5,0,.8,.6)}37%{transform:translate(0,var(--gy));animation-timing-function:ease-in}43%{transform:translate(0,var(--gd));animation-timing-function:ease-out}45%{transform:translate(0,calc(var(--gd) - 7px));animation-timing-function:ease-in}47%,79%{transform:translate(0,var(--gd))}79.01%{transform:translate(0,-190px);animation-timing-function:ease-in}86%{transform:none;animation-timing-function:ease-out}89%{transform:translate(0,-26px);animation-timing-function:ease-in}92%{transform:none;animation-timing-function:ease-out}94%{transform:translate(0,-7px);animation-timing-function:ease-in}96%,100%{transform:none}}
+@keyframes act-by-new{0%,24%{transform:none;animation-timing-function:cubic-bezier(.2,.6,.5,1)}31%{transform:translate(0,var(--top));animation-timing-function:cubic-bezier(.5,0,.8,.6)}37%{transform:translate(0,var(--gy));animation-timing-function:ease-in}43%,100%{transform:translate(0,var(--gd))}}
+@keyframes act-bs{0%,17%{transform:none;animation-timing-function:ease-in-out}20%{transform:rotate(-14deg);animation-timing-function:ease-in}24%{transform:none;animation-timing-function:cubic-bezier(.1,.6,.4,1)}37%{transform:scale(var(--k)) rotate(480deg)}47%,79%{transform:scale(var(--k)) rotate(580deg)}79.01%,100%{transform:none}}
+.act .sh{animation-name:act-sh;opacity:.6}@keyframes act-sh{0%,24%{opacity:.6}28%,80%{opacity:0}86%,100%{opacity:.6}}
+.act .gone{animation-name:act-gone}@keyframes act-gone{0%,24%{opacity:0}25.5%,85%{opacity:1}87%,100%{opacity:0}}
+.act .gl{animation-name:act-gl}@keyframes act-gl{0%,12%{opacity:0}20%,74%{opacity:.95}80%,100%{opacity:0}}
+.act .nt{animation-name:act-nt}@keyframes act-nt{0%,36.8%{transform:none}38.5%{transform:translate(3px,-1px)}40.5%{transform:translate(-2px,1px)}42.5%{transform:translate(1px,0)}45%,100%{transform:none}}
+.act .fl{animation-name:act-fl}@keyframes act-fl{0%,36.6%{transform:scale(.1);opacity:0}38.5%{transform:scale(1);opacity:1}52%,100%{transform:scale(1.15);opacity:0}}
+.act .rg{animation-name:act-rg}@keyframes act-rg{0%,36.9%{transform:scale(.1);opacity:0}37%{transform:scale(.1);opacity:1}51%,100%{transform:scale(1.5);opacity:0}}
+.act .pp-bit{animation-name:act-bit}@keyframes act-bit{0%,36.9%{transform:scale(.2);opacity:0}37.5%{opacity:1;animation-timing-function:cubic-bezier(.1,.7,.3,1)}48%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:1;animation-timing-function:ease-in}66%,100%{transform:translate(var(--dx),calc(var(--dy) + 70px)) rotate(calc(var(--r)*2));opacity:0}}
+.act .yes{animation-name:act-yes}@keyframes act-yes{0%,37%{transform:scale(.2);opacity:0;animation-timing-function:ease-out}41%{transform:scale(1.18) rotate(-5deg);opacity:1}44%{transform:scale(1) rotate(-3deg)}54%{transform:scale(1.06) rotate(2deg)}66%{transform:scale(1) rotate(-3deg);opacity:1}70%,100%{transform:scale(.8);opacity:0}}
+.act .cam{animation:act-cam 4s linear var(--d) infinite}@keyframes act-cam{0%,90%{opacity:0}94%{opacity:1}100%{opacity:0}}
+.act :is(.sway,.lean,.flag,.lag){animation:act-sway 3s ease-in-out -1.5s infinite alternate}
+@keyframes act-sway{from{transform:rotate(calc(var(--a)*-1)) translate(calc(var(--m)*-1),0)}to{transform:rotate(var(--a)) translate(var(--m),0)}}
+.act .sway{--a:4deg;--m:0px}.act .flag{--a:4.5deg;--m:13px}.act .lean{--a:1.4deg;--m:3px}.act .lag{--a:8deg;--m:0px;animation-delay:-1.05s}
+:is([data-rest],.fx-rest) .act *{animation-play-state:paused}
+/* Less motion: no flying ball and no burst. The ball and the scarf move a little, in their place. */
+@media (prefers-reduced-motion:reduce){
+.act :is(.bx,.by,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes,.cam){animation:none}
+.act .bs{animation:act-sway 4s ease-in-out -2s infinite alternate;--a:7deg;--m:0px}
+.act :is(.sway,.flag,.lean,.lag){animation-duration:5s;animation-delay:-2.5s}.act .sway{--a:1.6deg}.act .flag{--a:1.8deg;--m:5px}.act .lag{--a:3deg}
+}

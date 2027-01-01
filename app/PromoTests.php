@@ -33,7 +33,7 @@ final class PromoTests
     public static function answered(object $test, string $result): void
     {
         DB::table('promo_tests')->whereBrand($test->brand)->whereItem($test->item)
-            ->update(['result' => $result === 'ok' ? 'ok' : 'fail', 'answered_at' => now()] + ($result === 'ok' ? ['until' => now()] : []));
+            ->update(['result' => in_array($result, ['ok', 'deposit'], true) ? $result : 'fail', 'answered_at' => now()] + ($result === 'ok' ? ['until' => now()] : []));
     }
 
     /** For the Studio: the tests of the last day. */

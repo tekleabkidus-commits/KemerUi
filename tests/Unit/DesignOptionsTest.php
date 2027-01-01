@@ -108,6 +108,7 @@ class DesignOptionsTest extends TestCase
             $node->variant = $group['variant'];
             $node->content->banner_mode = true;
             $node->content->banner_kicker = (object) ['en' => 'Quick access'];
+            $node->content->banner_icon = (object) ['source' => 'bundled', 'key' => 'star'];
             if ($family === 'M14') {
                 $node->content->banner_description = (object) ['en' => str_repeat('A', 240)];
             }
@@ -141,6 +142,8 @@ class DesignOptionsTest extends TestCase
             ['M14', 'banner_kicker', (object) ['en' => str_repeat('A', 81)]],
             ['M14', 'banner_description', (object) ['am' => 'Removed language']],
             ['M28', 'banner_helper', (object) ['en' => str_repeat('A', 81)]],
+            ['M07', 'banner_icon', 'star'],
+            ['M15', 'banner_icon', (object) ['source' => 'bundled', 'key' => 'star']],
             ['M16', 'banner_description', (object) ['en' => 'Wrong module']],
             ['M14', 'banner_helper', (object) ['en' => 'Wrong module']],
             ['M15', 'banner_mode', true],
@@ -324,7 +327,7 @@ class DesignOptionsTest extends TestCase
         $this->assertSame(9, $found);
         $promotions = array_values(array_filter($this->designOptionGroups(), fn ($g) => $g['module_id'] === 'M04'))[0];
         $this->assertSame(['D04', 'D06', 'D08', 'D09', 'D10'], array_column($promotions['designs'], 'preview'));
-        $this->assertSame(['neon', 'ticket', 'depth', 'panorama', 'pocket'], array_column($promotions['designs'], 'key'));
+        $this->assertSame(['neon', 'ticket', 'depth', 'panorama', 'pocket', 'cutout'], array_column($promotions['designs'], 'key'));
         $this->assertCount(5, $promotions['animations']);
     }
 }

@@ -1,7 +1,13 @@
 // Promo codes as players meet them: the three codes that a person copies from
 // the Studio, pasted once into a made-up betting website.
 import assert from "node:assert/strict";
-import { checkPlayer, checkPopup, checkRedeem, checkWidget } from "./promo-checks.mjs";
+import {
+    checkDeposit,
+    checkPlayer,
+    checkPopup,
+    checkRedeem,
+    checkWidget,
+} from "./promo-checks.mjs";
 import {
     browser,
     button,
@@ -166,4 +172,5 @@ await run("promo-site", async (passed, picture) => {
     await checkPopup({ ...checks, port: 8592 });
     await checkRedeem({ ...checks, port: 8593 });
     await checkPlayer({ ...checks, port: 8594 });
+    await checkDeposit({ ...checks, port: 8595 });
 });

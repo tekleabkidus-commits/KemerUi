@@ -57,9 +57,9 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
     ];
     assert.deepEqual(
         fastGames.map((game) => game.name),
-        names,
+        [...names, "Sport", "Live sport"],
     );
-    assert.equal(new Set(fastGames.map((game) => game.src)).size, 23);
+    assert.equal(new Set(fastGames.map((game) => game.src)).size, 25);
     assert.equal(fastGames[8].src, fastGames[9].src);
     assert.deepEqual(
         fastGames.filter((g) => g.still).map((g) => g.name),
@@ -71,6 +71,8 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
             "Bingo Star",
             "Crash Chicken",
             "Fortune Coins 2",
+            "Sport",
+            "Live sport",
         ],
     );
     for (const { src, still } of fastGames) {
@@ -91,7 +93,7 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
                 );
                 const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
                 // Custom flip-capable cards have a second copy on the reverse face.
-                const expected = fastGames.flatMap(({ src }) =>
+                const expected = fastGames.slice(0, 24).flatMap(({ src }) =>
                     design === "standard" ? [src] : [src, src],
                 );
                 assert.deepEqual(sources, expected, [variant, design, lang].join("/"));
@@ -403,18 +405,47 @@ test("absent presentation fields preserve ordinary registered rendering", () => 
 });
 
 test("each requested promotion remains visible and has its bundled artwork", () => {
-    for (const design of ["neon", "ticket", "depth", "panorama", "pocket"]) {
+    for (const design of ["neon", "ticket", "depth", "panorama", "pocket", "cutout"]) {
         const draft = node("promotion_collection", "cards_carousel", design, "shine");
         draft.content.autoplay = false;
+        const people = design === "cutout" ? 3 : 0;
         for (const lang of ["en"]) {
             const html = render(draft, { lang });
             assert.equal((html.match(/data-promotion=/g) || []).length, 13);
-            assert.equal((html.match(/class="kd-promo-atlas"/g) || []).length, 13);
+            assert.equal((html.match(/class="kd-promo-atlas"/g) || []).length, 13 - people);
+            assert.equal((html.match(/kd-promo-figure/g) || []).length, people);
             for (const preset of promotionPresets) assert.ok(html.includes(preset.title));
             assert.ok(html.includes("first-promotions.webp"));
             assert.ok(html.includes("expanded-promotions.webp"));
         }
     }
+});
+
+test("Paper Cut-out raises the three people above the card and keeps every other card whole", () => {
+    const draft = node("promotion_collection", "cards_carousel", "cutout", "float");
+    const html = render(draft);
+    const people = promotionPresets.filter((preset) => preset.cutout);
+    assert.deepEqual(people.map((p) => p.id), ["cashback", "two-goals", "live-cashout"]);
+    for (const { id, artLabel } of people) {
+        assert.ok(html.includes(`src="/design-presets/cutouts/${id}.webp" alt="${artLabel}"`));
+        assert.ok(html.includes(`/design-presets/cutouts/${id}-backdrop.webp`));
+        for (const file of [id, id + "-backdrop"])
+            assert.ok(fs.statSync(`public/design-presets/cutouts/${file}.webp`).size < 70000);
+    }
+    // The small label is left out only where it repeats the large one on a person.
+    draft.content.items = draft.content.items.slice(0, 2);
+    for (const item of draft.content.items) item.badge = { en: promotionPresets.find((p) => p.id === item.artwork_preset).value };
+    assert.equal((render(draft).match(/class="kd-promo-tag"/g) || []).length, 1);
+    draft.content.items[0].badge = { en: "New" };
+    assert.equal((render(draft).match(/class="kd-promo-tag"/g) || []).length, 2);
+    // A picture of one's own stays inside the card.
+    draft.content.items[0].image = { asset_id: "own", alt: { en: "Own" } };
+    const own = render(draft, { snapshot: { document: { nodes: [draft] }, media: { own: [{ file: "own.webp", width: 800, height: 800 }] } } });
+    assert.ok(own.includes("/media/own/own.webp"));
+    assert.ok(!own.includes("kd-promo-figure"));
+    // The other designs keep the pictures they had.
+    draft.content.design_preset = "neon";
+    assert.ok(!render(draft).includes("cutouts/"));
 });
 
 test("Pocket Tiles presents all thirteen original cards once with each independent motion and numbered captions", () => {
@@ -847,4 +878,33 @@ test("Countdown banners use real campaign timing, day counts, message and hide r
     assert.doesNotMatch(end, /co-clock/);
     draft.content.expiry_action = "hide";
     assert.doesNotMatch(render(draft), /kb-banner|co-clock/);
+});
+
+test("a ready-made banner takes the colors and the picture chosen for its section", () => {
+    for (const [type, design, own] of [
+        ["payment_actions", "wallet_levitation", "pa-wallet"],
+        ["countdown", "split_flap", "co-emblem"],
+        ["social_strip", "paper_plane", "so-plane-disc"],
+        ["sticky_actions", "levitating_dock", "st-kmark"],
+    ]) {
+        const draft = applyBanner(node(type), design, undefined, true);
+        assert.doesNotMatch(render(draft), /data-own|kb-accent-ink/, type);
+        const part = (html) => html.slice(html.indexOf(own), html.indexOf(own) + 700);
+        assert.doesNotMatch(part(render(draft)), /★/);
+        draft.style = { ...draft.style, accent_color: "#ffd54a" };
+        draft.content.banner_icon = { source: "bundled", key: "star" };
+        let html = render(draft);
+        assert.match(html, /data-own="accent"/);
+        assert.match(html, /--kb-accent-ink:#000000/);
+        assert.match(part(html), /kb-custom-icon.*★/);
+        draft.style = { background_color: "transparent" };
+        assert.doesNotMatch(render(draft), /data-own/);
+        // Without a text color of its own, dark ink is chosen for a light background.
+        draft.style = { background_color: "#ffffff" };
+        html = render(draft);
+        assert.match(html, /data-own="background text"/);
+        assert.match(html, /--kd-ink:#000000/);
+        draft.style = { text_color: "#112233" };
+        assert.match(render(draft), /data-own="text"/);
+    }
 });

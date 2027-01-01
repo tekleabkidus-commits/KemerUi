@@ -29,7 +29,8 @@ final class PromoKept
 
     private static function file(string $uri): ?string
     {
-        if (! preg_match(self::PAGE, $uri, $part) || preg_match('~(/|,|^)t-~', $part[2].','.($part[3] ?? ''))) {
+        if (! preg_match(self::PAGE, $uri, $part) || preg_match('~(/|,|^)t-~', $part[2].','.($part[3] ?? ''))
+            || isset($part[3]) && ! in_array($part[2], ['popup', 'own', 'notice'], true)) {
             return null;
         }
 

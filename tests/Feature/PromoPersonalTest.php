@@ -137,14 +137,25 @@ class PromoPersonalTest extends BrandCase
         $now = $this->getJson($this->url.'/promo/personal');
         $body = $now->json();
         $body = ['enabled' => true, 'days' => 3, 'words' => $body['words']];
+        $this->assertSame('{amount} ብር ስጠኝ', $body['words']['gift']['button']);
         $body['words']['gift']['title'] = 'አዲስ ርዕስ';
+        // Saved before the button got its new words.
+        $body['words']['gift']['button'] = '{amount} ብር ሪደም ያድርጉ';
+        $body['words']['vip']['button'] = '{amount} ብር ይውሰዱ';
+        $body['words']['gift'] += ['background' => '#102030', 'button_color' => '#FF8800', 'backdrop' => 'money'];
         $save = fn (array $body, string $etag) => $this->putJson($this->url.'/promo/personal', $body, ['If-Match' => $etag]);
         $this->putJson($this->url.'/promo/personal', $body)->assertStatus(428);
         $save(['days' => 61] + $body, $now->json('etag'))->assertUnprocessable();
         $save(['words' => ['vip' => $body['words']['vip']]] + $body, $now->json('etag'))->assertUnprocessable();
+        foreach ([['background' => 'red'], ['background' => '#102030;x:y'], ['backdrop' => 'rockets'], ['size' => '9']] as $wrong) {
+            $words = $body['words'];
+            $words['gift'] = array_merge($words['gift'], $wrong);
+            $save(['words' => $words] + $body, $now->json('etag'))->assertUnprocessable();
+        }
         $save($body, $now->json('etag'))->assertOk()->assertJsonPath('days', 3);
         $save($body, $now->json('etag'))->assertStatus(412);
-        $this->player('10000001')->assertJsonPath('mine.0.words.title', 'አዲስ ርዕስ')->assertJsonPath('mine.0.ends_at', '2027-02-08T10:00:00Z');
+        $this->getJson($this->url.'/promo/personal')->assertJsonPath('words.vip.button', '{amount} ብር ይውሰዱ');
+        $this->player('10000001')->assertJsonPath('mine.0.words.title', 'አዲስ ርዕስ')->assertJsonPath('mine.0.words.button', '{amount} ብር ስጠኝ')->assertJsonPath('mine.0.ends_at', '2027-02-08T10:00:00Z');
         $this->upload([$this->row('10000002', 'GIFT2')])->assertOk();
         $this->getJson($this->url.'/promo/personal?q=GIFT2')->assertJsonPath('rows.0.ends_at', '2027-02-04T10:00:00Z');
         $save(['enabled' => false] + $body, $this->getJson($this->url.'/promo/personal')->json('etag'))->assertOk();
@@ -285,6 +296,60 @@ class PromoPersonalTest extends BrandCase
         $this->getJson($this->url.'/promo/personal')->assertJsonPath('counts.ok', 1);
     }
 
+    public function test_a_deposit_first_keeps_the_code_and_is_no_failure(): void
+    {
+        $this->live('ALL1');
+        $this->upload([$this->row('10000001', 'MINE1')])->assertOk();
+        $id = $this->one('ALL1')->id;
+        // Somebody else's answer says nothing about the owner of a personal code.
+        $this->report('10000002', 'MINE1', 'deposit')->assertNoContent();
+        $this->getJson($this->url.'/promo/personal')->assertJsonPath('rows.0.status', 'wait');
+        $this->report('10000001', 'MINE1', 'deposit')->assertNoContent();
+        $this->report('10000001', 'ALL1', 'deposit')->assertNoContent();
+        // Both stay open for this player, in the widget and in the pop-up.
+        $this->player('10000001')->assertJsonPath('mine.0.code', 'MINE1')->assertJsonPath('own', true)->assertJsonPath('views.0.code', 'ALL1')->assertJsonPath('done', [])->assertJsonPath('refused', []);
+        $this->getJson($this->url.'/promo/personal')->assertJsonPath('counts.deposit', 1)->assertJsonPath('rows.0.status', 'deposit');
+        // Many players who have to deposit are no reason for a warning, and they are counted apart.
+        for ($i = 11; $i <= 16; $i++) {
+            $this->report("100000$i", 'ALL1', 'deposit')->assertNoContent();
+        }
+        $this->report('10000017', 'ALL1', 'fail')->assertNoContent();
+        $this->assertNull($this->one('ALL1')->failing);
+        $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.deposit', 7)->assertJsonPath('codes.0.failed', 1)->assertJsonPath('codes.0.won', 0)
+            ->assertJsonPath('personal.deposit', 1)->assertJsonPath('personal.failed', 0);
+        // A refused code that needs a deposit after all is open again.
+        $this->report('10000017', 'ALL1', 'deposit')->assertNoContent();
+        $this->player('10000017')->assertJsonPath('refused', [])->assertJsonPath('done', []);
+        // After the deposit it works, and that is the last word.
+        $this->report('10000001', 'ALL1')->assertNoContent();
+        $this->report('10000001', 'MINE1')->assertNoContent();
+        $this->report('10000001', 'ALL1', 'deposit')->assertNoContent();
+        $this->player('10000001')->assertJsonPath('mine', [])->assertJsonPath('done', [$id]);
+        $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.deposit', 7)->assertJsonPath('codes.0.won', 1)->assertJsonPath('personal.won', 1);
+        // A personal code that waits for a deposit ends with its time.
+        $this->upload([$this->row('10000003', 'MINE3')])->assertOk();
+        $this->report('10000003', 'MINE3', 'deposit')->assertNoContent();
+        $this->travel(8)->days();
+        $this->getJson($this->url.'/promo/personal?q=MINE3')->assertJsonPath('rows.0.status', 'end');
+        // An answer that is not in the settings is not accepted.
+        $this->answers(['The promo code does not exist' => 'fail']);
+        $this->report('10000001', 'ALL1', 'deposit')->assertUnprocessable();
+    }
+
+    public function test_the_older_version_can_come_back_after_deposits(): void
+    {
+        $this->live('ALL1');
+        $this->upload([$this->row('10000001', 'MINE1')])->assertOk();
+        $this->report('10000001', 'MINE1', 'deposit')->assertNoContent();
+        $this->report('10000001', 'ALL1', 'deposit')->assertNoContent();
+        $step = require database_path('migrations/2027_01_01_000018_promo_deposits.php');
+        $step->down();
+        $this->assertSame(['wait', 0], [DB::table('promo_players')->value('state'), DB::table('promo_redeemed')->count()]);
+        $step->up();
+        $this->report('10000001', 'MINE1', 'deposit')->assertNoContent();
+        $this->assertSame('deposit', DB::table('promo_players')->value('state'));
+    }
+
     public function test_each_code_has_results_without_anybody_in_them(): void
     {
         $this->live('ALL1');
@@ -302,7 +367,7 @@ class PromoPersonalTest extends BrandCase
         $this->report('10000001', 'MINE1');
         $answer = $this->getJson($this->url.'/promo/results')->assertOk()->assertJsonCount(1, 'codes')
             ->assertJsonPath('codes.0.code', 'ALL1')->assertJsonPath('codes.0.seen', 3)->assertJsonPath('codes.0.pressed', 1)->assertJsonPath('codes.0.won', 1)->assertJsonPath('codes.0.failed', 1)
-            ->assertJsonPath('personal', ['codes' => 2, 'seen' => 1, 'pressed' => 1, 'won' => 1, 'failed' => 0]);
+            ->assertJsonPath('personal', ['codes' => 2, 'seen' => 1, 'pressed' => 1, 'won' => 1, 'deposit' => 0, 'failed' => 0]);
         $this->assertStringNotContainsString('1000000', $answer->getContent());
         // The numbers of a code go with its text.
         $row = $this->one('ALL1');
@@ -355,6 +420,8 @@ class PromoPersonalTest extends BrandCase
         $this->report('10000001', 'TRY1', 'fail')->assertNoContent();
         $this->getJson($this->url.'/promo')->assertJsonPath("tests.$id.result", 'fail');
         $this->player('10000001')->assertJsonPath('views.0.code', 'TRY1');
+        $this->report('10000001', 'TRY1', 'deposit')->assertNoContent();
+        $this->getJson($this->url.'/promo')->assertJsonPath("tests.$id.result", 'deposit');
         $this->report('10000001', 'try1')->assertNoContent();
         $this->getJson($this->url.'/promo')->assertJsonPath("tests.$id.result", 'ok');
         $this->player('10000001')->assertJsonPath('views', []);

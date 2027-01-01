@@ -11,8 +11,12 @@ import {
     soon,
 } from "../resources/js/promo/time.ts";
 import { arts, picture } from "../resources/js/promo/art.ts";
+import { fixed, fixedNames, setFixed } from "../resources/js/promo/fixed.ts";
 import { check, columns } from "../resources/js/promo/excel.ts";
 import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
+import { backdrops } from "../resources/js/backdrop.ts";
+import { suggestion } from "../resources/js/promo/moving.ts";
+import { ownPopup, ownWidget, premium } from "../resources/js/promo/premium.ts";
 import { address, buttonText, message, notice, popup, widget } from "../resources/js/promo/view.ts";
 
 const HOUR = 3600000;
@@ -93,8 +97,10 @@ test("a row of codes, and the next free time", () => {
 });
 
 test("the amount is in the button, and an empty one leaves no trace", () => {
-    assert.equal(buttonText(design.button, 1500), "1,500 ብር ሪደም ያድርጉ");
-    assert.equal(buttonText(design.button, null), "ሪደም ያድርጉ");
+    assert.equal(buttonText(design.button, 1500), "1,500 ብር ስጠኝ");
+    assert.equal(buttonText(design.button, null), "ቦነሱን ስጠኝ");
+    assert.equal(buttonText("", null), "ቦነሱን ስጠኝ");
+    assert.equal(buttonText("{amount} ብር ይውሰዱ", null), "ይውሰዱ");
     assert.equal(address("https://x.example/?c={code}", "A&B"), "https://x.example/?c=A%26B");
 });
 
@@ -224,4 +230,96 @@ test("an Excel sheet is checked row by row before anything is saved", () => {
     assert.match(rows[3].mistakes[0], /Same code as row 3/);
     assert.throws(() => check([["Name", "Code"]], now), /Player ID/);
     assert.throws(() => check([columns], now), /no players/);
+});
+
+test("every design moves in its own way, or not at all when that is chosen", () => {
+    const kinds = backdrops.map(([key]) => key);
+    const css = fs.readFileSync("resources/js/promo/promo.css", "utf8");
+    for (const one of defaults.designs) {
+        assert.ok(kinds.includes(suggestion(one.art)) && suggestion(one.art) !== "none", one.id);
+        const football = one.group === "football";
+        for (const draw of [widget, popup]) {
+            const html = draw(live({ design: one }), show);
+            assert.match(html, /class="fx/, one.id);
+            // The ball or the fans are a second drawing on top of the picture.
+            assert.equal(/<svg[^>]*class="act/.test(html), football, one.id);
+            const names = [...html.matchAll(/<g class="([a-z-]+)"/g)].map((x) => x[1]);
+            if (football) for (const name of names) assert.ok(css.includes("." + name), name);
+            assert.equal((html.match(/<svg/g) || []).length, (html.match(/<\/svg>/g) || []).length);
+            assert.doesNotMatch(html, /undefined|NaN/, one.id);
+            const still = draw(live({ design: { ...one, backdrop: "none" } }), show);
+            assert.doesNotMatch(still, /class="fx|<svg[^>]*class="act/, one.id);
+            const other = draw(live({ design: { ...one, backdrop: "hearts" } }), show);
+            assert.match(other, /class="heart/, one.id);
+        }
+        // A small picture in the Studio stays still, with everything in its place.
+        const small = picture(one, show.now);
+        assert.equal((small.match(/<svg/g) || []).length, 1);
+    }
+    for (const one of premium) {
+        const own = { kind: "own", id: "1", player: "1001", code: "A1", amount: 10, design: one.id, words: one.words, message: null, rule: null, ends_at: "2027-01-01T10:00:00Z" };
+        for (const draw of [ownWidget, ownPopup]) assert.match(draw(own, show), /class="fx/);
+    }
+});
+
+test("the moving parts ask for no motion library and move only what is cheap", () => {
+    for (const file of ["backdrop.css", "promo/promo.css"]) {
+        const css = fs.readFileSync("resources/js/" + file, "utf8");
+        for (const [, name, body] of css.matchAll(/@keyframes ((?:fx|act)-[\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g))
+            for (const [, property] of body.matchAll(/[{;]([a-z-]+):/g))
+                assert.ok(["transform", "opacity", "animation-timing-function"].includes(property), name + " " + property);
+        assert.match(css, /prefers-reduced-motion:\s*reduce/);
+        assert.match(css, /animation-play-state:\s*paused/);
+    }
+});
+
+test("the short lines of every card can be written anew, and never become markup", () => {
+    const contract = JSON.parse(fs.readFileSync("contracts/promo.schema.json", "utf8"));
+    assert.deepEqual(Object.keys(contract.properties.words.properties), Object.keys(fixed));
+    const offered = fixedNames.flatMap(([, lines]) => lines.map(([key]) => key));
+    assert.deepEqual([...offered].sort(), Object.keys(fixed).sort());
+    const own = { kind: "own", id: "1", player: "1001", code: "A1", amount: 10, design: "vip", message: null, rule: null, ends_at: "2027-01-01T10:00:00Z" };
+    const words = { ...premium[0].words, background: "#102030", button_color: "#ff8800", backdrop: "hearts" };
+    try {
+        assert.match(widget(live(), show), /የሚያበቃው በ/);
+        setFixed({ ends: "Ends <b>in</b>", copy: "Copy it", ok: "Done!", player: "ID", hours: " " });
+        assert.match(widget(live(), show), /Ends &#60;b&#62;in/);
+        assert.match(widget(live(), { ...show, copy: true }), /data-copy>Copy it</);
+        assert.match(widget(live(), { ...show, result: "ok" }), /Done!<small>ቦነስዎ ገብቷል/);
+        const pop = ownPopup({ ...own, words }, show);
+        assert.match(pop, /ID <b>1001/);
+        assert.match(pop, /--gb:#102030;--gf:linear-gradient\(#ff8800,#ff8800\)/);
+        assert.match(pop, /class="heart/);
+    } finally {
+        setFixed(null);
+    }
+    assert.match(ownWidget({ ...own, words: premium[0].words }, show), /style="">/);
+});
+
+test("a deposit first says how much, and leads there only when the website has a way", () => {
+    const wants = (amount, go) => ({ ...show, result: "deposit", deposit: { amount, go } });
+    const own = { kind: "own", id: "1", player: "1001", code: "A1", amount: 750, design: "vip", words: premium[0].words, message: null, rule: null, ends_at: "2027-01-01T10:00:00Z" };
+    for (const draw of [(s) => widget(live(), s), (s) => popup(live(), s), (s) => ownWidget(own, s), (s) => ownPopup(own, s)]) {
+        const full = draw(wants(1500, true));
+        assert.match(full, /መጀመሪያ 1,500 ብር ዲፖዚት ያድርጉ።<small>ከዚያ ተመልሰው/);
+        assert.match(full, /data-deposit>ዲፖዚት ያድርጉ</);
+        assert.match(full, /data-redeem[^>]*>(100|750) ብር ስጠኝ</);
+        const bare = draw(wants(0, false));
+        assert.match(bare, /መጀመሪያ ዲፖዚት ያድርጉ።/);
+        assert.doesNotMatch(bare, /data-deposit|\{amount\}/);
+        assert.match(bare, /data-redeem/);
+    }
+});
+
+test("the script reads any sum from the words of the website", () => {
+    const code = fs.readFileSync("resources/js/promo/redeem-code.js", "utf8");
+    const says = Function(/function says\(one, page\) \{[\s\S]*?\n  \}/.exec(code)[0] + "; return says")();
+    const one = defaults.redeem.answers.find((answer) => answer.result === "deposit");
+    for (const [sum, amount] of [["500", 500], ["1,500", 1500], ["1,000.00", 1000], ["10 000", 10000], ["50.5", 50]])
+        assert.equal(says(one, `x\nDeposit ${sum} ETB to activate the Promo Code.\ny`)?.[2], amount, sum);
+    assert.equal(says(one, "Deposit ETB to activate the Promo Code."), null);
+    assert.equal(says(one, "Deposit 500 ETB today. The promo code does not exist"), null);
+    // Signs in the words of a website are only signs, and a sum can stand at the end.
+    assert.equal(says({ text: "ዲፖዚት (ብር) {amount}", result: "deposit" }, "ዲፖዚት (ብር) 2,000")[2], 2000);
+    assert.deepEqual(says(defaults.redeem.answers[0], "The promo code does not exist"), ["fail", "The promo code does not exist"]);
 });

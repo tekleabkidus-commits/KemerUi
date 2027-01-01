@@ -14,7 +14,8 @@
       "accent": "#32bd74",
       "deep": "#155937",
       "soft": "#d8ffdf",
-      "artLabel": "Woman holding a phone on an emerald backdrop"
+      "artLabel": "Woman holding a phone on an emerald backdrop",
+      "cutout": { "width": 118, "height": 752 }
     },
     {
       "id": "daily-gifts",
@@ -44,7 +45,8 @@
       "accent": "#aa85ef",
       "deep": "#502981",
       "soft": "#eee1ff",
-      "artLabel": "Football supporter making a two-finger gesture"
+      "artLabel": "Football supporter making a two-finger gesture",
+      "cutout": { "width": 112, "height": 800 }
     },
     {
       "id": "big-odds-classic",
@@ -134,7 +136,8 @@
       "accent": "#fa899b",
       "deep": "#852d48",
       "soft": "#ffe2e8",
-      "artLabel": "Adult supporter using a phone in front of stadium lights"
+      "artLabel": "Adult supporter using a phone in front of stadium lights",
+      "cutout": { "width": 110, "height": 800 }
     },
     {
       "id": "big-odds-stadium",
