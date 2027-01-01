@@ -83,6 +83,7 @@ final class PromoPersonal
     {
         $may = in_array(Scope::check($brand)->role, ['Owner', 'Administrator', 'Publisher'], true);
         $saved = self::of($brand);
+        PromoKept::flush($brand, true);
         $list = fn () => DB::table('promo_players')->whereBrand($brand);
         $status = "case when state not in ('wait', 'deposit') then state when ends_at <= ? then 'end' when starts_at > ? then 'soon' else state end";
         $counts = $list()->selectRaw("$status as status, count(*) as n", [now(), now()])->groupBy('status')->pluck('n', 'status');

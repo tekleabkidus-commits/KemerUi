@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\PromoKept;
 use App\PromoPersonal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 class PromoPersonalTest extends BrandCase
 {
@@ -15,6 +17,14 @@ class PromoPersonalTest extends BrandCase
         parent::setUp();
         $this->travelTo('2027-02-01T10:00:00Z');
         DB::table('brands')->whereId($this->brand)->update(['origins' => json_encode([self::SITE])]);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory(storage_path("framework/cache/promo/$this->brand"));
+        File::deleteDirectory(storage_path("framework/cache/promo-asks/$this->brand.p"));
+        File::delete(glob(storage_path("framework/cache/promo-asks/$this->brand.*")));
+        parent::tearDown();
     }
 
     private function row(string $player, string $code, array $more = []): array
@@ -460,5 +470,137 @@ class PromoPersonalTest extends BrandCase
         $now = $this->getJson($this->url.'/promo/personal');
         $this->putJson($this->url.'/promo/personal', ['enabled' => true, 'days' => 7, 'words' => $now->json('words')], ['If-Match' => $now->json('etag')])->assertOk();
         $this->assertSame(1, PromoPersonal::of($this->brand)->version);
+    }
+
+    /** What public/index.php does before the application starts. */
+    private function quick(string $page, array $post, array $more = []): ?array
+    {
+        return PromoKept::answer($more + ['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => "/embed/promo/$this->brand/$page", 'HTTP_HOST' => 'localhost', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'Symfony'], now()->getTimestampMs(), $post);
+    }
+
+    public function test_a_player_with_nothing_of_their_own_is_answered_without_the_application(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->live('ALL1');
+        $this->answers(['bonus added' => 'ok', 'not exist' => 'fail']);
+        $this->upload([$this->row('10000001', 'MINE1'), $this->row('10000002', 'LATER1', ['starts_at' => '2027-02-01T10:00:10Z'])])->assertOk();
+        $ask = fn (string $player, array $more = []) => $this->quick('player', ['player' => $player], $more);
+        $this->assertNull($ask('99999999'));
+        $this->get('/embed/promo/'.$this->brand.'/state')->assertOk();
+        $this->assertNull($ask('99999999'), 'nothing has been kept yet');
+        $first = $this->player('99999999', ['Origin' => self::SITE])->assertOk();
+
+        // Exactly what the application says, with the clock of that moment.
+        $this->travelTo('2027-02-01T10:00:02Z');
+        [$headers, $text] = $ask('99999998', ['HTTP_ORIGIN' => self::SITE]);
+        $this->assertSame(['now' => '2027-02-01T10:00:02.000Z'] + $first->json(), json_decode($text, true));
+        $this->assertSame(['mine' => [], 'done' => [], 'refused' => []], array_intersect_key($first->json(), ['mine' => 1, 'done' => 1, 'refused' => 1]));
+        $this->assertContains('Access-Control-Allow-Origin: '.self::SITE, $headers);
+        foreach (['content-type', 'cache-control', 'vary', 'x-robots-tag', 'referrer-policy', 'x-content-type-options'] as $name) {
+            $this->assertContains(strtolower($name.': '.$first->headers->get($name)), array_map(strtolower(...), $headers));
+        }
+        $this->assertNotNull($ask('99999998', ['HTTP_ORIGIN' => 'http://localhost']));
+
+        // Everybody else is for the application.
+        $this->assertNull($ask('10000001'));
+        $this->assertNull($ask('10000002'), 'a code that starts soon');
+        $this->assertNull($ask('99999998', ['HTTP_ORIGIN' => 'https://other.example']));
+        $this->assertNull($ask('no good'));
+        $this->assertNull($this->quick('player', ['player' => ['99999998']]));
+        $this->assertNull($this->quick('player', []));
+        $this->assertFalse(PromoKept::$over);
+
+        // From the moment of a report this server says so, also before the list is made again.
+        $this->report('99999998', 'ALL1')->assertNoContent();
+        $this->assertNull($ask('99999998'));
+        $this->assertCount(1, $this->player('99999998')->json('done'));
+        $this->assertNotNull($ask('99999997'));
+
+        // A new file counts at once.
+        $this->upload([$this->row('99999997', 'NEW1')])->assertOk();
+        $this->assertNull($ask('99999997'));
+        $this->player('99999996')->assertOk();
+        $this->assertNull($ask('99999997'));
+        $this->assertNotNull($ask('99999996'));
+
+        // What another server has heard is known after twenty seconds.
+        DB::table('promo_redeemed')->insert(['code' => $this->one('ALL1')->id, 'player' => '99999995', 'result' => 'ok', 'created_at' => now()]);
+        $this->assertNotNull($ask('99999995'));
+        $this->travelTo('2027-02-01T10:00:23Z');
+        $this->assertNull($ask('99999996'), 'one visitor waits for the new list');
+        $this->player('99999996')->assertOk();
+        $this->assertNull($ask('99999995'));
+        $this->assertNotNull($ask('99999996'));
+
+        // No ID and no code of a player is in any file.
+        foreach (File::allFiles(storage_path('framework/cache')) as $file) {
+            if (str_contains($file->getPathname(), $this->brand)) {
+                $this->assertDoesNotMatchRegularExpression('/MINE1|NEW1|LATER1|9999999|1000000/', $file->getFilename().$file->getContents());
+            }
+        }
+        config(['cms.promo_keep' => 0]);
+    }
+
+    public function test_the_quick_answer_has_the_same_limits(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->live('ALL1');
+        $this->get('/embed/promo/'.$this->brand.'/state')->assertOk();
+        $this->player('99999999')->assertOk();
+        $ask = fn (int $player, string $phone = 'Phone', array $more = []) => $this->quick('player', ['player' => (string) $player], $more + ['HTTP_USER_AGENT' => $phone]);
+        for ($i = 0; $i < 60; $i++) {
+            $this->assertNotNull($ask(20000000 + $i), (string) $i);
+        }
+        $this->assertNull($ask(20000060));
+        $this->assertTrue(PromoKept::$over);
+        // The application then refuses it, and the Studio shows how many were stopped.
+        $this->player('20000060')->assertStatus(429);
+        $this->getJson($this->url.'/promo/personal')->assertJsonPath('stopped', 1);
+        // The same player can ask again, and another phone too.
+        $this->player('99999999')->assertStatus(200);
+        $this->assertNotNull($ask(20000000));
+        $this->assertFalse(PromoKept::$over);
+        $this->assertNotNull($ask(20000060, 'Another phone'));
+        for ($i = $more = 0; $i < 300 && ! PromoKept::$over; $i++) {
+            $more += $ask(30000000 + $i, 'Phone '.intdiv($i, 50)) ? 1 : 0;
+        }
+        $this->assertEqualsWithDelta(239, $more, 2);
+        // Behind a proxy the address is the last one that the proxy names.
+        File::put(storage_path("framework/cache/promo-asks/$this->brand.way"), 'proxy');
+        $this->assertNull($ask(40000000, 'New'));
+        $this->assertNotNull($ask(40000001, 'New', ['HTTP_X_FORWARDED_FOR' => '127.0.0.1, 192.0.2.7']));
+        $this->assertNotNull($ask(40000002, 'New', ['HTTP_X_FORWARDED_FOR' => '2001:db8::1']));
+        $this->travelTo('2027-02-01T11:00:01Z');
+        $this->player('99999999')->assertOk();
+        $this->assertNotNull($ask(40000000, 'New'));
+        config(['cms.promo_keep' => 0]);
+    }
+
+    public function test_numbers_are_kept_for_a_moment_and_added_together(): void
+    {
+        config(['cms.promo_keep' => 3]);
+        $this->live('ALL1');
+        $this->upload([$this->row('10000001', 'MINE1')])->assertOk();
+        $all = $this->one('ALL1')->id;
+        $mine = DB::table('promo_players')->value('id');
+        $this->assertNull($this->quick('count', ['code' => $all, 'step' => 'seen']));
+        $this->get('/embed/promo/'.$this->brand.'/state')->assertOk();
+        foreach ([[$all, 'seen'], [$all, 'seen'], [$all, 'pressed'], [$mine, 'seen'], ['00000000-0000-4000-8000-000000000000', 'seen']] as [$code, $step]) {
+            $this->assertSame(204, $this->quick('count', ['code' => $code, 'step' => $step])[2]);
+        }
+        $this->assertNull($this->quick('count', ['code' => $all, 'step' => 'won']));
+        $this->assertNull($this->quick('count', ['code' => "$all\n", 'step' => 'seen']));
+        $this->assertNull($this->quick('count', ['code' => $all, 'step' => 'seen'], ['HTTP_ORIGIN' => self::SITE]));
+        $this->assertSame(0, DB::table('promo_counts')->count());
+        $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.seen', 2)->assertJsonPath('codes.0.pressed', 1)->assertJsonPath('personal.seen', 1)->assertJsonPath('personal.pressed', 0);
+        $this->assertSame(1, DB::table('promo_counts')->count());
+        // Later ones are added, and nothing is counted twice.
+        $this->assertNotNull($this->quick('count', ['code' => $all, 'step' => 'seen']));
+        $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.seen', 3);
+        $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.seen', 3);
+        // One address can't count without end.
+        for ($i = 0; $i < 3000 && $this->quick('count', ['code' => $all, 'step' => 'seen']); $i++);
+        $this->assertSame(2994, $i);
+        config(['cms.promo_keep' => 0]);
     }
 }

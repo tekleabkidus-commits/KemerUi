@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {
     checkDeposit,
+    checkSite,
     checkPlayer,
     checkPopup,
     checkRedeem,
@@ -37,6 +38,7 @@ await run("promo-site", async (passed, picture) => {
         "http://localhost:8593",
         "http://localhost:8594",
         "http://localhost:8595",
+        "http://localhost:8596",
     ];
     for (const website of websites) {
         await page.getByLabel("Website address").fill(website);
@@ -45,17 +47,20 @@ await run("promo-site", async (passed, picture) => {
     }
     const code = (name) => page.getByLabel(name + " code", { exact: true }).inputValue();
     const address = origin + "/embed/promo/" + fixture.brand;
+    const script = await code("Website script");
     const kemer = {
         address,
         widget: await code("Widget"),
         popup: await code("Pop-up"),
-        redeem: await code("Redeem script"),
+        site: script,
+        // The first part alone, as websites have it from before the pop-up was in this script.
+        redeem: script.split("/*\n * Promo pop-up.")[0] + "</script>",
     };
     assert.match(
         kemer.widget,
         /^<iframe src="[^"]+\/widget" title="Promo code" width="100%" height="292"/,
     );
-    for (const text of [kemer.popup, kemer.redeem]) {
+    for (const text of [kemer.popup, kemer.site]) {
         assert.ok(text.includes(JSON.stringify(address)) && !text.includes("__KEMER__"));
         // Some website editors break other letters.
         assert.match(text, /^[\x00-\x7f]*$/);
@@ -170,5 +175,10 @@ await run("promo-site", async (passed, picture) => {
         return () => request(page, item, "DELETE");
     };
     const checks = { browser, kemer, passed, picture };
+    await checkWidget({ ...checks, port: 8591 });
+    await checkPopup({ ...checks, port: 8592 });
+    await checkRedeem({ ...checks, port: 8593 });
+    await checkPlayer({ ...checks, port: 8594 });
     await checkDeposit({ ...checks, port: 8595 });
+    await checkSite({ ...checks, port: 8596 });
 });

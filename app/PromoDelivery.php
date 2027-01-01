@@ -19,16 +19,8 @@ final class PromoDelivery
     /** Holidays are days in Ethiopia, which keeps GMT+3 all year. */
     private const ZONE = '+03:00';
 
-    /** Different player IDs in an hour from one kind of browser at one network address, and from that address. */
-    private const PHONE = 60;
-
-    private const ADDRESS = 300;
-
     /** Reports in an hour about codes that are not there. */
     private const WRONG = 20;
-
-    /** Counts from one network address in an hour. Many players can share one. */
-    private const COUNTS = 3000;
 
     private static function brand(string $id): object
     {
@@ -130,11 +122,7 @@ final class PromoDelivery
     /** Who asks: a kind of browser at a network address, and that address. */
     private static function phone(Request $r): array
     {
-        $ip = (string) $r->ip();
-        // One home or phone has a whole range of the longer addresses.
-        $net = str_contains($ip, ':') ? bin2hex(substr((string) inet_pton($ip), 0, 8)) : $ip;
-
-        return [$net.' '.substr(hash('sha256', (string) $r->userAgent()), 0, 16), $net];
+        return PromoKept::phone((string) $r->ip(), (string) $r->userAgent());
     }
 
     /** Requests of today that were stopped, for the Studio. */
@@ -163,7 +151,11 @@ final class PromoDelivery
         $player = $r->request->get('player');
         abort_unless(is_string($player) && preg_match('/^[A-Za-z0-9_-]{3,32}$/D', $player), 422);
         [$phone, $net] = self::phone($r);
-        foreach ([[$phone, self::PHONE], [$net, self::ADDRESS]] as [$who, $most]) {
+        if (PromoKept::$over) {
+            PromoKept::$over = false;
+            self::stop($brand->id);
+        }
+        foreach ([[$phone, PromoKept::PHONE], [$net, PromoKept::ADDRESS]] as [$who, $most]) {
             $key = "promo-players:$brand->id:$who";
             // Asking again for the same player costs nothing.
             if (Cache::has("$key:$player")) {
@@ -188,6 +180,9 @@ final class PromoDelivery
         $doc = Promo::of($id)->document;
         [$state, $live] = self::now($id, $doc);
         $saved = PromoPersonal::of($id);
+        // Most players have nothing of their own here. They all get this one answer, without the database.
+        PromoKept::players($r, $id, $brand->origins, fn () => self::guard(response()->json($state + ['mine' => [], 'done' => [], 'refused' => []]))->header('Vary', 'Origin'),
+            fn () => self::known($id, $saved, array_column($live, 'id')));
         $words = PromoPersonal::words($saved);
         $iso = fn ($value) => CarbonImmutable::parse($value)->utc()->format('Y-m-d\TH:i:s\Z');
         $rows = $saved->enabled ? self::own($id)->wherePlayer($player)->orderBy('ends_at')->orderBy('place')->limit(10)->get() : collect();
@@ -212,6 +207,14 @@ final class PromoDelivery
         $state['changes_at'] = $times ? min($times) : null;
 
         return self::open($r, $brand, response()->json($state));
+    }
+
+    /** Every player who can get another answer than the rest. @return list<string> */
+    private static function known(string $brand, object $saved, array $live): array
+    {
+        $own = fn () => DB::table('promo_players')->whereBrand($brand)->whereIn('state', ['wait', 'fail', 'deposit'])->where('ends_at', '>', now())->distinct()->pluck('player')->all();
+
+        return [...$saved->enabled ? $own() : [], ...$live ? DB::table('promo_redeemed')->whereIn('code', $live)->distinct()->pluck('player')->all() : [], ...$saved->testers];
     }
 
     /**
@@ -262,6 +265,8 @@ final class PromoDelivery
             RateLimiter::hit($wrong, 3600);
         }
 
+        PromoKept::met($id, $player);
+
         // The same answer for every code, so that nobody learns which ones are real.
         return self::open($r, $brand, response()->noContent());
     }
@@ -277,14 +282,33 @@ final class PromoDelivery
         $code = $r->request->get('code');
         $step = $r->request->get('step');
         abort_unless(is_string($code) && Str::isUuid($code) && in_array($step, ['seen', 'pressed'], true), 422);
-        abort_unless(RateLimiter::attempt("promo-count:$brand->id:".self::phone($r)[1], self::COUNTS, fn () => true, 3600), 429);
-        // The ID of a personal code is known only to somebody who has got it.
-        if (! DB::table('promo_players')->whereBrand($id)->whereId($code)->update([$step => true])
-            && DB::table('promo_codes')->whereBrand($id)->whereId($code)->where('starts_at', '<=', now())->where('ends_at', '>', now()->subHour())->exists()) {
-            DB::statement("insert into promo_counts(code, $step) values (?, 1) on conflict (code) do update set $step = promo_counts.$step + 1", [$code]);
-        }
+        abort_unless(RateLimiter::attempt("promo-count:$brand->id:".self::phone($r)[1], PromoKept::COUNTS, fn () => true, 3600), 429);
+        self::counted($id, [$code => [$step => 1]]);
 
         return response()->noContent();
+    }
+
+    /**
+     * @param  array<string, array<string, int>>  $sums  by the ID of the code and the step
+     */
+    public static function counted(string $brand, array $sums): void
+    {
+        foreach (array_chunk($sums, 500, true) as $some) {
+            DB::transaction(function () use ($brand, $some) {
+                $live = DB::table('promo_codes')->whereBrand($brand)->whereIn('id', array_keys($some))->where('starts_at', '<=', now())->where('ends_at', '>', now()->subHour())->pluck('id');
+                foreach (['seen', 'pressed'] as $step) {
+                    $ids = array_keys(array_filter($some, fn ($steps) => $steps[$step] ?? 0));
+                    // The ID of a personal code is known only to somebody who has got it.
+                    if ($own = array_diff($ids, $live->all())) {
+                        DB::table('promo_players')->whereBrand($brand)->whereIn('id', $own)->update([$step => true]);
+                    }
+                    foreach ($live->intersect($ids)->sort() as $code) {
+                        $more = $some[$code][$step];
+                        DB::statement("insert into promo_counts(code, $step) values (?, ?) on conflict (code) do update set $step = promo_counts.$step + excluded.$step", [$code, $more]);
+                    }
+                }
+            });
+        }
     }
 
     private static function notice(string $brand, object $doc, object $one): array

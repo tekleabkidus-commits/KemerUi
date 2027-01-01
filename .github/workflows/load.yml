@@ -1,5 +1,5 @@
 name: Load
-on: workflow_dispatch
+on: [push]
 permissions:
   contents: read
 jobs:
@@ -7,8 +7,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [before, first, busy]
+        version: [today, better]
+        case: [none, live, signed]
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17-alpine
@@ -20,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.ref == 'before' && 'c9934a1825365f383ac41cd9ede446307c05d916' || matrix.ref == 'first' && '43419cd510b3e7832871026af49aa486d98309e5' || '' }}
+          ref: ${{ matrix.version == 'today' && 'acce039aa317e17da78be8cb01e78962cc2da595' || '' }}
       - uses: actions/checkout@v4
         with: {path: tool}
       - uses: shivammathur/setup-php@v2
@@ -29,4 +31,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: cp .env.example .env && composer install -n -q --optimize-autoloader && php artisan key:generate && npm ci --silent && npm run build | tail -3
-      - run: bash tool/tests/load.sh ${{ matrix.ref }}
+      - run: bash tool/tests/load.sh ${{ matrix.case }} 20000 1

@@ -12,7 +12,8 @@ if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php'))
 
 // What every visitor of a promo code gets is given without starting the application...
 require __DIR__.'/../app/PromoKept.php';
-if ($kept = App\PromoKept::answer($_SERVER)) {
+if ($kept = App\PromoKept::answer($_SERVER, null, $_POST)) {
+    http_response_code($kept[2] ?? 200);
     foreach ($kept[0] as $header) {
         header($header);
     }

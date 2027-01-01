@@ -991,3 +991,94 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     await context.close();
     server.close();
 }
+
+/** The script on every page, without any pop-up of the website's own. */
+export async function checkSite({ browser, kemer, port, passed, picture }) {
+    const options = { script: kemer.site, form: { answers: {} } };
+    const server = await betting(port, options);
+    const site = "http://localhost:" + port + "/";
+    await kemer.personal([]);
+    const visit = async (steps, { path = "", player } = {}) => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+        const page = await context.newPage();
+        const asked = [];
+        const wrong = [];
+        page.on("pageerror", (error) => wrong.push(error.message));
+        page.on("request", (request) => {
+            if (request.url().startsWith(kemer.address))
+                asked.push(request.url().slice(kemer.address.length));
+        });
+        if (player)
+            await context.addInitScript(
+                (id) => sessionStorage.setItem("player", JSON.stringify({ id })),
+                player,
+            );
+        try {
+            await page.goto(site + path);
+            await page.waitForTimeout(900);
+            assert.equal(await page.locator(overlay).count(), 0, "opened by itself");
+            await steps(page, asked);
+            assert.deepEqual(wrong, []);
+        } catch (error) {
+            await picture?.(page, "site-failure");
+            throw error;
+        }
+        await context.close();
+    };
+    const nothing = async (page, asked) => {
+        await game(page);
+        await page.mouse.wheel(0, 300);
+        await page.waitForTimeout(1500);
+        assert.equal(await page.locator("iframe").count(), 0, "something was loaded");
+        assert.deepEqual(asked, ["/state"]);
+    };
+    await kemer.none();
+    await visit(nothing);
+    await visit(nothing, { player: "made-up-1" });
+    passed("one script: without a promo nothing opens, and a visit asks Kemer UI once");
+
+    await kemer.live("SITE101");
+    const opened = async (page) => {
+        await game(page);
+        assert.ok(await opens(page), "the promo did not open");
+        assert.equal(await page.locator(overlay).count(), 1);
+        assert.equal(await promo(page).locator(".code").innerText(), "SITE101");
+        assert.equal((await look(page)).plays, 1, "the first tap was lost");
+    };
+    await visit(async (page, asked) => {
+        await opened(page);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(250);
+        assert.equal(await page.locator(overlay).count(), 0);
+        assert.equal(asked.filter((one) => one === "/state").length, 1);
+    });
+    await visit(opened, { player: "made-up-1" });
+    // A visitor who comes to the sign-in of the website has that first.
+    await visit(
+        async (page) => {
+            await page.locator("input[name=password]").waitFor();
+            await page.click("input[name=login]");
+            await page.mouse.click(195, 250);
+            await page.waitForTimeout(1200);
+            assert.equal(await page.locator(overlay).count(), 0, "it opened over the sign-in");
+            await page.evaluate(() => {
+                history.pushState(null, "", "/en/sport");
+                dispatchEvent(new PopStateEvent("popstate"));
+            });
+            await opened(page);
+        },
+        { path: "en/sport/popup/login" },
+    );
+    passed("one script: the promo opens after the first tap, and never over the sign-in");
+
+    // The old pop-up code may still be there, in the website's own pop-up.
+    options.popup = kemer.popup;
+    await visit(async (page) => {
+        await page.waitForFunction(() => window.closed_ > 0);
+        await opened(page);
+        assert.equal((await look(page)).flash, 0, "the website's own pop-up was seen");
+    });
+    passed("one script: an older pop-up code beside it still closes the website's own pop-up");
+    await kemer.none();
+    server.close();
+}

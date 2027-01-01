@@ -17,7 +17,7 @@ import {
 } from "../promo/time";
 import defaults from "../../../contracts/promo_defaults.json";
 import calendar from "../../../contracts/holidays.json";
-import { popupEmbed, promoAddress, redeemEmbed, widgetCode } from "../promo/codes";
+import { popupEmbed, promoAddress, siteEmbed, widgetCode } from "../promo/codes";
 import { backdrops } from "../backdrop";
 import { arts, dated } from "../promo/art";
 import { fixed, fixedNames } from "../promo/fixed";
@@ -1339,14 +1339,14 @@ function Embed() {
                 value: widgetCode(address),
             },
             {
-                title: "Pop-up",
-                text: "Paste it inside your website's own pop-up, in place of the old code. Keep that pop-up on always.",
-                value: popupEmbed(address),
+                title: "Website script",
+                text: "Paste it where your website runs a script on every page, in place of the old Redeem script. It opens the pop-up when something is live, and does nothing when nothing is. It also makes Redeem work, removes a code that a player has redeemed, and tells the frames the ID of the player who is signed in, for Personal codes. Then switch off the pop-up of your website builder that held the old pop-up code.",
+                value: siteEmbed(address),
             },
             {
-                title: "Redeem script",
-                text: "Paste it where your website runs a script on every page. It fills in the website's own form after a player presses Redeem. It also removes a code that a player redeems in that form, and tells the frames the ID of the player who is signed in, for Personal codes.",
-                value: redeemEmbed(address),
+                title: "Pop-up",
+                text: "You need this one only when your website can't run a script on every page. Paste it inside your website's own pop-up, and keep that pop-up on always. It closes that pop-up at every visit, and opens the promo when something is live.",
+                value: popupEmbed(address),
             },
         ],
         [address],
