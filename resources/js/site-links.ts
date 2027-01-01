@@ -6,7 +6,7 @@
 // One slash, and then only plain characters of an address. Two slashes, a
 // backslash or a control character could lead a browser to another website.
 const short = /^\/(?!\/)[!#-&(-;=?-\[\]-~]*$/;
-export const isShort = (url: unknown): url is string => typeof url === "string" && short.test(url);
+export const isShort = (url: unknown): boolean => typeof url === "string" && short.test(url);
 
 /** Where short links open. */
 export interface Place {
@@ -57,13 +57,13 @@ export function here(websites: string[] = []): Place {
 
 /** The full address of a link, or null when it has none that is safe to open. */
 export const fullAddress = (url: unknown, website: string | null | undefined): string | null =>
-    isShort(url)
-        ? website
-            ? website + url
-            : null
-        : typeof url === "string" && url.startsWith("https://")
+    typeof url !== "string"
+        ? null
+        : url.startsWith("https://")
           ? url
-          : null;
+          : website && isShort(url)
+            ? website + url
+            : null;
 
 /* ---------- for the fields of the Studio ---------- */
 

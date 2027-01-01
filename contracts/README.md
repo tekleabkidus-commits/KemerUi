@@ -69,7 +69,7 @@ Rich text is a locale map whose values are typed documents. A document has type=
 
 | Action type | Payload fields | Additional rule |
 |---|---|---|
-| open_url | url | HTTPS plus configured destination policy |
+| open_url | url | HTTPS plus configured destination policy, or a short link such as /en/promotions on the website that shows the page. `python3 scripts/sync-links.py` keeps the pattern of App\SiteLink in every schema |
 | open_page | page_public_id, optional locale | Resolve a published stable page identity |
 | brand_destination | destination_key | Resolve the approved published brand registry |
 | telegram | username, optional start | Registered destination policy; no script |
