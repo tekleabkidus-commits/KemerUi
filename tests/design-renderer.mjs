@@ -731,7 +731,7 @@ test("Role changes apply to every card of a single module and cannot inject arbi
     for (const lang of ["en"]) {
         const html = render(draft, { lang, snapshot: { document: { nodes: [draft, sibling] } } });
         assert.equal(
-            (html.match(/data-text-role="label" style="font-weight:800;color:#234578"/g) || [])
+            (html.match(/data-text-role="label" style="font-weight:800;color:#234578(;font-size:\d+px)?"/g) || [])
                 .length,
             24,
         );

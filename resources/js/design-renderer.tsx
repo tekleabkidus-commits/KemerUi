@@ -630,7 +630,7 @@ export function NavigationDesign({
         className="kd-nav-label"
         {...fonts.label}
         // A very long name gets smaller letters, unless the section has its own.
-        style={letters ? { fontSize: letters, ...fonts.label?.style } : fonts.label?.style}
+        style={letters ? { ...fonts.label?.style, fontSize: fonts.label?.style?.fontSize ?? letters } : fonts.label?.style}
       >
         {title}
       </span>

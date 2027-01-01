@@ -822,6 +822,16 @@ function Block({ n, ctx }: Data) {
             ? accountUrl("/media/" + o.asset_id + "/" + list.at(-1).file)
             : undefined;
     }
+    // A picture as wide as its section gets lower when everything gets smaller.
+    // The pictures of cards follow their cards.
+    const lower = ["hero", "banner_slider", "tournament_showcase", "app_download", "popup"].includes(key)
+        ? (chosen.all ?? 100) / 100
+        : 1;
+    const shape = (ratio: string | undefined, file: Data) => {
+        if (lower === 1) return ratio;
+        const [wide, high] = /^[\d.]+\/[\d.]+$/.test(ratio || "") ? ratio!.split("/") : [file.width, file.height];
+        return wide + "/" + Math.round(high * lower * 1000) / 1000;
+    };
     function image(o: Data, mobile?: Data) {
         if (mobile && band === "mobile") o = mobile;
         if (!o)
@@ -832,7 +842,7 @@ function Block({ n, ctx }: Data) {
                     width={960}
                     height={540}
                     alt=""
-                    style={{ aspectRatio: "16/9", objectFit: "cover" }}
+                    style={{ aspectRatio: shape("16/9", {}), objectFit: "cover" }}
                 />
             ) : null;
         const sample = select && s.sampleArtwork;
@@ -884,13 +894,15 @@ function Block({ n, ctx }: Data) {
                 sizes={ctx.width + "px"}
                 alt={o.decorative ? "" : l(o.alt)}
                 style={{
-                    aspectRatio:
+                    aspectRatio: shape(
                         key === "image_gallery" &&
-                        (!ratio || ratio === "original")
+                            (!ratio || ratio === "original")
                             ? variants[0].width + "/" + variants[0].height
                             : ratio === "original"
                               ? "auto"
                               : ratio?.replace(":", "/"),
+                        variants[0],
+                    ),
                     objectFit: o.fit || "cover",
                     objectPosition: f.x * 100 + "% " + f.y * 100 + "%",
                 }}

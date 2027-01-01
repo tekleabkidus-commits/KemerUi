@@ -273,8 +273,7 @@ export function measureSizes(section: HTMLElement, n: Data, band: string): Recor
     };
     const banner = name === "banner" || name === "cover";
     const words = (banner ? box : section).innerText.trim();
-    // A banner that is only a picture always fills its width. Its height is enough.
-    if (words || !banner) add("all", 100);
+    add("all", 100);
     if (words) add("text", 100);
     if (inside(section, sizeParts.icons).length) add("icons", 100);
     const pictures = inside(section, sizeParts.picture);
