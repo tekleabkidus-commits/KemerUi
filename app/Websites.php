@@ -43,6 +43,8 @@ final class Websites
     {
         $ours = [$r->getHttpHost(), preg_replace('~^https?://~', '', rtrim(config('app.url'), '/'))];
         if ($site === null || in_array($site, $allowed, true) || in_array(preg_replace('~^https?://~', '', $site), $ours, true) || strlen($site) > 200
+            // A page that somebody reads through Google Translate.
+            || str_ends_with($site, '.translate.goog')
             || ! preg_match(self::ORIGIN, $site) || ! Cache::add("unlisted:$brand:".md5($site), 1, self::AGAIN)) {
             return;
         }

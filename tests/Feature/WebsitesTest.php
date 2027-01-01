@@ -81,7 +81,7 @@ class WebsitesTest extends BrandCase
         $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'iframe', 'Referer' => self::OLD.'/'])->assertOk();
         $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'iframe', 'Referer' => url('/admin')])->assertOk();
         $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'document', 'Referer' => 'https://search.example/'])->assertOk();
-        foreach (['null', 'https://', 'https://bad_name.example', 'https://x.example/path', 'ftp://x.example', 'https://<b>.example'] as $odd) {
+        foreach (['null', 'https://', 'https://bad_name.example', 'https://x.example/path', 'ftp://x.example', 'https://<b>.example', 'https://old-example.translate.goog'] as $odd) {
             $this->get($promo.'state', ['Origin' => $odd])->assertOk();
         }
         $this->assertSame([], $this->unlisted());
