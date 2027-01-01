@@ -247,7 +247,7 @@ export const sizeParts = {
     gap: ":is(.collection, .kd-grid, .kd-rail-group, .cms-slides, .row:not(.rail-controls), .pa-actions, .so-actions, .st-dock, ol)",
     card: ":is(.collection, .kd-grid, .kd-rail-group, .cms-slides, ol)",
     picture:
-        ":is(.banner > img, .tile > img, .tile .gallery-frame img, .promotion > img, .kd-promo-visual, .prize-summary > img, li > img, video, dialog > img, img.sz-picture)",
+        ":is(.banner > img, .tile > img, .tile > .game-art img, .tile .gallery-frame img, .promotion > img, .kd-promo-visual, .prize-summary > img, li > img, video, dialog > img, img.sz-picture)",
     icons: ":is(.kd-action-art, .pa-visual, .co-emblem, .so-emblem, .st-kmark, .kb-custom-icon, .faux-cta svg, .symbol)",
 };
 /** Lists and tables have one card below the other, as wide as the section. */
