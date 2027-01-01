@@ -105,7 +105,7 @@
 /* The pictures of cards and banners in one chosen height. They always fill
    their place from edge to edge. */
 .cms section[data-size~="picture"]
-    :is(.tile > img, .tile .gallery-frame img, .promotion > img, .prize-summary > img, li > img, dialog > img, .banner > img, video),
+    :is(.tile > img, .tile > .game-art img, .tile .gallery-frame img, .promotion > img, .prize-summary > img, li > img, dialog > img, .banner > img, video),
 .cms .app_download[data-size~="picture"] > img,
 .cms section[data-size~="picture"] .kd-promo-visual {
     height: var(--sz-picture) !important;
