@@ -151,6 +151,9 @@
         },
         {
           "$ref": "#/$defs/FeatureWidgetNode"
+        },
+        {
+          "$ref": "#/$defs/WinnersWidgetNode"
         }
       ]
     },
@@ -2024,6 +2027,26 @@
         },
         "kind": {
           "const": "feature_widget"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ]
+    },
+    "WinnersWidgetNode": {
+      "type": "object",
+      "description": "The place of the widget that shows the daily and the monthly winners of the website's own list.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "kind": {
+          "const": "winners_widget"
         }
       },
       "additionalProperties": false,

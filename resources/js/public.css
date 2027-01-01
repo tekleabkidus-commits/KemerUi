@@ -48,6 +48,20 @@ html[data-embedded]::-webkit-scrollbar {
         height: 224px;
     }
 }
+/* The winners say how high they are, and take no room without a list. */
+.cms section.winners_widget > iframe {
+    display: block;
+    width: 100%;
+    height: 0;
+    border: 0;
+    color-scheme: light;
+}
+.cms section.winners_widget[data-away] {
+    height: 0;
+    min-height: 0;
+    padding-block: 0;
+    overflow: hidden;
+}
 /* The promo widget explains a feature itself now. */
 .cms section.feature_widget[data-away] {
     display: none;

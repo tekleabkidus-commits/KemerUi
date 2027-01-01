@@ -1,12 +1,15 @@
 /*
- * Promo codes of Kemer UI on this website. This part does three things.
+ * Promo codes of Kemer UI on this website. This part does four things.
  * 1. Redeem with one tap: when a player presses Redeem in the promo, it fills
  *    in this website's own promo code form. It acts once for each press.
  * 2. It sees which code a player types in that form and what the website
  *    answers, so that a redeemed code goes away for that player.
  * 3. It tells the promo which player ID is signed in. It reads the ID and
  *    nothing else about the player, and never the login.
- * It sends no request of its own to this website: the website's own form does.
+ * 4. It reads the website's public list of winners, when a page shows the
+ *    widget of the winners, and gives that widget its room on the page.
+ * It sends no other request of its own to this website, and redeems nothing
+ * by itself: the website's own form does.
  */
 (function (KEMER) {
   if (window.kemerPlayer) return;
@@ -321,11 +324,82 @@
     }).catch(function () { done('none'); });
   });
 
+  /* ---- the widget of the winners ---- */
+  /*
+   * It shows the list that this website shows to everybody under Fast Games,
+   * where the player numbers are hidden. A frame can't read it, and this page
+   * can, at the website's own address. Nothing is read before a widget asks.
+   * The widget decides when to ask again and how high it is.
+   */
+  var lists = {}, strips = [], rooms = [];
+  function winners(number) {
+    var kept = lists[number];
+    /* Two widgets on one page share an answer. */
+    if (kept && Date.now() - kept.at < 15000) return kept.rows;
+    var limit = new AbortController(), late = setTimeout(function () { limit.abort(); }, 8000);
+    kept = lists[number] = { at: Date.now(), rows: fetch('/siteapi/Statistics/GetTopWinners?dateType=' + number + '&lobbyName=fastgames', { signal: limit.signal }).then(function (r) {
+      if (!r.ok) throw r.status;
+      return r.json();
+    }).then(function (all) {
+      clearTimeout(late);
+      return all.bigWins.slice(0, 50).map(function (x) { return { game: x.gameImgAlt, player: x.playerId, sum: x.winAmount, money: x.currencyId, time: x.creationTime }; });
+    }) };
+    kept.rows.catch(function () { clearTimeout(late); if (lists[number] === kept) delete lists[number]; });
+    return kept.rows;
+  }
+  /* Is the website dark behind this frame? */
+  function dark(el) {
+    for (; el; el = el.parentElement) {
+      var c = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?/.exec(getComputedStyle(el).backgroundColor);
+      if (c && (c[4] === undefined || c[4] > .5)) return c[1] * .3 + c[2] * .59 + c[3] * .11 < 110;
+    }
+    return false;
+  }
+  function here(w, place) {
+    w.postMessage({ kemer: 'winners-here', dark: dark(place), lang: (/^\/([a-z]{2})(\/|$)/.exec(location.pathname) || [0, document.documentElement.lang])[1] }, home);
+  }
+  /*
+   * A frame can't change its own height. Where the loader of Kemer UI stands
+   * around it, the loader does that. A reader who is further down stays at the
+   * same words when the widget opens or closes above.
+   */
+  function room(place, data) {
+    var px = Math.max(0, Math.min(400, +data.px || 0)), one = rooms.filter(function (x) { return x.place === place; })[0], scroll = place.parentElement, sum = 0, id, was;
+    if (!one) rooms.push(one = { place: place, height: place.style.height || (parseInt(place.getAttribute('height'), 10) || 0) + 'px', parts: {} });
+    id = '#' + data.id;
+    was = one.parts[id] || 0;
+    one.parts[id] = px;
+    for (id in one.parts) sum += one.parts[id];
+    while (scroll && scroll !== document.body && !(scroll.scrollHeight > scroll.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroll).overflowY))) scroll = scroll.parentElement;
+    if (!scroll || scroll === document.body) scroll = document.scrollingElement;
+    var above = place.getBoundingClientRect().top + (+data.top || 0) + was <= 0 && scroll.scrollTop > 0;
+    /* Some browsers hold the reader's place by themselves. Only one of us may. */
+    scroll.style.overflowAnchor = 'none';
+    setTimeout(function () { scroll.style.overflowAnchor = ''; }, 300);
+    if (!place.closest('[data-modular-cms]')) {
+      place.style.transition = data.still || above ? '' : 'height .35s ease';
+      place.style.height = sum ? 'calc(' + one.height + ' + ' + sum + 'px)' : one.height;
+    }
+    if (above) scroll.scrollTop += px - was;
+  }
+  addEventListener('message', function (e) {
+    var data = e.data, place, one;
+    if (!data || typeof data !== 'object' || !/^winners-(ask|room)$/.test(data.kemer) || !(place = ours(e))) return;
+    if (data.kemer === 'winners-room') return room(place, data);
+    strips = strips.filter(function (x) { return !x.w.closed && x.place.isConnected; });
+    one = strips.filter(function (x) { return x.w === e.source; })[0];
+    if (!one) strips.push(one = { w: e.source, place: place, dark: dark(place) });
+    if (data.list !== 1 && data.list !== 2) return here(e.source, place);
+    function give(rows) { one.w.postMessage({ kemer: 'winners-list', list: data.list, rows: rows }, home); }
+    winners(data.list).then(give, function () { give(null); });
+  });
+
   api.player = look();
   if (!rest()) send();
   if (!rest()) state().then(function (all) { form = all.form; }).catch(function () {});
   /* The ID appears after login and goes away after logout. */
   setInterval(function () {
+    strips.forEach(function (x) { var now = x.place.isConnected && dark(x.place); if (now !== x.dark) { x.dark = now; here(x.w, x.place); } });
     var now = look();
     if (now === api.player) return;
     api.player = now;

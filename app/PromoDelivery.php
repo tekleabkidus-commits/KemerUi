@@ -445,6 +445,16 @@ final class PromoDelivery
             'base' => "/embed/promo/$id", 'filled' => $state['view']['kind'] === 'feature']);
     }
 
+    /**
+     * The widget of the winners. The list belongs to the website, which shows it
+     * to everybody, and only the website's own page can read it. So it never
+     * comes through here: the Website script hands it to this frame.
+     */
+    public function winners(string $id)
+    {
+        return self::page(self::brand($id), 'winners', ['now' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => null]);
+    }
+
     private static function page(object $brand, string $view, array $data)
     {
         $ancestors = implode(' ', ["'self'", ...$brand->origins]);

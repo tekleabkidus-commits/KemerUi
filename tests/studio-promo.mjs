@@ -648,6 +648,18 @@ await run("promo", async (passed, picture) => {
     const feature = 'iframe[title="Feature of the day"]';
     await canvas(page).frameLocator(feature).getByText("2 Goals Ahead").waitFor();
     await button(page, "Open Features").waitFor();
+    // The winners come from the website, so the Studio shows an example of them.
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    await tab(page, "Winners");
+    await dialog(page).frameLocator("iframe").getByText("Example").first().waitFor();
+    await picture(page, "add-winners");
+    await button(dialog(page), "Use it").click();
+    await outline(page).filter({ hasText: "Winners" }).waitFor();
+    const winners = 'iframe[title="Daily and monthly winners"]';
+    await canvas(page).frameLocator(winners).getByText("Monthly winners").waitFor();
+    await canvas(page).locator(winners).scrollIntoViewIfNeeded();
+    await picture(page, "page-winners");
+    await button(page, "Open Embed codes").waitFor();
     await saved(page);
     const { document: made } = await read(page, api + "pages/" + id + "/draft");
     assert.deepEqual(Object.keys(made.nodes.find((node) => node.kind === "promo_widget")).sort(), [
@@ -670,6 +682,8 @@ await run("promo", async (passed, picture) => {
     assert.equal(await seen.locator(feature).evaluate((el) => el.clientHeight), 224);
     await seen.locator(feature).scrollIntoViewIfNeeded();
     await picture(seen, "page-features");
+    // Away from the website nobody has a list, and no example shows.
+    assert.equal(await seen.locator("section.winners_widget").evaluate((el) => el.clientHeight), 0);
     await seen.setViewportSize({ width: 390, height: 800 });
     assert.equal(await seen.locator(feature).evaluate((el) => el.clientHeight), 292);
     assert.equal(await frame.evaluate((el) => el.clientHeight), 292);

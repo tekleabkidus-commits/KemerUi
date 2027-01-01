@@ -43,6 +43,27 @@ The drawings are code, in `promo/feature-art.ts`: no photo, no logo and no kit o
 
 The promo widget loads the drawings, their styles and their movement (`feature-day.ts`) only on a day that shows a feature. The widget of the features (`feature-frame.ts`) is a small page without the code of the promos. It gets the features of three days with it and never asks the server again. The movement rests while the widget is out of view. A visitor who asked for less motion moves from picture to picture by hand.
 
+## The winners of the Fast Games
+
+**Add section › Winners**, or its own code under **Embed codes**, shows the daily winners in green and the monthly winners in yellow below them, as one widget that passes by. Each player stands once, with the best win. Wins are never added together, and a sum is rounded down. The label is the day or the month of the wins in the list, never "today", because the website's daily list starts a new day a little after midnight.
+
+The list is the public one that the website shows to everybody under Fast Games: `GET /siteapi/Statistics/GetTopWinners`, with `dateType` 1 for the day and 2 for the month. The player numbers are hidden there already. A frame of ours may not read it, and our server never asks for it. The **Website script** reads it on the website's own page, at an address without a domain, so it follows the website to a new one. It reads nothing before a widget on the page asks, and it passes on the game, the hidden number, the sum and the time. The browser keeps an answer for ten minutes, as the website says.
+
+Everything else is decided in the frame (`promo/winners-frame.ts`), so it can change without pasting the script again:
+
+| Moment | What shows |
+| --- | --- |
+| The list is on its way, or a short gap | A loading sign in the same place |
+| No list for a minute | That line closes. Without both lists the widget takes no room |
+| The list was there, and can't be renewed | The last one, for half an hour |
+| The newest win of the daily list is older than two days, or of the monthly list than forty | Nothing, as for no list |
+| The list is back | The line opens again. It is asked for each minute, and only while somebody looks |
+| No Website script, or one from before the winners | Nothing, and no gap |
+
+A frame can't change its own height. On a page of Kemer UI its section opens and closes (`winners-section.tsx`), and the loader follows. Where the page or the widget stands as a plain frame, the Website script adds the height to it. So the height that **Share** measures for a plain frame leaves this section out. When the widget opens or closes above somebody who reads further down, the script keeps their place. In the Studio an example shows, which says so.
+
+Our own pictures of the games are in `public/design-presets/fast-games`, by name in `promo/winners.ts`. A game without one has its first letters.
+
 ## Holidays
 
 Every holiday has its days, its wish, its design and a switch for a wish pop-up. The Studio warns 3, 5, 7, 10 or 14 days before a holiday, and offers to fill in a promo code or a banner for it. Nothing is published by itself. The warning goes away when a code or a banner is planned for those days, or with **Not this time**. The dates to 2030 are in `contracts/holidays.json`. Muslim holidays follow the moon and can move by a day, so the Studio says to check them.

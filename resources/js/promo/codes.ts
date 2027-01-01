@@ -21,6 +21,10 @@ export const featureCode = (address: string) =>
     frameTag(address + "/feature", "Feature of the day", PHONE, height) +
     `\n<script>addEventListener("message",function(e){var d=e.data;if(d&&d.kemer==="feature-shows"&&e.origin===${JSON.stringify(new URL(address).origin)})document.querySelectorAll('iframe[src="${address}/feature"]').forEach(function(f){if(f.contentWindow===e.source)f.style.display=d.on?"block":"none"})})</script>`;
 
+/** The winners. The Website script opens this frame when there is a list, so without it nothing shows. */
+export const winnersCode = (address: string) =>
+    frameTag(address + "/winners", "Daily and monthly winners", 0, "0");
+
 /**
  * For the website's own pop-up, as it was pasted before the code for every page
  * could open the promo by itself. It still works there, also beside that code.

@@ -2269,6 +2269,9 @@ body {
             height: 292px;
         }
     }
+    .k-promo-frame.k-winners-frame {
+        height: 156px;
+    }
     @media (max-width: 760px) {
         .k-warnings article {
             grid-template-columns: 72px minmax(0, 1fr);
