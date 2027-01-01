@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { addressProblem, isShort, tidy } from "../site-links";
+import { addressProblem, isShort, shortened, tidy } from "../site-links";
 import { useStudio } from "./context";
 
 const bare = (address: string) => address.replace(/^https?:\/\//, "");
@@ -21,7 +21,7 @@ export function AddressField({
     title,
     value,
     onChange,
-    note = "For a page of your own website, type only what comes after the domain, like /en/promotions. For any other website, paste the full link.",
+    note = "For a page of your own website, type only what comes after the domain, like /en/promotions. Or paste its address, and the domain is taken off. For any other website, paste the full link.",
     required,
     maxLength = 2048,
     field,
@@ -38,6 +38,8 @@ export function AddressField({
     const input = useRef<HTMLInputElement>(null);
     const hint = useId();
     const [typing, type] = useState(false);
+    const edited = useRef(false);
+    const websites: string[] = workspace.origins || [];
     const problem = addressProblem(value);
     useEffect(() => input.current!.setCustomValidity(problem), [problem]);
     return (
@@ -59,17 +61,24 @@ export function AddressField({
                 onFocus={() => type(true)}
                 onBlur={() => {
                     type(false);
-                    if (tidy(value) !== value) onChange(tidy(value));
+                    // A full link from before stays as it is, unless somebody writes in it.
+                    const next = (edited.current && shortened(value, websites)) || tidy(value);
+                    edited.current = false;
+                    if (next !== value) onChange(next);
                 }}
                 onChange={(event) => {
                     const text = event.target.value;
+                    const { isComposing, inputType } = event.nativeEvent as InputEvent;
+                    edited.current = true;
                     // Letters that are still being put together stay as they are.
-                    const open = (event.nativeEvent as InputEvent).isComposing;
-                    onChange(open ? text.trim() : tidy(text));
+                    onChange(
+                        (inputType === "insertFromPaste" && shortened(text, websites)) ||
+                            (isComposing ? text.trim() : tidy(text)),
+                    );
                 }}
             />
             <small id={hint}>
-                {(problem && !typing ? problem : explain(problem ? "" : value, workspace.origins || [])) ||
+                {(problem && !typing ? problem : explain(problem ? "" : value, websites)) ||
                     note}
             </small>
         </label>

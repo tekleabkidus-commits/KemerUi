@@ -73,6 +73,19 @@ export const tidy = (text: string): string => {
         : url;
 };
 
+/** The short form of an address of one of these websites, as people copy it from their browser. */
+export function shortened(text: string, websites: string[]): string | null {
+    const bare = (url: string) => url.trim().replace(/^https?:\/\//i, "");
+    const address = bare(text);
+    for (const website of websites) {
+        const host = bare(website);
+        if (address.slice(0, host.length).toLowerCase() !== host.toLowerCase()) continue;
+        const rest = tidy(address.slice(host.length).replace(/^(?=[?#]|$)/, "/"));
+        if (isShort(rest)) return rest;
+    }
+    return null;
+}
+
 /** What is wrong with an address, in words that say what to type. */
 export function addressProblem(url: string): string {
     if (!url || isShort(url) || /^https:\/\/[^\s/\\]+\.[^\s\\]+$/.test(url)) return "";

@@ -32,6 +32,7 @@ const nodes = [
     games("full", other + "/en/promotions", "Full"),
     section("M19_app_download", "/en/app", { id: "app", content: { show_qr: true } }),
     { id: "widget", kind: "promo_widget", brand: "brand" },
+    section("M06_game_showcase", "/en/play/game", { id: "showcase" }),
 ];
 const page = (way) => ({
     public_id: "page",
@@ -216,6 +217,9 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             await opened.waitForURL(other + "/en/promotions");
             assert.equal(tab.url(), second + "/en/home");
             await at.locator('canvas[aria-label="QR"]').waitFor();
+            // Games have links in two kinds of sections.
+            const showcase = at.getByRole("link", { name: "Example title", exact: true }).first();
+            assert.equal(await showcase.getAttribute("href"), second + "/en/play/game");
             if (output) await tab.screenshot({ path: `${output}/site-links-${engine}.png` });
             await close();
         }
