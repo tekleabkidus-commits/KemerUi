@@ -32,10 +32,12 @@ export const fixed = {
     copied_line: "በሚከፈተው ሳጥን ውስጥ ይለጥፉት።",
     manual: "ኮዱን ተጭነው ኮፒ ያድርጉ።",
     player: "የተጫዋች መለያ",
+    know: "ይህን ያውቃሉ?",
 };
 export type Fixed = keyof typeof fixed;
 /** What each line is, for the person who edits it. */
 export const fixedNames: [string, [Fixed, string][]][] = [
+    ["Feature of the day", [["know", "Above the name of the feature"]]],
     ["Gift box", [["bonus", "On the box that opens"]]],
     ["Countdown", [["ends", "Before the time left"], ["starts", "After the start of the next code"], ["days", "Days"], ["hours", "Hours"], ["minutes", "Minutes"], ["seconds", "Seconds"]]],
     ["Buttons and labels", [["copy", "Copy button"], ["copy_done", "Copy button, when it worked"], ["copy_hand", "Copy button, when it did not"], ["enter", "Button to the redeem page"], ["player", "Player ID"]]],

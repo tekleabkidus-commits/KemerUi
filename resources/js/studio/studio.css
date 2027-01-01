@@ -1923,6 +1923,79 @@ body {
     .k-holiday-list li > details {
         grid-column: 1 / -1;
     }
+    /* The feature of the day: the order of the features, and the one that is open. */
+    .k-features {
+        margin-bottom: 30px;
+    }
+    .k-feature {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+    }
+    .k-feature-phone {
+        max-width: 366px;
+    }
+    .k-feature-list {
+        display: grid;
+        gap: 6px;
+        margin: 12px 0;
+        padding: 0;
+        list-style: none;
+    }
+    .k-feature-list li {
+        display: grid;
+        grid-template-columns: 16px 8px minmax(0, 1fr) auto auto;
+        gap: 7px;
+        align-items: center;
+        padding: 3px 8px 3px 5px;
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        background: var(--card);
+    }
+    .k-feature-list li[aria-current] {
+        border-color: var(--green);
+        box-shadow: 0 0 0 1px var(--green);
+    }
+    .k-feature-list li.held {
+        opacity: 0.5;
+    }
+    .k-feature-list li > svg {
+        color: var(--soft);
+        cursor: grab;
+    }
+    .k-feature-list li > i {
+        height: 26px;
+        border-radius: 4px;
+    }
+    .k-feature-name {
+        display: grid;
+        align-content: center;
+        min-width: 0;
+        min-height: 48px;
+        padding: 4px 0;
+        border: 0;
+        background: none;
+        text-align: left;
+        cursor: pointer;
+    }
+    .k-feature-list strong {
+        font-weight: 600;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+    .k-feature-list li > span {
+        display: flex;
+    }
+    .k-feature-list .k-icon {
+        width: 30px;
+        min-width: 0;
+        padding: 0;
+    }
+    .k-feature-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+        gap: 10px;
+    }
     /* The note of an announcement. */
     .k-note-box {
         border: 1px solid var(--edge-strong);
@@ -3055,7 +3128,7 @@ body {
             min-width: 0;
             padding: 0;
         }
-        /* Each place is as wide as its name needs, so seven of them fit. */
+        /* Each place is as wide as its name needs, so eight of them fit. */
         .k-side-places button {
             flex: 1 1 auto;
             flex-direction: column;
@@ -3064,7 +3137,7 @@ body {
             min-width: 0;
             min-height: 48px;
             padding: 0 1px;
-            font-size: clamp(9px, 2.75vw, 11.5px);
+            font-size: clamp(8px, 2.35vw, 11.5px);
             position: relative;
         }
         .k-side-places button span {

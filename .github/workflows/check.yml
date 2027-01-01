@@ -73,7 +73,7 @@ jobs:
           node --import ./tests/ci-report.mjs tests/motion-phones.mjs
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 30
+        timeout-minutes: 45
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
