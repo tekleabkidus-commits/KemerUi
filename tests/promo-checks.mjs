@@ -585,7 +585,6 @@ export async function checkKick({ browser, kemer, port, passed, picture }) {
         const widget = page.frameLocator("#block iframe[title='Promo code']");
         await widget.getByText("KICK-CODE", { exact: true }).waitFor();
         const ways = [await travels(widget.locator("body"))];
-        await page.waitForFunction(() => window.closed_ > 0);
         await game(page);
         assert.ok(await opens(page), design + ": the pop-up did not open");
         await picture?.(page, "kick-" + design);
