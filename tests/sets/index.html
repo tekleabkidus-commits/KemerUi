@@ -132,13 +132,13 @@ label input{margin-top:5px}
 .lab *{position:static}.lab.s{font-size:9px;padding:0 4px}
 .still-on{display:flex;align-items:center;justify-content:center;height:17px;border-radius:9px;background:#0b6b3a;width:30px}.still-on .lamp{position:relative;width:9px;height:9px}
 /* cash out */
-.sum{left:8px;right:8px;top:7px;height:36px;overflow:hidden;color:#fff;font-weight:800;font-size:33px;line-height:36px;letter-spacing:-.04em;text-align:center}
-.up{left:84px;top:14px;width:18px;height:20px}
+.sum{left:5px;right:25px;top:7px;height:36px;overflow:hidden;color:#fff;font-weight:800;font-size:33px;line-height:36px;letter-spacing:-.04em;text-align:center}
+.up{left:86px;top:14px;width:18px;height:20px}
 .btn{left:7px;right:7px;bottom:8px;height:30px;border-radius:8px;background:#00b558;color:#fff;font-weight:800;font-size:15px;line-height:30px;text-align:center;white-space:nowrap;overflow:hidden;box-shadow:inset 0 -3px 0 #007a3b}
 .btn.m{font-size:12px}.btn.l{font-size:9px}
 .scene .hand{width:24px;height:27px;opacity:1}
 .paid{inset:0;background:radial-gradient(circle at 50% 30%,#ffe37a,#ffc21f 62%,#f0a400)}
-.paid .sum{color:#2b1500;top:5px}.paid svg{left:82px;top:12px;width:20px;height:18px}
+.paid .sum{color:#2b1500;top:5px}.paid svg{left:84px;top:12px;width:20px;height:18px}
 .bn{width:36px;height:15px;background:var(--b0) 0/100% 100%}
 /* 1: the note is cut in half */
 .half{top:16px;width:42px;height:42px;overflow:hidden;transform-origin:50% 60%}.half::before{content:"";position:absolute;top:0;width:84px;height:42px;background:var(--n0) 0/100% 100%}
@@ -148,12 +148,13 @@ label input{margin-top:5px}
 /* 2: half of the pile moves over */
 .tray{bottom:20px;width:46px;height:4px;border-radius:2px;background:#8fb0cf}
 /* 3: the slider stops at half */
-.coin2{left:9px;top:8px;width:46px;height:46px}.coin2 i{top:0;width:23px;height:46px;overflow:hidden}.coin2 i::before{content:"";position:absolute;top:0;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#ffd75a 0 40%,#c98a12 41% 47%,#ffc933 48% 88%,#8a5406 89%)}
-.coin2 .l{left:0}.coin2 .l::before{left:0}.coin2 .r{left:23px}.coin2 .r::before{left:-23px}
-.pc{left:58px;top:15px;width:50px;height:30px;overflow:hidden;color:#fff;font-weight:800;font-size:23px;line-height:30px;letter-spacing:-.04em;text-align:center}
+.coin2{left:8px;top:9px;width:42px;height:42px}.coin2 i{top:0;width:21px;height:42px;overflow:hidden}.coin2 i::before{content:"";position:absolute;top:0;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle,#ffd75a 0 40%,#c98a12 41% 47%,#ffc933 48% 88%,#8a5406 89%)}
+.coin2 .l{left:0}.coin2 .l::before{left:0}.coin2 .r{left:21px}.coin2 .r::before{left:-21px}
+.pc{left:57px;top:8px;width:50px;height:30px;overflow:hidden;color:#fff;font-weight:800;font-size:21px;line-height:30px;letter-spacing:-.04em;text-align:center}
 .track2{left:9px;right:9px;top:70px;height:8px;border-radius:4px;background:#35506d}.track2 b{left:0;top:0;bottom:0;width:46px;border-radius:4px;background:#ffcf33;transform-origin:0 50%}
 .knob{left:0;top:65px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0007}
 .run .k1{animation:var(--k) var(--E) linear both infinite}
+.stage .money2{top:0}.scene,.scene i{font-style:normal}.closer.wide:has(.three){grid-template-columns:minmax(0,1fr)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.tabs a{min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:22px;background:#152537;color:#fff;font-weight:650;text-decoration:none}
 .mixer{display:grid;gap:7px;padding-top:14px;color:#152537}.mixer button{min-height:58px;font-size:20px;background:#152537;color:#fff;width:100%;border-radius:14px}
 .pair.three .stage{zoom:2}.pair figcaption{max-width:230px;margin:2px auto 0}
@@ -286,7 +287,7 @@ const kk=n=>`class="k1" style="--k:${n}"`,half=(x,y)=>`<b class="k1 lab hw-box" 
 const cash=()=>`<i class="scene" aria-hidden="true"><b class="sum"><b class="roll k1" style="--k:co-roll"><b>120</b><b>180</b><b>250</b></b></b><svg class="up k1" style="--k:co-up" viewBox="0 0 18 20"><path d="M9 1.500l7.500 8.500h-4.500v8.500H6V10H1.500z" fill="#2bea76"/></svg><b class="btn k1" style="--k:co-btn"></b><i class="hand k1" style="--k:co-hand;left:0;top:0">${finger}</i><i class="paid k1" style="--k:co-paid"><b class="sum">250</b>${tick('#0a6b36').replace('width="11" height="9" ','')}${[[16,8],[58,8],[37,8],[16,20],[58,20],[37,20]].map(([x,y],i)=>`<b class="bn k1" style="--k:co-b${i};left:${x}px;bottom:${y}px;background-image:var(--b${i%3})"></b>`).join('')}</i></i>`;
 const part=o=>`<i class="scene" aria-hidden="true">${o===1?`<i class="half hb k1" style="--k:p1-b"></i><i class="half ha k1" style="--k:p1-a"></i><b class="cutline k1" style="--k:p1-line"></b><i class="scis k1" style="--k:p1-sc">${blade('p1-s1',0)}${blade('p1-s2',1)}</i>${half('left:5px','bottom:6px')}${on('right:12px','bottom:6px')}`
  :o===2?`<b class="tray" style="left:7px"></b><b class="tray" style="right:7px"></b>${[5,4,3].map(n=>`<b class="bn" style="right:12px;bottom:${24+(5-n)*10}px;background-image:var(--b${n%3})"></b>`).join('')}${[2,1,0].map(n=>`<b class="bn k1" style="--k:p2-m${2-n};right:12px;bottom:${54+(2-n)*10}px;background-image:var(--b${n})"></b>`).join('')}<b class="k1" style="--k:p2-glow;right:7px;bottom:54px;width:46px;border-top:2.4px dashed #ffcf33"></b>${half('left:3px','bottom:3px')}${on('right:15px','bottom:3px')}`
- :`<i class="coin2"><i class="r k1" style="--k:p3-r"></i><i class="l k1" style="--k:p3-l"></i></i><b class="pc"><b class="roll k1" style="--k:p3-pc"><b>0%</b><b>10%</b><b>20%</b><b>30%</b><b>40%</b><b>50%</b></b></b><b class="track2"><b class="k1" style="--k:p3-fill"></b></b><b class="knob k1" style="--k:p3-knob;left:9px"></b>${half('right:3px','top:45px')}<i class="hand k1" style="--k:p3-hand;left:0;top:0">${finger}</i>`}</i>`;
+ :`<i class="coin2"><i class="r k1" style="--k:p3-r"></i><i class="l k1" style="--k:p3-l"></i></i><b class="pc"><b class="roll k1" style="--k:p3-pc"><b>0%</b><b>10%</b><b>20%</b><b>30%</b><b>40%</b><b>50%</b></b></b><b class="track2"><b class="k1" style="--k:p3-fill"></b></b><b class="knob k1" style="--k:p3-knob;left:9px"></b>${half('right:4px','top:40px')}<i class="hand k1" style="--k:p3-hand;left:0;top:0">${finger}</i>`}</i>`;
 const crate=(c,go)=>`<div class="badge bx ${c.kind==='money'||c.kind==='gift'?'crate':c.kind==='cash'||c.kind==='part'?'money2':c.kind}${go?' go':''}" data-c="${c.k}" style="--sf:${c.sf}"><strong></strong><span></span>${c.kind==='score'?board:c.kind==='edit'?bet(c.opt||1):c.kind==='cash'?cash():c.kind==='part'?part(c.opt||1):''}</div>`;
 /* three sets: pictures and colours. Backgrounds are drawn, a few hundred bytes each */
 const PEOPLE={"Female_Thanks_03": {"w": 229.1, "h": 348.2, "iw": 504, "ih": 766}, "Male_Gift_03": {"w": 233.2, "h": 338.6, "iw": 513, "ih": 745}, "Female_V_Sign_03": {"w": 229.1, "h": 347.7, "iw": 504, "ih": 765}, "Male_V_Sign_01": {"w": 229.1, "h": 338.2, "iw": 504, "ih": 744}, "Male_Thanks_03": {"w": 233.2, "h": 322.3, "iw": 513, "ih": 709}, "Female_Gift_03": {"w": 223.2, "h": 353.2, "iw": 491, "ih": 777}, "Male_V_Sign_02": {"w": 231.4, "h": 326.4, "iw": 509, "ih": 718}, "Female_V_Sign_01": {"w": 221.4, "h": 353.6, "iw": 487, "ih": 778}, "Female_Thanks_02": {"w": 213.2, "h": 353.6, "iw": 469, "ih": 778}, "Male_Gift_01": {"w": 221.4, "h": 343.6, "iw": 487, "ih": 756}, "Female_V_Sign_02": {"w": 223.2, "h": 353.6, "iw": 491, "ih": 778}, "Male_V_Sign_03": {"w": 229.1, "h": 345.0, "iw": 504, "ih": 759}, "Female_Money_02": {"w": 231.4, "h": 353.6, "iw": 509, "ih": 778}, "Male_Count_01": {"w": 229.1, "h": 353.6, "iw": 504, "ih": 778}, "Male_Money_02": {"w": 235.5, "h": 328.6, "iw": 518, "ih": 723}, "Female_Count_01": {"w": 217.3, "h": 358.6, "iw": 478, "ih": 789}, "Female_Money_01": {"w": 221.4, "h": 358.6, "iw": 487, "ih": 789}, "Male_Money_01": {"w": 231.4, "h": 351.4, "iw": 509, "ih": 773}};
