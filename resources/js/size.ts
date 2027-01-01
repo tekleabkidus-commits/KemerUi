@@ -188,7 +188,12 @@ export function sizeAttributes(n: Data, band: string, nav?: Navigation): { data:
     // A floating bar is narrower than its place, so there 100% is a choice as well.
     if (size.box_width != null && (size.box_width < 100 || n.type_key === "sticky_actions")) use("box_width", "width", size.box_width + "%");
     if (nav) {
-        data["data-nav-box"] = "";
+        data["data-nav-box"] = [
+            (nav.exact || size.box_space != null) && "space",
+            (nav.exact || size.box_side != null) && "side",
+        ]
+            .filter(Boolean)
+            .join(" ");
         if (nav.exact) data["data-nav-size"] = nav.shown ? "named" : "";
         Object.assign(css, {
             "--nav-width": nav.width + "px",

@@ -127,14 +127,23 @@
 .cms .icon_navigation[data-nav-box].rail {
     padding-block: 6px;
 }
-.cms .icon_navigation[data-nav-box][data-module-background="solid"] {
-    padding: 0;
+.cms .icon_navigation[data-nav-box~="space"][data-module-background="solid"] {
+    padding-block: 0;
 }
-.cms .icon_navigation[data-nav-box][data-custom-design="true"] > nav {
-    padding: 0 calc(var(--nav-side) - 6px);
+.cms .icon_navigation[data-nav-box~="side"][data-module-background="solid"] {
+    padding-inline: 0;
 }
-.cms .icon_navigation[data-nav-box] :is(.kd-viewport, .kd-grid) {
-    padding: var(--nav-space) 6px;
+.cms .icon_navigation[data-nav-box~="space"][data-custom-design="true"] > nav {
+    padding-block: 0;
+}
+.cms .icon_navigation[data-nav-box~="side"][data-custom-design="true"] > nav {
+    padding-inline: calc(var(--nav-side) - 6px);
+}
+.cms .icon_navigation[data-nav-box~="space"] :is(.kd-viewport, .kd-grid) {
+    padding-block: var(--nav-space);
+}
+.cms .icon_navigation[data-nav-box~="side"] :is(.kd-viewport, .kd-grid) {
+    padding-inline: 6px;
 }
 .cms .icon_navigation[data-nav-size] .kd-controls {
     margin: 0;
