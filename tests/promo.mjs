@@ -338,3 +338,31 @@ test("the short lines of every card can be written anew, and never become markup
     }
     assert.match(ownWidget({ ...own, words: premium[0].words }, show), /style="">/);
 });
+
+test("a deposit first says how much, and leads there only when the website has a way", () => {
+    const wants = (amount, go) => ({ ...show, result: "deposit", deposit: { amount, go } });
+    const own = { kind: "own", id: "1", player: "1001", code: "A1", amount: 750, design: "vip", words: premium[0].words, message: null, rule: null, ends_at: "2027-01-01T10:00:00Z" };
+    for (const draw of [(s) => widget(live(), s), (s) => popup(live(), s), (s) => ownWidget(own, s), (s) => ownPopup(own, s)]) {
+        const full = draw(wants(1500, true));
+        assert.match(full, /መጀመሪያ 1,500 ብር ዲፖዚት ያድርጉ።<small>ከዚያ ተመልሰው/);
+        assert.match(full, /data-deposit>ዲፖዚት ያድርጉ</);
+        assert.match(full, /data-redeem[^>]*>(100|750) ብር ስጠኝ</);
+        const bare = draw(wants(0, false));
+        assert.match(bare, /መጀመሪያ ዲፖዚት ያድርጉ።/);
+        assert.doesNotMatch(bare, /data-deposit|\{amount\}/);
+        assert.match(bare, /data-redeem/);
+    }
+});
+
+test("the script reads any sum from the words of the website", () => {
+    const code = fs.readFileSync("resources/js/promo/redeem-code.js", "utf8");
+    const says = Function(/function says\(one, page\) \{[\s\S]*?\n  \}/.exec(code)[0] + "; return says")();
+    const one = defaults.redeem.answers.find((answer) => answer.result === "deposit");
+    for (const [sum, amount] of [["500", 500], ["1,500", 1500], ["1,000.00", 1000], ["10 000", 10000], ["50.5", 50]])
+        assert.equal(says(one, `x\nDeposit ${sum} ETB to activate the Promo Code.\ny`)?.[2], amount, sum);
+    assert.equal(says(one, "Deposit ETB to activate the Promo Code."), null);
+    assert.equal(says(one, "Deposit 500 ETB today. The promo code does not exist"), null);
+    // Signs in the words of a website are only signs, and a sum can stand at the end.
+    assert.equal(says({ text: "ዲፖዚት (ብር) {amount}", result: "deposit" }, "ዲፖዚት (ብር) 2,000")[2], 2000);
+    assert.deepEqual(says(defaults.redeem.answers[0], "The promo code does not exist"), ["fail", "The promo code does not exist"]);
+});

@@ -471,9 +471,10 @@ function Excel({
             </div>
             <p>
                 {total} codes for {list.players} players: {counts.wait || 0} waiting,{" "}
-                {counts.ok || 0} redeemed, {(counts.fail || 0) + (counts.used || 0)} not accepted,{" "}
-                {counts.end || 0} ended, {counts.soon || 0} not started. {list.seen} players saw
-                their code, and {list.pressed} pressed Redeem.
+                {counts.ok || 0} redeemed, {counts.deposit || 0} told to deposit first,{" "}
+                {(counts.fail || 0) + (counts.used || 0)} not accepted, {counts.end || 0} ended,{" "}
+                {counts.soon || 0} not started. {list.seen} players saw their code, and{" "}
+                {list.pressed} pressed Redeem.
                 {list.file && ` Last file: ${list.file}, ${moment(Date.parse(list.uploaded_at))}.`}
             </p>
             {can.publish && !list.rows.length && (
@@ -579,6 +580,7 @@ const states = [
     ["wait", "Bonus waiting"],
     ["ok", "Redeemed"],
     ["fail", "Not accepted"],
+    ["deposit", "Needs a deposit"],
     ["expired", "Ended"],
     ["two", "Two codes"],
 ] as const;
@@ -634,7 +636,11 @@ function Designs({
         { kind: "live" }
     >;
     const result = pressed || (state === "wait" || state === "two" ? undefined : state);
-    const looks = { ...show(doc), copy: false, ...(result && { result }) };
+    const looks = {
+        ...show(doc),
+        copy: false,
+        ...(result && { result, deposit: { amount: 500, go: true } }),
+    };
     const two = state === "two";
     const slides = (where: "p" | "w") =>
         deck(where, [

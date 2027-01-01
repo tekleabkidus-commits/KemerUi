@@ -22,12 +22,14 @@ interface Line {
     seen: number;
     pressed: number;
     won: number;
+    deposit: number;
     failed: number;
 }
 const steps = [
     ["seen", "Saw it"],
     ["pressed", "Pressed Redeem"],
     ["won", "Got the bonus"],
+    ["deposit", "Told to deposit"],
     ["failed", "Didn’t work"],
 ] as const;
 const share = (part: number, all: number) =>
@@ -39,7 +41,7 @@ function together(codes: Data[], key: (one: Data) => string, name: (one: Data) =
     for (const one of codes) {
         const line = lines.get(key(one)) || {
             ...{ id: key(one), name: name(one), note: "", count: 0 },
-            ...{ seen: 0, pressed: 0, won: 0, failed: 0 },
+            ...{ seen: 0, pressed: 0, won: 0, deposit: 0, failed: 0 },
         };
         for (const [step] of steps) line[step] += one[step];
         line.note = `${++line.count} code${line.count > 1 ? "s" : ""}`;
@@ -120,6 +122,9 @@ export function Results({ promo }: { promo: Promo }) {
                                 <td data-label="Got the bonus">
                                     {line.won.toLocaleString("en") + share(line.won, line.seen)}
                                 </td>
+                                <td data-label="Told to deposit">
+                                    {line.deposit.toLocaleString("en")}
+                                </td>
                                 <td data-label="Didn’t work">{line.failed.toLocaleString("en")}</td>
                             </tr>
                         ))}
@@ -140,6 +145,11 @@ export function Results({ promo }: { promo: Promo }) {
                             <strong>Got the bonus:</strong> your site said that it worked, for a
                             player who is logged in. A code that is typed in your site’s own form
                             counts too.
+                        </li>
+                        <li>
+                            <strong>Told to deposit:</strong> your site asked for a deposit first,
+                            and the player hasn’t taken the bonus yet. The code is fine, and it
+                            stays for them.
                         </li>
                         <li>
                             <strong>Didn’t work:</strong> your site refused the code. It has the

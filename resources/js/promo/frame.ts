@@ -69,6 +69,8 @@ const gone = new Set<string>();
 const tried = new Set<string>();
 /** What became of a press on Redeem, by the ID of the code. */
 const results = new Map<string, { name: Result }>();
+/** Codes for which the website wants a deposit first, in small letters. `go`: it has a button to its deposit page. */
+const deposits = new Map<string, { amount: number; go: boolean }>();
 /** The answers that end the story of a code. It then stays only until the next visit. */
 const final = (name?: Result) => name === "ok" || name === "used" || name === "expired";
 /** A personal code keeps any answer until the next visit: the website says the same for one that is taken, over or wrong. */
@@ -115,12 +117,14 @@ function draw() {
     const link = state.redeem.url ? state.redeem : undefined;
     const show = (one?: Bonus) => {
         const result = one && results.get(one.id);
+        const deposit = one && !result && deposits.get(one.code.toLowerCase());
         return {
             now: now(),
             show_end: state.show_end,
             link,
             copy: state.redeem.mode === "copy",
             ...(result && { result: result.name }),
+            ...(deposit && { result: "deposit" as const, deposit }),
         };
     };
     const over = (one: Own) => now() >= Date.parse(one.ends_at);
@@ -138,6 +142,7 @@ function draw() {
     const key = JSON.stringify([
         shown,
         shown.map((one) => [results.get(one.id), one.kind === "own" && over(one)]),
+        [...deposits],
         shown.length ? 0 : state.idle,
         state.show_end,
         state.words,
@@ -382,6 +387,7 @@ addEventListener("message", (event) => {
             results.clear();
             tried.clear();
             gone.clear();
+            deposits.clear();
         }
         player = id;
         own = null;
@@ -391,11 +397,18 @@ addEventListener("message", (event) => {
     // The player has typed a code in the website's own form.
     if (data.kemer === "promo-gone" && typeof data.code === "string") {
         gone.add(data.code.toLowerCase());
+        deposits.delete(data.code.toLowerCase());
         own = null;
         const found = shown.find((one) => one.code.toLowerCase() === data.code.toLowerCase());
         if (found) results.delete(found.id);
         if (kind === "popup" && !infos.length && !bonuses().length)
             return tell("kemer-promo-close");
+        return draw();
+    }
+    // The website wants a deposit before this code works. It said so now, or at an earlier visit.
+    if (data.kemer === "promo-deposit" && typeof data.code === "string") {
+        const amount = Number.isInteger(data.amount) && data.amount > 0 ? data.amount : 0;
+        deposits.set(data.code.toLowerCase(), { amount, go: data.go === true });
         return draw();
     }
     if (!waiting || data.id !== waiting.id) return;
@@ -420,6 +433,9 @@ addEventListener("message", (event) => {
                 if (bonuses().some((one) => one.id === bonus.id)) byHand(bonus, true);
                 else say(bonus.id, null);
             });
+        // The card already says how much, and stays so until another answer comes.
+        if (data.result === "deposit") return say(bonus.id, null);
+        deposits.delete(bonus.code.toLowerCase());
         // An unknown word is never good news.
         const name: Result = answers.includes(data.result) ? data.result : "site";
         say(bonus.id, name);
@@ -440,6 +456,8 @@ function byHand(bonus: Bonus, follow: boolean) {
 root.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
     if (target.closest("[data-close]")) return tell("kemer-promo-close");
+    if (target.closest("[data-deposit]"))
+        return helper?.source.postMessage({ kemer: "promo-cashier" }, helper.origin);
     const slide = target.closest(".sl");
     const place = slide ? [...slide.parentElement!.children].indexOf(slide) : 0;
     const bonus = shown[place - infos.length];

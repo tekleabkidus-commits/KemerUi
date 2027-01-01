@@ -139,6 +139,7 @@ export const statuses: Record<string, [string, string]> = {
     wait: ["Waiting", "wait"],
     ok: ["Redeemed", "live"],
     fail: ["Not accepted", "wait"],
+    deposit: ["Needs a deposit", "wait"],
     used: ["Already used", ""],
     end: ["Ended", ""],
     soon: ["Not started", ""],
@@ -160,13 +161,17 @@ export const endings: Record<string, [string, string]> = {
         "Your site gives the same answer for a used code and a wrong code, so we don’t say which it was.",
         "The pop-up stops for this player. The widget keeps the code until its days end, so they can try once more.",
     ],
+    deposit: [
+        "Your site asks for a deposit first. The player sees how much, in the pop-up and the widget.",
+        "The code stays for them, and the pop-up opens again at each visit until they take the bonus.",
+    ],
     expired: [
         "The time ran out while the pop-up was open.",
         "At the next visit it is gone, and the player sees only the normal promo.",
     ],
 };
 
-type Answer = "ok" | "fail";
+type Answer = "ok" | "fail" | "deposit";
 interface Sheet {
     /** The player types a code on the website's own page. */
     typed: boolean;
@@ -178,6 +183,7 @@ const sheetHtml = (sheet: Sheet) => {
         load: ["load", "Activating…"],
         ok: ["ok", "Sample: bonus added"],
         fail: ["fail", "The promo code does not exist"],
+        deposit: ["fail", "Deposit 500 ETB to activate the Promo Code."],
     }[sheet.state || "load"];
     const box = sheet.state
         ? resultBox(said[0] as Result).replace(/<span>.*<\/span>/s, `<span>${esc(said[1])}</span>`)
@@ -223,7 +229,7 @@ export function PlayerStage({
     const mine = signed && list.enabled ? rows.filter((row) => row.player === who) : [];
     /** A code that the site refused stays in the widget, and the pop-up leaves it out. */
     const stands = (what: string, where: "p" | "w") =>
-        what === "wait" || (what === "fail" && where === "w");
+        what === "wait" || what === "deposit" || (what === "fail" && where === "w");
     const became = (row: Data): string => gone[row.id] || row.status;
     const slidesOf = (where: "p" | "w"): (Own | Live)[] => [
         ...mine.filter((row) => stands(became(row), where)).map((row) => ownOf(row, list.words)),
@@ -231,11 +237,15 @@ export function PlayerStage({
             stands(gone[key(one.id)] || "wait", where),
         ),
     ];
-    const state = (id: string) => ({
-        ...show(doc),
-        copy: false,
-        ...(now_[id] && { result: now_[id] as Result }),
-    });
+    const state = (id: string) => {
+        // The player's browser keeps in mind that a deposit comes first.
+        const result = now_[id] || [gone[id], gone[key(id)]].find((what) => what === "deposit");
+        return {
+            ...show(doc),
+            copy: false,
+            ...(result && { result: result as Result, deposit: { amount: 500, go: true } }),
+        };
+    };
     const inside = { p: slidesOf("p"), w: slidesOf("w") };
     const own = inside.p.filter((one) => one.kind === "own");
     const live = inside.w.filter((one) => one.kind === "live");
@@ -458,6 +468,7 @@ export function PlayerStage({
                         items={[
                             ["ok", "It worked"],
                             ["fail", "Not accepted"],
+                            ["deposit", "Deposit first"],
                         ]}
                         active={answer}
                         set={setAnswer}

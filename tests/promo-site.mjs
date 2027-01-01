@@ -19,7 +19,10 @@ const text = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
 /** Everything here runs in the page. */
 function website(kind, buttons, popup, form) {
     const $ = (id) => document.getElementById(id);
-    Object.assign(window, { flash: 0, away: 0, sent: [], plays: 0, first: location.href });
+    Object.assign(window, {
+        ...{ flash: 0, away: 0, sent: [], plays: 0, cash: 0 },
+        first: location.href,
+    });
     // Does anybody see the empty pop-up, or lose the page, in even one picture?
     (function look() {
         for (const layer of document.querySelectorAll(".layer")) {
@@ -92,7 +95,14 @@ function website(kind, buttons, popup, form) {
     if (popup) setTimeout(window.openPopup, 100);
 
     // The promo code form. It opens by its route, without loading the page again.
+    const block = $("block").innerHTML;
     const route = () => {
+        // The real website draws the page behind its form again, so the frames on it start anew.
+        if (form.redraws) {
+            const here = location.pathname === "/";
+            if (!here) $("block").innerHTML = "";
+            else if (!$("block").innerHTML) setTimeout(() => ($("block").innerHTML = block), 150);
+        }
         const wanted = /\/popup\/(promocodes|login)$/.exec(location.pathname)?.[1];
         $("modal-root").innerHTML = "";
         if (!wanted) return;
@@ -134,6 +144,12 @@ function website(kind, buttons, popup, form) {
                     } else if (answer)
                         $("answer").innerHTML =
                             `<div class="tb--notice-wrapper"><div class="tb--notice-container"><div class="tb--notice-content tb--notice-error"><div class="tb--notice-error_sub"><i class="digi_icon-close"></i><span>${answer}</span></div></div></div></div>`;
+                    // After some answers the website closes its form, and stands on the page of that form.
+                    if (form.closes && answer && !good)
+                        setTimeout(() => {
+                            history.replaceState(null, "", "/en/sport");
+                            route();
+                        }, form.closes);
                 }, 250);
             };
         }, 200);
@@ -153,7 +169,7 @@ export function betting(port, options) {
         const kind = new URL(request.url, "http://localhost").searchParams.get("kind") || "plain";
         response.setHeader("Content-Type", "text/html; charset=utf-8");
         response.end(
-            `<!doctype html><html lang="am"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Betting website</title>${options.script || ""}</head><body style="margin:0;background:#17325f;color:#eaf1ff;font-family:sans-serif"><div id="app"><button id="chat" aria-label="Close chat" onclick="window.wrong=1">x</button><h1>PAGE-TEXT welcome to the betting website with sport, casino and live games</h1><button id="game" onclick="window.plays++">game</button> <button id="login" onclick="signin()">sign in</button> <input id="search"><a href="#x">a</a><a href="#y">b</a><a href="#z">c</a><div id="block">${options.widget || ""}</div><p style="height:3000px">long page</p></div><div id="modal-root"></div><script>(${website})(${text(kind)},${text(buttons)},${text(options.popup || "")},${text(options.form || {})})</script></body></html>`,
+            `<!doctype html><html lang="am"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Betting website</title>${options.script || ""}</head><body style="margin:0;background:#17325f;color:#eaf1ff;font-family:sans-serif"><div id="app"><button id="chat" aria-label="Close chat" onclick="window.wrong=1">x</button><h1>PAGE-TEXT welcome to the betting website with sport, casino and live games</h1><button id="game" onclick="window.plays++">game</button> <button id="login" onclick="signin()">sign in</button> <input id="search"><a href="#x">a</a><a href="#y">b</a><a href="#z">c</a>${options.cashier ? `<button onclick="window.cash++"><i></i><span>${options.cashier}</span></button>` : ""}<div style="height:${options.above || 0}px"></div><div id="block">${options.widget || ""}</div><p style="height:3000px">long page</p></div><div id="modal-root"></div><script>(${website})(${text(kind)},${text(buttons)},${text(options.popup || "")},${text(options.form || {})})</script></body></html>`,
         );
     });
     return new Promise((done) => server.listen(port, () => done(server)));

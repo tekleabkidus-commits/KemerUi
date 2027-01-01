@@ -463,6 +463,7 @@ await run("promo", async (passed, picture) => {
         "9",
         "7 (78%)",
         "1 (11%)",
+        "0",
         "6",
     ]);
     assert.equal(await page.locator(".k-results tr").filter({ hasText: "TRY10" }).count(), 0);
@@ -482,8 +483,8 @@ await run("promo", async (passed, picture) => {
     await tab(page, "Settings");
     await page.getByText("The website's answers").click();
     await button(page, "Add an answer").click();
-    await page.getByLabel("Words of the website 2").fill("already been used");
-    await page.getByLabel("Meaning 2").selectOption("used");
+    await page.getByLabel("Words of the website 3").fill("already been used");
+    await page.getByLabel("Meaning 3").selectOption("used");
     await page.getByLabel("The pop-up opens").selectOption("every_visit");
     assert.equal(
         await page
@@ -497,7 +498,7 @@ await run("promo", async (passed, picture) => {
     await save();
     const { redeem, settings, words } = (await promo()).document;
     assert.deepEqual(words, { ends: "ያበቃል በ", ok: "ገብቷል!" });
-    assert.deepEqual(redeem.answers[1], { text: "already been used", result: "used" });
+    assert.deepEqual(redeem.answers[2], { text: "already been used", result: "used" });
     assert.equal(settings.popup, "every_visit");
     await picture(page, "settings");
     // An empty field goes back to the standard line, which the checks of the website read.

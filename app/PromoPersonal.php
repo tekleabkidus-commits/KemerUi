@@ -84,7 +84,7 @@ final class PromoPersonal
         $may = in_array(Scope::check($brand)->role, ['Owner', 'Administrator', 'Publisher'], true);
         $saved = self::of($brand);
         $list = fn () => DB::table('promo_players')->whereBrand($brand);
-        $status = "case when state <> 'wait' then state when ends_at <= ? then 'end' when starts_at > ? then 'soon' else 'wait' end";
+        $status = "case when state not in ('wait', 'deposit') then state when ends_at <= ? then 'end' when starts_at > ? then 'soon' else state end";
         $counts = $list()->selectRaw("$status as status, count(*) as n", [now(), now()])->groupBy('status')->pluck('n', 'status');
         $find = trim((string) $r->query('q', ''));
         $found = $list()->when($find !== '', fn ($q) => $q->where(fn ($q) => $q->whereRaw('strpos(lower(player), ?) > 0', [mb_strtolower($find)])
@@ -166,7 +166,7 @@ final class PromoPersonal
             foreach (array_chunk($rows, 500) as $some) {
                 DB::table('promo_players')->upsert($some, ['brand', 'key'], ['player', 'code', 'amount', 'design', 'message', 'rule', 'starts_at', 'ends_at', 'uploaded_at', 'place']);
             }
-            abort_if(DB::table('promo_players')->whereBrand($brand)->where('ends_at', '>', $now)->whereState('wait')->count() > self::LIMIT, 422, 'The list is full. Remove codes that you do not need.');
+            abort_if(DB::table('promo_players')->whereBrand($brand)->where('ends_at', '>', $now)->whereIn('state', ['wait', 'deposit'])->count() > self::LIMIT, 422, 'The list is full. Remove codes that you do not need.');
             DB::table('promo_personal')->upsert(['brand' => $brand, 'file' => $data['file'], 'uploaded_at' => $now], ['brand'], ['file', 'uploaded_at']);
             Scope::audit($brand, 'promo.personal_uploaded', $brand, count($rows));
         });

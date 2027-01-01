@@ -973,6 +973,10 @@
       {
         "text": "The promo code does not exist",
         "result": "fail"
+      },
+      {
+        "text": "Deposit {amount} ETB to activate the Promo Code",
+        "result": "deposit"
       }
     ]
   },
@@ -1020,5 +1024,5 @@
       "to": null
     }
   ],
-  "ready": 2
+  "ready": 3
 }

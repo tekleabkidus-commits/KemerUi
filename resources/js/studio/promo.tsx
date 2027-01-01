@@ -1181,7 +1181,8 @@ function SettingsTab({ promo }: { promo: Promo }) {
                         </Toggle>
                         <p>
                             Otherwise players see a result only when the website says exactly this.
-                            Any other answer says: see the result in the website's window.
+                            Write {"{amount}"} where a sum of money stands. Any other answer says:
+                            see the result in the website's window.
                         </p>
                         {redeem.answers.map((answer: Data, i: number) => (
                             <div className="k-promo-answer" key={i}>
@@ -1212,7 +1213,7 @@ function SettingsTab({ promo }: { promo: Promo }) {
                                         )
                                     }
                                 >
-                                    {resultNames.slice(0, 4).map(([key, name]) => (
+                                    {resultNames.slice(0, 5).map(([key, name]) => (
                                         <option key={key} value={key}>
                                             {name}
                                         </option>
@@ -1313,7 +1314,10 @@ function SettingsTab({ promo }: { promo: Promo }) {
                 </div>
                 <div className="k-promo-stage">
                     <div className="k-promo-one">
-                        <WidgetPreview view={view} state={show(doc, { result })} />
+                        <WidgetPreview
+                            view={view}
+                            state={show(doc, { result, deposit: { amount: 500, go: true } })}
+                        />
                     </div>
                 </div>
             </Card>

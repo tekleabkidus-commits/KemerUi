@@ -12,6 +12,8 @@ import {
     beside,
     bonusBox,
     countdown,
+    depositBox,
+    depositGo,
     info,
     money,
     resultBox,
@@ -138,6 +140,10 @@ function parts(view: Own, show: Show, popup: boolean, more: boolean): string {
     const end = over(view, show);
     if (!end && !show.result)
         return `<div class="gco" style="--cl:${Math.max(9, view.code.length + 1)}">${esc(view.code)}</div>${action("gbt", esc(view.words.button.replaceAll("{amount}", money(view.amount))), view.code, show)}`;
+    if (!end && show.result === "deposit") {
+        const go = depositGo("gbt", show);
+        return `${depositBox(show)}<div class="acts">${go}${action(go ? "gbt alt" : "gbt", esc(view.words.button.replaceAll("{amount}", money(view.amount))), view.code, show)}</div>`;
+    }
     return (
         box(view, show, end) +
         (!end
