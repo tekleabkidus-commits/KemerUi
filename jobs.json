@@ -1,5 +1,4 @@
-[{"name":"happy-pop","ids":["arsenal-happy"],"what":"popup","where":"phone","w":370,"cols":7,"zoom":0.7,"times":[13.6,15,17,20,24.5,25,25.5,26,27,28,30,32.9,33.1,35,37,38.5,41,45,50,53,56]},
-{"name":"sad-pop","ids":["chelsea-sad"],"what":"popup","where":"phone","w":370,"cols":7,"zoom":0.7,"times":[13.6,15,17,20,24.5,25,25.5,26,27,28,30,32.9,33.1,35,37,38.5,41,44,46,50,61]},
-{"name":"happy-phone","ids":["united-happy"],"what":"widget","where":"phone","w":370,"cols":5,"times":[15,20,24.5,25,26,27,28,31,35,37,38.5,41,44,50,56]},
-{"name":"sad-phone","ids":["liverpool-sad"],"what":"widget","where":"phone","w":370,"cols":5,"times":[15,20,24.5,25,26,27,28,31,35,37,38.5,41,44,46,50]},
-{"name":"desk","ids":["city-happy","city-sad"],"what":"widget","where":"desk","w":1160,"cols":3,"zoom":0.6,"times":[20,24.5,25,25.5,26,28,31,37,42]}]
+[{"name":"sad-phone","ids":["liverpool-sad","united-sad"],"what":"widget","where":"phone","w":370,"cols":6,"times":[12,20,24.5,26,27,28,31,35,37,41,44,46]},
+{"name":"calm","ids":["arsenal-happy","chelsea-sad"],"what":"widget","where":"phone","w":370,"cols":4,"calm":true,"times":[0,20,30,40]},
+{"name":"narrow","ids":["arsenal-happy","chelsea-sad"],"what":"widget","where":"desk","w":720,"cols":4,"zoom":0.8,"times":[20,26,31,37,41,44,46,56]},
+{"name":"small","ids":["united-happy","united-sad"],"what":"widget","where":"phone","w":300,"cols":6,"times":[20,26,31,37,42,46]}]
