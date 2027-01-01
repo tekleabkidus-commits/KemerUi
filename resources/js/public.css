@@ -686,6 +686,10 @@ html[data-embedded]::-webkit-scrollbar {
     aspect-ratio: 1;
     object-fit: contain;
 }
+/* A bundled picture in the games showcase takes the place of an uploaded one. */
+.cms .game-art {
+    display: contents;
+}
 /* Fast Games uses both square and landscape source images. */
 .cms .game-icon {
     display: block;

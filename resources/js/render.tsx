@@ -13,8 +13,9 @@ import {
     PromotionDesign,
     ModuleMotionSection,
     hasPresentation,
+    presentation,
 } from "./design-renderer";
-import { bundledIcon } from "./bundled-icons";
+import { bundledIcon, type IconImage } from "./bundled-icons";
 import { moduleMotion } from "./design-options";
 import { Contact } from "./form";
 import { word } from "./words";
@@ -909,6 +910,23 @@ function Block({ n, ctx }: Data) {
             />
         );
     }
+    /** A picture of a game that comes with the Studio. */
+    const gamePicture = (
+        { src, still, round, round_still }: IconImage,
+        circle: boolean,
+        attributes: Data,
+        className = "game-icon",
+    ) => {
+        const calm = circle && round ? round_still : still;
+        return (
+            <picture className={className}>
+                {calm && <source media="(prefers-reduced-motion: reduce)" srcSet={calm} />}
+                <img loading="lazy" src={(circle && round) || src} alt="" {...attributes} />
+            </picture>
+        );
+    };
+    const circles =
+        key === "icon_navigation" && custom && presentation(key, c).treatment === "circle";
     const icon = (a: Data) => {
         if (!a?.icon) return null;
         const preset = bundledIcon(a.icon.key);
@@ -917,15 +935,7 @@ function Block({ n, ctx }: Data) {
                 {a.icon.media ? (
                     image(a.icon.media)
                 ) : typeof preset === "object" ? (
-                    <picture className="game-icon">
-                        {preset.still && (
-                            <source
-                                media="(prefers-reduced-motion: reduce)"
-                                srcSet={preset.still}
-                            />
-                        )}
-                        <img loading="lazy" src={preset.src} alt="" />
-                    </picture>
+                    gamePicture(preset, circles, {})
                 ) : (
                     preset
                 )}
@@ -1375,6 +1385,27 @@ function Block({ n, ctx }: Data) {
                     </>
                 );
             case "game_showcase": {
+                // An uploaded picture comes before the bundled one.
+                const showcased = (x: Data) => {
+                    const game = !x.image && x.game_picture && bundledIcon(x.game_picture);
+                    return typeof game === "object"
+                        ? gamePicture(
+                              game,
+                              false,
+                              {
+                                  width: 480,
+                                  height: 308,
+                                  style: {
+                                      aspectRatio: r.image_ratio && r.image_ratio !== "original"
+                                          ? r.image_ratio.replace(":", "/")
+                                          : "480/308",
+                                      objectFit: "cover",
+                                  },
+                              },
+                              "game-art",
+                          )
+                        : image(x.image);
+                };
                 return (
                     <>
                         {heading(c.heading)}
@@ -1398,7 +1429,7 @@ function Block({ n, ctx }: Data) {
                             )}
                         {collection(items, (x) => (
                             <>
-                                {image(x.image)}
+                                {showcased(x)}
                                 {l(x.badge) && <small {...fonts.badge}>{l(x.badge)}</small>}
                                 {l(x.provider) &&
                                     l(x.provider) !== l(x.title) && (

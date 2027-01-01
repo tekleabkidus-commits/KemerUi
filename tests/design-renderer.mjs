@@ -8,7 +8,7 @@ import { Page } from "../resources/js/render.tsx";
 import { hasPresentation, presentation } from "../resources/js/design-renderer.tsx";
 import { node, modules, label } from "../resources/js/model.ts";
 import { textRoles, textStyles } from "../resources/js/typography.ts";
-import { fastGames } from "../resources/js/bundled-icons.ts";
+import { defaultGames, fastGames } from "../resources/js/bundled-icons.ts";
 import { boxAnimations, colorCard, colorDesigns, people, peopleFor, personPicture } from "../resources/js/promo-cards.ts";
 import { boxes, scene, sheet } from "../resources/js/promo-scenes.ts";
 import { kept } from "../resources/js/size.ts";
@@ -37,21 +37,35 @@ test("the sizes a page knows are the limits of the catalogue", () => {
     const limits = Object.entries({ ...percent, ...px }).map(([key, v]) => [key, [v.minimum, v.maximum]]);
     assert.deepEqual(kept, Object.fromEntries(limits));
 });
-test("M03 keeps the supplied Fast Games order and artwork in every card design and layout", () => {
+test("M03 starts with the fifteen chosen games, in order, in every card design and layout", () => {
     const names = [
-        "Zeppelin",
-        "Minesweeper",
-        "Chicken Road",
+        "Sport",
+        "Live Sport",
         "Aviator",
+        "Fast Keno",
+        "JetX",
+        "Chicken Road",
+        "Zeppelin",
+        "Maestro",
+        "777 Coins",
+        "Bingo Star",
+        "Multi Hot 5",
+        "Egyptian Legends",
+        "Habesha Fortune 5",
+        "3 Roaring Bells",
+        "Fruity Wilds",
+    ];
+    assert.deepEqual(defaultGames.map((game) => game.name), names);
+    // The other games stay in the list, for the pages that use them.
+    assert.deepEqual(fastGames.slice(15).map((game) => game.name), [
+        "Minesweeper",
         "Ninja Crash",
         "Aviatrix",
-        "JetX",
         "Hi Lo",
         "Crash",
         "Crasher",
         "Rocketon",
         "PlinkoX",
-        "Maestro",
         "JetX3",
         "Cash Show",
         "Fish Road",
@@ -60,36 +74,24 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
         "Keno Express",
         "Jungle Wheel",
         "Multi Hot 5 Deluxe",
-        "Bingo Star",
         "Crash Chicken",
         "Fortune Coins 2",
-    ];
-    assert.deepEqual(
-        fastGames.map((game) => game.name),
-        [...names, "Sport", "Live sport"],
-    );
-    assert.equal(new Set(fastGames.map((game) => game.src)).size, 25);
-    assert.equal(fastGames[8].src, fastGames[9].src);
+    ]);
+    assert.equal(new Set(fastGames.map((game) => game.src)).size, 32);
     assert.deepEqual(
         fastGames.filter((g) => g.still).map((g) => g.name),
-        [
-            "Zeppelin",
-            "Aviator",
-            "JetX",
-            "Multi Hot 5 Deluxe",
-            "Bingo Star",
-            "Crash Chicken",
-            "Fortune Coins 2",
-            "Sport",
-            "Live sport",
-        ],
+        ["Aviator", "JetX", "Zeppelin", "Bingo Star", "Multi Hot 5 Deluxe", "Crash Chicken", "Fortune Coins 2"],
     );
-    for (const { src, still } of fastGames) {
-        for (const file of [src, still].filter(Boolean)) {
+    for (const { src, still, round, round_still } of fastGames) {
+        for (const file of [src, still, round, round_still].filter(Boolean)) {
             assert.match(file, /^\/design-presets\/fast-games\/[a-z0-9-]+\.(webp|gif|jpg)$/);
             assert.ok(fs.statSync("public" + file).size > 0);
         }
+        // A picture that moves has a still for both shapes.
+        if (round) assert.equal(!!round_still, !!still, src);
     }
+    for (const { round, src } of defaultGames)
+        assert.ok(fs.statSync("public" + (round || src)).size < 50_000 || src.endsWith(".gif"), src);
     const group = designGroup("icon_navigation");
     for (const variant of ["rail", "grid", "pill"]) {
         for (const design of ["standard", ...group.designs.map((d) => d.key)]) {
@@ -102,8 +104,9 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
                 );
                 const sources = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]);
                 // Custom flip-capable cards have a second copy on the reverse face.
-                const expected = fastGames.slice(0, 24).flatMap(({ src }) =>
-                    design === "standard" ? [src] : [src, src],
+                // In a circle the whole name has to fit, so some games have a round picture.
+                const expected = defaultGames.flatMap(({ src, round }) =>
+                    design === "standard" ? [src] : [round || src, round || src],
                 );
                 assert.deepEqual(sources, expected, [variant, design, lang].join("/"));
                 assert.match(html, /prefers-reduced-motion: reduce/);
@@ -126,9 +129,9 @@ test("M03 always applies module design, motion and image shape to every existing
         const html = render(draft, { select: undefined });
         assert.equal(
             (html.match(/data-design="flip_cards" data-motion="swing"/g) || []).length,
-            24,
+            15,
         );
-        assert.equal((html.match(/kd-treatment-full_image/g) || []).length, 24);
+        assert.equal((html.match(/kd-treatment-full_image/g) || []).length, 15);
         assert.deepEqual(draft, original);
         assert.equal(hasPresentation("icon_navigation", { items: [first] }), false);
         assert.doesNotMatch(html, /kd-controls|data-kd-play/);
@@ -197,9 +200,9 @@ test("M03 resolves only registered artwork and retains uploaded icons and glyphs
     };
     const html = render(draft, { snapshot });
     assert.match(html, /♥/);
-    assert.match(html, /\/fast-games\/zeppelin-wide.webp/);
+    assert.match(html, /\/fast-games\/sport-ball.jpg/);
     assert.match(html, /\/media\/custom\/custom.webp/);
-    assert.doesNotMatch(html, /untrusted|chicken-road|aviator\.gif|stadium\.webp/);
+    assert.doesNotMatch(html, /untrusted|live-sport|aviator\.gif|keno|stadium\.webp/);
 });
 
 test("a reusable brand logo never inserts a header or changes unplaced legacy module output", () => {
@@ -590,7 +593,6 @@ test("bundled sample artwork fills visual starters without replacing uploaded me
         "hero",
         "banner_slider",
         "image_gallery",
-        "game_showcase",
         "video",
         "app_download",
         "popup",
@@ -620,6 +622,34 @@ test("bundled sample artwork fills visual starters without replacing uploaded me
     assert.ok(markup.includes("object-fit:contain"));
     assert.ok(markup.includes("object-position:20% 70%"));
     assert.ok(!markup.includes('class="kd-promo-atlas"'));
+});
+
+test("the games showcase has the same fifteen games, and an uploaded picture comes first", () => {
+    for (const variant of ["art_grid", "horizontal_rail", "provider_logos"]) {
+        const draft = node("game_showcase", variant);
+        const html = render(draft);
+        assert.deepEqual(draft.content.items.map((item) => item.title.en), defaultGames.map((game) => game.name));
+        assert.deepEqual(
+            Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), (m) => m[1]),
+            defaultGames.map((game) => game.src),
+            variant,
+        );
+        assert.match(html, /prefers-reduced-motion: reduce/);
+    }
+    const draft = node("game_showcase");
+    const [game, uploaded, unknown] = draft.content.items;
+    uploaded.image = { asset_id: "uploaded", kind: "image", decorative: true };
+    unknown.game_picture = "game_not_in_the_list";
+    draft.content.items = [game, uploaded, unknown];
+    const html = render(draft, {
+        snapshot: {
+            document: { nodes: [draft] },
+            media: { uploaded: [{ file: "image.webp", width: 800, height: 450 }] },
+        },
+    });
+    assert.match(html, /sport-ball-wide\.webp/);
+    assert.match(html, /\/media\/uploaded\/image\.webp/);
+    assert.doesNotMatch(html, /live-sport|not_in_the_list/);
 });
 
 test("editor samples retain labels without creating destinations and colors remain available", () => {
@@ -799,12 +829,12 @@ test("Role changes apply to every card of a single module and cannot inject arbi
         assert.equal(
             (html.match(/data-text-role="label" style="font-weight:800;color:#234578(;font-size:\d+px)?"/g) || [])
                 .length,
-            24,
+            15,
         );
         assert.equal(
             (html.match(/data-text-role="badge" style="font-style:italic;color:#763309"/g) || [])
                 .length,
-            24,
+            15,
         );
         assert.doesNotMatch(html, /data-text-role="button"/);
         assert.doesNotMatch(html.split('id="unchanged"')[1], /data-text-role/);

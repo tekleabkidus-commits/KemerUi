@@ -86,6 +86,30 @@ class GoLiveTest extends BrandCase
         $this->publish($path, ['unlinked' => true])->assertStatus(422);
     }
 
+    public function test_a_games_showcase_with_bundled_pictures_can_go_live(): void
+    {
+        $page = $this->page('M06_game_showcase');
+        $page->footer = (object) ['mode' => 'brand_default'];
+        $games = $page->nodes[0];
+        $games->actions = [];
+        $item = $games->content->items[0];
+        unset($item->image);
+        $item->title = (object) ['en' => 'Fruity Wilds'];
+        $item->action = Resolver::UNLINKED;
+        $item->game_picture = 'game_fruity_wilds';
+        $path = $this->make('pages', $page);
+        $this->publish($path, ['unlinked' => true])->assertOk()->assertJsonPath('status', 'published');
+        $this->get('/p/'.basename($path))->assertOk()->assertSee('fruity-wilds.webp')->assertDontSee('00000000-0000-4000-8000-000000000000');
+
+        // Only a picture from the list counts, and a game without any still needs one.
+        $item->game_picture = 'game_not_in_the_list';
+        $this->save($path, $page);
+        $this->publish($path, ['unlinked' => true])->assertStatus(422);
+        unset($item->game_picture);
+        $this->save($path, $page);
+        $this->publish($path, ['unlinked' => true])->assertStatus(422);
+    }
+
     public function test_parts_visitors_have_never_seen_are_shown_in_view_and_published_with_the_page(): void
     {
         $registry = $this->getJson($this->url.'/destinations')->json();

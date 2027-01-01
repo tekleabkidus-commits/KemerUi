@@ -1694,6 +1694,17 @@
               }
             },
             {
+              "key": "game_picture",
+              "type": "string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 64,
+                "pattern": "^game_[a-z0-9_]+$"
+              },
+              "description": "Bundled picture of a game, by its key in bundled_icons.json. An uploaded image takes priority."
+            },
+            {
               "key": "provider",
               "type": "localized_string",
               "required": false,

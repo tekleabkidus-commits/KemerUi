@@ -10,23 +10,86 @@
   "shield": "◈",
   "gift": "✦",
   "check": "✓",
-  "game_zeppelin": {
-    "name": "Zeppelin",
-    "src": "/design-presets/fast-games/zeppelin-wide.webp",
-    "still": "/design-presets/fast-games/zeppelin-wide-still.webp"
+  "game_sport": {
+    "name": "Sport",
+    "src": "/design-presets/fast-games/sport-ball-wide.webp",
+    "round": "/design-presets/fast-games/sport-ball.jpg"
   },
-  "game_minesweeper": {
-    "name": "Minesweeper",
-    "src": "/design-presets/fast-games/minesweeper.webp"
-  },
-  "game_chicken_road": {
-    "name": "Chicken Road",
-    "src": "/design-presets/fast-games/chicken-road.webp"
+  "game_live_sport": {
+    "name": "Live Sport",
+    "src": "/design-presets/fast-games/live-sport-ball-wide.webp",
+    "round": "/design-presets/fast-games/live-sport-ball.jpg"
   },
   "game_aviator": {
     "name": "Aviator",
     "src": "/design-presets/fast-games/aviator.gif",
     "still": "/design-presets/fast-games/aviator-still.webp"
+  },
+  "game_fast_keno": {
+    "name": "Fast Keno",
+    "src": "/design-presets/fast-games/fast-keno.webp",
+    "round": "/design-presets/fast-games/fast-keno-round.webp"
+  },
+  "game_jetx": {
+    "name": "JetX",
+    "src": "/design-presets/fast-games/jetx-motion.webp",
+    "still": "/design-presets/fast-games/jetx-motion-still.webp",
+    "round": "/design-presets/fast-games/jetx-round.webp",
+    "round_still": "/design-presets/fast-games/jetx-round-still.webp"
+  },
+  "game_chicken_road": {
+    "name": "Chicken Road",
+    "src": "/design-presets/fast-games/chicken-road.webp"
+  },
+  "game_zeppelin": {
+    "name": "Zeppelin",
+    "src": "/design-presets/fast-games/zeppelin-wide.webp",
+    "still": "/design-presets/fast-games/zeppelin-wide-still.webp"
+  },
+  "game_maestro": {
+    "name": "Maestro",
+    "src": "/design-presets/fast-games/maestro.webp",
+    "round": "/design-presets/fast-games/maestro-round.webp"
+  },
+  "game_777_coins": {
+    "name": "777 Coins",
+    "src": "/design-presets/fast-games/777-coins.webp",
+    "round": "/design-presets/fast-games/777-coins-round.webp"
+  },
+  "game_bingo_star": {
+    "name": "Bingo Star",
+    "src": "/design-presets/fast-games/bingo-star.webp",
+    "still": "/design-presets/fast-games/bingo-star-still.webp",
+    "round": "/design-presets/fast-games/bingo-star-round.webp",
+    "round_still": "/design-presets/fast-games/bingo-star-round-still.webp"
+  },
+  "game_multi_hot_5": {
+    "name": "Multi Hot 5",
+    "src": "/design-presets/fast-games/multi-hot-5.webp",
+    "round": "/design-presets/fast-games/multi-hot-5-round.webp"
+  },
+  "game_egyptian_legends": {
+    "name": "Egyptian Legends",
+    "src": "/design-presets/fast-games/egyptian-legends.webp"
+  },
+  "game_habesha_fortune_5": {
+    "name": "Habesha Fortune 5",
+    "src": "/design-presets/fast-games/habesha-fortune-5.webp",
+    "round": "/design-presets/fast-games/habesha-fortune-5-round.webp"
+  },
+  "game_3_roaring_bells": {
+    "name": "3 Roaring Bells",
+    "src": "/design-presets/fast-games/3-roaring-bells.webp",
+    "round": "/design-presets/fast-games/3-roaring-bells-round.webp"
+  },
+  "game_fruity_wilds": {
+    "name": "Fruity Wilds",
+    "src": "/design-presets/fast-games/fruity-wilds.webp",
+    "round": "/design-presets/fast-games/fruity-wilds-round.webp"
+  },
+  "game_minesweeper": {
+    "name": "Minesweeper",
+    "src": "/design-presets/fast-games/minesweeper.webp"
   },
   "game_ninja_crash": {
     "name": "Ninja Crash",
@@ -35,11 +98,6 @@
   "game_aviatrix": {
     "name": "Aviatrix",
     "src": "/design-presets/fast-games/aviatrix.webp"
-  },
-  "game_jetx": {
-    "name": "JetX",
-    "src": "/design-presets/fast-games/jetx-motion.webp",
-    "still": "/design-presets/fast-games/jetx-motion-still.webp"
   },
   "game_hi_lo": {
     "name": "Hi Lo",
@@ -60,10 +118,6 @@
   "game_plinkox": {
     "name": "PlinkoX",
     "src": "/design-presets/fast-games/plinkox-wide.webp"
-  },
-  "game_maestro": {
-    "name": "Maestro",
-    "src": "/design-presets/fast-games/maestro.webp"
   },
   "game_jetx3": {
     "name": "JetX3",
@@ -98,11 +152,6 @@
     "src": "/design-presets/fast-games/multi-hot-5-deluxe.webp",
     "still": "/design-presets/fast-games/multi-hot-5-deluxe-still.webp"
   },
-  "game_bingo_star": {
-    "name": "Bingo Star",
-    "src": "/design-presets/fast-games/bingo-star.webp",
-    "still": "/design-presets/fast-games/bingo-star-still.webp"
-  },
   "game_crash_chicken": {
     "name": "Crash Chicken",
     "src": "/design-presets/fast-games/crash-chicken.webp",
@@ -112,15 +161,5 @@
     "name": "Fortune Coins 2",
     "src": "/design-presets/fast-games/fortune-coins-2.webp",
     "still": "/design-presets/fast-games/fortune-coins-2-still.webp"
-  },
-  "game_sport": {
-    "name": "Sport",
-    "src": "/design-presets/fast-games/sport-ball.jpg",
-    "still": "/design-presets/fast-games/sport-ball.jpg"
-  },
-  "game_live_sport": {
-    "name": "Live sport",
-    "src": "/design-presets/fast-games/live-sport-ball.jpg",
-    "still": "/design-presets/fast-games/live-sport-ball.jpg"
   }
 }

@@ -194,7 +194,7 @@ test("the ready designs show all presets in their groups", () => {
         assert.ok(html.includes(name), name);
 });
 
-test("Studio can find Fast Games and pick any of the 26 icons on an existing navigation card", () => {
+test("Studio can find Fast Games and pick any of the 33 icons on an existing navigation card", () => {
     for (const filter of ["Fast Games", "Aviator", "Jungle Wheel", "Bingo Star"]) {
         const html = renderToStaticMarkup(createElement(ModulePicker, { readOnly: true, filter }));
         assert.match(html, /aria-label="Preview 1\. Animated icon navigation"/);
@@ -203,15 +203,15 @@ test("Studio can find Fast Games and pick any of the 26 icons on an existing nav
     const draft = node("icon_navigation", "pill", "gentle_swing");
     const fields = Fields({
         fields: [{ key: "icon", type: "icon_ref" }],
-        v: draft.content.items[3],
+        v: draft.content.items[2],
         ctx: { lang: "en", node: draft, media: [], actions: [], files: { controls: null } },
         set: () => assert.fail("Rendering must not update the card"),
     });
     const html = renderToStaticMarkup(fields);
-    assert.equal((html.match(/<option value="game_/g) || []).length, 26);
-    assert.match(html, /value="game_aviator" selected="">Fast Games · 4. Aviator/);
+    assert.equal((html.match(/<option value="game_/g) || []).length, 33);
+    assert.match(html, /value="game_aviator" selected="">Fast Games · 3. Aviator/);
     assert.match(html, /aviator-still.webp/);
-    assert.match(html, /value="game_live_sport">Fast Games · 26. Live sport/);
+    assert.match(html, /value="game_live_sport">Fast Games · 2. Live Sport/);
     assert.match(html, /<option value="heart"/);
 });
 test("promotion design controls expose Pocket Tiles for module defaults and individual cards without changing their motion", () => {
