@@ -28,8 +28,11 @@ await run("cards", async (passed, picture) => {
     await outline(page).nth(1).getByRole("button").first().click();
     const inspector = page.locator(".k-inspector");
     const view = canvas(page);
-    const choose = (field, value) =>
-        inspector.locator(`[data-field$="${field}"]`).first().selectOption(value);
+    const menu = (field) =>
+        inspector
+            .locator(`select[data-field$="${field}"], [data-field$="${field}"] select`)
+            .first();
+    const choose = (field, value) => menu(field).selectOption(value);
     const edit = async (title) => {
         const list = inspector.locator(".k-cards select");
         const option = list.locator("option", { hasText: title }).first();
@@ -61,7 +64,7 @@ await run("cards", async (passed, picture) => {
 
     await edit("Partial Cash Out");
     await tab(page, "Motion");
-    const box = inspector.locator('[data-field$="box_animation"]');
+    const box = menu("box_animation");
     assert.match(await box.locator("option").first().textContent(), /half of the pile/);
     await box.selectOption("half_slide");
     await picture(page, "animation");
