@@ -11,6 +11,7 @@ import { textRoles, textStyles } from "../resources/js/typography.ts";
 import { fastGames } from "../resources/js/bundled-icons.ts";
 import { boxAnimations, colorCard, colorDesigns, people, peopleFor, personPicture } from "../resources/js/promo-cards.ts";
 import { boxes, scene, sheet } from "../resources/js/promo-scenes.ts";
+import { kept } from "../resources/js/size.ts";
 import {
     designGroups,
     designFamilies,
@@ -31,6 +32,11 @@ const render = (draft, props = {}) =>
         }),
     );
 
+test("the sizes a page knows are the limits of the catalogue", () => {
+    const { percent, px } = JSON.parse(fs.readFileSync("contracts/module_catalogue.json")).common_settings.style.size;
+    const limits = Object.entries({ ...percent, ...px }).map(([key, v]) => [key, [v.minimum, v.maximum]]);
+    assert.deepEqual(kept, Object.fromEntries(limits));
+});
 test("M03 keeps the supplied Fast Games order and artwork in every card design and layout", () => {
     const names = [
         "Zeppelin",
@@ -516,13 +522,17 @@ test("every moving box is drawn with the words of its card, and every person is 
     }
     assert.ok(scene({ kind: "climb", value: "500%", unit: "", word: "", id: "a", W: 0, H: 0 }).includes("<b>300%</b><b>500%</b>"));
     let all = 0;
+    const light = [0, 0];
     for (const { id, width, height } of people) {
         const { size } = fs.statSync(`public${personPicture(id)}`);
         assert.ok(size < 24000, `${id} ${size}`);
         assert.ok(width > 250 && height > 500);
         all += size;
+        // What nearly every phone gets instead.
+        for (const small of [false, true]) light[+small] += fs.statSync(`public${personPicture(id, "avif", small)}`).size;
     }
     assert.ok(all / people.length < 16500);
+    assert.ok(light[0] / people.length < 8500 && light[1] / people.length < 7500, `${light}`);
 });
 
 test("Pocket Tiles numbering follows visible promotions and per-card design overrides remain independent", () => {

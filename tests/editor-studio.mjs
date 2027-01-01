@@ -5,7 +5,7 @@ import { Fields, Select, Style } from "../resources/js/fields.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { bannerOptions } from "../resources/js/banner-options.ts";
-import { designGroup } from "../resources/js/design-options.ts";
+import { designGroup } from "../resources/js/starter-content.ts";
 import {
     DesignControls,
     matchingBanners,

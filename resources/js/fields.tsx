@@ -156,13 +156,16 @@ function PersonField({ title, path, value, chosen, artwork, change }: Data) {
                     data-person={p.id}
                     onClick={() => change(p.id)}
                 >
-                    <img
-                        src={personPicture(p.id)}
-                        alt=""
-                        width={p.width}
-                        height={p.height}
-                        loading="lazy"
-                    />
+                    <picture>
+                        <source type="image/avif" srcSet={personPicture(p.id, "avif", true)} />
+                        <img
+                            src={personPicture(p.id)}
+                            alt=""
+                            width={p.width}
+                            height={p.height}
+                            loading="lazy"
+                        />
+                    </picture>
                 </button>
             ))}
         </div>

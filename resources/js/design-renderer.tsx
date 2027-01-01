@@ -666,7 +666,7 @@ export function NavigationDesign({
  * visitor sees: in a sliding row that is half a screen to either side. */
 function Person({ person, width }: Data) {
   const ref = useRef<HTMLImageElement>(null);
-  const [near, come] = useState(false);
+  const [near, come] = useState<"small" | "full">();
   useEffect(() => {
     const img = ref.current;
     if (!img || near) return;
@@ -674,7 +674,12 @@ function Person({ person, width }: Data) {
     const row = card.closest(".kd-viewport");
     let inPage = false,
       inRow = !row;
-    const check = () => inPage && inRow && come(true);
+    const check = () => {
+      if (!inPage || !inRow) return;
+      const pixels = img.getBoundingClientRect().width * devicePixelRatio;
+      const save = (navigator as Data).connection?.saveData;
+      come(save || pixels <= 345 ? "small" : "full");
+    };
     const page = new IntersectionObserver(
       (all) => ((inPage = all.at(-1)!.isIntersecting), check()),
       { rootMargin: "300px 0px" },
@@ -693,15 +698,20 @@ function Person({ person, width }: Data) {
     };
   }, [near]);
   return (
-    <img
-      ref={ref}
-      src={near ? personPicture(person.id) : undefined}
-      alt={person.alt}
-      width={person.width}
-      height={person.height}
-      decoding="async"
-      style={{ width: `${width}%` }}
-    />
+    <picture>
+      {near && (
+        <source type="image/avif" srcSet={personPicture(person.id, "avif", near === "small")} />
+      )}
+      <img
+        ref={ref}
+        src={near && personPicture(person.id)}
+        alt={person.alt}
+        width={person.width}
+        height={person.height}
+        decoding="async"
+        style={{ width: `${width}%` }}
+      />
+    </picture>
   );
 }
 

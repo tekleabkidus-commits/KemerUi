@@ -28,8 +28,14 @@ await run("cards", async (passed, picture) => {
     await outline(page).nth(1).getByRole("button").first().click();
     const inspector = page.locator(".k-inspector");
     const view = canvas(page);
-    const choose = (field, value) =>
-        inspector.locator(`[data-field$="${field}"]`).first().selectOption(value);
+    const menu = (field) =>
+        inspector
+            .locator(`select[data-field$="${field}"], [data-field$="${field}"] select`)
+            .filter({ visible: true })
+            .first();
+    const choose = (field, value) => menu(field).selectOption(value);
+    const shownTile = (id) =>
+        inspector.locator(`[data-person="${id}"]`).filter({ visible: true });
     const edit = async (title) => {
         const list = inspector.locator(".k-cards select");
         const option = list.locator("option", { hasText: title }).first();
@@ -47,26 +53,26 @@ await run("cards", async (passed, picture) => {
     await edit("Accumulator Bonus");
     await choose("design_preset", "night");
     await tab(page, "Image");
-    await inspector.locator('[data-person="amazed-man-1"]').waitFor();
-    assert.equal(await inspector.locator(".k-people").first().locator("button").count(), 6);
+    await shownTile("amazed-man-1").waitFor();
+    assert.equal(await inspector.locator(".k-people button").filter({ visible: true }).count(), 6);
     await picture(page, "people");
-    await inspector.locator('[data-person="amazed-woman-2"]').click();
+    await shownTile("amazed-woman-2").click();
     await saved(page);
     let cards = (await content()).items;
     const bonus = cards.find((c) => c.artwork_preset === "accumulator");
     assert.deepEqual([bonus.design_preset, bonus.person_preset], ["night", "amazed-woman-2"]);
     assert.ok(cards.every((c) => c === bonus || (!c.design_preset && !c.person_preset)));
-    await shown(bonus.id).locator('img[src$="amazed-woman-2.webp"]').waitFor({ state: "attached" });
+    await shown(bonus.id).locator('source[srcset*="amazed-woman-2"]').waitFor({ state: "attached" });
     passed("one card gets another design and another person, the others stay");
 
     await edit("Partial Cash Out");
     await tab(page, "Motion");
-    const box = inspector.locator('[data-field$="box_animation"]');
+    const box = menu("box_animation");
     assert.match(await box.locator("option").first().textContent(), /half of the pile/);
     await box.selectOption("half_slide");
     await picture(page, "animation");
     await tab(page, "Content");
-    await inspector.getByLabel(/^Word in the animation/).fill("ግማሽ");
+    await inspector.getByLabel(/^Word in the animation/).filter({ visible: true }).fill("ግማሽ");
     await saved(page);
     cards = (await content()).items;
     const part = cards.find((c) => c.artwork_preset === "partial-cashout");
@@ -76,7 +82,7 @@ await run("cards", async (passed, picture) => {
 
     // A card follows its new bonus with every word that nobody had changed.
     await edit("Big Odds");
-    await inspector.getByLabel("Summary").fill("Our own words");
+    await inspector.getByLabel(/^Summary/).filter({ visible: true }).fill("Our own words");
     await tab(page, "Image");
     await choose("artwork_preset", "edit-your-bet");
     await saved(page);
@@ -89,10 +95,10 @@ await run("cards", async (passed, picture) => {
     passed("Big Odds becomes Edit Your Bet with one choice");
 
     // The older designs have none of these settings.
-    await button(inspector, "Use the design’s own").waitFor();
+    await button(inspector, "Use the design’s own").filter({ visible: true }).waitFor();
     await tab(page, "Design");
     await choose("design_preset", "neon");
     await tab(page, "Image");
-    assert.equal(await inspector.locator(".k-people").count(), 0);
+    assert.equal(await inspector.locator(".k-people").filter({ visible: true }).count(), 0);
     passed("other designs show no settings that do nothing for them");
 });

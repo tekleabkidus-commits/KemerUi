@@ -17,7 +17,10 @@ export const wordBoxes = [
     "half_pile",
     "half_slide",
 ];
-export const personPicture = (id: string) => `/design-presets/people/${id}.webp`;
+/** AVIF has about half the weight of WebP, which is there for the oldest phones.
+ * The small one, 300 pixels wide, is enough for most of the others. */
+export const personPicture = (id: string, type: "webp" | "avif" = "webp", small = false) =>
+    `/design-presets/people/${id}${small && type === "avif" ? "-s" : ""}.${type}`;
 /** The people made for this bonus. */
 export const peopleFor = (artwork?: string): string[] => cards[artwork!]?.people || ["v-sign"];
 

@@ -1,10 +1,10 @@
 import { editorialModules, moduleDisplayName } from "./module-labels";
 import { seedNode, designGroup } from "./starter-content";
 import { accountHeaders, accountUrl } from "./account-context";
+import { UNLINKED } from "./unlinked";
 export type Data = Record<string, any>;
 export const modules: Data[] = editorialModules;
-/** The key of a button whose link nobody has chosen yet. The server knows it too. */
-export const UNLINKED = "choose_destination";
+export { UNLINKED };
 export const uid = (): string => crypto.randomUUID();
 const names: Record<string, string> = {
     dataset_id: "Table",

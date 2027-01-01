@@ -463,7 +463,10 @@ body {
         border-radius: var(--radius);
         background: #35639b;
     }
-    .k-people > button > img {
+    .k-people picture {
+        display: contents;
+    }
+    .k-people img {
         width: auto;
         max-width: 100%;
         height: 100%;
