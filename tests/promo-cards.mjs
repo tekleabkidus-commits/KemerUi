@@ -108,7 +108,7 @@ const astray = (page) =>
                 const w = words.getBoundingClientRect();
                 if (w.right > box.right + 1 || w.bottom > box.bottom + 1) wrong.push(id + " words outside");
             }
-            const img = card.querySelector(".kd-promo-person img");
+            const img = card.querySelector(".kd-promo-person img[src]");
             if (!img) continue;
             const person = img.getBoundingClientRect();
             const room = (card.closest(".kd-viewport") || card).getBoundingClientRect();
