@@ -74,7 +74,10 @@ await run("settings", async (passed, picture) => {
     await dialog(page).getByText(/^Opens betting\.example\/en\/promotions, or the same page/).waitFor();
     assert.equal(await dialog(page).getByLabel("Open in").count(), 0, "it always stays in the tab");
     await button(dialog(page), "Check link").click();
-    await dialog(page).getByRole("status").getByText("Opens https://betting.example/en/promotions").waitFor();
+    await dialog(page)
+        .getByRole("status")
+        .filter({ hasText: "Opens https://betting.example/en/promotions" })
+        .waitFor();
     await picture(page, "short-link");
     await button(dialog(page), "Add link").click();
     await saved(page);
