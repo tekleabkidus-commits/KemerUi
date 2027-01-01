@@ -29,6 +29,21 @@ Saving waits for a short pause in typing. **Ctrl/⌘ S** saves at once. When two
 
 A button without a link is shown, but cannot be pressed. Publish says how many there are and offers to fill them in.
 
+## Links that follow the website
+
+For a page of the website itself, every link field takes only what comes after the domain, such as `/en/promotions`. A link to any other website is a full address that starts with `https://`. The line under the field says where the link goes, and what is wrong with an address that is not accepted.
+
+A short link opens on the website that the player is on, in the same tab. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed.
+
+The first allowed website is the **main website**. Short links open there only when the browser doesn't say which website shows the page: by the direct link of a page, in a preview, or in a plain frame on a website that hides its address from a browser like Firefox. **Make main** chooses another one. It counts at once, without publishing again.
+
+How it works (`resources/js/site-links.ts`, `App\SiteLink`): the link is stored and published as it was typed. The browser of the player completes it. It takes the tab around the frame from the browser, then the website that the loader names, then the address that the website sends, and accepts only the allowed websites of the brand. A short link has one slash and then only plain characters of an address. Two slashes, backslashes, spaces and control characters are refused by the field, by the contracts and by the server, because a browser could read them as another website. `python3 scripts/sync-links.py` writes the same pattern into all contracts.
+
+- A QR code holds the full address on the website that shows it.
+- `GET /public/v1/placements/{id}/actions` gives full addresses on the website of that named place.
+- A page with a short link can be published only when the brand has an allowed website.
+- A copy for another brand keeps the short link, which then follows the websites of that brand.
+
 ## What Publish does
 
 `GET {kind}/{id}/publish` answers what would happen, and `POST {kind}/{id}/publish` does it (`App\GoLive`):
