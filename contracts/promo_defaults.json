@@ -818,6 +818,125 @@
     "empty_line": "እዚሁ ይጠብቁን።",
     "design": "ticket"
   },
+  "features": {
+    "enabled": true,
+    "first": "partial",
+    "from": "2027-01-01",
+    "list": [
+      {
+        "id": "partial",
+        "enabled": true,
+        "picture": "partial",
+        "title": "Partial Cash Out",
+        "text": "ግማሹን ወይም የፈለጉትን ያህል አሁን ያውጡ፤ ቀሪው ውርርድ ይቀጥላል።",
+        "steps": [
+          "ውርርድዎ በጨዋታ ላይ ነው",
+          "የፈለጉትን ያህል ይውሰዱ",
+          "ቀሪው ይቀጥላል"
+        ],
+        "button": "አሁን ይሞክሩ",
+        "url": "/en/sport/bet-history"
+      },
+      {
+        "id": "goals",
+        "enabled": true,
+        "picture": "goals",
+        "title": "2 Goals Ahead",
+        "text": "ቡድንዎ በ2 ግብ ብልጫ ከመራ እንዳሸነፉት ይቆጠራል፤ በኋላ ቢሸነፍም።",
+        "steps": [
+          "እንዲያሸንፍ ይወራረዱ",
+          "በ2 ግብ ብልጫ ይመራል",
+          "ውርርድዎ አሸንፏል"
+        ],
+        "button": "አሁን ይወራረዱ",
+        "url": "/en/sport"
+      },
+      {
+        "id": "edit",
+        "enabled": true,
+        "picture": "edit",
+        "title": "Edit Your Bet",
+        "text": "ጨዋታ ጀምሮም ሳይጀምርም የቆረጡትን ትኬት ኤዲት ማድረግ ይችላሉ።",
+        "steps": [
+          "ትኬትዎን ይክፈቱ",
+          "ምርጫዎን ይቀይሩ",
+          "ትኬቱ ተስተካክሏል"
+        ],
+        "button": "ትኬቴን አሳየኝ",
+        "url": "/en/sport/bet-history"
+      },
+      {
+        "id": "cash",
+        "enabled": true,
+        "picture": "cash",
+        "title": "10% Sport Cashback",
+        "text": "ከቀኑ የተጣራ ኪሳራዎ 10% በየቀኑ ይመለስልዎታል። ከ200 ብር ኪሳራ ጀምሮ፣ እስከ 2,000 ብር።",
+        "steps": [
+          "የቀኑ ውርርድዎ ተሸነፈ",
+          "ለምሳሌ ከ1,000 ብር 10%",
+          "ወደ ሂሳብዎ ይመለሳል"
+        ],
+        "button": "ዝርዝሩን ይመልከቱ",
+        "url": "/en/promotions"
+      },
+      {
+        "id": "auto",
+        "enabled": true,
+        "picture": "auto",
+        "title": "Auto Cash Out",
+        "text": "ማውጣት የሚፈልጉትን መጠን ያስቀምጡ፤ እዚያ ሲደርስ በራሱ ይከፍልዎታል።",
+        "steps": [
+          "መጠኑን ይወስኑ",
+          "መጠኑ ላይ ይደርሳል",
+          "በራሱ ይከፈልዎታል"
+        ],
+        "button": "አሁን ይሞክሩ",
+        "url": "/en/sport/bet-history"
+      },
+      {
+        "id": "boost",
+        "enabled": true,
+        "picture": "boost",
+        "title": "Single Boost",
+        "text": "በተመረጡ ጨዋታዎች ላይ ከወትሮው ከፍ ያለ ኦድ ያገኛሉ።",
+        "steps": [
+          "ቡስት ያለውን ይምረጡ",
+          "ኦዱ ከፍ ያለ ነው",
+          "ነጠላ ውርርድ ይቁረጡ"
+        ],
+        "button": "ጨዋታዎቹን አሳየኝ",
+        "url": "/en/sport"
+      },
+      {
+        "id": "builder",
+        "enabled": true,
+        "picture": "builder",
+        "title": "Bet Builder",
+        "text": "ከአንድ ጨዋታ ብዙ ምርጫዎችን በአንድ ውርርድ ያዋህዱ፤ እስከ 1000 ኦድ።",
+        "steps": [
+          "አንድ ጨዋታ ይምረጡ",
+          "ምርጫዎችዎን ያዋህዱ",
+          "አንድ ትኬት፣ ትልቅ ኦድ"
+        ],
+        "button": "አሁን ይገንቡ",
+        "url": "/en/sport"
+      },
+      {
+        "id": "generator",
+        "enabled": false,
+        "picture": "generator",
+        "title": "Bet Generator",
+        "text": "የውርርድ መጠንዎን እና ማሸነፍ የሚፈልጉትን ያስገቡ፤ ትኬቱን ያዘጋጅልዎታል።",
+        "steps": [
+          "ሁለቱን መጠኖች ያስገቡ",
+          "ጨዋታዎችን ይመርጣል",
+          "ትኬትዎ ዝግጁ ነው"
+        ],
+        "button": "አሁን ይሞክሩ",
+        "url": "/en/sport"
+      }
+    ]
+  },
   "holidays": [
     {
       "id": "newyear",

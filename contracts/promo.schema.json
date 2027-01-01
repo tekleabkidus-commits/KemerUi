@@ -76,6 +76,43 @@
         "design"
       ]
     },
+    "features": {
+      "description": "The features of the website that the widgets explain, one a day, in the order of the list and then again from its start.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The promo widget explains one too, on a day without a code, a date or a holiday."
+        },
+        "first": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "description": "The feature of the day `from`. The day after it has the next one that is on."
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$",
+          "description": "A day in Ethiopia."
+        },
+        "list": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 60,
+          "items": {
+            "$ref": "#/$defs/Feature"
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "first",
+        "from",
+        "list"
+      ]
+    },
     "holidays": {
       "type": "array",
       "items": {
@@ -305,6 +342,10 @@
           "maxLength": 80
         },
         "player": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "know": {
           "type": "string",
           "maxLength": 80
         }
@@ -800,6 +841,72 @@
         "popup",
         "from",
         "to"
+      ]
+    },
+    "Feature": {
+      "description": "One feature of the website, explained in three small pictures.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "picture": {
+          "description": "Which drawing it has.",
+          "enum": [
+            "partial",
+            "goals",
+            "edit",
+            "cash",
+            "auto",
+            "boost",
+            "builder",
+            "generator"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 90
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "maxLength": 26
+          }
+        },
+        "button": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "url": {
+          "description": "Where the button leads: a short link on the website itself, or a full one. Without one there is no button.",
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
+        }
+      },
+      "required": [
+        "id",
+        "enabled",
+        "picture",
+        "title",
+        "text",
+        "steps",
+        "button",
+        "url"
       ]
     }
   }

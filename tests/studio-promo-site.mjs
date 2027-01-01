@@ -56,12 +56,15 @@ await run("promo-site", async (passed, picture) => {
         // The first part alone, as websites have it from before the pop-up was in this script.
         redeem: script.split("/*\n * Promo pop-up.")[0] + "</script>",
     };
+    await place(page, "Features");
+    kemer.features = await code("Features");
+    await place(page, "Promo codes");
     assert.match(
         kemer.widget,
         /^<iframe src="[^"]+\/widget" title="Promo code" width="100%" height="292"/,
     );
-    for (const text of [kemer.popup, kemer.site]) {
-        assert.ok(text.includes(JSON.stringify(address)) && !text.includes("__KEMER__"));
+    for (const text of [kemer.popup, kemer.site, kemer.features]) {
+        assert.ok(text.includes(address) && !text.includes("__KEMER__"));
         // Some website editors break other letters.
         assert.match(text, /^[\x00-\x7f]*$/);
     }

@@ -168,6 +168,7 @@ Route::withoutMiddleware('web')->prefix('embed/promo/{id}')->whereUuid('id')->gr
     Route::middleware(PromoKept::class)->group(function () {
         Route::get('state', [PromoDelivery::class, 'state']);
         Route::get('view', [PromoDelivery::class, 'view']);
+        Route::get('feature', [PromoDelivery::class, 'features']);
         Route::get('{kind}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['widget', 'popup', 'own', 'notice']);
         Route::get('{kind}/{name}', [PromoDelivery::class, 'frame'])->whereIn('kind', ['notice'])->where('name', '[A-Za-z0-9_-]{1,60}');
     });

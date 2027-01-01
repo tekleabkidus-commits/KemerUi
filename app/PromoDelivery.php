@@ -90,6 +90,10 @@ final class PromoDelivery
         } elseif ($next) {
             $idle = ['kind' => 'soon', 'title' => $doc->messages->soon, 'starts_at' => $iso($time($next->starts_at)),
                 'amount' => $doc->settings->show_amount_before ? $next->amount : null, 'design' => self::design($brand, $doc, $next->design)];
+        } elseif ($doc->features->enabled && $one = Promo::feature($doc, $now)) {
+            $idle = $one;
+            // Another one from midnight on.
+            $changes[] = $now->setTimezone(self::ZONE)->startOfDay()->addDay();
         } else {
             $idle = $empty;
         }
@@ -418,9 +422,34 @@ final class PromoDelivery
         // Short links open on the one of these that the player is on.
         $state['websites'] = $brand->origins;
         $kind = $kind === 'own' ? 'popup' : $kind;
+
+        return self::page($brand, 'promo', $state + ['frame' => $kind, 'base' => "/embed/promo/$id"]);
+    }
+
+    /**
+     * The widget of the features. It gets the features of three days, so that a
+     * page that stays open goes on at midnight without asking again. `filled`:
+     * the promo widget explains a feature too at this moment. When both are on
+     * one page, this one then hides.
+     */
+    public function features(string $id)
+    {
+        $brand = self::brand($id);
+        $doc = Promo::of($id)->document;
+        $now = CarbonImmutable::now();
+        [$state] = self::now($id, $doc, $now);
+
+        return self::page($brand, 'feature', ['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'),
+            'changes_at' => $now->setTimezone(self::ZONE)->startOfDay()->addDay()->utc()->format('Y-m-d\TH:i:s\Z'),
+            'features' => array_filter(array_map(fn ($days) => Promo::feature($doc, $now->addDays($days)), [0, 1, 2])), 'words' => $doc->words ?? null, 'websites' => $brand->origins,
+            'base' => "/embed/promo/$id", 'filled' => $state['view']['kind'] === 'feature']);
+    }
+
+    private static function page(object $brand, string $view, array $data)
+    {
         $ancestors = implode(' ', ["'self'", ...$brand->origins]);
 
-        return self::guard(response()->view('promo', ['data' => $state + ['frame' => $kind, 'base' => "/embed/promo/$id"]]))->withHeaders([
+        return self::guard(response()->view($view, ['data' => $data]))->withHeaders([
             'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors $ancestors; base-uri 'none'; object-src 'none'; form-action 'none'",
         ]);
     }

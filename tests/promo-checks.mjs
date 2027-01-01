@@ -386,7 +386,7 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
     await result("ok");
     await page.goto(site);
     // Nobody is signed in on this made-up website, so this browser remembers it.
-    await widget.locator(".k-empty").waitFor();
+    await widget.locator(".fd").waitFor();
     await kemer.live("REDEEM3", { url: link + "{code}", answers });
     await press({ answer: "This code has already been used" });
     await result("used");
@@ -406,7 +406,7 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
     assert.equal(await page.locator(".won .got").isVisible(), true, "the website's window stays");
     await picture?.(page, "redeem-won");
     await page.goto(site);
-    await widget.locator(".k-empty").waitFor();
+    await widget.locator(".fd").waitFor();
     await page.evaluate(() => window.leave());
     passed("the website's window after a code that works is a success, whatever its words are");
 
@@ -479,7 +479,9 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
 
 /** The widget stays in its place while codes come and go. */
 export async function checkWidget({ browser, kemer, port, passed, picture }) {
-    const server = await betting(port, { widget: kemer.widget });
+    // The widget of the features stands below it, with a line of the website after it.
+    const both = kemer.widget + kemer.features + "<p id='below'>below</p>";
+    const server = await betting(port, { widget: both });
     const site = "http://localhost:" + port + "/";
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const seen = [];
@@ -500,6 +502,16 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await Promise.all(pages.map((page) => page.goto(site)));
     const inside = (page) => page.frameLocator("#block iframe[title='Promo code']");
     await Promise.all(pages.map((page) => inside(page).locator(".k-soon .til").waitFor()));
+    const other = (page) => page.locator("#block iframe[title='Feature of the day']");
+    const room = async (page) => {
+        const edge = (selector, side) =>
+            page.locator(selector).evaluate((el, side) => el.getBoundingClientRect()[side], side);
+        return (
+            (await edge("#below", "top")) -
+            (await edge("#block iframe[title='Promo code']", "bottom"))
+        );
+    };
+    for (const page of pages) await other(page).contentFrame().locator(".fd section").waitFor();
     const next = (await Promise.all(seen)).join("\n");
     assert.ok(
         !/FIRST-CODE|SECOND-CODE/.test(next),
@@ -513,16 +525,23 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
         );
         const at = Date.now() - start - (code === "SECOND-CODE" ? 9000 : 0);
         assert.ok(at >= 0 && at < 6000, code + " came " + at + " ms after its time");
+        assert.ok(await other(phone).isVisible(), "the features show beside a code");
+        assert.ok((await room(phone)) >= 292);
         if (code === "FIRST-CODE")
             assert.ok(!seen.join("\n").includes("SECOND-CODE"), "the next code came early");
         await picture?.(phone, "widget-" + code.toLowerCase());
     }
     await Promise.all(
-        pages.map((page) =>
-            inside(page).locator(".k-empty, .k-holiday").waitFor({ timeout: 25000 }),
-        ),
+        pages.map((page) => inside(page).locator(".fd, .k-holiday").waitFor({ timeout: 25000 })),
     );
     assert.equal(await inside(phone).getByText("SECOND-CODE").count(), 0);
+    // The promo widget explains the feature now, so the other one goes, without a gap.
+    for (const page of pages) {
+        await inside(page).locator(".fd section").waitFor();
+        await other(page).waitFor({ state: "hidden" });
+        assert.ok((await room(page)) < 30, "a gap of " + (await room(page)));
+    }
+    await picture?.(phone, "features-hidden");
     passed(
         "an open page goes from countdown to code to next code by the server's clock, and no code travels early",
     );
@@ -548,6 +567,17 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
         if (name) scenes.push([name, response.status()]);
     });
     const now = Date.now();
+    await kemer.follow([["CASH-CODE", now - 60000, now + 3600000]]);
+    await phone.goto(site);
+    await inside(phone).getByText("CASH-CODE", { exact: true }).waitFor();
+    await other(phone).contentFrame().locator(".fd section").waitFor();
+    await picture?.(phone, "features-below");
+    // On a page without the promo widget it shows too, also on a day without a code.
+    await kemer.none();
+    await phone.goto(site);
+    await other(phone).waitFor({ state: "hidden" });
+    await phone.evaluate(() => document.querySelector("#block iframe").remove());
+    await other(phone).contentFrame().locator(".fd section").waitFor();
     await kemer.follow([["CASH-CODE", now - 60000, now + 3600000]]);
     await phone.goto(site);
     await inside(phone).getByText("CASH-CODE", { exact: true }).waitFor();
@@ -762,11 +792,11 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await other.evaluate((set) => window.answer(set), options.form.answers);
     await other.locator('input[name="promoCode"]').fill("FOR-ALL");
     await other.click(".tb--promo-form__cta input");
-    await inside(other).locator(".k-empty").waitFor({ timeout: 10000 });
+    await inside(other).locator(".fd").waitFor({ timeout: 10000 });
     await visit(other);
     await other.waitForTimeout(1500);
     assert.equal(await other.locator(overlay).count(), 0, "nothing is left to show");
-    await inside(other).locator(".k-empty").waitFor();
+    await inside(other).locator(".fd").waitFor();
     // The next player still sees it, with two codes of their own.
     await other.evaluate(() => window.enter(10000002));
     await visit(other);
@@ -940,7 +970,7 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     await page.waitForTimeout(1500);
     assert.equal(reported("ok"), 1);
     await page.goto(site);
-    await widget.locator(".k-empty").waitFor();
+    await widget.locator(".fd").waitFor();
     passed("after the deposit the same button takes the bonus");
 
     // A personal code, in the pop-up: it comes back with the message, and opens at the next visit.

@@ -3,6 +3,8 @@ import { api, type Data } from "../model";
 import { picture } from "../media";
 import "../promo/fonts.css";
 import sheet from "../promo/promo.css?inline";
+import features from "../promo/feature.css?inline";
+import { play } from "../promo/feature";
 import { picture as artwork } from "../promo/art";
 import { setFixed } from "../promo/fixed";
 import { DAY, HOUR, midnight } from "../promo/time";
@@ -25,7 +27,7 @@ let style: CSSStyleSheet | undefined;
 const styles = () => {
     if (!style) {
         style = new CSSStyleSheet();
-        style.replaceSync(sheet);
+        style.replaceSync(sheet + features);
     }
     return style;
 };
@@ -52,7 +54,11 @@ export function Drawing({
         root.adoptedStyleSheets = [styles()];
         root.innerHTML = html;
         const timer = setInterval(() => tick(root, ServerTime.now()), 1000);
-        return () => clearInterval(timer);
+        const stop = play(root);
+        return () => {
+            clearInterval(timer);
+            stop();
+        };
     }, [html]);
     useLayoutEffect(() => {
         const fit = () => {
