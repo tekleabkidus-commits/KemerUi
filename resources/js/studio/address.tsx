@@ -65,7 +65,7 @@ export function AddressField({
                     const text = event.target.value;
                     // Letters that are still being put together stay as they are.
                     const open = (event.nativeEvent as InputEvent).isComposing;
-                    onChange(open ? text : tidy(text));
+                    onChange(open ? text.trim() : tidy(text));
                 }}
             />
             <small id={hint}>
