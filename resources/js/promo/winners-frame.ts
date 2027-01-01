@@ -31,6 +31,8 @@ type List = {
     number: 1 | 2;
     el: HTMLElement;
     state: State;
+    /** What its line holds. */
+    html: string;
     wins: Win[];
     /** The rows as they came, and when. */
     rows: unknown;
@@ -51,6 +53,7 @@ const lists = (["day", "month"] as const).map(
         number: (i + 1) as 1 | 2,
         el: root.querySelector<HTMLElement>("." + place)!,
         state: "waits",
+        html: "",
         wins: [],
         rows: null,
         read: 0,
@@ -96,9 +99,9 @@ function draw(list: List, state: State) {
               : "";
     list.state = state;
     // The line closes with what it had.
-    if (html && list.el.dataset.html !== html) {
+    if (html && list.html !== html) {
         list.el.innerHTML = html;
-        list.el.dataset.html = html;
+        list.html = html;
     }
     list.el.dataset.state = state === "waits" ? "gone" : state;
     fit();

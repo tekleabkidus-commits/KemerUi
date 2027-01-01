@@ -133,7 +133,7 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             tab.setDefaultTimeout(15000);
             tab.on("pageerror", (error) => errors.push(error.message));
             await tab.clock.install();
-            await more.before?.(now);
+            more.before?.(now);
             await tab.goto(site + "/en/home");
             const outer = tab.locator("iframe").first();
             const inner = way === "frame" ? outer : outer.contentFrame().locator("iframe").first();
