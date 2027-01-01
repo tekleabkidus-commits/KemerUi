@@ -511,6 +511,7 @@ test("every moving box is drawn with the words of its card, and every person is 
         assert.ok(html.length > 300, kind);
         assert.doesNotMatch(html, /<script>|<img/);
         assert.doesNotMatch(html, /undefined|NaN/);
+        for (const [, name] of html.matchAll(/animation:\s*([\w-]+)/g)) assert.ok(html.includes(`@keyframes ${name}{`), name);
         for (const [, name] of html.matchAll(/--k:([\w-]+)/g)) assert.ok(sheet.includes(`@keyframes ${name}{`), name);
     }
     assert.ok(scene({ kind: "climb", value: "500%", unit: "", word: "", id: "a", W: 0, H: 0 }).includes("<b>300%</b><b>500%</b>"));

@@ -117,6 +117,23 @@ function SlideInterval({ field, value, change, flow }: Data) {
     );
 }
 
+/** Another bonus brings its own words, but never over words that somebody wrote. */
+function withBonus(item: Data, id: string): Data {
+    const { artwork_preset: before, ...next } = item;
+    const from = promotionPresets.find((p) => p.id === before);
+    const to = promotionPresets.find((p) => p.id === id);
+    if (!to) return next;
+    next.artwork_preset = id;
+    if (!from) return next;
+    const old: Data = promotionItem(from), fresh: Data = promotionItem(to);
+    for (const key of ["title", "summary", "badge", "highlight_value", "highlight_unit", "highlight_prefix"]) {
+        if ((item[key]?.en ?? "") !== (old[key]?.en ?? "")) continue;
+        if (fresh[key]) next[key] = fresh[key];
+        else delete next[key];
+    }
+    return next;
+}
+
 /** The color designs have a person and a moving box. The other designs do not show these. */
 const cardFields = ["person_preset", "box_animation", "box_word"];
 const cardDesign = (node: Data, item: Data) =>
@@ -862,7 +879,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                             id: p.id,
                             name: `${i + 1}. ${p.title}`,
                         }))}
-                        onChange={(value: string) => change(value || undefined)}
+                        onChange={(value: string) => set(withBonus(v, value))}
                     />
                     <small>
                         Your uploaded image takes precedence over sample

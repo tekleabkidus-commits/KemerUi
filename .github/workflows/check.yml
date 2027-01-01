@@ -102,7 +102,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in pages publish places settings brands promo personal promo-site; do
+          for check in pages cards publish places settings brands promo personal promo-site; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
           node --import tsx --import ./tests/ci-report.mjs tests/studio-sizes.mjs

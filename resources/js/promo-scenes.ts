@@ -175,7 +175,7 @@ const moves = (ps: Thing[], id: string) => {
             m +=
                 e("cubic-bezier(.45,.05,.9,.6)") +
                 `}${P(t + f)}{${tf(p, p.x, p.y, p.r, 1, 1)}}${P(t + f + 0.06)}{${tf(p, p.x, p.y - 1.8, p.r, 1, 1)}}${P(t + f + 0.14)},to{${rest(p)}}`;
-        css += `@keyframes kx-${id}-${i}{${m}}.cms .kd-box[data-run] .${id} i:nth-child(${i + 1}){animation:${id}-${i} var(--T) linear both infinite}`;
+        css += `@keyframes ${id}-${i}{${m}}.cms .kd-box[data-run] .${id} i:nth-child(${i + 1}){animation:${id}-${i} var(--T) linear both infinite}`;
     });
     return css;
 };
