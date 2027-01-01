@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { loaderVersion, unnumbered } from "./loader-version";
 import { Page, seeThrough } from "./render";
+import { here } from "./site-links";
 import "./public.css";
 import "./size.css";
 const snapshot = JSON.parse(document.getElementById("data")!.textContent!);
@@ -19,6 +20,7 @@ let rendered = snapshot;
 // Whether the website behind a transparent page is dark or light. Opened on
 // its own, the browser shows white.
 let tone: string | undefined = parent === window ? "light" : undefined;
+const place = here(snapshot.websites);
 const draw = () =>
     app.render(
         <Page
@@ -26,6 +28,7 @@ const draw = () =>
             lang={lang}
             embedded={embedded}
             tone={tone}
+            place={place}
         />,
     );
 draw();

@@ -54,6 +54,23 @@ export function Websites() {
                         <li key={origin}>
                             <Globe size={15} />
                             <span>{origin.replace("https://", "")}</span>
+                            {origin === origins[0] ? (
+                                <small>Main website</small>
+                            ) : (
+                                can.integrate && (
+                                    <button
+                                        type="button"
+                                        className="k-link"
+                                        disabled={busy}
+                                        aria-label={"Make " + origin + " the main website"}
+                                        onClick={() =>
+                                            save([origin, ...origins.filter((item) => item !== origin)])
+                                        }
+                                    >
+                                        Make main
+                                    </button>
+                                )
+                            )}
                             {can.integrate && (
                                 <button
                                     type="button"
@@ -68,6 +85,13 @@ export function Websites() {
                         </li>
                     ))}
                 </ul>
+            )}
+            {origins.length > 0 && (
+                <p>
+                    Short links, like /en/promotions, open on the website that the player is on.
+                    They open on the main website only when the browser doesn't say which one that
+                    is.
+                </p>
             )}
             {can.integrate ? (
                 <form

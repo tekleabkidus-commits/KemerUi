@@ -8,11 +8,13 @@ import "./frame.css";
 import { arrowKey, deck, goTo, slides } from "./deck";
 import { say as line, setFixed, type Fixed } from "./fixed";
 import { ownPopup, ownWidget, type Own } from "./premium";
+import { fullAddress, here } from "../site-links";
 import {
     address,
     message,
     notice,
     popup,
+    setPlace,
     tick,
     widget,
     type Message,
@@ -56,8 +58,13 @@ const first = JSON.parse(document.getElementById("data")!.textContent!) as State
     waits: boolean;
     /** What comes before the bonuses in this pop-up. It stays as it was when the pop-up opened. */
     infos: Info[];
+    /** The allowed websites of the brand. */
+    websites: string[];
 };
-const { infos } = first;
+const { infos, websites = [] } = first;
+/** Where short links open. */
+let place = here(websites);
+setPlace(place);
 const root = document.getElementById("promo")!;
 const kind = first.frame;
 let state: State = first;
@@ -114,7 +121,8 @@ function draw() {
     if (holds) return;
     setFixed(state.words);
     shown = kind === "notice" ? [] : bonuses();
-    const link = state.redeem.url ? state.redeem : undefined;
+    const url = fullAddress(state.redeem.url, place.website);
+    const link = url ? { ...state.redeem, url } : undefined;
     const show = (one?: Bonus) => {
         const result = one && results.get(one.id);
         const deposit = one && !result && deposits.get(one.code.toLowerCase());
@@ -146,7 +154,8 @@ function draw() {
         shown.length ? 0 : state.idle,
         state.show_end,
         state.words,
-        state.redeem,
+        link,
+        place.website,
         land,
     ]);
     if (key === drawn) return;
@@ -379,7 +388,15 @@ const answers: Result[] = ["ok", "used", "expired", "fail", "login", "site"];
 addEventListener("message", (event) => {
     const data = event.data;
     if (!top_ || event.source !== top_ || !data || typeof data !== "object") return;
-    if (data.kemer === "promo-here") helper = { source: top_, origin: event.origin };
+    if (data.kemer === "promo-here") {
+        helper = { source: top_, origin: event.origin };
+        // The website itself has answered: that is surer than what the browser tells.
+        if (websites.includes(event.origin) && place.website !== event.origin) {
+            place = { ...place, website: event.origin };
+            setPlace(place);
+            draw();
+        }
+    }
     if (event.origin !== helper?.origin) return;
     if (data.kemer === "promo-player") {
         const id = typeof data.player === "string" ? data.player : null;
@@ -449,8 +466,9 @@ function byHand(bonus: Bonus, follow: boolean) {
     const name = copy(bonus.code) ? "copied" : "manual";
     // The browser follows the link of the button first.
     setTimeout(() => say(bonus.id, name));
-    if (!follow || !state.redeem.url) return;
-    const url = address(state.redeem.url, bonus.code);
+    const page = fullAddress(state.redeem.url, place.website);
+    if (!follow || !page) return;
+    const url = address(page, bonus.code);
     if (state.redeem.open === "new") window.open(url, "_blank", "noopener");
     else (top_ || window).location.href = url;
 }
