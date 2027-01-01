@@ -323,22 +323,10 @@ export function measureNavigation(section: HTMLElement, n: Data, band: string, n
     const rows = section.querySelector<HTMLElement>(".kd-viewport, .kd-grid");
     // The pictures with their names, and the line around the box.
     const content = (rows ? rows.clientHeight - 2 * number(getComputedStyle(rows).paddingTop) : 0) + 2;
-    // A grid that nobody resized spreads its pictures over the whole width. The
-    // menu starts with what stands there.
-    const [one, two] = [...section.querySelectorAll<HTMLElement>(".kd-grid .kd-nav-stage")];
-    if (!nav.exact && one && rows) {
-        nav.width = one.offsetWidth;
-        nav.height = one.offsetHeight;
-        if (n.variant === "grid" && two && two.offsetTop === one.offsetTop)
-            nav.gap = clamp(
-                Math.round(two.getBoundingClientRect().left - one.getBoundingClientRect().right),
-                ...offered.gap,
-            );
-    }
     if (rows && !nav.exact) {
-        const inner = getComputedStyle(rows);
-        nav.space = number(inner.paddingTop);
-        nav.side = number(inner.paddingLeft) + number(getComputedStyle(rows.closest("nav")!).paddingLeft);
+        const [inner, outer] = [rows, rows.closest("nav")!].map((el) => getComputedStyle(el));
+        nav.space = number(inner.paddingTop) + number(outer.paddingTop);
+        nav.side = number(inner.paddingLeft) + number(outer.paddingLeft);
     }
     const found: Record<string, Part> = {};
     const add = (key: string, now: number, low: number, high: number) =>
@@ -357,6 +345,18 @@ export function measureNavigation(section: HTMLElement, n: Data, band: string, n
     return { parts: found, content };
 }
 
+/** The pictures of a grid as they stand there, in sizes of their own. */
+function firstSize(n: Data, band: string, section: HTMLElement): Data {
+    const [one, two] = [...section.querySelectorAll<HTMLElement>(".kd-grid .kd-nav-stage")];
+    if (n.variant !== "grid" || !one) return n;
+    const beside = two && two.offsetTop === one.offsetTop;
+    const between = beside ? two.getBoundingClientRect().left - one.getBoundingClientRect().right : 10;
+    return withSizes(n, band, {
+        picture_width: one.offsetWidth,
+        gap: clamp(Math.round(between), ...offered.gap),
+    });
+}
+
 export interface Reading {
     band: string;
     parts: Record<string, Part>;
@@ -370,13 +370,12 @@ export function readSizes(section: HTMLElement, n: Data, media: Data, lang: stri
     const band = section.dataset.band || "desktop";
     if (n.type_key === "icon_navigation" && section.dataset.customDesign === "true") {
         const items: Data[] = n.content.items || [];
-        const nav = navigationSize(
-            n,
-            band,
-            items.map((item) => item.label?.[lang] || ""),
-            items.map((item) => shapeOf(item, media)),
-            true,
-        )!;
+        const names = items.map((item) => item.label?.[lang] || "");
+        const shapes = items.map((item) => shapeOf(item, media));
+        const own = navigationSize(n, band, names, shapes, true)!;
+        // A grid that nobody resized spreads its pictures over the whole width.
+        // The menu starts with what stands there.
+        const nav = own.exact ? own : { ...navigationSize(firstSize(n, band, section), band, names, shapes, true)!, exact: false };
         return { band, nav, ...measureNavigation(section, n, band, nav) };
     }
     return { band, parts: measureSizes(section, n, band), content: 0 };
