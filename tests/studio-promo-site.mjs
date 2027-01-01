@@ -133,6 +133,7 @@ await run("promo-site", async (passed, picture) => {
                 (await request(page, api + "promo/personal/codes/" + item.id, "DELETE")).status,
                 200,
             );
+        if (!rows.length) return;
         const result = await request(page, api + "promo/personal/codes", "POST", {
             file: "Players.xlsx",
             rows: rows.map(([player, text, amount, design, message, rule, end]) => ({
