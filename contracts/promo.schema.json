@@ -584,7 +584,7 @@
         "url": {
           "type": "string",
           "maxLength": 500,
-          "pattern": "^(https://[^\\s\"'<>\\\\]+)?$"
+          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
         },
         "open": {
           "enum": [
@@ -756,7 +756,7 @@
                       "description": "A link.",
                       "type": "string",
                       "maxLength": 500,
-                      "pattern": "^https://[^\\s\"'<>\\\\]+$"
+                      "pattern": "^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
                     }
                   }
                 }
@@ -780,10 +780,10 @@
           "maxLength": 40
         },
         "url": {
-          "description": "Where the button leads: a full link, to Telegram or any other page.",
+          "description": "Where the button leads: a full link, to Telegram or any other page, or a short one on the website itself.",
           "type": "string",
           "maxLength": 500,
-          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$"
+          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
         }
       },
       "required": [

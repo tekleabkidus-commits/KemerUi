@@ -35,7 +35,9 @@ class PublicApi
         abort_if($r->header('Origin') && $r->header('Origin') !== $s->exact_origin, 403);
         $actions = [];
         Contract::visit($snapshot, function ($item) use ($s, &$actions) {
-            if (($item->type ?? null) === 'open_url' && isset($item->id,$item->payload->url) && str_starts_with($item->payload->url, 'https://') && in_array('open_url', $s->capabilities, true)) {
+            if (($item->type ?? null) === 'open_url' && isset($item->id,$item->payload->url) && SiteLink::valid($item->payload->url) && in_array('open_url', $s->capabilities, true)) {
+                // A placement belongs to one website, so its links are complete.
+                $item->payload->url = SiteLink::on($item->payload->url, $s->exact_origin);
                 $actions[$item->id] = $item;
             }
         });

@@ -473,7 +473,7 @@ class Contract
                 abort_if(strtotime($o->starts_at) >= strtotime($o->ends_at), 422, 'End must follow start.');
             }
             if (isset($o->payload->url)) {
-                abort_unless(filter_var($o->payload->url, FILTER_VALIDATE_URL) && str_starts_with($o->payload->url, 'https://') && parse_url($o->payload->url, PHP_URL_USER) === null, 422, 'Use HTTPS without credentials.');
+                abort_unless(SiteLink::valid($o->payload->url), 422, 'Use HTTPS without credentials, or a short link such as /en/promotions.');
             }
             if (isset($o->actions)) {
                 abort_if(count(array_unique(array_column($o->actions, 'id'))) !== count($o->actions), 422, 'Duplicate destination key.');

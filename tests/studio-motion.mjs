@@ -161,8 +161,9 @@ try {
             module.variant = "text_only";
             delete module.content.image;
         }
-        // The date of the sample has passed.
-        if (file === "M14_countdown") module.content.ends_at = "2099-01-01T00:00:00Z";
+        // The date in the example passes one day, and a countdown that has ended is hidden.
+        if (module.content.ends_at)
+            module.content.ends_at = new Date(Date.now() + 86400000).toISOString();
         module.style = { ...module.style, backdrop: name };
         html = fixture("none", {
             default_locale: "en",
