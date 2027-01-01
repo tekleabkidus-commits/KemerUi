@@ -372,11 +372,12 @@
     for (id in one.parts) sum += one.parts[id];
     while (scroll && scroll !== document.body && !(scroll.scrollHeight > scroll.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroll).overflowY))) scroll = scroll.parentElement;
     if (!scroll || scroll === document.body) scroll = document.scrollingElement;
-    var above = place.getBoundingClientRect().top + (+data.top || 0) + was <= 0 && scroll.scrollTop > 0;
+    var loader = place.closest('[data-modular-cms]'), above = place.getBoundingClientRect().top + (+data.top || 0) + was <= 0 && scroll.scrollTop > 0 && (data.still || !loader);
     /* Some browsers hold the reader's place by themselves. Only one of us may. */
     scroll.style.overflowAnchor = 'none';
     setTimeout(function () { scroll.style.overflowAnchor = ''; }, 300);
-    if (!place.closest('[data-modular-cms]')) {
+    /* A browser lets a frame that is out of view wait, and the loader with it. It sets the same height a little later. */
+    if (loader) { if (above) place.style.height = place.offsetHeight + px - was + 'px'; } else {
       place.style.transition = data.still || above ? '' : 'height .35s ease';
       place.style.height = sum ? 'calc(' + one.height + ' + ' + sum + 'px)' : one.height;
     }
