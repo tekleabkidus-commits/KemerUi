@@ -32,7 +32,7 @@ label input{margin-top:5px}
 .wall{position:absolute;inset:auto 0 -4.4% 0;aspect-ratio:1/.72;background-size:1200% 100%;background-position:2% 0}
 .shade{position:absolute;inset:0;border-radius:inherit;z-index:-1;background:linear-gradient(0deg,#10223799,transparent 45%)}
 .pop{position:absolute;inset:0;clip-path:inset(-100% 0 0 0 round 0 0 17px 17px);pointer-events:none}
-.pop img{position:absolute;right:0;bottom:0;max-width:none;height:auto;display:block}
+.pop img{filter:drop-shadow(0 4px 5px rgba(8,16,34,.34));position:absolute;right:0;bottom:0;max-width:none;height:auto;display:block}
 .back>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .off,.off *{animation-play-state:paused!important}
 .set{padding-top:14px}.set h2{margin:14px 0 2px}.set .site{padding-top:12px}.set .view{scrollbar-width:thin}
@@ -156,11 +156,11 @@ label input{margin-top:5px}
 .run .k1{animation:var(--k) var(--E) linear both infinite}
 .stage .money2{top:0}.scene,.scene i{font-style:normal}.closer.wide:has(.three){grid-template-columns:minmax(0,1fr)}
 /* accumulator: every pick is a step up, and the bonus climbs with it */
-.pct{left:0;right:0;top:4px;height:34px;overflow:hidden;color:#fff;font-weight:800;font-size:29px;line-height:34px;letter-spacing:-.045em;text-align:center}
+.pct{left:0;right:0;top:1px;height:34px;overflow:hidden;color:#fff;font-weight:800;font-size:29px;line-height:34px;letter-spacing:-.045em;text-align:center}
 .pct.l{font-size:21px}
-.step{bottom:5px;width:18px;border-radius:3px 3px 0 0;background:linear-gradient(#ffdb5c,#f0a400);transform-origin:50% 100%}
-.pickc{width:18px;height:18px;border-radius:4px;background:#f6f9ff;color:#152537;font-weight:800;font-size:12px;line-height:18px;text-align:center}
-.pickc::after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:#00b558;box-shadow:0 0 0 1.2px #fff}
+.step{bottom:4px;width:16px;border-radius:3px 3px 0 0;background:linear-gradient(#ffdb5c,#f0a400);transform-origin:50% 100%}
+.pickc{width:16px;height:15px;border-radius:4px;background:#f6f9ff;color:#152537;font-weight:800;font-size:11px;line-height:15px;text-align:center}
+.pickc::after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#00b558;box-shadow:0 0 0 1.2px #fff}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.tabs a{min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:22px;background:#152537;color:#fff;font-weight:650;text-decoration:none}
 .mixer{display:grid;gap:7px;padding-top:14px;color:#152537}.mixer button{min-height:58px;font-size:20px;background:#152537;color:#fff;width:100%;border-radius:14px}
 .pair.three .stage{zoom:2}.pair figcaption{max-width:230px;margin:2px auto 0}
@@ -296,7 +296,7 @@ const tick=c=>`<svg width="11" height="9" viewBox="0 0 13 11"><path d="M1.5 5.8l
 const blade=(n,f)=>`<svg viewBox="0 0 26 30" class="k1" style="--k:${n};transform-origin:50% 50%"><path d="M13 15L${f?10.2:15.8} 1.500L${f?15:11} 15z" fill="#e8f1fb" stroke="#0a1626" stroke-width="1.200" stroke-linejoin="round"/><path d="M13 15L${f?17.5:8.5} 22" stroke="#ff5a36" stroke-width="3" stroke-linecap="round"/><circle cx="${f?19:7}" cy="25" r="3.700" fill="none" stroke="#ff5a36" stroke-width="2.800"/></svg>`;
 const kk=n=>`class="k1" style="--k:${n}"`,half=(x,y)=>`<b class="k1 lab hw-box" style="--k:p-half;${x};${y}"><span class="hw"></span>${tick('#0a6b36')}</b>`,on=(x,y)=>`<b class="k1 still-on" style="--k:p-on;${x};${y}"><b class="lamp"></b></b>`;
 const cash=()=>`<i class="scene" aria-hidden="true"><b class="sum"><b class="roll k1" style="--k:co-roll"><b>120</b><b>180</b><b>250</b></b></b><svg class="up k1" style="--k:co-up" viewBox="0 0 18 20"><path d="M9 1.500l7.500 8.500h-4.500v8.500H6V10H1.500z" fill="#2bea76"/></svg><b class="btn k1" style="--k:co-btn"></b><i class="hand k1" style="--k:co-hand;left:0;top:0">${finger}</i><i class="paid k1" style="--k:co-paid"><b class="sum">250</b>${tick('#0a6b36').replace('width="11" height="9" ','')}${[[16,8],[58,8],[37,8],[16,20],[58,20],[37,20]].map(([x,y],i)=>`<b class="bn k1" style="--k:co-b${i};left:${x}px;bottom:${y}px;background-image:var(--b${i%3})"></b>`).join('')}</i></i>`;
-const acca=()=>`<i class="scene" aria-hidden="true"><b class="pct k1" style="--k:ac-pop"><b class="roll k1" style="--k:ac-roll">${'<b></b>'.repeat(6)}</b></b>${[1,'X',2,1,2].map((p,i)=>`<b class="step k1" style="--k:ac-s${i};left:${4+i*21}px;height:${4+i*6}px"></b><b class="pickc k1" style="--k:ac-c${i};left:${4+i*21}px;bottom:${10+i*6}px">${p}</b>`).join('')}</i>`;
+const acca=()=>`<i class="scene" aria-hidden="true"><b class="pct k1" style="--k:ac-pop"><b class="roll k1" style="--k:ac-roll">${'<b></b>'.repeat(6)}</b></b>${[1,'X',2,1,2].map((p,i)=>`<b class="step k1" style="--k:ac-s${i};left:${5+i*21}px;height:${3+i*3}px"></b><b class="pickc k1" style="--k:ac-c${i};left:${5+i*21}px;bottom:${8+i*3}px">${p}</b>`).join('')}</i>`;
 /* the steps are worked out from your own large words, so they always end on the real number */
 const climb=v=>{const m=String(v).match(/\d[\d,.]*/),n=m?parseFloat(m[0].replace(/,/g,'')):0;return n?[0,.02,.1,.3,.6].map(x=>String(Math.round(n*x))+(v.includes('%')?'%':'')).concat(v.trim()):['1','2','3','4','5',v]};
 const part=o=>`<i class="scene" aria-hidden="true">${o===1?`<i class="half hb k1" style="--k:p1-b"></i><i class="half ha k1" style="--k:p1-a"></i><b class="cutline k1" style="--k:p1-line"></b><i class="scis k1" style="--k:p1-sc">${blade('p1-s1',0)}${blade('p1-s2',1)}</i>${half('left:5px','bottom:6px')}${on('right:12px','bottom:6px')}`
