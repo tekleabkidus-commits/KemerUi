@@ -6,6 +6,7 @@ import "./fonts.css";
 import "./promo.css";
 import "./frame.css";
 import { arrowKey, deck, goTo, slides } from "./deck";
+import { fills } from "./together";
 import { fit as fitted } from "./fit";
 import { say as line, setFixed, type Fixed } from "./fixed";
 import type { Feature } from "./feature";
@@ -118,6 +119,8 @@ function bonuses(): Bonus[] {
 /** The drawings of the feature of the day. `null`: they could not be loaded. */
 let day: typeof import("./feature-day") | null | undefined;
 let stop = () => {};
+/** The widget of the features hides while this one explains a feature. */
+const filled = kind === "widget" ? fills(first.base) : () => {};
 /** What shows without a code: a wish, the next code, a feature or the waiting message. */
 function idle(show: Parameters<typeof widget>[1]): string {
     const view = state.idle;
@@ -195,6 +198,7 @@ function draw() {
         (!parts.length &&
             day?.play(root, () => document.hidden || root.hasAttribute("data-rest"))) ||
         (() => {});
+    filled(!parts.length && state.idle.kind === "feature" && day !== null);
     const rail = root.querySelector<HTMLElement>(".rail");
     if (rail && i) goTo(rail, i, true);
     fit();

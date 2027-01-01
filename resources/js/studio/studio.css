@@ -3128,7 +3128,7 @@ body {
             min-width: 0;
             padding: 0;
         }
-        /* Each place is as wide as its name needs, so seven of them fit. */
+        /* Each place is as wide as its name needs, so eight of them fit. */
         .k-side-places button {
             flex: 1 1 auto;
             flex-direction: column;
@@ -3137,7 +3137,7 @@ body {
             min-width: 0;
             min-height: 48px;
             padding: 0 1px;
-            font-size: clamp(9px, 2.75vw, 11.5px);
+            font-size: clamp(8px, 2.35vw, 11.5px);
             position: relative;
         }
         .k-side-places button span {

@@ -479,7 +479,9 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
 
 /** The widget stays in its place while codes come and go. */
 export async function checkWidget({ browser, kemer, port, passed, picture }) {
-    const server = await betting(port, { widget: kemer.widget });
+    // The widget of the features stands below it, with a line of the website after it.
+    const both = kemer.widget + kemer.features + "<p id='below'>below</p>";
+    const server = await betting(port, { widget: both });
     const site = "http://localhost:" + port + "/";
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const seen = [];
@@ -500,6 +502,13 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await Promise.all(pages.map((page) => page.goto(site)));
     const inside = (page) => page.frameLocator("#block iframe[title='Promo code']");
     await Promise.all(pages.map((page) => inside(page).locator(".k-soon .til").waitFor()));
+    const other = (page) => page.locator("#block iframe[title='Feature of the day']");
+    const room = async (page) => {
+        const top = (selector) =>
+            page.locator(selector).evaluate((el) => el.getBoundingClientRect());
+        return (await top("#below")).top - (await top("#block iframe[title='Promo code']")).bottom;
+    };
+    for (const page of pages) await other(page).contentFrame().locator(".fd section").waitFor();
     const next = (await Promise.all(seen)).join("\n");
     assert.ok(
         !/FIRST-CODE|SECOND-CODE/.test(next),
@@ -513,16 +522,23 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
         );
         const at = Date.now() - start - (code === "SECOND-CODE" ? 9000 : 0);
         assert.ok(at >= 0 && at < 6000, code + " came " + at + " ms after its time");
+        assert.ok(await other(phone).isVisible(), "the features show beside a code");
+        assert.ok((await room(phone)) >= 292);
         if (code === "FIRST-CODE")
             assert.ok(!seen.join("\n").includes("SECOND-CODE"), "the next code came early");
         await picture?.(phone, "widget-" + code.toLowerCase());
     }
     await Promise.all(
-        pages.map((page) =>
-            inside(page).locator(".fd, .k-holiday").waitFor({ timeout: 25000 }),
-        ),
+        pages.map((page) => inside(page).locator(".fd, .k-holiday").waitFor({ timeout: 25000 })),
     );
     assert.equal(await inside(phone).getByText("SECOND-CODE").count(), 0);
+    // The promo widget explains the feature now, so the other one goes, without a gap.
+    for (const page of pages) {
+        await inside(page).locator(".fd section").waitFor();
+        await other(page).waitFor({ state: "hidden" });
+        assert.ok((await room(page)) < 30, "a gap of " + (await room(page)));
+    }
+    await picture?.(phone, "features-hidden");
     passed(
         "an open page goes from countdown to code to next code by the server's clock, and no code travels early",
     );
@@ -548,6 +564,17 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
         if (name) scenes.push([name, response.status()]);
     });
     const now = Date.now();
+    await kemer.follow([["CASH-CODE", now - 60000, now + 3600000]]);
+    await phone.goto(site);
+    await inside(phone).getByText("CASH-CODE", { exact: true }).waitFor();
+    await other(phone).contentFrame().locator(".fd section").waitFor();
+    await picture?.(phone, "features-below");
+    // On a page without the promo widget it shows too, also on a day without a code.
+    await kemer.follow([]);
+    await phone.goto(site);
+    await other(phone).waitFor({ state: "hidden" });
+    await phone.evaluate(() => document.querySelector("#block iframe").remove());
+    await other(phone).contentFrame().locator(".fd section").waitFor();
     await kemer.follow([["CASH-CODE", now - 60000, now + 3600000]]);
     await phone.goto(site);
     await inside(phone).getByText("CASH-CODE", { exact: true }).waitFor();

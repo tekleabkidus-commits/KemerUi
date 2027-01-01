@@ -259,7 +259,7 @@ export function PromoPlace({ features }: { features?: boolean }) {
             <div className="k-promo">
                 <Head
                     title="Features"
-                    text="A widget that explains one feature of your website a day. It always shows, with or without a promo code."
+                    text="One feature of your website explained each day, in a widget of its own and in the empty promo widget."
                 />
                 {!can.publish && (
                     <p className="k-note">
@@ -419,7 +419,7 @@ function Schedule({
     const wish = doc.holidays.find(
         (day: Data) => day.wish !== false && day.from <= isoDay(now) && isoDay(now) <= day.to,
     );
-    const feature = !wish && !next && doc.features.enabled && featureOf(doc.features, now + DAY);
+    const feature = !wish && !next && doc.features.enabled && featureOf(doc.features, now);
     const nameOf = (row: Data) =>
         doc.designs.find((design: Data) => design.id === row.design)?.name || "a removed design";
     const codeOf = (row: Data) => row.code || "Hidden until it starts";

@@ -240,8 +240,9 @@ export function SectionSettings({
                 <div className="k-form k-inspector-body">
                     <p>
                         Here you only choose where it sits. The features and their order are edited
-                        in Features, and every page that has it follows. It always shows, with or
-                        without a promo code.
+                        in Features, and every page that has it follows. It shows while the promo
+                        widget has a code, a countdown or a holiday wish, and hides while that one
+                        explains the feature itself.
                     </p>
                     <Button onClick={() => ctx.promo("features")}>Open Features</Button>
                 </div>
@@ -255,8 +256,8 @@ export function SectionSettings({
                 </header>
                 <div className="k-form k-inspector-body">
                     <p>
-                        Here you only choose where it sits. Its codes, words and colors are edited in
-                        Promo codes, and every page that has it follows.
+                        Here you only choose where it sits. Its codes, words and colors are edited
+                        in Promo codes, and every page that has it follows.
                     </p>
                     <Button onClick={() => ctx.promo()}>Open Promo codes</Button>
                 </div>

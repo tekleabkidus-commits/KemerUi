@@ -184,20 +184,25 @@ class PromoTest extends BrandCase
 
     public function test_a_day_without_a_code_explains_one_feature_and_the_next_day_another_one(): void
     {
-        // 31 days after the first one, and seven features are on. The widget of the features has the one of today, and the promo widget the next one.
+        // 31 days after the first one, and seven features are on. Both widgets have the one of today.
         $title = fn () => $this->open('view')->assertOk()->json('view.title');
-        $own = function () {
+        $filled = null;
+        $own = function () use (&$filled) {
             $page = $this->open('feature')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
             $this->assertStringContainsString("frame-ancestors 'self' ".self::SITE, $page->headers->get('Content-Security-Policy'));
             preg_match('~id="data">(.*?)</script>~s', $page->getContent(), $data);
 
-            return array_column(json_decode($data[1], true)['features'], 'title');
+            $data = json_decode($data[1], true);
+            $filled = $data['filled'];
+
+            return array_column($data['features'], 'title');
         };
         $this->assertSame(['10% Sport Cashback', 'Auto Cash Out', 'Single Boost'], $own());
-        $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonPath('view.title', 'Auto Cash Out')->assertJsonPath('view.picture', 'auto')
-            ->assertJsonCount(3, 'view.steps')->assertJsonPath('view.url', '/en/sport/bet-history')->assertJsonPath('changes_at', '2027-02-01T21:00:00Z')
+        $this->assertTrue($filled, 'the promo widget explains a feature too, so this one hides beside it');
+        $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonPath('view.title', '10% Sport Cashback')->assertJsonPath('view.picture', 'cash')
+            ->assertJsonCount(3, 'view.steps')->assertJsonPath('view.url', '/en/promotions')->assertJsonPath('changes_at', '2027-02-01T21:00:00Z')
             ->assertJsonMissingPath('view.id')->assertJsonMissingPath('view.enabled');
-        $this->open('widget')->assertOk()->assertSee('Auto Cash Out')->assertDontSee('Partial Cash Out');
+        $this->open('widget')->assertOk()->assertSee('10% Sport Cashback')->assertDontSee('Partial Cash Out');
         // It is no reason for a pop-up.
         $this->open('state')->assertJsonPath('popups', []);
         $this->open('popup')->assertStatus(410);
@@ -206,23 +211,24 @@ class PromoTest extends BrandCase
             $this->travelTo("2027-02-0{$day}T20:59:59Z");
             $days[] = $title();
         }
-        $this->assertSame(['Auto Cash Out', 'Single Boost', 'Bet Builder', 'Partial Cash Out', '2 Goals Ahead', 'Edit Your Bet', '10% Sport Cashback', 'Auto Cash Out'], $days);
+        $this->assertSame(['10% Sport Cashback', 'Auto Cash Out', 'Single Boost', 'Bet Builder', 'Partial Cash Out', '2 Goals Ahead', 'Edit Your Bet', '10% Sport Cashback'], $days);
         $this->travelTo('2027-02-08T21:00:00Z');
-        $this->assertSame('Single Boost', $title());
+        $this->assertSame('Auto Cash Out', $title());
         // A planned code and a live one come first.
         $this->add([$this->slot('NEXT1', '2027-02-10T09:00:00Z', '2027-02-10T10:00:00Z')])->assertOk();
         $this->open('view')->assertJsonPath('view.kind', 'soon');
         $this->travelTo('2027-02-10T09:30:00Z');
         $this->open('view')->assertJsonPath('view.code', 'NEXT1')->assertJsonPath('idle.kind', 'feature');
         $this->assertSame('Single Boost', $own()[0], 'its own widget shows beside a live code');
+        $this->assertFalse($filled);
         // From another day on, and the ones that are off have no turn.
         $this->change(function ($doc) {
             [$doc->features->first, $doc->features->from] = ['edit', '2027-02-11'];
             $doc->features->list[1]->enabled = $doc->features->list[3]->enabled = false;
         })->assertOk();
-        foreach (['2027-02-10T12:00:00Z' => ['Partial Cash Out', 'Edit Your Bet'], '2027-02-11T12:00:00Z' => ['Edit Your Bet', 'Auto Cash Out'], '2027-02-12T12:00:00Z' => ['Auto Cash Out', 'Single Boost']] as $time => [$today, $next]) {
+        foreach (['2027-02-10T12:00:00Z' => 'Partial Cash Out', '2027-02-11T12:00:00Z' => 'Edit Your Bet', '2027-02-12T12:00:00Z' => 'Auto Cash Out'] as $time => $name) {
             $this->travelTo($time);
-            $this->assertSame([$today, $next], [$own()[0], $title()]);
+            $this->assertSame([$name, $name], [$own()[0], $title()]);
         }
         $this->change(fn ($doc) => $doc->features->enabled = false)->assertOk();
         $this->open('view')->assertJsonPath('view.kind', 'empty');

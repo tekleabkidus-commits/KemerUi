@@ -1,7 +1,8 @@
 /**
- * The widget of the features on a website. It is a widget of its own: it asks
- * for no code and no player, and it shows whether a promo is live or not. The
- * page already holds the features of the next days, so it never asks again.
+ * The widget of the features on a website. It is a widget of its own, and it
+ * asks for no code and no player. It hides only while a promo widget on the
+ * same page explains a feature itself. The page already holds the features of
+ * the next days, so it never asks the server again.
  */
 import "./fonts.css";
 import "./frame.css";
@@ -11,8 +12,9 @@ import { feature, play, type Feature } from "./feature";
 import { fit } from "./fit";
 import { setFixed, type Fixed } from "./fixed";
 import { DAY } from "./time";
+import { unlessFilled } from "./together";
 
-const { now, changes_at, features, words, websites } = JSON.parse(
+const { now, changes_at, features, words, websites, base, filled } = JSON.parse(
     document.getElementById("data")!.textContent!,
 ) as {
     now: string;
@@ -23,6 +25,10 @@ const { now, changes_at, features, words, websites } = JSON.parse(
     words?: Partial<Record<Fixed, string>> | null;
     /** The allowed websites of the brand. Short links open on the one that the player is on. */
     websites: string[];
+    /** The start of the addresses of this brand. */
+    base: string;
+    /** A promo widget explains a feature now, if there is one. */
+    filled: boolean;
 };
 const place = here(websites);
 const root = document.getElementById("promo")!;
@@ -52,3 +58,11 @@ new IntersectionObserver((all) =>
 
 fit(root);
 addEventListener("resize", () => fit(root));
+
+// In the Studio it always shows, so that a person can see and place it.
+if (place.target === "_top")
+    unlessFilled(base, filled, (on) => {
+        root.hidden = !on;
+        // The page around it gives its room back, without a gap.
+        if (parent !== window) parent.postMessage({ kemer: "feature-shows", on }, "*");
+    });

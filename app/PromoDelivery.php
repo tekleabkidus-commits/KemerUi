@@ -90,8 +90,7 @@ final class PromoDelivery
         } elseif ($next) {
             $idle = ['kind' => 'soon', 'title' => $doc->messages->soon, 'starts_at' => $iso($time($next->starts_at)),
                 'amount' => $doc->settings->show_amount_before ? $next->amount : null, 'design' => self::design($brand, $doc, $next->design)];
-        } elseif ($doc->features->enabled && $one = Promo::feature($doc, $now->addDay())) {
-            // The next one, because the widget of the features can stand on the same page.
+        } elseif ($doc->features->enabled && $one = Promo::feature($doc, $now)) {
             $idle = $one;
             // Another one from midnight on.
             $changes[] = $now->setTimezone(self::ZONE)->startOfDay()->addDay();
@@ -428,19 +427,22 @@ final class PromoDelivery
     }
 
     /**
-     * The widget of the features. It has nothing to do with the codes. It gets
-     * the features of three days, so that a page that stays open goes on at
-     * midnight without asking again.
+     * The widget of the features. It gets the features of three days, so that a
+     * page that stays open goes on at midnight without asking again. `filled`:
+     * the promo widget explains a feature too at this moment. When both are on
+     * one page, this one then hides.
      */
     public function features(string $id)
     {
         $brand = self::brand($id);
         $doc = Promo::of($id)->document;
         $now = CarbonImmutable::now();
+        [$state] = self::now($id, $doc, $now);
 
         return self::page($brand, 'feature', ['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'),
             'changes_at' => $now->setTimezone(self::ZONE)->startOfDay()->addDay()->utc()->format('Y-m-d\TH:i:s\Z'),
-            'features' => array_filter(array_map(fn ($days) => Promo::feature($doc, $now->addDays($days)), [0, 1, 2])), 'words' => $doc->words ?? null, 'websites' => $brand->origins]);
+            'features' => array_filter(array_map(fn ($days) => Promo::feature($doc, $now->addDays($days)), [0, 1, 2])), 'words' => $doc->words ?? null, 'websites' => $brand->origins,
+            'base' => "/embed/promo/$id", 'filled' => $state['view']['kind'] === 'feature']);
     }
 
     private static function page(object $brand, string $view, array $data)

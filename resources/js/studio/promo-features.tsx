@@ -180,7 +180,7 @@ export function Features({ promo }: { promo: Promo }) {
                         onChange={(event) => put({ enabled: event.target.checked })}
                         note={
                             features.enabled
-                                ? "On a day without a live code, a planned code or a holiday, the promo widget explains the next feature of this list. The pop-up stays closed."
+                                ? "On a day without a live code, a planned code or a holiday, the promo widget explains the feature of the day. The pop-up stays closed, and the Features widget on the same page hides until a code is live or planned."
                                 : "On a day without a code the promo widget shows its waiting message."
                         }
                     >
@@ -335,7 +335,7 @@ export function FeaturePlaces() {
     return (
         <Card
             title="Put it on your page"
-            text="In Pages, open a page or a footer, press Add section and choose Features. It can stand beside another widget. For a website that isn't made here, paste this code once."
+            text="In Pages, open a page or a footer, press Add section and choose Features. It shows while the promo widget has a code, a countdown or a holiday wish, and hides while that one explains the feature itself. For a website that isn't made here, paste this code once."
             action={<Button onClick={() => go("pages")}>Open Pages</Button>}
         >
             <CodeBox
@@ -353,8 +353,9 @@ export function FeatureSection({ add }: { add: () => void }) {
     return (
         <>
             <p>
-                The feature of today, as players see it. It always shows, with or without a promo
-                code. The features are edited in Features, and every page that has it follows.
+                The feature of today, as players see it. It hides while the promo widget on the same
+                page explains it already. The features are edited in Features, and every page that
+                has it follows.
             </p>
             <iframe
                 className="k-promo-frame"

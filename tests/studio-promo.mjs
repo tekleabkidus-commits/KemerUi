@@ -272,8 +272,8 @@ await run("promo", async (passed, picture) => {
     for (const [width, height, kind, name] of [
         [366, 292, "feature", "2 Goals Ahead"],
         [1200, 224, "feature", "2 Goals Ahead"],
-        [366, 292, "widget", "Partial Cash Out"],
-        [1200, 224, "widget", "Partial Cash Out"],
+        [366, 292, "widget", "2 Goals Ahead"],
+        [1200, 224, "widget", "2 Goals Ahead"],
     ]) {
         const frame = watch(await browser.newPage({ viewport: { width, height } }));
         await frame.goto(origin + "/embed/promo/" + fixture.brand + "/" + kind);
@@ -284,7 +284,7 @@ await run("promo", async (passed, picture) => {
         // The button follows the main website, and without one there is no button.
         const go = frame.locator(".fd .go");
         if (!main) assert.equal(await go.count(), 0);
-        else if (kind === "feature") assert.equal(await go.getAttribute("href"), main + goals.url);
+        else assert.equal(await go.getAttribute("href"), main + goals.url);
         for (const step of ["1", "2", "3", "1"])
             await frame.locator(`.fd section[data-s="${step}"]`).waitFor({ timeout: 8000 });
         await frame.waitForTimeout(1500);
@@ -678,6 +678,15 @@ await run("promo", async (passed, picture) => {
     await seen.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE2").waitFor();
     await frame.scrollIntoViewIfNeeded();
     await picture(seen, "page-phone");
+    // Without a code the promo widget explains the feature, and the other section goes.
+    await turn(false);
+    await seen.reload();
+    await seen.frameLocator('iframe[title="Promo code"]').getByText("2 Goals Ahead").waitFor();
+    await seen.locator(feature).waitFor({ state: "hidden" });
+    assert.equal(await seen.locator("section.feature_widget").isVisible(), false);
+    await turn(true);
+    await seen.reload();
+    await seen.frameLocator(feature).getByText("2 Goals Ahead").waitFor();
     await visitor.close();
     passed(
         "a page gets the widget as a section, and follows new codes without being published again",
