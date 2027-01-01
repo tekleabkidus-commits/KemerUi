@@ -264,6 +264,18 @@
           "type": "string",
           "maxLength": 80
         },
+        "deposit": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deposit_line": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deposit_go": {
+          "type": "string",
+          "maxLength": 80
+        },
         "login": {
           "type": "string",
           "maxLength": 80
@@ -612,7 +624,8 @@
                   "ok",
                   "used",
                   "expired",
-                  "fail"
+                  "fail",
+                  "deposit"
                 ]
               }
             },

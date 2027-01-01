@@ -84,11 +84,22 @@ export interface Message {
 }
 /** What became of a press on Redeem. Only the website itself can say `ok`. */
 export type Result =
-    "load" | "ok" | "used" | "expired" | "fail" | "login" | "site" | "copied" | "manual";
+    | "load"
+    | "ok"
+    | "used"
+    | "expired"
+    | "fail"
+    | "deposit"
+    | "login"
+    | "site"
+    | "copied"
+    | "manual";
 export interface Show {
     now: number;
     show_end: boolean;
     result?: Result;
+    /** With the result `deposit`: the sum that the website wants, or 0, and whether a button can lead to its deposit page. */
+    deposit?: { amount: number; go: boolean };
     /** The website's own words, when it gave any. */
     said?: string;
     /** Where Redeem leads when the website's own form cannot be filled in. */
@@ -155,6 +166,7 @@ const icons: Record<string, string> = {
     ok: '<path d="M5 13l4 4L19 7"/>',
     used: '<path d="M12 7v6M12 17v.01"/>',
     fail: '<path d="M7 7l10 10M17 7L7 17"/>',
+    deposit: '<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>',
     login: '<path d="M8 11V8a4 4 0 018 0v3M6 11h12v8H6z"/>',
     copied: '<path d="M9 9h10v11H9zM15 9V4H5v11h4"/>',
 };
@@ -165,6 +177,7 @@ const results: Record<Result, [string, Fixed, Fixed?]> = {
     expired: ["used", "expired"],
     // The website has one answer for all of these, so nothing here says which one it is.
     fail: ["fail", "fail", "fail_line"],
+    deposit: ["deposit", "deposit", "deposit_line"],
     login: ["login", "login", "login_line"],
     site: ["used", "site"],
     copied: ["copied", "copied", "copied_line"],
@@ -178,6 +191,7 @@ export const resultNames: [Result, string][] = [
     ["used", "Already used"],
     ["expired", "Expired"],
     ["fail", "It didn't work"],
+    ["deposit", "Needs a deposit"],
     ["login", "Not signed in"],
     ["site", "Another answer"],
     ["copied", "Code copied"],
@@ -192,6 +206,18 @@ export function resultBox(result: Result, said = ""): string {
 
 export const address = (url: string, code: string) =>
     url.replaceAll("{code}", encodeURIComponent(code));
+/** The website wants a deposit first: how much, the way there, and the button to try again. */
+export function depositBox({ deposit }: Show): string {
+    const sum = money(deposit?.amount || null);
+    // Without a sum, "{amount} ብር" is left out.
+    const line = say("deposit").replace(sum ? /\{amount\}/g : /\{amount\}\s*(ብር\s*)?/g, sum);
+    return `<div class="res deposit" role="status"><i>${resultIcon("deposit")}</i><span>${line}<small>${say("deposit_line")}</small></span></div>`;
+}
+export const depositGo = (look: string, { deposit }: Show) =>
+    deposit?.go
+        ? `<button type="button" class="${look}" data-deposit>${say("deposit_go")}</button>`
+        : "";
+
 /** The big button. With a link it works even when nothing else on the website does. */
 export const action = (look: string, text: string, code: string, show: Show) =>
     show.link?.url
@@ -201,8 +227,14 @@ function actions(view: Extract<View, { kind: "live" }>, show: Show): string {
     const text = show.copy ? say("enter") : esc(buttonText(view.design.button, view.amount));
     return `<div class="acts">${show.copy ? `<button type="button" class="cpy" data-copy>${say("copy")}</button>` : ""}${action("red", text, view.code, show)}</div>`;
 }
-const claim = (view: Extract<View, { kind: "live" }>, show: Show, code: string) =>
-    show.result ? resultBox(show.result, show.said) : code + actions(view, show);
+function claim(view: Extract<View, { kind: "live" }>, show: Show, code: string): string {
+    if (show.result === "deposit") {
+        const text = esc(buttonText(view.design.button, view.amount));
+        const go = depositGo("red", show);
+        return `${depositBox(show)}<div class="acts">${go}${action(go ? "cpy half" : "red", text, view.code, show)}</div>`;
+    }
+    return show.result ? resultBox(show.result, show.said) : code + actions(view, show);
+}
 
 export function widget(view: View, show: Show): string {
     const { design, kind } = view;

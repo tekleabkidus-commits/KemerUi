@@ -77,6 +77,9 @@ final class Promo
                 // Words of the person's own stay as they are.
                 $design->button = $design->button === self::BUTTON[0] ? self::BUTTON[1] : $design->button;
             }
+            if ($round < 3 && ! in_array('deposit', array_column($doc->redeem->answers, 'result'), true) && count($doc->redeem->answers) < 30) {
+                $doc->redeem->answers[] = array_column($ready->redeem->answers, null, 'result')['deposit'];
+            }
             $doc->ready = $ready->ready;
         }
         $doc->notices ??= self::announcements($doc->notice ?? null, $ready->notices);
@@ -206,12 +209,13 @@ final class Promo
     /**
      * Live codes that the website has refused for several players one after the
      * other, and nobody has got the bonus since. The website doesn't say why.
+     * A code for which it asks for a deposit is a good one.
      */
     private static function failing(string $brand): array
     {
-        $rows = DB::select("select c.id, count(*) as players, max(w.at) as worked from promo_codes c join promo_redeemed r on r.code = c.id
-            left join (select code, max(created_at) as at from promo_redeemed where result = 'ok' group by code) w on w.code = c.id
-            where c.brand = ? and c.enabled and c.starts_at <= ? and c.ends_at > ? and r.result <> 'ok' and (w.at is null or r.created_at > w.at)
+        $rows = DB::select("select c.id, count(*) as players, max(w.worked) as worked from promo_codes c join promo_redeemed r on r.code = c.id
+            left join (select code, max(created_at) as at, max(created_at) filter (where result = 'ok') as worked from promo_redeemed where result in ('ok', 'deposit') group by code) w on w.code = c.id
+            where c.brand = ? and c.enabled and c.starts_at <= ? and c.ends_at > ? and r.result not in ('ok', 'deposit') and (w.at is null or r.created_at > w.at)
             group by c.id having count(*) >= ?", [$brand, now(), now(), self::FAILING]);
 
         return array_column(array_map(fn ($one) => ['id' => $one->id, 'players' => $one->players, 'worked' => $one->worked ? self::time($one->worked) : null], $rows), null, 'id');
@@ -224,15 +228,15 @@ final class Promo
     public function results(string $brand)
     {
         $full = self::may($brand);
-        $answers = DB::table('promo_redeemed')->selectRaw("code, count(*) filter (where result = 'ok') as won, count(*) filter (where result <> 'ok') as failed")->groupBy('code');
+        $answers = DB::table('promo_redeemed')->selectRaw("code, count(*) filter (where result = 'ok') as won, count(*) filter (where result = 'deposit') as deposit, count(*) filter (where result not in ('ok', 'deposit')) as failed")->groupBy('code');
         $codes = DB::table('promo_codes as c')->leftJoin('promo_counts as n', 'n.code', '=', 'c.id')->leftJoinSub($answers, 'r', 'r.code', '=', 'c.id')
             ->where('c.brand', $brand)->where('c.starts_at', '<=', now())->where('c.ends_at', '>', now()->subDays(PromoPersonal::KEEP))
-            ->orderByDesc('c.starts_at')->limit(self::LIMIT)->get(['c.*', 'n.seen', 'n.pressed', 'r.won', 'r.failed']);
-        $sum = fn (object $c) => ['seen' => $c->seen ?? 0, 'pressed' => $c->pressed ?? 0, 'won' => $c->won ?? 0, 'failed' => $c->failed ?? 0];
+            ->orderByDesc('c.starts_at')->limit(self::LIMIT)->get(['c.*', 'n.seen', 'n.pressed', 'r.won', 'r.deposit', 'r.failed']);
+        $sum = fn (object $c) => ['seen' => $c->seen ?? 0, 'pressed' => $c->pressed ?? 0, 'won' => $c->won ?? 0, 'deposit' => $c->deposit ?? 0, 'failed' => $c->failed ?? 0];
 
         return response()->json(['codes' => $codes->map(fn ($c) => self::row($c, $full) + $sum($c)),
             'personal' => DB::table('promo_players')->whereBrand($brand)->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
-                ->selectRaw("count(*) as codes, count(*) filter (where seen) as seen, count(*) filter (where pressed) as pressed, count(*) filter (where state = 'ok') as won, count(*) filter (where state in ('fail', 'used')) as failed")->first()]);
+                ->selectRaw("count(*) as codes, count(*) filter (where seen) as seen, count(*) filter (where pressed) as pressed, count(*) filter (where state = 'ok') as won, count(*) filter (where state = 'deposit') as deposit, count(*) filter (where state in ('fail', 'used')) as failed")->first()]);
     }
 
     /** Run one change while nobody else can change the schedule or the settings of this brand. */

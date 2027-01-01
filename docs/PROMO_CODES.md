@@ -46,23 +46,27 @@ The list is visible only to people who may publish. A website gets the codes of 
 
 ## A redeemed code goes away
 
-The website answers in two ways, as it was seen with real codes on December 31, 2026:
+The website answers in three ways, as it was seen with real codes on December 31, 2026 and January 1, 2027:
 
 - **It worked:** a window over its form, with a picture, a line and a button. Its words depend on the bonus and the language, so the script looks at the window and not at the words. It counts only for a player who is signed in, and not when the window asks for something. The switch for it is under Settings.
 - **It didn't work:** one line, "The promo code does not exist", for a code that is wrong, over or already taken. Nobody can tell these apart, so no text of ours says which one it was.
+- **A deposit first:** one line, "Deposit 500 ETB to activate the Promo Code." The website checks the deposit itself. The sum comes from that line, where `{amount}` stands for it under Settings.
 
 | Answer | A personal code | A code for everyone |
 | --- | --- | --- |
 | It worked | It is over, on every device | It goes away for that player, on every device |
 | It didn't work | It stays in the widget until it ends, and the pop-up doesn't open for it again. The list says **Not accepted** | It stays in the widget, and the pop-up doesn't open for it again |
+| A deposit first | It stays everywhere, and the pop-up opens at every visit until the bonus is taken. The list says **Needs a deposit** | It stays everywhere |
+
+After "a deposit first" the card says how much to deposit, with a button that presses the website's own way to its deposit page, and the redeem button to try again. The website closes its form and can leave the player on another page, so the script takes the player back to the page with the promo and brings the widget into view. The browser keeps the sum for that player until another answer comes. The server gets only the word `deposit` and no sum, so that nobody can show a false one to another player. When the page has no link or button to a deposit, only the redeem button shows.
 
 This also works when the player types the code into the website's form without our button. Other words can be filled in under Settings, and an answer that isn't known changes nothing.
 
 ## Results, and a code that fails
 
-**Results** shows for each code of the last 90 days how many saw it, pressed Redeem, got the bonus and were refused. The personal codes are one line. Each browser says "seen" and "pressed" once for each code, a little later than it happens, and the server only adds one to a number. "Got the bonus" and "didn't work" come from the website's answers to players who are signed in. A redeem where the script isn't running is not in it, and a browser can send false numbers, so it is not a report about money.
+**Results** shows for each code of the last 90 days how many saw it, pressed Redeem, got the bonus, were told to deposit first and were refused. A player counts once, with the last answer. The personal codes are one line. Each browser says "seen" and "pressed" once for each code, a little later than it happens, and the server only adds one to a number. "Got the bonus" and "didn't work" come from the website's answers to players who are signed in. A redeem where the script isn't running is not in it, and a browser can send false numbers, so it is not a report about money.
 
-When the website refuses a live code for five different players one after the other, and nobody has got the bonus since, Promo codes warns and offers to stop it. It never stops a code by itself.
+When the website refuses a live code for five different players one after the other, and nobody has got the bonus since, Promo codes warns and offers to stop it. A deposit first is no refusal: it shows that the website knows the code. It never stops a code by itself.
 
 ## A test on the real website
 
@@ -124,7 +128,7 @@ What every visitor gets (`state`, `view` and the frames) is worked out at most o
 
 ## Going live
 
-Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
+Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. Migration `000018` lets three of their columns hold the answer `deposit`. An older version reads such a row as redeemed, so roll that migration back when you go back to one. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
 
 ## Checks
 

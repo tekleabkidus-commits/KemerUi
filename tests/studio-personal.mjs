@@ -171,7 +171,7 @@ await run("personal", async (passed, picture) => {
     const phone = page.getByRole("group", { name: "Pop-up on a phone" });
     await phone.locator("[data-redeem]").click();
     await phone.locator(".res.ok").waitFor();
-    for (const state of ["Not accepted", "Ended", "Two codes"]) {
+    for (const state of ["Needs a deposit", "Not accepted", "Ended", "Two codes"]) {
         await tab(page, state);
         await picture(page, "state-" + state.split(" ")[0].replace("’", "").toLowerCase());
     }
@@ -216,6 +216,13 @@ await run("personal", async (passed, picture) => {
     await picture(page, "player-redeemed");
     await button(page, "Visit the site again").click();
     await page.getByText(/^A personal bonus is waiting/).waitFor();
+    // A deposit first: the pop-up says how much, and opens again at the next visit.
+    await tab(page, "Deposit first");
+    await site.locator(".gpop [data-redeem]").first().click();
+    await site.locator(".gpop .res.deposit").getByText("500 ብር").waitFor();
+    await picture(page, "player-deposit");
+    await button(page, "Visit the site again").click();
+    await site.locator(".gpop .res.deposit").waitFor();
     // What the site doesn't accept stays in the widget, and the pop-up leaves it out.
     await tab(page, "Not accepted");
     await site.locator(".gpop [data-redeem]").first().click();

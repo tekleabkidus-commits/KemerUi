@@ -112,6 +112,8 @@ export function TestNote({ item, promo, code }: { item: string; promo: Tests; co
                 {promo.testers.length === 1 ? "your test player sees" : "your test players see"} it,
                 until {clock(Date.parse(test.until))}.
                 {test.result === "fail" && ` The website refused the code at ${at}.`}
+                {test.result === "deposit" &&
+                    ` The website knows the code, and asked for a deposit first at ${at}.`}
                 {code && !test.result && " Redeem uses the real code."}
             </small>
         );

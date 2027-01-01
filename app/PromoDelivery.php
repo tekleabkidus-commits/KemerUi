@@ -123,8 +123,8 @@ final class PromoDelivery
 
     private static function own(string $brand)
     {
-        // The website refused a code once: its player can still try it again in the widget.
-        return DB::table('promo_players')->whereBrand($brand)->whereIn('state', ['wait', 'fail'])->where('ends_at', '>', now())->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()));
+        // The website refused a code once: its player can still try it again in the widget. One that needs a deposit first is still open.
+        return DB::table('promo_players')->whereBrand($brand)->whereIn('state', ['wait', 'fail', 'deposit'])->where('ends_at', '>', now())->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()));
     }
 
     /** Who asks: a kind of browser at a network address, and that address. */
@@ -194,7 +194,7 @@ final class PromoDelivery
         $state['mine'] = $rows->map(fn ($c) => ['kind' => 'own', 'id' => $c->id, 'player' => $c->player, 'code' => $c->code, 'amount' => $c->amount, 'design' => $c->design,
             'words' => $words[$c->design], 'message' => $c->message, 'rule' => $c->rule, 'ends_at' => $iso($c->ends_at)])->all();
         $said = $live ? DB::table('promo_redeemed')->wherePlayer($player)->whereIn('code', array_column($live, 'id'))->get(['code', 'result']) : collect();
-        $state['done'] = $said->where('result', '!=', 'fail')->pluck('code')->all();
+        $state['done'] = $said->whereNotIn('result', ['fail', 'deposit'])->pluck('code')->all();
         // The website refused these once. The widget still shows them, and the pop-up doesn't open for them again.
         $state['refused'] = [...$rows->where('state', 'fail')->pluck('id'), ...$said->where('result', 'fail')->pluck('code')];
         $next = $saved->enabled ? DB::table('promo_players')->whereBrand($id)->wherePlayer($player)->whereState('wait')->where('starts_at', '>', now())->min('starts_at') : null;
@@ -218,8 +218,9 @@ final class PromoDelivery
      * The website has answered a player's code. A code that worked goes away
      * for that player, on every device. The website has one answer for every
      * failure: wrong, over or already taken. So a code that fails stays in the
-     * widget until it ends, and the pop-up doesn't open for it again. A browser
-     * can say anything, so a report counts only for a code that it spells out,
+     * widget until it ends, and the pop-up doesn't open for it again. A code
+     * that needs a deposit first stays everywhere, so that its player can come
+     * back. How much it is stays in the browser. A browser can say anything, so a report counts only for a code that it spells out,
      * and for an answer that is switched on or filled in under Settings.
      */
     public function redeemed(Request $r, string $id)
@@ -231,7 +232,7 @@ final class PromoDelivery
         abort_unless(is_string($code) && preg_match('/^\S{1,24}$/uD', $code), 422);
         $redeem = Promo::of($id)->document->redeem;
         $known = [...array_column($redeem->answers, 'result'), ...($redeem->dialog ? ['ok'] : [])];
-        abort_unless(in_array($result, ['ok', 'fail', 'used', 'expired'], true) && in_array($result, $known, true), 422);
+        abort_unless(in_array($result, ['ok', 'fail', 'used', 'expired', 'deposit'], true) && in_array($result, $known, true), 422);
         $wrong = "promo-wrong:$id:".self::phone($r)[0];
         if (RateLimiter::tooManyAttempts($wrong, self::WRONG)) {
             self::stop($id);
@@ -248,15 +249,14 @@ final class PromoDelivery
         $own = fn () => DB::table('promo_players')->whereBrand($id)->where('key', $key);
         $known = $own()->exists();
         // A code belongs to whoever redeems it first. That another player's try failed says nothing about its owner.
-        $own()->when($result === 'fail', fn ($q) => $q->wherePlayer($player))->whereIn('state', $result === 'ok' ? ['wait', 'fail'] : ['wait'])->update(['state' => $result === 'expired' ? 'end' : $result]);
+        $open = in_array($result, ['fail', 'deposit'], true);
+        $own()->when($open, fn ($q) => $q->wherePlayer($player))->whereIn('state', in_array($result, ['ok', 'deposit'], true) ? ['wait', 'fail', 'deposit'] : ['wait', 'deposit'])->update(['state' => $result === 'expired' ? 'end' : $result]);
         // The answer can come a moment after the end of the code.
         $live = DB::table('promo_codes')->whereBrand($id)->whereRaw('lower(code) = ?', [$key])->where('starts_at', '<=', now())->where('ends_at', '>', now()->subHour())->pluck('id');
         foreach ($live as $one) {
             $known = true;
             DB::table('promo_redeemed')->insertOrIgnore(['code' => $one, 'player' => $player, 'result' => $result, 'created_at' => now()]);
-            if ($result !== 'fail') {
-                DB::table('promo_redeemed')->whereCode($one)->wherePlayer($player)->whereResult('fail')->update(['result' => $result, 'created_at' => now()]);
-            }
+            DB::table('promo_redeemed')->whereCode($one)->wherePlayer($player)->whereIn('result', ['fail', 'deposit'])->where('result', '!=', $result)->update(['result' => $result, 'created_at' => now()]);
         }
         if (! $known) {
             RateLimiter::hit($wrong, 3600);

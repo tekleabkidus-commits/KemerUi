@@ -11,7 +11,7 @@
 (function (KEMER) {
   if (window.kemerPlayer) return;
   /* An older copy of this code may already answer to Redeem. */
-  var older = window.kemerRedeemOn, home = new URL(KEMER).origin, busy = false, acting = false, frames = [], heard = [];
+  var older = window.kemerRedeemOn, home = new URL(KEMER).origin, busy = false, acting = false, frames = [], heard = [], back = 0;
   window.kemerRedeemOn = true;
   var api = window.kemerPlayer = { cover: null, player: null, state: state, own: own, open: open, change: function (then) { heard.push(then); } };
 
@@ -87,12 +87,15 @@
     });
   }
   /* The website has answered. Kemer UI hears it, at the next visit if not now. */
-  function report(code, result, but) {
-    var who = api.player;
+  function report(code, result, but, amount) {
+    var who = api.player, owing = result === 'deposit';
     try { sessionStorage.removeItem('kemerPromoMine'); } catch (e) {}
+    /* A deposit that the website asks for stays in mind here, until another answer comes. */
+    keep('kemerPromoDeposit', keep('kemerPromoDeposit').filter(function (x) { return x[0] !== who || x[1] !== code; }).concat(owing ? [[who, code, amount]] : []));
+    if (owing) frames.forEach(function (w) { owes(w, code, amount); });
     if (who) { keep('kemerPromoTell', keep('kemerPromoTell').concat([[who, code, result]])); send(); }
-    else if (result !== 'fail') keep('kemerPromoDone', keep('kemerPromoDone').concat(code));
-    if (result !== 'fail') each({ kemer: 'promo-gone', code: code }, but);
+    else if (final(result)) keep('kemerPromoDone', keep('kemerPromoDone').concat(code));
+    if (final(result)) each({ kemer: 'promo-gone', code: code }, but);
   }
   function send() {
     var one = keep('kemerPromoTell')[0];
@@ -103,12 +106,12 @@
 
   /* ---- our frames on this page ---- */
   function ours(e) {
-    if (e.origin !== home || !e.source || e.source === window) return false;
+    if (e.origin !== home || !e.source || e.source === window) return null;
     var w = e.source;
     for (var i = 0; i < 4 && w.parent !== window; i++) w = w.parent;
-    return [].some.call(document.querySelectorAll('iframe'), function (f) {
+    return [].filter.call(document.querySelectorAll('iframe'), function (f) {
       return f.contentWindow === w && f.src.indexOf(home + '/') === 0;
-    });
+    })[0];
   }
   function each(message, but) {
     frames = frames.filter(function (w) { return !w.closed; });
@@ -116,7 +119,22 @@
   }
   function introduce(w) {
     w.postMessage({ kemer: 'promo-player', player: api.player }, home);
+    keep('kemerPromoDeposit').forEach(function (x) { if (x[0] === api.player) owes(w, x[1], x[2]); });
     if (!api.player) keep('kemerPromoDone').forEach(function (code) { w.postMessage({ kemer: 'promo-gone', code: code }, home); });
+  }
+
+  /* The website's own way to its deposit page: a link, or a button that is called so. */
+  function cashier() {
+    return buttons().filter(function (el) {
+      return (el.tagName === 'A' && /\/(cashier|deposit)([/?#]|$)/i.test(el.getAttribute('href') || '')) || /^(deposit|ዲፖዚት|ተቀማጭ)$/i.test((el.innerText || el.value || '').trim());
+    })[0];
+  }
+  /* `go`: the promo can have a button that leads there. */
+  function owes(w, code, amount) {
+    function say(go) { w.postMessage({ kemer: 'promo-deposit', code: code, amount: amount, go: go }, home); }
+    say(!!cashier());
+    /* On a page that is still loading, it comes a little later. */
+    if (!cashier()) until(cashier, 8000, function (found) { if (found) say(true); });
   }
 
   /* ---- the website's own form ---- */
@@ -168,24 +186,32 @@
     }
     return false;
   }
+  /* Does the page say this? {amount} stands for any sum of money, and comes back as a number. */
+  function says(one, page) {
+    var parts = one.text.split('{amount}');
+    if (parts.length < 2) return page.indexOf(one.text) >= 0 ? [one.result, one.text] : null;
+    var found = new RegExp(parts.map(function (x) { return x.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replace(/\s+/g, '\\s+'); }).join('(\\d(?:[\\d,.\\s]*\\d)?)'), 'i').exec(page);
+    return found ? [one.result, found[0], parseInt(found[1].replace(/\.\d{1,2}$/, '').replace(/\D/g, ''), 10) || 0] : null;
+  }
   /* Call this before the press, and what it gives back after it. */
   function listen(form) {
     var before = texts(form.message), page = document.body.innerText || '', old = {}, known = buttons(), stays = 0;
     /* Words that stood on the page before this press say nothing about it. */
-    form.answers.forEach(function (one) { old[one.text] = page.indexOf(one.text) >= 0; });
+    form.answers.forEach(function (one) { old[one.text] = !!says(one, page); });
     return function (then) {
       until(function () {
-        var said = texts(form.message), text = document.body.innerText || '', i, one;
+        var said = texts(form.message), text = document.body.innerText || '', i, one, found;
         for (i = 0; i < form.answers.length; i++) {
           one = form.answers[i];
-          if (text.indexOf(one.text) < 0) old[one.text] = false; else if (!old[one.text]) return [one.result, one.text];
+          found = says(one, text);
+          if (!found) old[one.text] = false; else if (!old[one.text]) return found;
         }
         if (signIn()) return ['login'];
         if (said.length && said.join() !== before.join()) return ['site'];
         /* It has to stay for a moment, and only somebody who is signed in can win. */
         stays = form.dialog && api.player && won(known) ? stays + 1 : 0;
         if (stays > 3) return ['ok'];
-      }, 15000, function (answer) { then(answer ? answer[0] : 'site', answer && answer[1]); });
+      }, 15000, function (answer) { then(answer ? answer[0] : 'site', answer && answer[1], answer && answer[2]); });
     };
   }
   function final(result) { return result === 'ok' || result === 'used' || result === 'expired'; }
@@ -199,15 +225,15 @@
     var code = now.box.value.trim();
     if (!/^\S{1,24}$/.test(code)) return;
     var who = api.player;
-    listen(form)(function (result) {
+    listen(form)(function (result, said, amount) {
       if (who !== api.player) return;
       if (final(result)) return report(code, result);
-      /* A code that fails is of interest only when it is one of ours. Any other word stays here. */
-      if (result === 'fail') state().then(function (all) {
+      /* Any other answer is of interest only when the code is one of ours. Any other word stays here. */
+      if (result === 'fail' || result === 'deposit') state().then(function (all) {
         return own().then(function (mine) {
           function same(text) { return text.toLowerCase() === code.toLowerCase(); }
-          var personal = !!mine && mine.mine.some(function (one) { return same(one.code); });
-          if (personal || all.codes.concat(mine && mine.tests || []).some(same)) report(code, result);
+          var found = (mine ? mine.mine.map(function (one) { return one.code; }) : []).concat(all.codes, mine && mine.tests || []).filter(same)[0];
+          if (found) report(found, result, null, amount);
         });
       }).catch(function () {});
     });
@@ -217,20 +243,27 @@
 
   function redeem(code, personal, done) {
     /* Our own pop-up makes room for the website's one, and comes back with the answer. */
-    var cover = document.getElementById('kemerPromoOverlay'), hidden = cover && api.cover, pushed = false;
+    var cover = document.getElementById('kemerPromoOverlay'), hidden = cover && api.cover, pushed = false, from = location.pathname + location.search;
     if (hidden) api.cover('hide'); else if (cover) cover.click();
-    function end(result, said) {
-      if (!(final(result) ? hidden || personal : result === 'fail' && personal)) { if (hidden) api.cover('close'); return done(result, said); }
-      done(result, said);
+    function go(path) {
+      history.pushState(history.state, '', path);
+      dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+    }
+    function end(result, said, amount) {
+      var owing = result === 'deposit';
+      if (!(final(result) ? hidden || personal : owing || result === 'fail' && personal)) { if (hidden) api.cover('close'); return done(result, said); }
+      if (owing && !hidden) back = Date.now() + 2e4;
+      done(result, said, amount);
       setTimeout(function () {
         if (pushed && location.pathname === form.route) history.back();
         if (hidden) api.cover('show');
       }, 1100);
+      /* The website closes its form by itself after this answer, and then stands on the page that the form belongs to. The player goes back to the page with the promo. */
+      if (owing && pushed) until(function () { return location.pathname === form.route.replace(/\/popup\/.*$/, '') && location.pathname + location.search !== from; }, 3000, function (left) { if (left) go(from); });
     }
     if (!pair(form)) {
-      history.pushState(history.state, '', form.route);
       pushed = true;
-      dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+      go(form.route);
     }
     until(function () { return pair(form) || signIn(); }, 8000, function (found) {
       if (!found) return end('none');
@@ -249,19 +282,30 @@
 
   addEventListener('message', function (e) {
     var data = e.data;
-    if (!data || typeof data !== 'object' || !/^promo-(hello|redeem)$/.test(data.kemer) || !ours(e)) return;
+    if (!data || typeof data !== 'object' || !/^promo-(hello|redeem|cashier)$/.test(data.kemer)) return;
+    var place = ours(e), cover = document.getElementById('kemerPromoOverlay');
+    if (!place) return;
     function reply(message) { e.source.postMessage(message, home); }
     if (data.kemer === 'promo-hello') {
       if (frames.indexOf(e.source) < 0) frames.push(e.source);
       reply({ kemer: 'promo-here' });
+      /* The player is back from the website's form: the widget that has the answer comes into view. */
+      if (Date.now() < back && !(cover && cover.contains(place))) { back = 0; setTimeout(function () { place.scrollIntoView({ block: 'center' }); }, 400); }
       return introduce(e.source);
+    }
+    /* The player has pressed our button to the deposit page: it presses the one of the website. */
+    if (data.kemer === 'promo-cashier') {
+      var way = cashier();
+      if (way && cover && api.cover) api.cover('close');
+      return void (way && way.click());
     }
     if (older || busy || typeof data.id !== 'string' || typeof data.code !== 'string' || !/^\S{1,24}$/.test(data.code)) return;
     var personal = false;
     busy = true;
     reply({ kemer: 'promo-taken', id: data.id });
-    function done(result, said) {
+    function done(result, said, amount) {
       busy = false;
+      if (result === 'deposit') report(data.code, result, null, amount);
       reply({ kemer: 'promo-result', id: data.id, result: result, said: said || '' });
       if (final(result) || result === 'fail') report(data.code, result, e.source);
     }
