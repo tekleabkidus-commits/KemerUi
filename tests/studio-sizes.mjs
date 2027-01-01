@@ -1,5 +1,6 @@
 // The Size menu of every kind of section, used in the editor as people do.
 import assert from "node:assert/strict";
+import { devices, webkit } from "playwright";
 import { modules, node } from "../resources/js/model.ts";
 import {
     browser,
@@ -93,4 +94,92 @@ await run("sizes", async (passed, picture) => {
     for (const { style, type_key } of small.document.nodes)
         assert.ok(Object.keys(style?.size || {}).length >= 4, type_key);
     passed("every kind of section changes its size in the editor, and its smallest sizes are saved");
+
+    // On an iPhone the sizes lie over the lower half, and the section stays in sight.
+    const safari = await webkit.launch();
+    try {
+        const context = await safari.newContext({
+            ...devices["iPhone 14"],
+            storageState: await page.context().storageState(),
+        });
+        const phone = watch(await context.newPage());
+        small.document.nodes = [
+            node("hero"),
+            node("icon_navigation", "rail", "gentle_swing"),
+            node("promotion_collection"),
+            node("popup"),
+        ];
+        small.document.nodes[1].content.image_treatment = "full_image";
+        const fresh = await request(
+            page,
+            api + "pages/" + id + "/draft",
+            "PUT",
+            { name: small.name, slug: small.slug, document: small.document },
+            small.etag,
+        );
+        assert.equal(fresh.status, 200);
+        await phone.goto(page.url());
+        const panels = phone.getByRole("navigation", { name: "Editor panels" });
+        await panels.waitFor();
+        const sheet = phone.locator(".k-inspector");
+        for (const [i, { id: section, type_key: type }] of small.document.nodes.entries()) {
+            await button(panels, "Sections").tap();
+            await outline(phone).nth(i).getByRole("button").first().tap();
+            await button(panels, "This section").tap();
+            await sheet.getByRole("tab", { name: "Size" }).tap();
+            await sheet.getByText("Everything together").waitFor();
+            await phone.waitForTimeout(700);
+            const sight = await phone.evaluate((section) => {
+                const box = document.querySelector(`.k-frame section[id="${section}"]`);
+                const part = (box.querySelector(":scope > dialog[open]") || box).getBoundingClientRect();
+                const top = document.querySelector(".k-canvas").getBoundingClientRect().top;
+                const sheet = document.querySelector(".k-inspector").getBoundingClientRect().top;
+                const tabs = document.querySelector(".k-inspector [role=tablist]");
+                return {
+                    seen: Math.round(Math.min(part.bottom, sheet) - Math.max(part.top, top)),
+                    room: Math.round(sheet - top),
+                    high: Math.round(part.height),
+                    hidden: tabs.scrollWidth - tabs.clientWidth,
+                    wide: document.documentElement.scrollWidth - innerWidth,
+                };
+            }, section);
+            console.log("PHONE " + type + " " + JSON.stringify(sight));
+            await picture(phone, "size-phone-" + type);
+            assert.ok(sight.seen >= Math.min(sight.high, sight.room) * 0.8, type + " stays in sight");
+            assert.ok(sight.hidden <= 0 && sight.wide <= 0, type + " fits the phone");
+            await button(sheet, "Small").tap();
+            await phone.waitForTimeout(300);
+            await picture(phone, "size-phone-small-" + type);
+            if (type !== "icon_navigation") continue;
+            // A browser that ignores backface-visibility would show the back, mirrored.
+            const back = phone.locator(".k-frame .kd-nav-back").first();
+            assert.equal(await back.evaluate((el) => getComputedStyle(el).visibility), "hidden");
+            // Only for phones, by the number, a press and a pull on the picture.
+            const wide = () => phone.locator(".k-frame .kd-nav-stage").first().evaluate((el) => el.offsetWidth);
+            await button(sheet, "Back to normal size").tap();
+            await sheet.getByRole("checkbox", { name: /Same size on both/ }).uncheck();
+            const field = sheet.getByRole("textbox", { name: "Picture width", exact: true });
+            await field.fill("90");
+            await field.press("Enter");
+            assert.equal(await wide(), 90);
+            await button(sheet, "Larger: picture width").tap();
+            assert.equal(await wide(), 92);
+            await button(panels, "This section").tap();
+            const corner = await phone.locator(".k-pull.picture_width").boundingBox();
+            const [x, y] = [corner.x + corner.width / 2, corner.y + corner.height / 2];
+            await phone.mouse.move(x, y);
+            await phone.mouse.down();
+            await phone.mouse.move(x + 30, y + 20, { steps: 5 });
+            await phone.mouse.up();
+            assert.ok((await wide()) > 100, "pulled on the phone");
+            await picture(phone, "size-phone-pulled");
+        }
+        await phone.waitForTimeout(3000);
+        const mine = await read(page, api + "pages/" + id + "/draft");
+        const { size } = mine.document.nodes[1].style;
+        assert.ok(size.phone.picture_width > 100 && size.picture_width === undefined, JSON.stringify(size));
+    } finally {
+        await safari.close();
+    }
+    passed("sizes are changed on an iPhone with the section in sight, for the phone alone as well");
 });
