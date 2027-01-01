@@ -75,7 +75,7 @@ export const money = (sum: number) => Math.floor(sum).toLocaleString("en-US");
 const pictures: Record<string, string> = {
     jetx: "jetx",
     jetx3: "jetx3",
-    aviator: "aviator-still",
+    aviator: "aviator-name",
     aviatrix: "aviatrix",
     bingostar: "bingo-star-still",
     chickencrash: "crash-chicken-still",
