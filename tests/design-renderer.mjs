@@ -9,6 +9,9 @@ import { hasPresentation, presentation } from "../resources/js/design-renderer.t
 import { node, modules, label } from "../resources/js/model.ts";
 import { textRoles, textStyles } from "../resources/js/typography.ts";
 import { fastGames } from "../resources/js/bundled-icons.ts";
+import { boxAnimations, colorCard, colorDesigns, people, peopleFor, personPicture } from "../resources/js/promo-cards.ts";
+import { boxes, scene, sheet } from "../resources/js/promo-scenes.ts";
+import { kept } from "../resources/js/size.ts";
 import {
     designGroups,
     designFamilies,
@@ -16,6 +19,7 @@ import {
     moduleAnimations,
     promotionPresets,
     sampleSnapshot,
+    promotionItem,
 } from "../resources/js/starter-content.ts";
 
 const render = (draft, props = {}) =>
@@ -28,6 +32,11 @@ const render = (draft, props = {}) =>
         }),
     );
 
+test("the sizes a page knows are the limits of the catalogue", () => {
+    const { percent, px } = JSON.parse(fs.readFileSync("contracts/module_catalogue.json")).common_settings.style.size;
+    const limits = Object.entries({ ...percent, ...px }).map(([key, v]) => [key, [v.minimum, v.maximum]]);
+    assert.deepEqual(kept, Object.fromEntries(limits));
+});
 test("M03 keeps the supplied Fast Games order and artwork in every card design and layout", () => {
     const names = [
         "Zeppelin",
@@ -411,8 +420,8 @@ test("each requested promotion remains visible and has its bundled artwork", () 
         const people = design === "cutout" ? 3 : 0;
         for (const lang of ["en"]) {
             const html = render(draft, { lang });
-            assert.equal((html.match(/data-promotion=/g) || []).length, 13);
-            assert.equal((html.match(/class="kd-promo-atlas"/g) || []).length, 13 - people);
+            assert.equal((html.match(/data-promotion=/g) || []).length, 14);
+            assert.equal((html.match(/class="kd-promo-atlas"/g) || []).length, 14 - people);
             assert.equal((html.match(/kd-promo-figure/g) || []).length, people);
             for (const preset of promotionPresets) assert.ok(html.includes(preset.title));
             assert.ok(html.includes("first-promotions.webp"));
@@ -448,25 +457,82 @@ test("Paper Cut-out raises the three people above the card and keeps every other
     assert.ok(!render(draft).includes("cutouts/"));
 });
 
-test("Pocket Tiles presents all thirteen original cards once with each independent motion and numbered captions", () => {
+test("Pocket Tiles presents all fourteen original cards once with each independent motion and numbered captions", () => {
     const motions = designGroup("promotion_collection").animations;
     assert.equal(motions.length, 5);
     for (const { key } of motions) {
         const draft = node("promotion_collection", "cards_carousel", "pocket", key);
         for (const lang of ["en"]) {
             const html = render(draft, { lang });
-            assert.equal((html.match(/data-design="pocket"/g) || []).length, 13);
-            assert.equal((html.match(new RegExp(`data-motion="${key}"`, "g")) || []).length, 13);
-            assert.equal((html.match(/data-promotion=/g) || []).length, 13);
-            assert.equal((html.match(/class="kd-promo-index"/g) || []).length, 13);
-            assert.equal((html.match(/class="kd-promo-kicker"/g) || []).length, 13);
+            assert.equal((html.match(/data-design="pocket"/g) || []).length, 14);
+            assert.equal((html.match(new RegExp(`data-motion="${key}"`, "g")) || []).length, 14);
+            assert.equal((html.match(/data-promotion=/g) || []).length, 14);
+            assert.equal((html.match(/class="kd-promo-index"/g) || []).length, 14);
+            assert.equal((html.match(/class="kd-promo-kicker"/g) || []).length, 14);
             for (let i = 0; i < promotionPresets.length; i++) {
-                assert.ok(html.includes(`${String(i + 1).padStart(2, "0")} / 13`));
+                assert.ok(html.includes(`${String(i + 1).padStart(2, "0")} / 14`));
                 assert.ok(html.includes(promotionPresets[i].kicker));
             }
             assert.ok(!html.includes('aria-hidden="true" inert'));
         }
     }
+});
+
+test("the color designs show a person of this bonus on a drawn wall, and every card can choose its own", () => {
+    for (const design of colorDesigns) {
+        const draft = node("promotion_collection", "cards_carousel", design, "float");
+        draft.content.autoplay = false;
+        const html = render(draft);
+        assert.equal((html.match(/data-promotion=/g) || []).length, promotionPresets.length);
+        assert.equal((html.match(/kd-promo-person/g) || []).length, promotionPresets.length);
+        assert.equal((html.match(/kd-box /g) || []).length, promotionPresets.length);
+        // No sheet of pictures, and no picture at all before a card comes near.
+        assert.doesNotMatch(html, /promotions\.webp|cutouts\/|design-presets\/people/);
+        for (const preset of promotionPresets) {
+            const card = colorCard(promotionItem(preset), design);
+            assert.ok(peopleFor(preset.id).includes(card.person.group), preset.id);
+            assert.ok(html.includes(card.person.alt), preset.id);
+            assert.ok(card.box === "none" ? preset.id.startsWith("big-odds") : boxes.includes(card.box), preset.id);
+        }
+        const ids = [...html.matchAll(/<radialGradient id="([^"]+)"/g)].map((m) => m[1]);
+        assert.equal(new Set(ids).size, ids.length);
+        // A card can leave out the person and choose another box and word.
+        const look = { ...draft.content.items[0], person_preset: "none", box_animation: "score", box_word: { en: "<b>" } };
+        draft.content.items = [look];
+        const own = render(draft);
+        assert.ok(!own.includes("kd-promo-person"));
+        assert.ok(own.includes('data-box="score"'));
+        // A picture of one's own takes the place of the wall and the person.
+        draft.content.items = [{ ...promotionItem(promotionPresets[0]), image: { asset_id: "own", alt: { en: "Own" } } }];
+        const image = render(draft, { snapshot: { document: { nodes: [draft] }, media: { own: [{ file: "own.webp", width: 800, height: 800 }] } } });
+        assert.ok(image.includes("/media/own/own.webp"));
+        assert.ok(!image.includes("kd-promo-person"));
+    }
+});
+
+test("every moving box is drawn with the words of its card, and every person is a small picture", () => {
+    assert.deepEqual([...boxes].sort(), boxAnimations.map((b) => b.key).sort());
+    for (const kind of boxes) {
+        const html = scene({ kind, value: "1000%", unit: '"><img src=x>', word: "<script>", id: "a", W: 120, H: 96 });
+        assert.ok(html.length > 300, kind);
+        assert.doesNotMatch(html, /<script>|<img/);
+        assert.doesNotMatch(html, /undefined|NaN/);
+        for (const [, name] of html.matchAll(/animation:\s*([\w-]+)/g)) assert.ok(html.includes(`@keyframes ${name}{`), name);
+        for (const [, name] of html.matchAll(/--k:([\w-]+)/g)) assert.ok(sheet.includes(`@keyframes ${name}{`), name);
+    }
+    assert.ok(scene({ kind: "climb", value: "500%", unit: "", word: "", id: "a", W: 0, H: 0 }).includes("<b>300%</b><b>500%</b>"));
+    let all = 0;
+    const light = [0, 0];
+    for (const { id, width, height } of people) {
+        const { size } = fs.statSync(`public${personPicture(id)}`);
+        assert.ok(size < 24000, `${id} ${size}`);
+        assert.ok(width > 250 && height > 500);
+        all += size;
+        // What nearly every phone gets instead.
+        for (const small of [false, true]) light[+small] += fs.statSync(`public${personPicture(id, "avif", small)}`).size;
+    }
+    assert.ok(all / people.length < 16500);
+    assert.ok(light[0] / people.length < 8500 && light[1] / people.length < 7500, `${light}`);
 });
 
 test("Pocket Tiles numbering follows visible promotions and per-card design overrides remain independent", () => {
@@ -576,14 +642,14 @@ test("auto rails keep one original actionable card set without inert duplicates"
     const draft = node("promotion_collection", "cards_carousel", "neon", "slide");
     draft.content.autoplay = true;
     const html = render(draft);
-    assert.equal((html.match(/role="listitem"/g) || []).length, 13);
-    assert.equal((html.match(/data-promotion=/g) || []).length, 13);
+    assert.equal((html.match(/role="listitem"/g) || []).length, 14);
+    assert.equal((html.match(/data-promotion=/g) || []).length, 14);
     assert.ok(!html.includes("kd-duplicate"));
     assert.ok(!html.includes("inert"));
     assert.ok(html.includes("Pause"));
     const live = render(draft, { select: undefined });
-    assert.doesNotMatch(live, /kd-controls|data-kd-play|Pause|13 cards/);
-    assert.equal((live.match(/data-promotion=/g) || []).length, 13);
+    assert.doesNotMatch(live, /kd-controls|data-kd-play|Pause|14 cards/);
+    assert.equal((live.match(/data-promotion=/g) || []).length, 14);
 });
 
 test("countdown motion has real current and prior digit layers and a stable deadline", () => {

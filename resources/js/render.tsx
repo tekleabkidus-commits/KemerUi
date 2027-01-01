@@ -28,9 +28,9 @@ import {
     type CSSProperties,
     type ReactNode,
 } from "react";
-import { UNLINKED, type Data } from "./model";
+import type { Data } from "./model";
+import { UNLINKED } from "./unlinked";
 import { navigationSize, shapeOf, sizeAttributes, sizesOf } from "./size";
-import QRCode from "qrcode";
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
     (!x.ends_at || Date.parse(x.ends_at) > now);
@@ -2536,8 +2536,12 @@ function Block({ n, ctx }: Data) {
 function Qr({ url }: Data) {
     const canvas = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
-        if (url && canvas.current)
-            QRCode.toCanvas(canvas.current, url, { width: 162 });
+        // Few pages show a code, so only they fetch what draws it.
+        if (url)
+            void import("qrcode").then(
+                ({ default: code }) =>
+                    canvas.current && code.toCanvas(canvas.current, url, { width: 162 }),
+            );
     }, [url]);
     return url ? (
         <canvas ref={canvas} aria-label="QR" style={{ maxWidth: "100%" }} />

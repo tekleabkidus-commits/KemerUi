@@ -1,4 +1,3 @@
-import catalogue from "../../contracts/module_catalogue.json";
 import { activeBanner } from "./banner-options";
 import { bundledIcon } from "./bundled-icons";
 import { presentation } from "./design-renderer";
@@ -10,8 +9,20 @@ import { zoomOf } from "./rail-drag";
  * chose: everything else stays as its design has it. Phones follow the same
  * sizes until they get their own.
  */
-const { percent, px } = catalogue.common_settings.style.size;
-const kept: Record<string, { minimum: number; maximum: number }> = { ...percent, ...px };
+/** What a section may keep, as in the catalogue, which is too heavy for a phone. */
+export const kept: Record<string, [number, number]> = {
+    all: [50, 200],
+    text: [50, 200],
+    icons: [50, 200],
+    box_width: [30, 100],
+    box_space: [0, 400],
+    box_side: [0, 400],
+    gap: [0, 160],
+    card_width: [30, 1600],
+    picture_width: [20, 800],
+    picture_height: [12, 1600],
+    name: [4, 80],
+};
 /** What the menu offers, in pixels on the screen and in percent. */
 const offered: Record<string, [number, number]> = {
     all: [50, 200],
@@ -45,7 +56,7 @@ export function withSizes(n: Data, band: string, change: Sizes): Data {
     for (const key of Object.keys(next)) {
         if (next[key] == null || next[key] === false) delete next[key];
         // Whatever the menu sends can be saved: it never ends in an error.
-        else if (kept[key]) next[key] = clamp(next[key], kept[key].minimum, kept[key].maximum);
+        else if (kept[key]) next[key] = clamp(next[key], ...kept[key]);
     }
     const size: Sizes = own ? { ...old, phone: next } : next;
     return { ...n, style: Object.keys(size).length ? { ...style, size } : style };
@@ -319,7 +330,7 @@ export function measureSizes(section: HTMLElement, n: Data, band: string): Recor
         30,
         popup ? 94 : 100,
     );
-    found.box_width.low = kept.box_width.minimum;
+    found.box_width.low = kept.box_width[0];
     found.box_width.now = Math.max(found.box_width.low, found.box_width.now);
     // Words on a picture stay in its middle: the height of the picture says it all.
     if (!cover) add("box_space", number(look.paddingTop));

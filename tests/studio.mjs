@@ -249,8 +249,8 @@ test("promotion design controls expose Pocket Tiles for module defaults and indi
     assert.equal(updatedModule.design_preset, "pocket");
     assert.equal(updatedModule.animation_style, "cascade");
     assert.deepEqual(updatedModule.items, original.content.items);
-    assert.equal(updatedModule.items.length, 13);
-    assert.equal(new Set(updatedModule.items.map((item) => item.artwork_preset)).size, 13);
+    assert.equal(updatedModule.items.length, 14);
+    assert.equal(new Set(updatedModule.items.map((item) => item.artwork_preset)).size, 14);
 
     let updatedCard;
     const cardFields = family.fields.find((field) => field.key === "items").item_fields;
