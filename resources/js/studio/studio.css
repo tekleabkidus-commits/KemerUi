@@ -2565,17 +2565,6 @@ body {
         padding: 18px 18px 60px;
         border-left: 1px solid var(--edge);
     }
-    /* All six menus of a section beside each other, without scrolling. */
-    .k-inspector .k-tabs {
-        gap: 0;
-        width: 100%;
-    }
-    .k-inspector .k-tabs button {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 0 3px;
-        font-size: 13px;
-    }
     .k-inspector-head {
         margin-bottom: 14px;
     }
@@ -2586,11 +2575,15 @@ body {
     .k-inspector .k-tabs {
         width: 100%;
     }
+    /* All six menus of a section stand beside each other, without scrolling. */
+    .k-workspace > .k-inspector .k-tabs {
+        gap: 0;
+    }
     .k-workspace > .k-inspector .k-tabs button {
-        flex: 1;
+        flex: 1 1 auto;
         justify-content: center;
-        padding: 0 8px;
-        font-size: 13.5px;
+        padding: 0 3px;
+        font-size: 13px;
     }
     .k-record {
         width: 100%;
