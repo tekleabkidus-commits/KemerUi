@@ -690,6 +690,9 @@ html[data-embedded]::-webkit-scrollbar {
 .cms .game-art {
     display: contents;
 }
+.cms .game-art source {
+    display: none;
+}
 /* Fast Games uses both square and landscape source images. */
 .cms .game-icon {
     display: block;
@@ -707,6 +710,10 @@ html[data-embedded]::-webkit-scrollbar {
 }
 .cms .icon_navigation.grid .tile:has(.game-icon) :is(a, button) {
     justify-content: flex-start;
+}
+/* A long name stays below its picture, as the short ones do. */
+.cms .icon_navigation.pill .tile:has(.game-icon) :is(a, button) {
+    flex-flow: column;
 }
 .cms .icon_navigation .tile:has(.game-icon) [aria-hidden="true"] {
     max-width: 100%;

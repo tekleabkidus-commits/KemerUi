@@ -23,7 +23,7 @@
   "game_aviator": {
     "name": "Aviator",
     "src": "/design-presets/fast-games/aviator.gif",
-    "still": "/design-presets/fast-games/aviator-still.webp"
+    "still": "/design-presets/fast-games/aviator-name-still.webp"
   },
   "game_fast_keno": {
     "name": "Fast Keno",

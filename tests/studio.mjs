@@ -210,7 +210,7 @@ test("Studio can find Fast Games and pick any of the 33 icons on an existing nav
     const html = renderToStaticMarkup(fields);
     assert.equal((html.match(/<option value="game_/g) || []).length, 33);
     assert.match(html, /value="game_aviator" selected="">Fast Games · 3. Aviator/);
-    assert.match(html, /aviator-still.webp/);
+    assert.match(html, /aviator-name-still.webp/);
     assert.match(html, /value="game_live_sport">Fast Games · 2. Live Sport/);
     assert.match(html, /<option value="heart"/);
 });

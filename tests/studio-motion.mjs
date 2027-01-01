@@ -161,6 +161,8 @@ try {
             module.variant = "text_only";
             delete module.content.image;
         }
+        // The date of the sample has passed.
+        if (file === "M14_countdown") module.content.ends_at = "2099-01-01T00:00:00Z";
         module.style = { ...module.style, backdrop: name };
         html = fixture("none", {
             default_locale: "en",

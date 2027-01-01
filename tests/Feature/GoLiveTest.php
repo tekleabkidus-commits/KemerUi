@@ -99,7 +99,7 @@ class GoLiveTest extends BrandCase
         $item->game_picture = 'game_fruity_wilds';
         $path = $this->make('pages', $page);
         $this->publish($path, ['unlinked' => true])->assertOk()->assertJsonPath('status', 'published');
-        $this->get('/p/'.basename($path))->assertOk()->assertSee('fruity-wilds.webp')->assertDontSee('00000000-0000-4000-8000-000000000000');
+        $this->get('/p/'.basename($path))->assertOk()->assertSee('game_fruity_wilds')->assertDontSee('00000000-0000-4000-8000-000000000000');
 
         // Only a picture from the list counts, and a game without any still needs one.
         $item->game_picture = 'game_not_in_the_list';

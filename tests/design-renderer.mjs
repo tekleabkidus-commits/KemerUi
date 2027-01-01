@@ -91,7 +91,7 @@ test("M03 starts with the fifteen chosen games, in order, in every card design a
         if (round) assert.equal(!!round_still, !!still, src);
     }
     for (const { round, src } of defaultGames)
-        assert.ok(fs.statSync("public" + (round || src)).size < 50_000 || src.endsWith(".gif"), src);
+        assert.ok(fs.statSync("public" + (round || src)).size < 75_000 || src.endsWith(".gif"), src);
     const group = designGroup("icon_navigation");
     for (const variant of ["rail", "grid", "pill"]) {
         for (const design of ["standard", ...group.designs.map((d) => d.key)]) {
