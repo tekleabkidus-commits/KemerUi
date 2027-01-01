@@ -1,3 +1,4 @@
+import { boxAnimations, colorCard, colorDesigns, people, peopleFor, personPicture } from "./promo-cards";
 import { RichBody } from "./rich-body";
 import { bundledIcon, fastGames, glyphKeys } from "./bundled-icons";
 import { LinkField } from "./links";
@@ -116,6 +117,60 @@ function SlideInterval({ field, value, change, flow }: Data) {
     );
 }
 
+/** The color designs have a person and a moving box. The other designs do not show these. */
+const cardFields = ["person_preset", "box_animation", "box_word"];
+const cardDesign = (node: Data, item: Data) =>
+    item.design_preset ?? node?.content?.design_preset ?? "standard";
+
+/** The people made for this bonus come first. Any other person can be chosen as well. */
+function PersonField({ title, path, value, chosen, artwork, change }: Data) {
+    const groups = peopleFor(artwork);
+    const first = people.filter((p) => groups.includes(p.group));
+    const others = people.filter((p) => !groups.includes(p.group));
+    const tiles = (list: Data[]) => (
+        <div className="k-people">
+            {list.map((p) => (
+                <button
+                    key={p.id}
+                    type="button"
+                    title={p.name}
+                    aria-label={p.name}
+                    aria-pressed={chosen === p.id}
+                    data-person={p.id}
+                    onClick={() => change(p.id)}
+                >
+                    <img
+                        src={personPicture(p.id)}
+                        alt=""
+                        width={p.width}
+                        height={p.height}
+                        loading="lazy"
+                    />
+                </button>
+            ))}
+        </div>
+    );
+    return (
+        <fieldset data-field={path}>
+            <legend>{title}</legend>
+            {tiles(first)}
+            <details>
+                <summary>All other people · {others.length}</summary>
+                {tiles(others)}
+            </details>
+            <div className="k-inline">
+                <button type="button" disabled={value === undefined} onClick={() => change(undefined)}>
+                    Use the design’s own
+                </button>
+                <button type="button" aria-pressed={value === "none"} onClick={() => change("none")}>
+                    No person
+                </button>
+            </div>
+            <small>An uploaded image takes the place of the person and the drawn background.</small>
+        </fieldset>
+    );
+}
+
 function PromotionPresetTools({ items, change, max = 30 }: Data) {
     const [selected, choose] = useState(promotionPresets[0].id);
     return (
@@ -152,7 +207,7 @@ function PromotionPresetTools({ items, change, max = 30 }: Data) {
                         ])
                     }
                 >
-                    Add all 13 samples
+                    Add all {promotionPresets.length} samples
                 </button>
             </div>
             <small>
@@ -223,6 +278,11 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         let control;
         if (k === "id") return null;
         if (f.when && !f.when(v)) return null;
+        const onCard = prefix && ctx.node?.type_key === "promotion_collection";
+        const design = onCard && cardDesign(ctx.node, v);
+        if (onCard && cardFields.includes(k) && !colorDesigns.includes(design)) return null;
+        // Only some boxes show a word of their own.
+        if (onCard && k === "box_word" && !colorCard(v, design).word) return null;
         if (
             (navigation || ctx.node?.content?.banner_mode) &&
             prefix &&
@@ -406,7 +466,9 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         } else if (t === "localized_string") {
             control = (
                 <label>
-                    {title}
+                    {k === "box_word"
+                        ? `Word in the animation (${colorCard(v, design || "").word} when empty)`
+                        : title}
                     <textarea
                         maxLength={f.limits?.max_chars}
                         value={x?.[lang] ?? ""}
@@ -805,6 +867,38 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     <small>
                         Your uploaded image takes precedence over sample
                         artwork.
+                    </small>
+                </>
+            );
+        } else if (onCard && k === "person_preset") {
+            control = (
+                <PersonField
+                    title="Person"
+                    path={path}
+                    value={x}
+                    chosen={colorCard(v, design).person?.id}
+                    artwork={v.artwork_preset}
+                    change={change}
+                />
+            );
+        } else if (onCard && k === "box_animation") {
+            const own = colorCard({ ...v, box_animation: undefined }, design).box;
+            control = (
+                <>
+                    <Select
+                        title="Animation in the box"
+                        path={path}
+                        value={x}
+                        emptyLabel={`Same as the bonus (${boxAnimations.find((b) => b.key === own)?.label || "words only"})`}
+                        items={[
+                            ...boxAnimations.map((b) => ({ id: b.key, name: b.label })),
+                            { id: "none", name: "No animation, words only" },
+                        ]}
+                        onChange={(value: string) => change(value || undefined)}
+                    />
+                    <small>
+                        It plays in the small box, then the words of the card appear. The numbers
+                        in it are samples.
                     </small>
                 </>
             );

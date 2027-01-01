@@ -1,0 +1,915 @@
+/* The moving boxes of the color cards: see resources/js/promo-scenes.ts. Loaded
+   with it, only for a card in view. */
+.cms .kd-box {
+    --air: 30px;
+    --rim: 13px;
+}
+.cms .kd-box .kx {
+    display: contents;
+    font-style: normal;
+}
+.cms .kd-box .kx :is(i, b, s, u, em) {
+    font-style: normal;
+}
+.cms .kd-box.kd-box-crate > * {
+    position: relative;
+}
+.cms .kd-box .kx > svg,
+.cms .kd-box .kx-air,
+.cms .kd-box .kx-fog {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.cms .kd-box .kx > svg {
+    overflow: visible;
+}
+.cms .kd-box .kx-back0 {
+    z-index: -4;
+}
+.cms .kd-box .kx-air {
+    z-index: -3;
+    top: calc(0px - var(--air));
+    height: auto;
+    overflow: hidden;
+    border-radius: 0 0 8px 8px;
+}
+.cms .kd-box .kx-glass {
+    z-index: -1;
+}
+.cms .kd-box .kx-fog {
+    z-index: -2;
+    top: var(--rim);
+    height: auto;
+    background: #0d2036;
+    opacity: 0.86;
+    border-radius: 0 0 8px 8px;
+}
+.cms .kd-box .kx-air i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    background: 0/100% 100% no-repeat;
+    transform-origin: 50% 100%;
+}
+.cms .kd-box[data-run] .kx-pile {
+    animation: kx-bx-out var(--T) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-fog {
+    animation: kx-bx-fog var(--T) linear both infinite;
+}
+.cms .kd-box.kd-box-crate[data-run] strong {
+    animation: kx-bx-big var(--T) linear both infinite;
+}
+.cms .kd-box.kd-box-crate[data-run] > span {
+    animation: kx-bx-small var(--T) linear both infinite;
+}
+.cms .kd-box .kx-pile {
+    position: absolute;
+    inset: 0;
+}
+@keyframes kx-bx-out {
+    0%,
+    92% {
+        transform: none;
+        animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+    }
+    96.5%,
+    to {
+        transform: translateY(112%);
+    }
+}
+@keyframes kx-bx-fog {
+    0%,
+    36% {
+        opacity: 0;
+    }
+    39%,
+    91% {
+        opacity: 0.86;
+    }
+    93%,
+    to {
+        opacity: 0;
+    }
+}
+@keyframes kx-bx-big {
+    0%,
+    36.5% {
+        opacity: 0;
+        transform: scale(0.4);
+        animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+    39.5% {
+        opacity: 1;
+        transform: scale(1.13);
+    }
+    41%,
+    91% {
+        opacity: 1;
+        transform: none;
+    }
+    93%,
+    to {
+        opacity: 0;
+        transform: none;
+    }
+}
+@keyframes kx-bx-small {
+    0%,
+    39% {
+        opacity: 0;
+        transform: translateY(7px);
+        animation-timing-function: ease-out;
+    }
+    42%,
+    91% {
+        opacity: 1;
+        transform: none;
+    }
+    93%,
+    to {
+        opacity: 0;
+        transform: none;
+    }
+}
+/* the scoreboard, seen from the front */
+.cms .kd-box .kx-board,
+.cms .kd-box .kx-won {
+    position: absolute;
+    inset: 0;
+    display: none;
+    opacity: 0;
+}
+.cms .kd-box[data-run] .kx-board,
+.cms .kd-box[data-run] .kx-won {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.cms .kd-box .kx-board {
+    gap: 7px;
+    padding-bottom: 9px;
+}
+.cms .kd-box .kx-tile {
+    position: relative;
+    width: 35px;
+    height: 44px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: linear-gradient(#071525 50%, #0d2136 50%);
+    box-shadow: inset 0 0 0 1.2px #d7ecff3d;
+    color: #fff;
+    font-weight: 800;
+    font-size: 37px;
+    line-height: 44px;
+    text-align: center;
+    font-style: normal;
+}
+.cms .kd-box .kx-tile b {
+    display: block;
+}
+.cms .kd-box .kx-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+}
+.cms .kd-box .kx-tile.kx-us::after {
+    box-shadow: inset 0 0 0 2.4px #ffcf33;
+    background: #ffcf3326;
+}
+.cms .kd-box .kx-tile.kx-them::after {
+    box-shadow: inset 0 0 0 2.4px #ff6b6b;
+    background: #ff6b6b30;
+}
+.cms .kd-box .kx-dash {
+    width: 8px;
+    height: 4px;
+    border-radius: 2px;
+    background: #d7ecff;
+}
+.cms .kd-box .kx-time {
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    bottom: 7px;
+    height: 4px;
+    border-radius: 2px;
+    background: #d7ecff33;
+    overflow: hidden;
+}
+.cms .kd-box .kx-time b {
+    position: absolute;
+    inset: 0;
+    background: #ffcf33;
+    border-radius: inherit;
+    transform-origin: 0 50%;
+}
+.cms .kd-box .kx-won {
+    flex-direction: column;
+    gap: 2px;
+    background: radial-gradient(circle at 50% 42%, #ffe37a, #ffc21f 62%, #f0a400);
+    color: #2b1500;
+    font-style: normal;
+    font-weight: 800;
+    text-align: center;
+}
+.cms .kd-box .kx-won b {
+    font-size: 37px;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+}
+.cms .kd-box .kx-won b.kx-m {
+    font-size: 25px;
+}
+.cms .kd-box .kx-won b.kx-l {
+    font-size: 17px;
+}
+.cms .kd-box .kx-won em {
+    font-style: normal;
+    font-size: 14px;
+    line-height: 1.2;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+.cms .kd-box[data-run] .kx-board {
+    animation: kx-sc-board var(--S) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-us .kx-roll {
+    animation: kx-sc-us var(--S) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-them .kx-roll {
+    animation: kx-sc-them var(--S) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-us::after {
+    animation: kx-sc-gold var(--S) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-them::after {
+    animation: kx-sc-red var(--S) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-time b {
+    animation: kx-sc-time var(--S) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-won {
+    animation: kx-sc-won var(--S) linear both infinite;
+}
+.cms .kd-box.kd-box-score[data-run] strong {
+    animation: kx-sc-big var(--S) linear both infinite;
+}
+.cms .kd-box.kd-box-score[data-run] > span {
+    animation: kx-sc-small var(--S) linear both infinite;
+}
+/* edit your bet: a LIVE light, a running bet that gets changed, then the words */
+.cms .kd-box.kd-box-edit :is(.kx-live, .kx-slip, .kx-hand) {
+    position: absolute;
+    opacity: 0;
+    font-style: normal;
+    display: none;
+}
+.cms .kd-box[data-run] :is(.kx-live, .kx-hand) {
+    display: flex;
+}
+.cms .kd-box[data-run] .kx-slip {
+    display: block;
+}
+.cms .kd-box .kx-live {
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 25px;
+    letter-spacing: -0.01em;
+    transform-origin: 0 0;
+}
+.cms .kd-box .kx-live.kx-m {
+    font-size: 20px;
+}
+.cms .kd-box .kx-live.kx-l {
+    font-size: 15px;
+}
+.cms .kd-box .kx-lamp {
+    position: relative;
+    flex: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #2bea76;
+}
+.cms .kd-box .kx-lamp::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid #2bea76;
+    opacity: 0;
+}
+.cms .kd-box .kx-slip {
+    left: 7px;
+    right: 7px;
+    top: 27px;
+    bottom: 7px;
+    background: #f6f9ff;
+    color: #152537;
+    border-radius: 7px;
+    font-weight: 800;
+}
+.cms .kd-box .kx-teams {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    line-height: 1;
+    position: absolute;
+    inset: 4px 0 auto;
+}
+.cms .kd-box .kx-teams u {
+    text-decoration: none;
+    background: #152537;
+    color: #fff;
+    border-radius: 3px;
+    padding: 2px 5px 2.5px;
+}
+.cms .kd-box .kx-picks {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 5px;
+    height: 25px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+}
+.cms .kd-box .kx-picks b {
+    position: relative;
+    border-radius: 5px;
+    background: #dbe5f2;
+    font-size: 16px;
+    line-height: 25px;
+    text-align: center;
+}
+.cms .kd-box .kx-picks b s {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #00a651;
+    color: #fff;
+    text-decoration: none;
+    opacity: 0;
+}
+.cms .kd-box .kx-sums {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    padding: 3px 6px;
+}
+.cms .kd-box .kx-sums > b {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 16.5px;
+    line-height: 24px;
+    letter-spacing: -0.03em;
+}
+.cms .kd-box .kx-sums svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+}
+.cms .kd-box .kx-sums .kx-n {
+    height: 24px;
+    overflow: hidden;
+    flex: 1;
+}
+.cms .kd-box .kx-sums .kx-n b {
+    display: block;
+}
+.cms .kd-box .kx-sums > b + b {
+    border-top: 1.5px dashed #b9c8da;
+    color: #00803e;
+    font-size: 16px;
+}
+.cms .kd-box .kx-plus {
+    flex: none;
+    width: 21px;
+    height: 20px;
+    border-radius: 5px;
+    background: #00a651;
+    color: #fff;
+    text-align: center;
+    line-height: 19px;
+    font-size: 18px;
+}
+.cms .kd-box .kx-hand {
+    left: 0;
+    top: 0;
+    width: 24px;
+    height: 27px;
+}
+.cms .kd-box .kx-hand svg {
+    width: 100%;
+    height: 100%;
+}
+.cms .kd-box[data-run] .kx-live {
+    animation: kx-ed-live var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-lamp {
+    animation: kx-ed-lamp var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-lamp::before {
+    animation: kx-ed-ring var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-slip {
+    animation: kx-ed-slip var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-p1 {
+    animation: kx-ed-p1 var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-p2 {
+    animation: kx-ed-p2 var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-hand.kx-h1 {
+    animation: kx-ed-h1 var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-hand.kx-h2 {
+    animation: kx-ed-h2 var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-n .kx-roll {
+    animation: kx-ed-roll var(--E) linear both infinite;
+}
+.cms .kd-box[data-run] .kx-plus {
+    animation: kx-ed-plus var(--E) linear both infinite;
+}
+.cms .kd-box.kd-box-edit[data-run] strong {
+    animation: kx-ed-big var(--E) linear both infinite;
+}
+.cms .kd-box.kd-box-edit[data-run] > span {
+    animation: kx-ed-small var(--E) linear both infinite;
+}
+/* cash out, and three ways to take half */
+.cms .kd-box.kd-box-money2 .kx-scene {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 110px;
+    height: 90px;
+    margin: -45px 0 0 -55px;
+    opacity: 0;
+    display: none;
+    font-style: normal;
+}
+.cms .kd-box[data-run] .kx-scene {
+    display: block;
+    animation: kx-mo-scene var(--E) linear both infinite;
+}
+.cms .kd-box.kd-box-money2[data-run] strong {
+    animation: kx-ed-big var(--E) linear both infinite;
+}
+.cms .kd-box.kd-box-money2[data-run] > span {
+    animation: kx-ed-small var(--E) linear both infinite;
+}
+.cms .kd-box .kx-scene * {
+    position: absolute;
+    box-sizing: border-box;
+}
+.cms .kd-box .kx-scene .kx-roll,
+.cms .kd-box .kx-scene .kx-roll b {
+    position: static;
+    display: block;
+}
+.cms .kd-box[data-run] .kx-scene .kx-lamp {
+    animation: kx-ed-lamp var(--E) linear both infinite;
+}
+.cms .kd-box .kx-lab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 17px;
+    border-radius: 9px;
+    background: #ffcf33;
+    color: #2b1500;
+    font-weight: 800;
+    font-size: 11.5px;
+    line-height: 1;
+    white-space: nowrap;
+    padding: 0 7px;
+}
+.cms .kd-box .kx-lab * {
+    position: static;
+}
+.cms .kd-box .kx-lab.kx-s {
+    font-size: 9px;
+    padding: 0 4px;
+}
+.cms .kd-box .kx-still-on {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 17px;
+    border-radius: 9px;
+    background: #0b6b3a;
+    width: 30px;
+}
+.cms .kd-box .kx-still-on .kx-lamp {
+    position: relative;
+    width: 9px;
+    height: 9px;
+}
+/* cash out */
+.cms .kd-box .kx-sum {
+    left: 5px;
+    right: 25px;
+    top: 7px;
+    height: 36px;
+    overflow: hidden;
+    color: #fff;
+    font-weight: 800;
+    font-size: 33px;
+    line-height: 36px;
+    letter-spacing: -0.04em;
+    text-align: center;
+}
+.cms .kd-box .kx-up {
+    left: 86px;
+    top: 14px;
+    width: 18px;
+    height: 20px;
+}
+.cms .kd-box .kx-btn {
+    left: 7px;
+    right: 7px;
+    bottom: 8px;
+    height: 30px;
+    border-radius: 8px;
+    background: #00b558;
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    line-height: 30px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    box-shadow: inset 0 -3px 0 #007a3b;
+}
+.cms .kd-box .kx-btn.kx-m {
+    font-size: 12px;
+}
+.cms .kd-box .kx-btn.kx-l {
+    font-size: 9px;
+}
+.cms .kd-box .kx-scene .kx-hand {
+    width: 24px;
+    height: 27px;
+    opacity: 1;
+}
+.cms .kd-box .kx-paid {
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, #ffe37a, #ffc21f 62%, #f0a400);
+}
+.cms .kd-box .kx-paid .kx-sum {
+    color: #2b1500;
+    top: 5px;
+}
+.cms .kd-box .kx-paid svg {
+    left: 84px;
+    top: 12px;
+    width: 20px;
+    height: 18px;
+}
+.cms .kd-box .kx-bn {
+    width: 36px;
+    height: 15px;
+    background: var(--b0) 0/100% 100%;
+}
+/* 1: the note is cut in half */
+.cms .kd-box .kx-half {
+    top: 16px;
+    width: 42px;
+    height: 42px;
+    overflow: hidden;
+    transform-origin: 50% 60%;
+}
+.cms .kd-box .kx-half::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 84px;
+    height: 42px;
+    background: var(--n0) 0/100% 100%;
+}
+.cms .kd-box .kx-ha {
+    left: 13px;
+}
+.cms .kd-box .kx-ha::before {
+    left: 0;
+}
+.cms .kd-box .kx-hb {
+    left: 55px;
+}
+.cms .kd-box .kx-hb::before {
+    left: -42px;
+}
+.cms .kd-box .kx-cutline {
+    left: 54px;
+    top: 10px;
+    height: 54px;
+    border-left: 2.4px dashed #ffcf33;
+    transform-origin: 50% 100%;
+}
+.cms .kd-box .kx-scis {
+    left: 42px;
+    top: 58px;
+    width: 26px;
+    height: 30px;
+}
+.cms .kd-box .kx-scis svg {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+/* 2: half of the pile moves over */
+.cms .kd-box .kx-tray {
+    bottom: 20px;
+    width: 46px;
+    height: 4px;
+    border-radius: 2px;
+    background: #8fb0cf;
+}
+/* 3: the slider stops at half */
+.cms .kd-box .kx-coin2 {
+    left: 8px;
+    top: 9px;
+    width: 42px;
+    height: 42px;
+}
+.cms .kd-box .kx-coin2 i {
+    top: 0;
+    width: 21px;
+    height: 42px;
+    overflow: hidden;
+}
+.cms .kd-box .kx-coin2 i::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        #ffd75a 0 40%,
+        #c98a12 41% 47%,
+        #ffc933 48% 88%,
+        #8a5406 89%
+    );
+}
+.cms .kd-box .kx-coin2 .kx-l {
+    left: 0;
+}
+.cms .kd-box .kx-coin2 .kx-l::before {
+    left: 0;
+}
+.cms .kd-box .kx-coin2 .kx-r {
+    left: 21px;
+}
+.cms .kd-box .kx-coin2 .kx-r::before {
+    left: -21px;
+}
+.cms .kd-box .kx-pc {
+    left: 57px;
+    top: 8px;
+    width: 50px;
+    height: 30px;
+    overflow: hidden;
+    color: #fff;
+    font-weight: 800;
+    font-size: 21px;
+    line-height: 30px;
+    letter-spacing: -0.04em;
+    text-align: center;
+}
+.cms .kd-box .kx-track2 {
+    left: 9px;
+    right: 9px;
+    top: 70px;
+    height: 8px;
+    border-radius: 4px;
+    background: #35506d;
+}
+.cms .kd-box .kx-track2 b {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 46px;
+    border-radius: 4px;
+    background: #ffcf33;
+    transform-origin: 0 50%;
+}
+.cms .kd-box .kx-knob {
+    left: 0;
+    top: 65px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px #0007;
+}
+.cms .kd-box[data-run] .kx-k1 {
+    animation: var(--k) var(--E) linear both infinite;
+}
+.cms .kd-box .kx-scene,
+.cms .kd-box .kx-scene i {
+    font-style: normal;
+}
+/* accumulator: every pick is a step up, and the bonus climbs with it */
+.cms .kd-box .kx-pct {
+    left: 0;
+    right: 0;
+    top: 1px;
+    height: 34px;
+    overflow: hidden;
+    color: #fff;
+    font-weight: 800;
+    font-size: 29px;
+    line-height: 34px;
+    letter-spacing: -0.045em;
+    text-align: center;
+}
+.cms .kd-box .kx-pct.kx-l {
+    font-size: 21px;
+}
+.cms .kd-box .kx-step {
+    bottom: 4px;
+    width: 16px;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(#ffdb5c, #f0a400);
+    transform-origin: 50% 100%;
+}
+.cms .kd-box .kx-pickc {
+    width: 16px;
+    height: 15px;
+    border-radius: 4px;
+    background: #f6f9ff;
+    color: #152537;
+    font-weight: 800;
+    font-size: 11px;
+    line-height: 15px;
+    text-align: center;
+}
+.cms .kd-box .kx-pickc::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: -2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #00b558;
+    box-shadow: 0 0 0 1.2px #fff;
+}
+/* five more boxes */
+.cms .kd-box.kd-box-inset .kx-scene {
+    scale: 0.92;
+}
+.cms .kd-box .kx-lp {
+    top: 8px;
+    width: 18px;
+    height: 20px;
+    border-radius: 5px;
+    background: #f6f9ff;
+}
+.cms .kd-box .kx-lp svg {
+    left: 3px;
+    top: 5px;
+    width: 12px;
+    height: 10px;
+}
+.cms .kd-box .kx-lp.kx-bad {
+    background: #ff3b4e;
+}
+.cms .kd-box .kx-lp.kx-bad svg {
+    left: 4px;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+}
+.cms .kd-box .kx-again {
+    left: 3px;
+    top: 36px;
+    width: 42px;
+    height: 46px;
+}
+.cms .kd-box .kx-pk {
+    left: 3px;
+    top: 8px;
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+    background: #f6f9ff;
+    color: #152537;
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 27px;
+    text-align: center;
+}
+.cms .kd-box .kx-odd {
+    height: 34px;
+    overflow: hidden;
+    font-weight: 800;
+    font-size: 28px;
+    line-height: 34px;
+    letter-spacing: -0.045em;
+    color: #fff;
+}
+.cms .kd-box .kx-was {
+    color: #a9bdd4;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1;
+    text-decoration: line-through;
+    text-decoration-color: #ff5a6a;
+    text-decoration-thickness: 2px;
+}
+.cms .kd-box .kx-chev {
+    width: 22px;
+    height: 13px;
+}
+.cms .kd-box .kx-pz {
+    top: 8px;
+    width: 42px;
+    height: 30px;
+}
+.cms .kd-box .kx-pz svg {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.cms .kd-box .kx-pz b {
+    left: 0;
+    width: 34px;
+    top: 0;
+    line-height: 30px;
+    text-align: center;
+    color: #152537;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.03em;
+}
+.cms .kd-box .kx-ring {
+    left: 0;
+    right: 0;
+    top: 5px;
+    height: 36px;
+    border: 2.4px solid #2bea76;
+    border-radius: 8px;
+}
+.cms .kd-box .kx-xx {
+    left: 0;
+    right: 0;
+    bottom: 6px;
+}
+.cms .kd-box .kx-xx .kx-roll {
+    text-align: center;
+}
+.cms .kd-box .kx-chart {
+    left: 2px;
+    right: 2px;
+    top: 40px;
+    height: 46px;
+    overflow: hidden;
+}
+.cms .kd-box .kx-chart svg {
+    inset: 0;
+    width: 106px;
+    height: 46px;
+}
+.cms .kd-box .kx-chart .kx-hide {
+    inset: 0 -4px 0 0;
+    background: #11263d;
+}
+.cms .kd-box .kx-goal {
+    left: 2px;
+    right: 2px;
+    top: 47px;
+    border-top: 2px dashed #ffcf33;
+}
+.cms .kd-box .kx-goal::after {
+    content: "250";
+    position: absolute;
+    right: 0;
+    top: -15px;
+    font-weight: 800;
+    font-size: 11px;
+    line-height: 12px;
+    color: #ffcf33;
+}

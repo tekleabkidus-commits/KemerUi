@@ -119,7 +119,7 @@ test("sample images do not satisfy required publication media or provider fields
     }
 });
 
-test("all thirteen bonus samples are preserved", () => {
+test("all fourteen bonus samples are preserved", () => {
     const draft = node("promotion_collection", "cards_carousel");
     const items = draft.content.items;
     const ids = [
@@ -136,6 +136,7 @@ test("all thirteen bonus samples are preserved", () => {
         "single-boost",
         "bet-builder",
         "builder-boost",
+        "edit-your-bet",
     ];
     assert.deepEqual(
         items.map((item) => item.artwork_preset),
@@ -180,15 +181,15 @@ test("new samples have independent identifiers and preserve tab references", () 
     const savedIds = first.content.items.map((item) => item.id);
     first.content.items.push(...promotionPresets.map(promotionItem));
     assert.deepEqual(
-        first.content.items.slice(0, 13).map((item) => item.id),
+        first.content.items.slice(0, 14).map((item) => item.id),
         savedIds,
     );
-    assert.equal(new Set(first.content.items.map((item) => item.id)).size, 26);
+    assert.equal(new Set(first.content.items.map((item) => item.id)).size, 28);
     assertDraft(first, "append all samples without replacing existing cards");
 });
 
 test("all numbered designs allow independent animations and inheritable card settings", () => {
-    assert.equal(designGroups.flatMap((group) => group.designs).length, 31);
+    assert.equal(designGroups.flatMap((group) => group.designs).length, 34);
     for (const group of designGroups) {
         assert.equal(group.animations.length, 5);
         const inherited = node(group.type_key, group.variant);
@@ -225,7 +226,7 @@ test("all numbered designs allow independent animations and inheritable card set
         designGroups
             .find((group) => group.module_id === "M04")
             .designs.map((design) => design.preview),
-        ["D04", "D06", "D08", "D09", "D10", undefined],
+        ["D04", "D06", "D08", "D09", "D10", undefined, undefined, undefined, undefined],
     );
 });
 
