@@ -253,6 +253,19 @@ final class Promo
         PromoKept::forget($brand);
     }
 
+    /** A change that Kemer UI makes in the saved settings. `$edit` says whether it has changed something. */
+    public static function revise(string $brand, callable $edit): void
+    {
+        self::change($brand, function () use ($brand, $edit) {
+            $saved = self::of($brand);
+            if ($edit($saved->document)) {
+                self::check($brand, $saved->document);
+                self::put($brand, $saved->document, $saved->version + 1);
+                Scope::audit($brand, 'promo.settings', $brand, $saved->version + 1);
+            }
+        });
+    }
+
     public function save(Request $r, string $brand)
     {
         self::change($brand, function () use ($r, $brand) {

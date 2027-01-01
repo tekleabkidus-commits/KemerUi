@@ -31,6 +31,9 @@ class Delivery
         $snapshot->release = $b->live;
         $snapshot->public_id = $id;
         $snapshot->origins = $frame ? array_merge([rtrim(config('app.url'), '/')], json_decode($b->origins)) : [];
+        if ($frame) {
+            Websites::met($r, $b->id, json_decode($b->origins), Websites::around($r));
+        }
         // Short links open on the one of these that the player is on.
         $snapshot->websites = json_decode($b->origins);
 
