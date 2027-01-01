@@ -115,12 +115,12 @@
   },
   "game_sport": {
     "name": "Sport",
-    "src": "/design-presets/fast-games/sport-lights.webp",
-    "still": "/design-presets/fast-games/sport-lights-still.webp"
+    "src": "/design-presets/fast-games/sport-ball.jpg",
+    "still": "/design-presets/fast-games/sport-ball.jpg"
   },
   "game_live_sport": {
     "name": "Live sport",
-    "src": "/design-presets/fast-games/live-sport-lights.webp",
-    "still": "/design-presets/fast-games/live-sport-lights-still.webp"
+    "src": "/design-presets/fast-games/live-sport-ball.jpg",
+    "still": "/design-presets/fast-games/live-sport-ball.jpg"
   }
 }

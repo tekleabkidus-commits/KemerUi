@@ -86,7 +86,7 @@ test("M03 keeps the supplied Fast Games order and artwork in every card design a
     );
     for (const { src, still } of fastGames) {
         for (const file of [src, still].filter(Boolean)) {
-            assert.match(file, /^\/design-presets\/fast-games\/[a-z0-9-]+\.(webp|gif)$/);
+            assert.match(file, /^\/design-presets\/fast-games\/[a-z0-9-]+\.(webp|gif|jpg)$/);
             assert.ok(fs.statSync("public" + file).size > 0);
         }
     }
