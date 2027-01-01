@@ -104,22 +104,24 @@ final class Promo
     }
 
     /**
-     * What the widget explains on this day when nothing else is there. `first` is
-     * the feature of the day `from`, and each day after it has the next one that
-     * is on. So a feature that is switched on or off later doesn't change today.
+     * The feature of this day, as the widgets draw it. `first` is the feature of
+     * the day `from`, and each day after it has the next one that is on. So a
+     * feature that is switched on or off later doesn't change today.
      */
-    public static function feature(object $doc, CarbonImmutable $now): ?object
+    public static function feature(object $doc, CarbonImmutable $now): ?array
     {
-        ['enabled' => $enabled, 'first' => $first, 'from' => $from, 'list' => $list] = (array) $doc->features;
+        ['first' => $first, 'from' => $from, 'list' => $list] = (array) $doc->features;
         $at = (int) array_search($first, array_column($list, 'id'), true);
         $on = array_values(array_filter([...array_slice($list, $at), ...array_slice($list, 0, $at)], fn ($one) => $one->enabled));
-        if (! $enabled || ! $on) {
+        if (! $on) {
             return null;
         }
         $days = (int) floor(($now->getTimestamp() - CarbonImmutable::parse($from.'T00:00:00+03:00')->getTimestamp()) / 86400);
         $turn = $days % count($on);
 
-        return $on[$turn < 0 ? $turn + count($on) : $turn];
+        $one = $on[$turn < 0 ? $turn + count($on) : $turn];
+
+        return ['kind' => 'feature', 'picture' => $one->picture, 'title' => $one->title, 'text' => $one->text, 'steps' => $one->steps, 'button' => $one->button, 'url' => $one->url];
     }
 
     /** The announcements of a brand that had one notice, about its support account, with fields of its own. */

@@ -1157,6 +1157,16 @@ function Block({ n, ctx }: Data) {
                     />
                 ) : null;
             }
+            case "feature_widget": {
+                const brand = n.brand || s.brand;
+                return brand ? (
+                    <iframe
+                        title="Feature of the day"
+                        src={"/embed/promo/" + brand + "/feature"}
+                        style={select ? { pointerEvents: "none" } : undefined}
+                    />
+                ) : null;
+            }
             case "spacer":
                 return (
                     <div

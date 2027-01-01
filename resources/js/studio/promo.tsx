@@ -29,7 +29,7 @@ import { useAction, useQuery } from "./hooks";
 import { Known } from "./personal";
 import { CodeDialog } from "./promo-codes";
 import { chosen, DesignFilter, DesignOptions, everything, groups } from "./promo-designs";
-import { Features } from "./promo-features";
+import { FeaturePlaces, Features } from "./promo-features";
 import { Holidays } from "./promo-holidays";
 import { Results } from "./promo-results";
 import { Failing, TestButton, Testers, testing, TestNote } from "./promo-tests";
@@ -94,8 +94,11 @@ export interface Promo {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const id = () => crypto.randomUUID().slice(0, 13);
 
-/** One code and one design, for the pop-up and the widget together. */
-export function PromoPlace() {
+/**
+ * One code and one design, for the pop-up and the widget together. The place
+ * Features edits another part of the same settings, in the same way.
+ */
+export function PromoPlace({ features }: { features?: boolean }) {
     const { path, go, base, can, say, ask } = useStudio();
     const [, at, wanted] = path.split("/");
     const tab: Tab = tabs.some(([key]) => key === at) ? (at as Tab) : "schedule";
@@ -155,7 +158,7 @@ export function PromoPlace() {
             void leaving.current
                 .ask({
                     title: "Leave without saving?",
-                    text: "Your changes to Promo codes are not saved yet.",
+                    text: `Your changes to ${features ? "Features" : "Promo codes"} are not saved yet.`,
                     action: "Leave without saving",
                     danger: true,
                 })
@@ -217,7 +220,7 @@ export function PromoPlace() {
     if (!doc || !saved)
         return (
             <>
-                <Head title="Promo codes" />
+                <Head title={features ? "Features" : "Promo codes"} />
                 <Problem>{query.error}</Problem>
                 {!query.error && <Loading />}
             </>
@@ -241,6 +244,35 @@ export function PromoPlace() {
         edit: can.publish,
         took,
     };
+    const unsaved = dirty && (
+        <div className="k-promo-save" role="group" aria-label="Unsaved changes">
+            <span>Not saved yet</span>
+            <Button onClick={() => setDraft(null)}>Undo changes</Button>
+            <Button kind="go" busy={busy} onClick={() => void save()}>
+                Save
+            </Button>
+        </div>
+    );
+    if (features)
+        return (
+            <div className="k-promo">
+                <Head
+                    title="Features"
+                    text="A widget that explains one feature of your website a day. It always shows, with or without a promo code."
+                />
+                {!can.publish && (
+                    <p className="k-note">
+                        You can look at the features. Only people who may publish can change them.
+                    </p>
+                )}
+                <Problem>{error || query.error}</Problem>
+                <fieldset disabled={!can.publish} className="k-plain-fields">
+                    <Features promo={promo} />
+                </fieldset>
+                <FeaturePlaces />
+                {unsaved}
+            </div>
+        );
     return (
         <div className="k-promo">
             <Head
@@ -326,15 +358,7 @@ export function PromoPlace() {
                 {tab === "settings" && <SettingsTab promo={promo} />}
             </fieldset>
             {tab === "embed" && <Embed />}
-            {dirty && (
-                <div className="k-promo-save" role="group" aria-label="Unsaved changes">
-                    <span>Not saved yet</span>
-                    <Button onClick={() => setDraft(null)}>Undo changes</Button>
-                    <Button kind="go" busy={busy} onClick={() => void save()}>
-                        Save
-                    </Button>
-                </div>
-            )}
+            {unsaved}
         </div>
     );
 }
@@ -394,7 +418,7 @@ function Schedule({
     const wish = doc.holidays.find(
         (day: Data) => day.wish !== false && day.from <= isoDay(now) && isoDay(now) <= day.to,
     );
-    const feature = !wish && !next && doc.features.enabled && featureOf(doc.features, now);
+    const feature = !wish && !next && doc.features.enabled && featureOf(doc.features, now + DAY);
     const nameOf = (row: Data) =>
         doc.designs.find((design: Data) => design.id === row.design)?.name || "a removed design";
     const codeOf = (row: Data) => row.code || "Hidden until it starts";
@@ -1054,7 +1078,6 @@ function Messages({ promo }: { promo: Promo }) {
     );
     return (
         <>
-            <Features promo={promo} />
             <div className="k-promo-edit">
                 <div className="k-form">
                     <Card
@@ -1065,7 +1088,11 @@ function Messages({ promo }: { promo: Promo }) {
                     </Card>
                     <Card
                         title="Nothing is planned"
-                        text="Players see it when the features are off."
+                        text={
+                            doc.features.enabled
+                                ? "The widget shows a feature of your website on such a day. Players see this message only when that is switched off in Features."
+                                : "Players see it until a code, a date or a holiday comes."
+                        }
                     >
                         {input("empty", "Title while nothing is planned", 34)}
                         {input("empty_line", "Line below", 60)}

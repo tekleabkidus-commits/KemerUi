@@ -3,13 +3,15 @@ import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import type { Data } from "../model";
 import { feature, pictureNames, type Feature, type Picture } from "../promo/feature";
 import { tones } from "../promo/feature-art";
+import { featureCode, promoAddress } from "../promo/codes";
 import { setFixed } from "../promo/fixed";
 import { featureDays, featureOf, featuresWith } from "../promo/schedule";
 import { day, isoDay } from "../promo/time";
 import type { Promo } from "./promo";
 import { goodLink } from "./promo-notices";
 import { Drawing, PHONE_WIDTH, ServerTime } from "./promo-view";
-import { Button, Card, IconButton, Toggle } from "./ui";
+import { useStudio } from "./context";
+import { Button, Card, CodeBox, IconButton, Toggle } from "./ui";
 
 /** Pages of the betting website that a button often opens. */
 const pages = [
@@ -26,7 +28,7 @@ const missing = (one: Data) =>
           ? "Paste the full link of its button first."
           : "";
 
-/** One feature of the website for each day that has no code, no date and no holiday. */
+/** The features, their order and their words. Both widgets follow this one list. */
 export function Features({ promo }: { promo: Promo }) {
     const { doc, set, edit } = promo;
     const features: Data = doc.features;
@@ -79,13 +81,11 @@ export function Features({ promo }: { promo: Promo }) {
     const when = (item: Data) =>
         !item.enabled
             ? "Off"
-            : !features.enabled
-              ? "Waits until you switch the features on"
-              : item.id === today?.id
-                ? "Today"
-                : days[item.id] - now < 864e5
-                  ? "Tomorrow"
-                  : day(days[item.id]);
+            : item.id === today?.id
+              ? "Today"
+              : days[item.id] - now < 864e5
+                ? "Tomorrow"
+                : day(days[item.id]);
     const site = doc.redeem.url.match(/^https:\/\/[^/]+/)?.[0] || "";
     const known = site && one && pages.find(([path]) => one.url === site + path)?.[0];
     const choice = !one || other === one.id ? "other" : known || (one.url ? "other" : "");
@@ -106,21 +106,10 @@ export function Features({ promo }: { promo: Promo }) {
         <div className="k-promo-edit k-features">
             <div className="k-form">
                 <Card
-                    title="Feature of the day"
-                    text="On a day without a live code, a planned code or a holiday, the widget explains one feature. A new one comes at midnight, from the top of the list down, and then again from its start."
+                    title="One feature a day"
+                    text="A new one comes at midnight, from the top of the list down, and then again from its start."
                 >
-                    <Toggle
-                        checked={features.enabled}
-                        onChange={(event) => put({ enabled: event.target.checked })}
-                        note={
-                            features.enabled
-                                ? "The pop-up stays closed on such a day."
-                                : "The widget shows the waiting message below."
-                        }
-                    >
-                        Features are {features.enabled ? "on" : "off"}
-                    </Toggle>
-                    <ul className={"k-feature-list" + (features.enabled ? "" : " off")}>
+                    <ul className="k-feature-list">
                         {list.map((item, i) => {
                             const name = item.title.trim() || "New feature";
                             return (
@@ -145,7 +134,11 @@ export function Features({ promo }: { promo: Promo }) {
                                 >
                                     <GripVertical size={16} aria-hidden="true" />
                                     <i style={{ background: tones[item.picture as Picture][1] }} />
-                                    <button type="button" onClick={() => open(item.id)}>
+                                    <button
+                                        type="button"
+                                        className="k-feature-name"
+                                        onClick={() => open(item.id)}
+                                    >
                                         <strong lang="am">{name}</strong>
                                         <small>{when(item)}</small>
                                     </button>
@@ -180,6 +173,19 @@ export function Features({ promo }: { promo: Promo }) {
                     <Button icon={Plus} disabled={list.length >= 60} onClick={add}>
                         Add a feature
                     </Button>
+                </Card>
+                <Card title="In the promo widget too">
+                    <Toggle
+                        checked={features.enabled}
+                        onChange={(event) => put({ enabled: event.target.checked })}
+                        note={
+                            features.enabled
+                                ? "On a day without a live code, a planned code or a holiday, the promo widget explains the next feature of this list. The pop-up stays closed."
+                                : "On a day without a code the promo widget shows its waiting message."
+                        }
+                    >
+                        Fill the empty promo widget
+                    </Toggle>
                 </Card>
             </div>
             {one && (
@@ -334,5 +340,44 @@ export function Features({ promo }: { promo: Promo }) {
                 </div>
             )}
         </div>
+    );
+}
+
+/** Where the widget of the features goes. */
+export function FeaturePlaces() {
+    const { brand, go } = useStudio();
+    return (
+        <Card
+            title="Put it on your page"
+            text="In Pages, open a page or a footer, press Add section and choose Features. It can stand beside another widget. For a website that isn't made here, paste this code once."
+            action={<Button onClick={() => go("pages")}>Open Pages</Button>}
+        >
+            <CodeBox
+                value={featureCode(promoAddress(brand!.id))}
+                label="Features code"
+                copy="Copy code"
+            />
+        </Card>
+    );
+}
+
+/** The widget as players see it now, for the window that adds a section to a page. */
+export function FeatureSection({ add }: { add: () => void }) {
+    const { brand } = useStudio();
+    return (
+        <>
+            <p>
+                The feature of today, as players see it. It always shows, with or without a promo
+                code. The features are edited in Features, and every page that has it follows.
+            </p>
+            <iframe
+                className="k-promo-frame"
+                title="Widget of the features"
+                src={`/embed/promo/${brand!.id}/feature`}
+            />
+            <Button kind="primary" onClick={add}>
+                Use it
+            </Button>
+        </>
     );
 }

@@ -30,11 +30,16 @@ Every card with a code has a **gift box** that says ቦነስ. It keeps opening,
 
 ## The feature of the day
 
-On a day without a code, a date or a holiday the widget explains one feature of the website in three small pictures: one after the other on a phone, beside each other on a computer. A new one comes at midnight in Ethiopia, in the order of the list, and then again from its start. Only people who may publish change them, under **Waiting messages**: the order, a switch for each one, the words, the drawing and where the button leads. A feature can be on only when all its words are there. Players rely on these words, so nothing goes in that the brand has not confirmed.
+One feature of the website is explained in three small pictures: one after the other on a phone, beside each other on a computer. A new one comes at midnight in Ethiopia, in the order of the list, and then again from its start. Two widgets follow the same list:
+
+- **The widget of the features** stands on a page by itself (**Add section › Features**, or its own code for another website). It always shows, whatever the promo codes do. Neither widget looks at the other one.
+- **The promo widget** explains a feature on a day without a code, a date or a holiday. It takes the next one of the list, so that two widgets on one page don't say the same. A switch turns this off, and the waiting message shows again.
+
+Only people who may publish change the features, in the place **Features**: the order, a switch for each one, the words, the drawing and where the button leads. A feature can be on only when all its words are there. Players rely on these words, so nothing goes in that the brand has not confirmed.
 
 The settings keep `first` and `from`: the feature of one day. The server counts the days from there (`Promo::feature`), and the Studio counts in the same way (`featureOf` in `promo/schedule.ts`). A change of the list in the Studio keeps the feature of today and lets the others follow. **Show it today** starts again with another one.
 
-The drawings are code, in `promo/feature-art.ts`: no photo, no logo and no kit of a club. A new drawing needs three pictures and a color there, a name in `promo/feature.ts` and its key in the contract. The widget loads the drawings, their styles and their movement (`feature-day.ts`) only on a day that shows a feature. The movement rests while the widget is out of view. A visitor who asked for less motion moves from picture to picture by hand.
+The drawings are code, in `promo/feature-art.ts`: no photo, no logo and no kit of a club. A new drawing needs three pictures and a color there, a name in `promo/feature.ts` and its key in the contract. The promo widget loads the drawings, their styles and their movement (`feature-day.ts`) only on a day that shows a feature. The widget of the features (`feature-frame.ts`) is a small page without the code of the promos. It gets the features of three days with it and never asks the server again. The movement rests while the widget is out of view. A visitor who asked for less motion moves from picture to picture by hand.
 
 ## Holidays
 
@@ -95,6 +100,7 @@ A code that hasn't started is never in an answer to a visitor. Staff who may not
 | Code | Where | What it does |
 | --- | --- | --- |
 | Widget | Where the widget must stay | A plain frame, full width, without a script |
+| Features | Where the widget of the features must stay. It is in the place Features | The same kind of frame |
 | Website script | Once, where the website runs a script on every page | Opens the pop-up when something is live. Fills in the website's own form after Redeem, sees a code that is redeemed there, and names the player to our frames |
 | Pop-up | Only when a website can't run a script on every page: in the pop-up of the website builder | The same, and it closes the pop-up of the builder at once |
 
@@ -136,7 +142,7 @@ For websites, under `/embed/promo/{brand}/`, never stored by a cache:
 - `player`: the same for one player ID, sent in the body and never in the address.
 - `redeemed`: the website has answered a code.
 - `count`: one more browser has seen a code or pressed Redeem.
-- `widget`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
+- `widget`, `feature`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
 
 What every visitor gets (`state`, `view` and the frames) is worked out at most once in three seconds and kept in a file, which `public/index.php` gives to everybody else before the application starts (`app/PromoKept.php`). So a busy website hardly ever asks the application or the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing.
 
@@ -150,7 +156,7 @@ Personal codes are never kept, and a browser uses the answer of `player` for fiv
 
 Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. Migration `000018` lets three of their columns hold the answer `deposit`. An older version reads such a row as redeemed, so roll that migration back when you go back to one. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
 
-The feature of the day came without a migration: brands with saved settings get the ready features when they are read, and they are on. An older version doesn't know them and refuses to save settings that hold them, so go back with a new version rather than with an old one, or take `features` out of the saved document first.
+The features came without a migration: brands with saved settings get the ready ones when they are read, and they are on. An older version doesn't know them. It refuses to save settings that hold them, and to publish a page with the widget of the features, so go back with a new version rather than with an old one.
 
 ## Checks
 

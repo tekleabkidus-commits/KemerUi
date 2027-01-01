@@ -231,6 +231,22 @@ export function SectionSettings({
             : n.content;
     const shared = ctx.modules.find((item: Data) => item.id === n.shared_module_id);
 
+    if (n.kind === "feature_widget")
+        return (
+            <>
+                <header className="k-inspector-head">
+                    <h2>{describe(n).name}</h2>
+                </header>
+                <div className="k-form k-inspector-body">
+                    <p>
+                        Here you only choose where it sits. The features and their order are edited
+                        in Features, and every page that has it follows. It always shows, with or
+                        without a promo code.
+                    </p>
+                    <Button onClick={() => ctx.promo("features")}>Open Features</Button>
+                </div>
+            </>
+        );
     if (n.kind === "promo_widget")
         return (
             <>

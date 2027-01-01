@@ -6,6 +6,7 @@ import "./fonts.css";
 import "./promo.css";
 import "./frame.css";
 import { arrowKey, deck, goTo, slides } from "./deck";
+import { fit as fitted } from "./fit";
 import { say as line, setFixed, type Fixed } from "./fixed";
 import type { Feature } from "./feature";
 import { ownPopup, ownWidget, type Own } from "./premium";
@@ -265,13 +266,7 @@ function see(name?: string) {
 slides(root, (i) => see((at = names()[i] || "")));
 wide.addEventListener("change", draw);
 
-/** A place that is lower than the widget needs shows it smaller, never cut off. */
-function fit() {
-    if (kind !== "widget") return;
-    root.style.zoom = "1";
-    const need = innerWidth >= 700 ? 224 : 292;
-    if (innerHeight > 100 && innerHeight < need) root.style.zoom = String(innerHeight / need);
-}
+const fit = () => kind === "widget" && fitted(root);
 addEventListener("resize", fit);
 
 let timer = 0;

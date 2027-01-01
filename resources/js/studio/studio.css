@@ -1959,9 +1959,6 @@ body {
     .k-feature-list li.held {
         opacity: 0.5;
     }
-    .k-feature-list.off li:not([aria-current]) {
-        opacity: 0.6;
-    }
     .k-feature-list li > svg {
         color: var(--soft);
         cursor: grab;
@@ -1970,7 +1967,7 @@ body {
         height: 26px;
         border-radius: 4px;
     }
-    .k-feature-list li > button {
+    .k-feature-name {
         display: grid;
         align-content: center;
         min-width: 0;

@@ -71,6 +71,8 @@ function Studio() {
                     <Library />
                 ) : place === "promo" ? (
                     <PromoPlace />
+                ) : place === "features" ? (
+                    <PromoPlace features />
                 ) : place === "personal" ? (
                     <PersonalPlace />
                 ) : place === "images" ? (

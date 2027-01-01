@@ -77,12 +77,13 @@
       ]
     },
     "features": {
-      "description": "What the widget explains on a day without a code, one feature a day, in the order of the list and then again from its start.",
+      "description": "The features of the website that the widgets explain, one a day, in the order of the list and then again from its start.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "enabled": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "The promo widget explains one too, on a day without a code, a date or a holiday."
         },
         "first": {
           "type": "string",
