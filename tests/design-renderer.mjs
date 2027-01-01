@@ -524,12 +524,12 @@ test("every moving box is drawn with the words of its card, and every person is 
     let all = 0;
     const light = [0, 0];
     for (const { id, width, height } of people) {
-        const { size } = fs.statSync(`public${personPicture(id)}`);
+        const { size } = fs.statSync(`public${personPicture(id)}`.split("?")[0]);
         assert.ok(size < 28000, `${id} ${size}`);
         assert.ok(width > 250 && height > 500);
         all += size;
         // What nearly every phone gets instead.
-        for (const small of [false, true]) light[+small] += fs.statSync(`public${personPicture(id, "avif", small)}`).size;
+        for (const small of [false, true]) light[+small] += fs.statSync(`public${personPicture(id, "avif", small)}`.split("?")[0]).size;
     }
     assert.ok(all / people.length < 19500);
     assert.ok(light[0] / people.length < 11000 && light[1] / people.length < 11000, `${light}`);
