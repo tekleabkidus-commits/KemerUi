@@ -10,6 +10,7 @@ import {
     CountdownDesign,
     DesignRail,
     NavigationDesign,
+    railBoxSpace,
     PromotionDesign,
     ModuleMotionSection,
     hasPresentation,
@@ -608,6 +609,13 @@ function Block({ n, ctx }: Data) {
             ? <span {...fonts[role]}>{value}</span>
             : value;
     const custom = hasPresentation(key, c);
+    const box: Data =
+        key === "icon_navigation"
+            ? {
+                  space: c.box_space_px ?? (custom && v === "rail" ? railBoxSpace : undefined),
+                  width: c.box_width_percent,
+              }
+            : {};
     const combined = activeBanner(n);
     // A ready-made banner has its own colors until the section chooses one.
     const own = combined
@@ -1193,7 +1201,7 @@ function Block({ n, ctx }: Data) {
                                         art={icon(x)}
                                         title={l(x.label)}
                                         badge={l(x.badge)}
-                                        highlighted={x.highlight}
+                                        highlighted={x.highlight && v !== "rail"}
                                         featuredLabel={t(
                                             "Featured",
                                         )}
@@ -2445,6 +2453,8 @@ function Block({ n, ctx }: Data) {
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
             data-own={own}
+            data-box-space={box.space ? "" : undefined}
+            data-box-width={box.width ? "" : undefined}
             data-module-background={
                 !background
                     ? undefined
@@ -2484,6 +2494,8 @@ function Block({ n, ctx }: Data) {
                         ? r.item_width + "px"
                         : undefined,
                     "--offset": (c.offset_px || 0) + "px",
+                    "--box-space": box.space ? box.space + "px" : undefined,
+                    "--box-width": box.width ? box.width + "%" : undefined,
                     "--columns": columns,
                 } as CSSProperties
             }

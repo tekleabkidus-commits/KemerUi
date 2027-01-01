@@ -3085,11 +3085,24 @@
             }
           ]
         },
+        "slide_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "step",
+                "flow"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "interval_ms": {
           "anyOf": [
             {
               "type": "integer",
-              "minimum": 2500,
+              "minimum": 1000,
               "maximum": 20000
             },
             {
@@ -3105,6 +3118,30 @@
                 "circle",
                 "full_image"
               ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "box_space_px": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "box_width_percent": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 40,
+              "maximum": 100
             },
             {
               "type": "null"

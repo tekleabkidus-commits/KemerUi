@@ -207,6 +207,59 @@ await run("publish", async (passed, picture) => {
     assert.notEqual(color, "rgba(0, 0, 0, 0)");
     passed("a page fills the website, or keeps the look of the brand");
 
+    // The box behind the games gets another size, and the games flow by themselves
+    await outline.first().getByRole("button").first().click();
+    const inspector = page.locator(".k-inspector");
+    await inspector.getByRole("tab", { name: "Design" }).click();
+    await inspector.locator('[data-field="image_treatment"] select').selectOption("full_image");
+    const preview = page.locator(".k-frame .icon_navigation nav");
+    const low = (await preview.boundingBox()).height;
+    const height = inspector.locator('[data-field="box_space_px"] input');
+    assert.equal(await height.inputValue(), "8");
+    await height.fill("28");
+    await inspector.locator('[data-field="box_width_percent"] input').fill("80");
+    await inspector.getByText("Box width: 80%").waitFor();
+    assert.ok((await preview.boundingBox()).height > low + 30);
+    await picture(page, "games-box");
+    await inspector.getByRole("tab", { name: "Motion" }).click();
+    await inspector.getByLabel("Auto slide").check();
+    await inspector.getByLabel("How it slides").selectOption("flow");
+    await inspector.getByLabel("Seconds for one card to pass").fill("1");
+    await saved(page);
+    const chosen = (await draft(id)).document.nodes[0].content;
+    assert.deepEqual(
+        [chosen.box_space_px, chosen.box_width_percent, chosen.slide_mode, chosen.interval_ms],
+        [28, 80, "flow", 1000],
+    );
+    const flowing = async (view) => {
+        const at = () => view.locator(".kd-viewport").first().evaluate((el) => el.scrollLeft);
+        await view.locator("[data-rail-copy]").first().waitFor({ state: "attached" });
+        const before = await at();
+        await view.locator(".kd-viewport").first().page().waitForTimeout(1500);
+        assert.ok(Math.abs((await at()) - before) > 40, "the games flow");
+    };
+    await page.mouse.move(2, 2);
+    await flowing(page.locator(".k-frame"));
+    await picture(page, "games-flow");
+    await button(page, "Publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await button(dialog(page), "Close").click();
+    await site.goto("http://localhost:8599/");
+    await flowing(site.frameLocator("iframe").locator(".cms"));
+    await picture(site, "games-on-a-website");
+    // One press brings each size of the design back.
+    await inspector.getByRole("tab", { name: "Design" }).click();
+    await button(inspector, "Reset box height").click();
+    await button(inspector, "Reset box width").click();
+    await saved(page);
+    const again = (await draft(id)).document.nodes[0].content;
+    assert.deepEqual([again.box_space_px, again.box_width_percent], [undefined, undefined]);
+    await button(page, "Publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await button(dialog(page), "Close").click();
+    await page.locator(".k-bar .k-pill.live", { hasText: /^Live$/ }).waitFor();
+    passed("the box of the games changes size, and the games flow, in the Studio and live");
+
     // Later
     await pick(page, "More ways to publish", "Publish later");
     await dialog(page).getByLabel("Date and time").fill("2099-01-02T10:30");

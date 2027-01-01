@@ -628,6 +628,9 @@ body {
         background: var(--card);
         font-weight: 420;
     }
+    .k-form input[type="range"] {
+        width: 100%;
+    }
     .k-form textarea {
         resize: vertical;
     }

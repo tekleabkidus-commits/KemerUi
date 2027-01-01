@@ -180,16 +180,16 @@ class DesignOptionsTest extends TestCase
 
     public function test_nullable_overrides_and_safe_rail_limits_are_supported(): void
     {
-        foreach (['M03', 'M04'] as $module) {
+        foreach (['M03' => 1000, 'M04' => 2500] as $module => $shortest) {
             $node = $this->example($module);
             $node->content->autoplay = true;
-            $node->content->interval_ms = 2500;
+            $node->content->interval_ms = $shortest;
             $node->content->items[0]->design_preset = null;
             $node->content->items[0]->animation_style = null;
             Contract::schema('module', $node);
             $node->content->interval_ms = 20000;
             Contract::schema('module', $node);
-            foreach ([2499, 20001, '5000'] as $invalid) {
+            foreach ([$shortest - 1, 20001, '5000'] as $invalid) {
                 $node->content->interval_ms = $invalid;
                 $this->rejects($node);
                 $this->rejects($node, 'page_draft');
@@ -202,6 +202,33 @@ class DesignOptionsTest extends TestCase
         $this->assertSame('full_image', $node->content->items[0]->image_treatment);
         $node->content->items[0]->image_treatment = 'raw_html';
         $this->rejects($node);
+    }
+
+    public function test_the_box_and_the_way_of_sliding_are_optional_and_limited(): void
+    {
+        $choices = ['slide_mode' => [['step', 'flow', null], ['spin', 1]],
+            'box_space_px' => [[8, 80, null], [7, 81, '20']],
+            'box_width_percent' => [[40, 100, null], [39, 101, '50']]];
+        foreach ($choices as $field => [$allowed, $refused]) {
+            foreach ($allowed as $value) {
+                $node = $this->example('M03');
+                $node->content->$field = $value;
+                Contract::schema('module', $node);
+                Contract::schema('page_draft', $node, 'ModuleNode');
+            }
+            foreach ($refused as $value) {
+                $node = $this->example('M03');
+                $node->content->$field = $value;
+                $this->rejects($node);
+                $this->rejects($node, 'page_draft');
+            }
+        }
+        // Saved sections keep their look: nothing is filled in for them.
+        $node = $this->example('M03');
+        Contract::schema('module', $node);
+        foreach (array_keys($choices) as $field) {
+            $this->assertFalse(property_exists($node->content, $field));
+        }
     }
 
     public function test_unknown_or_cross_family_choices_are_rejected(): void
@@ -303,6 +330,9 @@ class DesignOptionsTest extends TestCase
             }
             $found++;
             $this->assertSame($expected['Style']['properties']['typography'], $defs['Style']['properties']['typography'], basename($file));
+            foreach (['interval_ms', 'slide_mode', 'box_space_px', 'box_width_percent'] as $field) {
+                $this->assertSame($expected['M03Content']['properties'][$field], $defs['M03Content']['properties'][$field], basename($file));
+            }
             foreach (range(1, 28) as $number) {
                 $key = sprintf('M%02dContent', $number);
                 $this->assertSame($expected[$key]['properties']['sample_artwork'], $defs[$key]['properties']['sample_artwork'], basename($file));
