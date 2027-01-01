@@ -50,6 +50,13 @@ await run("sizes", async (passed, picture) => {
                 })
                 .join(),
         );
+    const turns = async (section, good, text) => {
+        for (let wait = 0; wait < 40; wait++) {
+            if (good(await look(section))) return;
+            await page.waitForTimeout(50);
+        }
+        assert.fail(text);
+    };
     for (const [i, { id: section, type_key: type }] of draft.document.nodes.entries()) {
         await outline(page).nth(i).getByRole("button").first().click();
         await tab(page, "Size");
@@ -59,9 +66,9 @@ await run("sizes", async (passed, picture) => {
             .evaluateAll((all) => all.map((el) => el.textContent));
         const before = await look(section);
         await button(inspector, "Small").click();
-        assert.notEqual(await look(section), before, type + " gets smaller");
+        await turns(section, (now) => now !== before, type + " gets smaller");
         await button(inspector, "Back to normal size").click();
-        assert.equal(await look(section), before, type + " is as before");
+        await turns(section, (now) => now === before, type + " is as before");
         // The least of every control. Nothing of it may be refused.
         for (const name of names.slice(1)) {
             const field = inspector.getByRole("textbox", { name, exact: true });
@@ -69,7 +76,7 @@ await run("sizes", async (passed, picture) => {
             await field.fill("0");
             await field.press("Enter");
         }
-        assert.notEqual(await look(section), before, type + " at its smallest");
+        await turns(section, (now) => now !== before, type + " at its smallest");
         console.log("SIZES " + type + ": " + names.join(", "));
         if (["hero", "icon_navigation", "popup", "payment_actions"].includes(type))
             await picture(page, "size-" + type);
