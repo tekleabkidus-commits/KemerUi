@@ -8,6 +8,7 @@ import { say, type Fixed } from "./fixed";
 import { giftBox } from "./gift";
 import { moving } from "./moving";
 import { hands, left, soon } from "./time";
+import { fullAddress, isShort, type Place } from "../site-links";
 
 export const shapes = [
     "ticket",
@@ -308,8 +309,17 @@ export function message(view: Message, now: number): string {
     return `<section class="pp pp-notice pp-${shaped(design)}" lang="am" style="${paint(design)}"><div class="art">${picture(design, now, design.backdrop !== "none")}</div>${moving(design.art, design.backdrop, true)}<div class="panel"><h3>${esc(dated(view.title, now))}</h3>${line ? `<div class="sub"><p>${esc(line)}</p></div>` : ""}</div></section>`;
 }
 
-const outside = (url: string) => `href="${esc(url)}" target="_blank" rel="noopener"`;
-/** A note as HTML. A link that is not https stays words. */
+/** Where short links open. Only the frames on a website know it: the Studio draws them as they are. */
+let place: Place | null = null;
+export const setPlace = (next: Place) => void (place = next);
+/** What a link needs, or nothing when it leads nowhere. */
+function leads(url = ""): string {
+    const full = place ? fullAddress(url, place.website) : url;
+    return full
+        ? `href="${esc(full)}" target="${place && isShort(url) ? place.target : "_blank"}" rel="noopener"`
+        : "";
+}
+/** A note as HTML. A link that is not safe to open stays words. */
 const runs = (list: Run[]) =>
     list
         .map(({ t, b, i, u, a }) => {
@@ -317,7 +327,8 @@ const runs = (list: Run[]) =>
             if (b) text = `<b>${text}</b>`;
             if (i) text = `<i>${text}</i>`;
             if (u) text = `<u>${text}</u>`;
-            return a?.startsWith("https://") ? `<a ${outside(a)}>${text}</a>` : text;
+            const link = a?.startsWith("https://") || isShort(a) ? leads(a) : "";
+            return link ? `<a ${link}>${text}</a>` : text;
         })
         .join("") || "<br>";
 export const noteHtml = (note: Note) =>
@@ -334,8 +345,9 @@ export function notice(view: Notice, now: number): string {
         : design
           ? `<div class="anp">${picture(design, now)}</div>`
           : "";
+    const to = leads(button?.url);
     const press = button
-        ? `<div class="anb">${button.url ? `<a ${outside(button.url)}>${esc(button.text)}</a>` : `<button type="button">${esc(button.text)}</button>`}</div>`
+        ? `<div class="anb">${to ? `<a ${to}>${esc(button.text)}</a>` : `<button type="button">${esc(button.text)}</button>`}</div>`
         : "";
     return `<section class="an an-${view.background === "dark" ? "dark" : "light"}" lang="am">${art}${hasWords(note) ? `<div class="ant">${noteHtml(note)}</div>` : ""}${press}</section>`;
 }

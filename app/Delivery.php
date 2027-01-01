@@ -31,10 +31,12 @@ class Delivery
         $snapshot->release = $b->live;
         $snapshot->public_id = $id;
         $snapshot->origins = $frame ? array_merge([rtrim(config('app.url'), '/')], json_decode($b->origins)) : [];
+        // Short links open on the one of these that the player is on.
+        $snapshot->websites = json_decode($b->origins);
 
         if ($frame && $r->query('placement_id')) {
             $placement = PublicApi::placement($r->query('placement_id'), $id);
-            $snapshot->origins = [$placement->exact_origin];
+            $snapshot->origins = $snapshot->websites = [$placement->exact_origin];
             $snapshot->events_enabled = (bool) config('cms.events');
             $snapshot->placement_id = $r->query('placement_id');
 
@@ -51,7 +53,9 @@ class Delivery
         Scope::check($p->brand);
         Scope::check($p->brand, 'read', $p->actor);
 
-        $response = $this->view(English::only(json_decode($p->snapshot)), "'self'");
+        $snapshot = English::only(json_decode($p->snapshot));
+        $snapshot->websites = json_decode(DB::table('brands')->whereId($p->brand)->value('origins'));
+        $response = $this->view($snapshot, "'self'");
         if ($p->review && $p->actor === auth()->id() && request()->isMethod('get')) {
             DB::table('previews')->whereId($grant)->update(['opened_at' => now()]);
         }
