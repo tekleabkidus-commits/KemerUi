@@ -196,6 +196,10 @@
       "type": "object",
       "description": "The brand's own short lines around the words of a design. A missing one keeps the standard line.",
       "properties": {
+        "bonus": {
+          "type": "string",
+          "maxLength": 80
+        },
         "ends": {
           "type": "string",
           "maxLength": 80

@@ -9,6 +9,8 @@ import { say } from "./fixed";
 import { moving } from "./moving";
 import {
     action,
+    beside,
+    bonusBox,
     countdown,
     info,
     money,
@@ -169,15 +171,20 @@ const tint = (own: Words) =>
         .map(([key, , name]) => `--${name}:${key === "button_color" ? `linear-gradient(${esc(own[key])},${esc(own[key])})` : esc(own[key])}`)
         .join(";");
 
+/** The gift box stays as long as there is a bonus to have. */
+const boxOf = (view: Own, show: Show, end?: Result) =>
+    end && end !== "ok" ? "" : bonusBox(view.design, show, view.backdrop || view.words.backdrop);
+
 export function ownPopup(view: Own, show: Show, more = true): string {
     const end = over(view, show);
     const off = end && end !== "ok" ? " off" : "";
-    return `<div class="g g-${esc(view.design)}${off}" lang="am" style="${tint(view.words)}"><div class="gin"><div class="gart">${art(view, 0)}</div>${moving(view.design, view.backdrop || view.words.backdrop, true)}<div class="gbody">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show, true, more)}<p class="gmeta"><span>${say("player")} <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
+    return `<div class="g g-${esc(view.design)}${off}" lang="am" style="${tint(view.words)}"><div class="gin"><div class="gart">${art(view, 0)}</div>${moving(view.design, view.backdrop || view.words.backdrop, true)}<div class="gbody">${chip(view)}${beside(`<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}`, boxOf(view, show, end))}${end ? "" : `<p class="gs">${esc(view.message || view.words.line)}</p>`}${parts(view, show, true, more)}<p class="gmeta"><span>${say("player")} <b>${esc(view.player)}</b></span>${end ? "" : `<span>${until(view, show)}</span>`}</p>${end ? "" : ruleOf(view)}</div></div></div>`;
 }
 
 export function ownWidget(view: Own, show: Show, more = true): string {
     const end = over(view, show);
     const off = end && end !== "ok" ? " off" : "";
     const rule = end ? "" : ruleOf(view);
-    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${off}" style="${tint(view.words)}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop || view.words.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}</div>${rule}</div></div>`;
+    const box = boxOf(view, show, end);
+    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${box && " bx"}${off}" style="${tint(view.words)}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop || view.words.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}${box}</div>${rule}</div></div>`;
 }

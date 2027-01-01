@@ -14,6 +14,7 @@ import { arts, picture } from "../resources/js/promo/art.ts";
 import { fixed, fixedNames, setFixed } from "../resources/js/promo/fixed.ts";
 import { check, columns } from "../resources/js/promo/excel.ts";
 import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
+import { giftBox } from "../resources/js/promo/gift.ts";
 import { backdrops } from "../resources/js/backdrop.ts";
 import { suggestion } from "../resources/js/promo/moving.ts";
 import { ownPopup, ownWidget, premium } from "../resources/js/promo/premium.ts";
@@ -48,6 +49,48 @@ test("Ethiopian days and clock", () => {
     assert.equal(range(at("2027-01-01T22:00:00"), at("2027-01-02T00:00:00")), "22:00 to 24:00");
     assert.equal(soon(at("2027-01-02T07:00:00"), at("2027-01-01T23:00:00")), "ነገ ከጠዋቱ 1:00");
     assert.deepEqual(left(90061000, 0), [1, "01", "01", "01"]);
+});
+
+test("the gift box that says bonus", () => {
+    const has = (html) => html.includes('class="gx');
+    const own = {
+        kind: "own",
+        id: "1",
+        player: "10000001",
+        code: "MINE1",
+        amount: 500,
+        message: null,
+        rule: null,
+        ends_at: "2027-01-02T10:00:00Z",
+    };
+    // Every ready design has a box of its own, in the widget and in the pop-up.
+    const seen = new Set();
+    for (const one of defaults.designs) {
+        assert.ok(has(widget(live({ design: one }), show)) && has(popup(live({ design: one }), show)), one.id);
+        seen.add(giftBox(one.art).replace(/gx\d+/g, ""));
+    }
+    for (const one of premium) {
+        const view = { ...own, design: one.id, words: one.words };
+        assert.ok(has(ownWidget(view, show)) && has(ownPopup(view, show)), one.id);
+        assert.ok(!has(ownWidget(view, { ...show, result: "fail" })), one.id);
+        seen.add(giftBox(one.id).replace(/gx\d+/g, ""));
+    }
+    assert.equal(seen.size, defaults.designs.length + premium.length);
+    // It stays as long as there is a bonus to have, and after it was won.
+    for (const result of ["load", "ok", "login", "site"])
+        assert.ok(has(widget(live(), { ...show, result })), result);
+    for (const result of ["fail", "used", "expired"])
+        assert.ok(!has(widget(live(), { ...show, result })) && !has(popup(live(), { ...show, result })));
+    // A wish, a waiting message and a countdown to a secret code promise nothing yet.
+    assert.ok(!has(widget({ kind: "empty", title: "a", line: "b", design }, show)));
+    assert.ok(!has(widget({ kind: "soon", title: "a", starts_at: own.ends_at, amount: 5, design }, show)));
+    assert.ok(!has(message({ title: "a", line: "b", design }, show.now)));
+    // Without movement it stands open, and its word can be a brand's own.
+    assert.ok(widget(live({ design: { ...design, backdrop: "none" } }), show).includes("gx still"));
+    setFixed({ bonus: "<Gift>" });
+    assert.ok(giftBox("genna").includes("&#60;Gift&#62;"));
+    setFixed();
+    assert.ok(giftBox("unknown").includes("ቦነስ"));
 });
 
 test("ready holidays are real days", () => {
