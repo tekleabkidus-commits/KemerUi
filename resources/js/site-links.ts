@@ -14,8 +14,6 @@ export interface Place {
     website: string | null;
     /** The tab of the website itself, and not only our frame in it. */
     target: "_top" | "_blank";
-    /** For the address of a frame inside this one, in browsers that don't tell it where it is. */
-    hint: string;
 }
 
 /** The Studio shows pages in a frame, and a link must not take the Studio away. */
@@ -43,15 +41,13 @@ export function here(websites: string[] = []): Place {
     const found = [
         // From the tab itself inwards: links open in the tab.
         ...[...around].reverse(),
-        // The loader names its website, and so does a frame around this one.
+        // The loader names its website, for older browsers.
         new URLSearchParams(window.location.search).get("parent"),
-        window.location.hash.slice(1),
         from,
     ].find((origin) => origin && websites.includes(origin));
     return {
         website: found || websites[0] || null,
         target: inStudio() ? "_blank" : "_top",
-        hint: found && !("ancestorOrigins" in window.location) ? "#" + found : "",
     };
 }
 

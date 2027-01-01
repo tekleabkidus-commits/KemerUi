@@ -73,14 +73,8 @@ test("a pasted address is tidied, and a wrong one says what to type", () => {
     assert.equal(addressProblem("https://kemer.example/en"), "");
 });
 
-const at = ({ around, search = "", hash = "", referrer = "", top }) => {
-    globalThis.window = {
-        location: {
-            search,
-            hash,
-            ...(around && { ancestorOrigins: around }),
-        },
-    };
+const at = ({ around, search = "", referrer = "", top }) => {
+    globalThis.window = { location: { search, ...(around && { ancestorOrigins: around }) } };
     window.top = top === undefined ? window : top;
     globalThis.document = { referrer };
 };
@@ -98,11 +92,10 @@ test("the website of the player comes first, and the main one is the backup", ()
     assert.equal(website({ around: [first, second] }), second);
     assert.equal(website({ search: "?parent=" + encodeURIComponent(second) }), second);
     assert.equal(website({ referrer: second + "/en/page" }), second);
-    assert.equal(website({ hash: "#" + second }), second);
     // Nothing is known, or a stranger says so.
     assert.equal(website({}), first);
     assert.equal(website({ around: ["null"] }), first);
-    assert.equal(website({ around: [stranger], search: "?parent=" + stranger, hash: "#" + stranger, referrer: stranger + "/x" }), first);
+    assert.equal(website({ around: [stranger], search: "?parent=" + stranger, referrer: stranger + "/x" }), first);
     assert.equal(website({ referrer: first + ".evil.example/" }), first);
     at({});
     assert.equal(here([]).website, null);
@@ -124,11 +117,4 @@ test("links stay in the tab, but never take the Studio away", () => {
         },
     });
     assert.equal(here([first]).target, "_top");
-    // A browser without ancestorOrigins tells the frames inside where they are.
-    at({ referrer: second + "/" });
-    assert.equal(here([first, second]).hint, "#" + second);
-    at({ around: [second] });
-    assert.equal(here([first, second]).hint, "");
-    at({});
-    assert.equal(here([first, second]).hint, "");
 });
