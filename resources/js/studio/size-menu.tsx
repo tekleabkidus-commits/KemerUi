@@ -192,6 +192,8 @@ export function SizeMenu({ n, ctx, set }: { n: Data; ctx: Data; set: Change }) {
     const { band, nav, parts } = reading;
     const size = sizesOf(n, band);
     const phone = band === "mobile";
+    // On a phone the editor shows only the phone.
+    const handheld = matchMedia("(max-width: 860px)").matches;
     const apart = !!n.style?.size?.phone;
     const write = (key: string, value: number) => set(writeSize(n, reading, key, value));
     const slider = (
@@ -336,7 +338,7 @@ export function SizeMenu({ n, ctx, set }: { n: Data; ctx: Data; set: Change }) {
                         Same size on both
                         <small>
                             {apart
-                                ? `You are now changing ${phone ? "the phone" : "the computer"}. Choose the other screen at the top of the page.`
+                                ? `You are now changing ${phone ? "the phone" : "the computer"}. ${handheld ? "Open this page on a computer to change the other one." : "Choose the other screen at the top of the page."}`
                                 : "Turn off to give phones their own sizes."}
                         </small>
                     </span>
