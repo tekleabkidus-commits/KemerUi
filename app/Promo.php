@@ -82,6 +82,7 @@ final class Promo
             }
             $doc->ready = $ready->ready;
         }
+        $doc->features ??= $ready->features;
         $doc->notices ??= self::announcements($doc->notice ?? null, $ready->notices);
         unset($doc->notice);
         $doc->redeem->dialog ??= $ready->redeem->dialog;
@@ -100,6 +101,27 @@ final class Promo
         }
 
         return $doc;
+    }
+
+    /**
+     * The feature of this day, as the widgets draw it. `first` is the feature of
+     * the day `from`, and each day after it has the next one that is on. So a
+     * feature that is switched on or off later doesn't change today.
+     */
+    public static function feature(object $doc, CarbonImmutable $now): ?array
+    {
+        ['first' => $first, 'from' => $from, 'list' => $list] = (array) $doc->features;
+        $at = (int) array_search($first, array_column($list, 'id'), true);
+        $on = array_values(array_filter([...array_slice($list, $at), ...array_slice($list, 0, $at)], fn ($one) => $one->enabled));
+        if (! $on) {
+            return null;
+        }
+        $days = (int) floor(($now->getTimestamp() - CarbonImmutable::parse($from.'T00:00:00+03:00')->getTimestamp()) / 86400);
+        $turn = $days % count($on);
+
+        $one = $on[$turn < 0 ? $turn + count($on) : $turn];
+
+        return ['kind' => 'feature', 'picture' => $one->picture, 'title' => $one->title, 'text' => $one->text, 'steps' => $one->steps, 'button' => $one->button, 'url' => $one->url];
     }
 
     /** The announcements of a brand that had one notice, about its support account, with fields of its own. */
@@ -293,8 +315,8 @@ final class Promo
     {
         abort_unless(is_object($doc), 422, 'Supply the settings.');
         Contract::schema('promo', $doc);
-        foreach (['designs' => 'design', 'rules' => 'rule', 'holidays' => 'holiday', 'notices' => 'announcement'] as $list => $one) {
-            $ids = array_column($doc->$list ?? [], 'id');
+        foreach (['designs' => 'design', 'rules' => 'rule', 'holidays' => 'holiday', 'notices' => 'announcement', 'features' => 'feature'] as $list => $one) {
+            $ids = array_column($list === 'features' ? $doc->features->list ?? [] : $doc->$list ?? [], 'id');
             abort_if(count($ids) !== count(array_unique($ids)), 422, "Two entries have the same $one ID.");
         }
         $designs = array_column($doc->designs, 'name', 'id');
@@ -316,6 +338,15 @@ final class Promo
             abort_if(mb_strlen($words) > self::NOTE, 422, $one->name.' is too long for a pop-up. Keep it under '.self::NOTE.' letters.');
             if ($one->enabled) {
                 self::complete($one);
+            }
+        }
+        if (isset($doc->features)) {
+            $day = $doc->features->from;
+            abort_unless(checkdate((int) substr($day, 5, 2), (int) substr($day, 8, 2), (int) substr($day, 0, 4)), 422, 'Choose a real date for the features.');
+            foreach (array_filter($doc->features->list, fn ($one) => $one->enabled) as $one) {
+                foreach ([$one->title, $one->text, ...$one->steps] as $text) {
+                    abort_if(trim($text) === '', 422, 'Fill in every text of '.(trim($one->title) ?: 'the new feature').' before you switch it on.');
+                }
             }
         }
         // A code keeps the design and the rule it was planned with until it has ended.

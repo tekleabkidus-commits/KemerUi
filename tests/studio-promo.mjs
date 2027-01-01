@@ -217,6 +217,89 @@ await run("promo", async (passed, picture) => {
         "rules and designs are edited, with colors, words, a picture and a shape, and can be reset or copied",
     );
 
+    // The features have a place of their own: order, switch, words, a new one, and what players get.
+    await place(page, "Features");
+    const entry = (id) => page.locator(`[data-feature="${id}"]`);
+    const order = () =>
+        page.locator("[data-feature] strong").evaluateAll((all) => all.map((one) => one.innerText));
+    const big = page.getByRole("img", { name: "Feature on a computer" });
+    const was = (await promo()).document.features.list.map((one) => one.title);
+    assert.deepEqual(await order(), was);
+    assert.equal(await page.locator("[data-feature] small", { hasText: "Today" }).count(), 1);
+    await fits("Features");
+    for (const { id } of (await promo()).document.features.list) {
+        await entry(id).getByRole("button").first().click();
+        await page.waitForTimeout(1300);
+        await picture(page, "feature-" + id);
+    }
+    await button(page, "Move Partial Cash Out down").click();
+    await entry("goals").getByRole("button").first().click();
+    await page.getByLabel("What it is, in one or two sentences").fill("ሁለት ግብ ብልጫ");
+    await page.getByLabel("Under picture 2").fill("ሁለተኛ ሥዕል");
+    await big.getByText("ሁለተኛ ሥዕል").waitFor();
+    await page.getByLabel("The button opens").selectOption({ label: "Another page" });
+    await page.getByRole("textbox", { name: "Link", exact: true }).fill("kemer.co/x");
+    assert.equal(await entry("goals").getByRole("switch").isChecked(), false, "half a link");
+    await page.getByRole("textbox", { name: "Link", exact: true }).fill("/en/other");
+    await page.getByLabel("Show 2 Goals Ahead").click();
+    await page.getByLabel("Show Edit Your Bet").click();
+    await entry("goals").getByRole("button").first().click();
+    if (await button(page, "Show it today").count()) await button(page, "Show it today").click();
+    await entry("goals").getByText("Today").waitFor();
+    await button(page, "Add a feature").click();
+    assert.equal(await page.getByLabel("Show New feature").isDisabled(), true);
+    await page.getByLabel("Name", { exact: true }).fill("Live Cash Out");
+    await page.getByLabel("Drawing").selectOption({ label: "Phone and target" });
+    await picture(page, "feature-new");
+    await save();
+    const { features } = (await promo()).document;
+    assert.deepEqual(
+        features.list.slice(0, 3).map((one) => [one.id, one.enabled]),
+        [["goals", true], ["partial", true], ["edit", false]],
+    );
+    const [goals] = features.list;
+    assert.deepEqual(
+        [goals.text, goals.steps[1], goals.url, features.first, features.list.length],
+        ["ሁለት ግብ ብልጫ", "ሁለተኛ ሥዕል", "/en/other", "goals", 9],
+    );
+    const [main] = (await read(page, api + "workspace")).origins;
+    // The widget itself, on a phone and on a computer, while no code may show.
+    const turn = async (on) => {
+        const { document, etag } = await promo();
+        await request(page, api + "promo", "PUT", { document: { ...document, enabled: on } }, etag);
+    };
+    await turn(false);
+    for (const [width, height, kind, name] of [
+        [366, 292, "feature", "2 Goals Ahead"],
+        [1200, 224, "feature", "2 Goals Ahead"],
+        [366, 292, "widget", "2 Goals Ahead"],
+        [1200, 224, "widget", "2 Goals Ahead"],
+    ]) {
+        const frame = watch(await browser.newPage({ viewport: { width, height } }));
+        await frame.goto(origin + "/embed/promo/" + fixture.brand + "/" + kind);
+        const shown = frame.locator(".fd section");
+        await shown.getByText(name).waitFor();
+        const box = await shown.boundingBox();
+        assert.deepEqual([box.width, box.height], [width, height]);
+        // The button follows the main website, and without one there is no button.
+        const go = frame.locator(".fd .go");
+        if (!main) assert.equal(await go.count(), 0);
+        else assert.equal(await go.getAttribute("href"), main + goals.url);
+        for (const step of ["1", "2", "3", "1"])
+            await frame.locator(`.fd section[data-s="${step}"]`).waitFor({ timeout: 8000 });
+        await frame.waitForTimeout(1500);
+        await picture(frame, "feature-" + kind + "-" + width);
+        if (width < 700) {
+            await frame.locator('.fd [data-to="3"]').click();
+            await frame.locator('.fd section[data-s="3"]').waitFor({ timeout: 1000 });
+        }
+        await frame.close();
+    }
+    watch(page);
+    await turn(true);
+    await page.reload();
+    passed("one feature a day is edited, put in order and switched, and the widget explains it");
+    await place(page, "Promo codes");
     await tab(page, "Waiting messages");
     await page.getByLabel("Title while nothing is planned").fill("ቶሎ እንመለሳለን");
     await picture(page, "messages");
@@ -555,6 +638,16 @@ await run("promo", async (passed, picture) => {
     await button(page, "Open Promo codes").waitFor();
     await canvas(page).locator('iframe[title="Promo code"]').scrollIntoViewIfNeeded();
     await picture(page, "page-editor");
+    // The widget of the features stands on the same page, whatever the codes do.
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    await tab(page, "Features");
+    await dialog(page).frameLocator("iframe").locator(".fd section").waitFor();
+    await picture(page, "add-features");
+    await button(dialog(page), "Use it").click();
+    await outline(page).filter({ hasText: "Feature of the day" }).waitFor();
+    const feature = 'iframe[title="Feature of the day"]';
+    await canvas(page).frameLocator(feature).getByText("2 Goals Ahead").waitFor();
+    await button(page, "Open Features").waitFor();
     await saved(page);
     const { document: made } = await read(page, api + "pages/" + id + "/draft");
     assert.deepEqual(Object.keys(made.nodes.find((node) => node.kind === "promo_widget")).sort(), [
@@ -573,13 +666,27 @@ await run("promo", async (passed, picture) => {
     const frame = seen.locator('iframe[title="Promo code"]');
     await seen.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE1").waitFor();
     assert.equal(await frame.evaluate((el) => el.clientHeight), 224);
+    await seen.frameLocator(feature).getByText("2 Goals Ahead").waitFor();
+    assert.equal(await seen.locator(feature).evaluate((el) => el.clientHeight), 224);
+    await seen.locator(feature).scrollIntoViewIfNeeded();
+    await picture(seen, "page-features");
     await seen.setViewportSize({ width: 390, height: 800 });
+    assert.equal(await seen.locator(feature).evaluate((el) => el.clientHeight), 292);
     assert.equal(await frame.evaluate((el) => el.clientHeight), 292);
     await live("ONPAGE2");
     await seen.reload();
     await seen.frameLocator('iframe[title="Promo code"]').getByText("ONPAGE2").waitFor();
     await frame.scrollIntoViewIfNeeded();
     await picture(seen, "page-phone");
+    // Without a code the promo widget explains the feature, and the other section goes.
+    await turn(false);
+    await seen.reload();
+    await seen.frameLocator('iframe[title="Promo code"]').getByText("2 Goals Ahead").waitFor();
+    await seen.locator(feature).waitFor({ state: "hidden" });
+    assert.equal(await seen.locator("section.feature_widget").isVisible(), false);
+    await turn(true);
+    await seen.reload();
+    await seen.frameLocator(feature).getByText("2 Goals Ahead").waitFor();
     await visitor.close();
     passed(
         "a page gets the widget as a section, and follows new codes without being published again",
@@ -619,6 +726,12 @@ await run("promo", async (passed, picture) => {
             await fits(name);
             if (width === 390) await picture(page, "phone-" + name.toLowerCase().replace(" ", "-"));
         }
+        await page.goto(origin + "/admin/brands/" + fixture.brand + "/features");
+        await page.locator("[data-feature]").first().waitFor();
+        await page.waitForTimeout(250);
+        await fits("Features");
+        if (width === 390) await picture(page, "phone-features");
+        await page.goto(origin + "/admin/brands/" + fixture.brand + "/promo");
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     // A picture in an announcement is public. The next checks need it private again.

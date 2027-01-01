@@ -6,7 +6,10 @@ import "./fonts.css";
 import "./promo.css";
 import "./frame.css";
 import { arrowKey, deck, goTo, slides } from "./deck";
+import { fills } from "./together";
+import { fit as fitted } from "./fit";
 import { say as line, setFixed, type Fixed } from "./fixed";
+import type { Feature } from "./feature";
 import { ownPopup, ownWidget, type Own } from "./premium";
 import { fullAddress, here } from "../site-links";
 import {
@@ -34,7 +37,7 @@ interface State {
     /** The live codes for everyone, at most two. */
     views: Live[];
     /** What shows without a code. */
-    idle: View;
+    idle: View | Feature;
     empty: View;
     /** Short lines of the brand's own. */
     words?: Partial<Record<Fixed, string>> | null;
@@ -113,6 +116,29 @@ function bonuses(): Bonus[] {
     return list;
 }
 
+/** The drawings of the feature of the day. `null`: they could not be loaded. */
+let day: typeof import("./feature-day") | null | undefined;
+let stop = () => {};
+/** The widget of the features hides while this one explains a feature. */
+const filled = kind === "widget" ? fills(first.base) : () => {};
+/** What shows without a code: a wish, the next code, a feature or the waiting message. */
+function idle(show: Parameters<typeof widget>[1]): string {
+    const view = state.idle;
+    if (view.kind !== "feature") return widget(view, show);
+    if (day) return day.feature(view, place);
+    if (day === null) return widget(state.empty, show);
+    void import("./feature-day")
+        .then(
+            (loaded) => (day = loaded),
+            () => (day = null),
+        )
+        .then(() => {
+            drawn = "";
+            draw();
+        });
+    return "";
+}
+
 let at = "";
 let drawn = "";
 let holds = first.waits;
@@ -166,7 +192,13 @@ function draw() {
     const low = all.length === 1 && infos[0]?.kind === "notice";
     if (kind !== "widget")
         root.innerHTML = `<div class="pane${land ? " land" : ""}${low ? " low" : ""}">${deck("p", all, i, !!said.length)}</div>`;
-    else root.innerHTML = parts.length ? deck("w", parts, i) : widget(state.idle, show());
+    else root.innerHTML = parts.length ? deck("w", parts, i) : idle(show());
+    stop();
+    stop =
+        (!parts.length &&
+            day?.play(root, () => document.hidden || root.hasAttribute("data-rest"))) ||
+        (() => {});
+    filled(!parts.length && state.idle.kind === "feature" && day !== null);
     const rail = root.querySelector<HTMLElement>(".rail");
     if (rail && i) goTo(rail, i, true);
     fit();
@@ -247,13 +279,7 @@ function see(name?: string) {
 slides(root, (i) => see((at = names()[i] || "")));
 wide.addEventListener("change", draw);
 
-/** A place that is lower than the widget needs shows it smaller, never cut off. */
-function fit() {
-    if (kind !== "widget") return;
-    root.style.zoom = "1";
-    const need = innerWidth >= 700 ? 224 : 292;
-    if (innerHeight > 100 && innerHeight < need) root.style.zoom = String(innerHeight / need);
-}
+const fit = () => kind === "widget" && fitted(root);
 addEventListener("resize", fit);
 
 let timer = 0;
@@ -328,7 +354,12 @@ async function ask() {
         // Without an answer, a code still never shows after its end.
         const views = state.views.filter((view) => now() < Date.parse(view.ends_at));
         if (views.length < state.views.length)
-            state = { ...state, views, idle: state.empty, changes_at: null };
+            state = {
+                ...state,
+                views,
+                idle: state.idle.kind === "feature" ? state.idle : state.empty,
+                changes_at: null,
+            };
     }
     holds = false;
     if (kind === "popup" && !infos.length && !bonuses().length) return tell("kemer-promo-close");

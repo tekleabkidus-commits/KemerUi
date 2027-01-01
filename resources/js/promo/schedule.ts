@@ -1,6 +1,6 @@
 // The rules of the schedule, for the window that adds codes. The server checks them again.
 import type { Data } from "../model";
-import { HOUR } from "./time";
+import { DAY, fromIsoDay, HOUR, isoDay } from "./time";
 
 export interface Slot {
     code: string;
@@ -78,4 +78,47 @@ export function problemOf(slots: Slot[], now: number): string {
     if (slots.some((slot) => slot.end <= slot.start)) return "The end has to be after the start.";
     if (slots[0].end <= now) return "That time has already passed. Pick a later one.";
     return "";
+}
+
+/* ---------- the feature of the day ---------- */
+
+/** The features that are on, in their order from the one of the day `from`. */
+function turns({ first, list }: Data): Data[] {
+    const at = Math.max(
+        0,
+        list.findIndex((one: Data) => one.id === first),
+    );
+    return [...list.slice(at), ...list.slice(0, at)].filter((one: Data) => one.enabled);
+}
+/** The feature of this day. The server finds it in the same way. */
+export function featureOf(features: Data, now: number): Data | undefined {
+    const on = turns(features);
+    const days = Math.round((fromIsoDay(isoDay(now)) - fromIsoDay(features.from)) / DAY);
+    return on[((days % on.length) + on.length) % on.length];
+}
+/** The next day on which each feature shows, by its ID. */
+export function featureDays(features: Data, now: number): Record<string, number> {
+    const today = fromIsoDay(isoDay(now));
+    const days: Record<string, number> = {};
+    for (let i = turns(features).length - 1; i >= 0; i--)
+        days[featureOf(features, today + i * DAY)!.id] = today + i * DAY;
+    return days;
+}
+/**
+ * The features after a change of their list. The one of today stays while it is
+ * on, and the others follow in their new order. When it is gone, the one after
+ * it takes its place.
+ */
+export function featuresWith(features: Data, list: Data[], now: number): Data {
+    const today = featureOf(features, now);
+    const at = features.list.findIndex((one: Data) => one === today);
+    const rest = today ? [...features.list.slice(at), ...features.list.slice(0, at)] : [];
+    const on = (one: Data) => list.some((other) => other.id === one.id && other.enabled);
+    const first = rest.find(on) || list.find((one) => one.enabled);
+    return {
+        ...features,
+        list,
+        first: (first || features).id || features.first,
+        from: isoDay(now),
+    };
 }

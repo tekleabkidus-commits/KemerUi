@@ -2,23 +2,24 @@
 import popupCode from "./popup-code.js?raw";
 import redeemCode from "./redeem-code.js?raw";
 import { frameTag } from "../studio/frame-code";
+import { PHONE, WIDE } from "./height";
 
 const filled = (code: string, address: string) =>
     code.trim().replaceAll("__KEMER__", JSON.stringify(address));
 
 export const promoAddress = (brand: string) => `${location.origin}/embed/promo/${brand}`;
 
-/** The widget keeps one height in every design and state: one for phones, one for wider windows. */
-export const PHONE = 292;
-export const WIDE = 224;
+const height = `max(min(${PHONE}px,(768px - 100vw)*99999),min(${WIDE}px,(100vw - 767.9px)*99999))`;
 export const widgetCode = (address: string) =>
-    frameTag(
-        address + "/widget",
-        "Promo code",
-        PHONE,
-        `max(min(${PHONE}px,(768px - 100vw)*99999),min(${WIDE}px,(100vw - 767.9px)*99999))`,
-        ' allow="clipboard-write"',
-    );
+    frameTag(address + "/widget", "Promo code", PHONE, height, ' allow="clipboard-write"');
+/**
+ * The widget of the features. Its few words of script take the frame away while
+ * the promo widget on the page explains a feature itself. Without them, where a
+ * website allows no script, its place is empty so long.
+ */
+export const featureCode = (address: string) =>
+    frameTag(address + "/feature", "Feature of the day", PHONE, height) +
+    `\n<script>addEventListener("message",function(e){var d=e.data;if(d&&d.kemer==="feature-shows"&&e.origin===${JSON.stringify(new URL(address).origin)})document.querySelectorAll('iframe[src="${address}/feature"]').forEach(function(f){if(f.contentWindow===e.source)f.style.display=d.on?"block":"none"})})</script>`;
 
 /**
  * For the website's own pop-up, as it was pasted before the code for every page

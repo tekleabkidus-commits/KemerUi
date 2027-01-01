@@ -31,6 +31,7 @@ import {
 } from "react";
 import type { Data } from "./model";
 import { UNLINKED } from "./unlinked";
+import { FeatureFrame } from "./feature-section";
 import { navigationSize, shapeOf, sizeAttributes, sizesOf } from "./size";
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
@@ -1161,6 +1162,15 @@ function Block({ n, ctx }: Data) {
                         src={"/embed/promo/" + brand + "/widget"}
                         allow="clipboard-write"
                         style={select ? { pointerEvents: "none" } : undefined}
+                    />
+                ) : null;
+            }
+            case "feature_widget": {
+                const brand = n.brand || s.brand;
+                return brand ? (
+                    <FeatureFrame
+                        src={"/embed/promo/" + brand + "/feature"}
+                        fixed={!!select}
                     />
                 ) : null;
             }

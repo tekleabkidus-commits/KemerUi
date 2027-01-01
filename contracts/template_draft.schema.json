@@ -148,6 +148,9 @@
         },
         {
           "$ref": "#/$defs/PromoWidgetNode"
+        },
+        {
+          "$ref": "#/$defs/FeatureWidgetNode"
         }
       ]
     },
@@ -2001,6 +2004,26 @@
         },
         "kind": {
           "const": "promo_widget"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ]
+    },
+    "FeatureWidgetNode": {
+      "type": "object",
+      "description": "The place of the widget that explains one feature of the website a day. The features are edited in Features only.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "kind": {
+          "const": "feature_widget"
         }
       },
       "additionalProperties": false,
