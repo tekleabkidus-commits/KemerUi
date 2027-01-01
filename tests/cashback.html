@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Promotion boxes</title>
-<meta name="claude:search" content="A moving mockup of two promotion cards, 10% Cashback and 2 Million Birr Daily Gifts. Each has a small blue-black glass box seen from the side. Bundles of money or wrapped gifts fall into it until it is full, then the words appear on the front. The cards stand in their row at real size, with a larger view of each box, a button to play it again and fields to change the words.">
+<meta name="claude:search" content="A moving mockup of three promotion cards, 10% Cashback, 2 Million Birr Daily Gifts and 2 Goals Ahead. Bundles of money or wrapped gifts fall into a blue-black glass box seen from the side, and a scoreboard runs from 0-0 to 2-3 and says WIN. Then the words appear. The cards stand in their row at real size, with a larger view of each box, a button to play it again and fields to change the words.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;650;750;800&family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light;--ink:#152537;--ground:#f1f1f1}
@@ -43,7 +43,7 @@ label input{margin-top:5px}
 /* ---- the box seen from the side: everything new is between these two lines ---- */
 .crate{--air:30px;--rim:13px;top:var(--air);min-width:94px;min-height:94px;max-width:58%;padding:calc(var(--rim) + 11px) 11px 11px;background:none;border:0;border-radius:0;justify-content:center;isolation:isolate}
 .crate strong{white-space:normal;overflow-wrap:anywhere}
-.crate strong.long{font-size:27.2px}
+.bx strong.long{font-size:27.2px}.bx strong.longer{font-size:19px}
 .crate>span{font-weight:600;overflow-wrap:anywhere}
 .crate>*{position:relative}
 .crate>svg,.air,.fog{position:absolute;inset:0;width:100%;height:100%}
@@ -53,30 +53,53 @@ label input{margin-top:5px}
 .air i{position:absolute;left:0;top:0;background:0/100% 100% no-repeat;transform-origin:50% 100%}
 .run .pile{animation:bx-out var(--T) linear both infinite}
 .run .fog{animation:bx-fog var(--T) linear both infinite}
-.run strong{animation:bx-big var(--T) linear both infinite}
-.run>span{animation:bx-small var(--T) linear both infinite}
+.crate.run strong{animation:bx-big var(--T) linear both infinite}
+.crate.run>span{animation:bx-small var(--T) linear both infinite}
 .pile{position:absolute;inset:0}
 @keyframes bx-out{0%,92%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.5)}96.5%,to{transform:translateY(112%)}}
 @keyframes bx-fog{0%,36%{opacity:0}39%,91%{opacity:.86}93%,to{opacity:0}}
 @keyframes bx-big{0%,36.5%{opacity:0;transform:scale(.4);animation-timing-function:cubic-bezier(.2,.8,.3,1)}39.5%{opacity:1;transform:scale(1.13)}41%,91%{opacity:1;transform:none}93%,to{opacity:0;transform:none}}
 @keyframes bx-small{0%,39%{opacity:0;transform:translateY(7px);animation-timing-function:ease-out}42%,91%{opacity:1;transform:none}93%,to{opacity:0;transform:none}}
+/* the scoreboard, seen from the front */
+.score{min-width:100px;min-height:74px;max-width:61%;justify-content:center;background:#11263d;overflow:hidden;isolation:isolate}
+.score strong{white-space:normal;overflow-wrap:anywhere}
+.score>span{font-weight:600;overflow-wrap:anywhere}
+.board,.won{position:absolute;inset:0;display:none;opacity:0}
+.run .board,.run .won{display:flex;align-items:center;justify-content:center}
+.board{gap:7px;padding-bottom:9px}
+.tile{position:relative;width:35px;height:44px;border-radius:7px;overflow:hidden;background:linear-gradient(#071525 50%,#0d2136 50%);box-shadow:inset 0 0 0 1.2px #d7ecff3d;color:#fff;font-weight:800;font-size:37px;line-height:44px;text-align:center;font-style:normal}
+.tile b{display:block}
+.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0}
+.tile.us::after{box-shadow:inset 0 0 0 2.4px #ffcf33;background:#ffcf3326}.tile.them::after{box-shadow:inset 0 0 0 2.4px #ff6b6b;background:#ff6b6b30}
+.dash{width:8px;height:4px;border-radius:2px;background:#d7ecff}
+.time{position:absolute;left:11px;right:11px;bottom:7px;height:4px;border-radius:2px;background:#d7ecff33;overflow:hidden}
+.time b{position:absolute;inset:0;background:#ffcf33;border-radius:inherit;transform-origin:0 50%}
+.won{flex-direction:column;gap:2px;background:radial-gradient(circle at 50% 42%,#ffe37a,#ffc21f 62%,#f0a400);color:#2b1500;font-style:normal;font-weight:800;text-align:center}
+.won b{font-size:37px;line-height:1.02;letter-spacing:-.03em}.won b.m{font-size:25px}.won b.l{font-size:17px}
+.won em{font-style:normal;font-size:14px;line-height:1.2;display:flex;gap:4px;align-items:center}
+.run .board{animation:sc-board var(--S) linear both infinite}
+.run .us .roll{animation:sc-us var(--S) linear both infinite}.run .them .roll{animation:sc-them var(--S) linear both infinite}
+.run .us::after{animation:sc-gold var(--S) linear both infinite}.run .them::after{animation:sc-red var(--S) linear both infinite}
+.run .time b{animation:sc-time var(--S) linear both infinite}
+.run .won{animation:sc-won var(--S) linear both infinite}
+.score.run strong{animation:sc-big var(--S) linear both infinite}.score.run>span{animation:sc-small var(--S) linear both infinite}
 /* ------------------------------------------------------------------------------ */
 .closer{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px 46px;align-items:center;background:var(--dk);color:#fff;border-radius:22px;padding:26px 30px;margin-top:16px}
 .stage{zoom:2.5;position:relative;min-height:138px;display:grid;justify-items:center}
-.stage .crate{position:relative;margin-bottom:10px;left:0;max-width:128px}
+.stage{align-items:center}.stage .badge{position:relative;left:0;max-width:138px}.stage .crate{top:0;margin:30px 0 12px;align-self:start}.stage .score{top:0}.stage.flat{min-height:96px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block:16px 14px;max-width:460px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .still{display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding-block:28px 46px}
-.still .stage{zoom:1;min-height:0;border-radius:14px;padding:0 16px;background:var(--dk);color:#fff}
+.still .stage{zoom:1;min-height:136px;border-radius:14px;padding:0 16px;background:var(--dk);color:#fff}
 .still p{flex:1 1 240px}
 @media(max-width:760px){.closer{grid-template-columns:minmax(0,1fr);margin-inline:-18px;border-radius:0;padding:14px 18px 26px;margin-top:0}}
 </style></head><body>
 <header class="wrap"><h1>Promotion boxes</h1>
-<p>The box is now seen from the side. Money or gifts fall in from the top until it's full, then your words appear on the front.</p></header>
+<p>Three cards, each with a moving box. Money and gifts fall into a box seen from the side. The score runs on a board seen from the front.</p></header>
 <main class="wrap">
 <div class="site"><h3 class="t">Promotions</h3><div class="view" tabindex="0" role="region" aria-label="Promotions"><div class="track" id="track"></div></div></div>
 <div id="closers"></div>
-<section class="still"><div class="stage" style="--dk:#0f6b41" id="s0"></div><div class="stage" style="--dk:#4b2280" id="s1"></div><p>Phones set to show less motion get these still pictures, with the words always there.</p></section>
+<section class="still"><div class="stage" style="--dk:#0f6b41" id="s0"></div><div class="stage" style="--dk:#4b2280" id="s1"></div><div class="stage flat" style="--dk:#5a3094" id="s2"></div><p>Phones set to show less motion get this still picture, with the words always there.</p></section>
 </main>
 <script>
 {
@@ -114,27 +137,42 @@ const glass=(W,H)=>`<svg class="glass" viewBox="0 0 ${W} ${H}" aria-hidden="true
 const cards=[
  {k:'cashback',m:118,h:752,v:'10%',u:'CASHBACK',am:['10%','ተመላሽ'],t:'10% Cashback',p:'Cashback 10%',ac:'#32bd74',dp:'#155937',sf:'#d8ffdf',dk:'#0f6b41',kind:'money'},
  {k:'gift',v:'2M',u:'BIRR DAILY',am:['2 ሚሊዮን','ብር በየቀኑ'],t:'2 Million Birr Daily Gifts',p:'60 Million Birr monthly',ac:'#a46ae1',dp:'#482273',sf:'#f0ddff',dk:'#4b2280',kind:'gift'},
- {k:'two-goals',m:112,h:800,v:'2UP',u:'GOALS AHEAD',t:'2 Goals Ahead',ac:'#aa85ef',dp:'#502981',sf:'#eee1ff'},
+ {k:'two-goals',m:112,h:800,v:'2UP',u:'GOALS AHEAD',am:['2 ጎል','ሲመሩ ያሸንፋሉ'],w:'WIN',wam:'አሸነፉ',t:'2 Goals Ahead',dk:'#5a3094',kind:'score',ac:'#aa85ef',dp:'#502981',sf:'#eee1ff'},
  {k:'odds',v:'BIG',u:'ODDS',t:'Big Odds',ac:'#509dea',dp:'#164b84',sf:'#def0ff'}];
-const crate=(c,go)=>`<div class="badge crate${go?' go':''}" data-c="${c.k}" style="--sf:${c.sf}"><strong></strong><span></span></div>`;
+/* the score: when each number comes, in seconds */
+const S=9,GOALS=[[.55,'us',1],[1.05,'us',2],[2,'them',1],[2.35,'them',2],[2.7,'them',3]],WON=3.6,WORDS=4.75,END=8.6;
+{const P=t=>(t/S*100).toFixed(2)+'%';document.documentElement.style.setProperty('--S',S+'s');
+ const roll=who=>{let n=0,o='0%{transform:none}';GOALS.filter(g=>g[1]===who).forEach(([t,,v])=>{o+=`${P(t)}{transform:translateY(${-44*n}px);animation-timing-function:cubic-bezier(.3,1.4,.5,1)}${P(t+.2)}{transform:translateY(${-44*v}px)}`;n=v});return o+`to{transform:translateY(${-44*n}px)}`};
+ const red=GOALS.filter(g=>g[1]==='them').map(([t])=>`${P(t)}{opacity:0}${P(t+.08)}{opacity:1}${P(t+.3)}{opacity:0}`).join('');
+ const two=GOALS[1][0];
+ const css=`@keyframes sc-us{${roll('us')}}@keyframes sc-them{${roll('them')}}
+@keyframes sc-board{0%{opacity:0}${P(.12)}{opacity:1;transform:none}${P(two+.12)}{transform:none}${P(two+.24)}{transform:scale(1.1)}${P(two+.42)}{transform:none}${P(WON)}{opacity:1;transform:none}${P(WON+.15)},to{opacity:0;transform:none}}
+@keyframes sc-gold{0%,${P(two+.1)}{opacity:0}${P(two+.2)},${P(1.95)}{opacity:1}${P(2.15)},to{opacity:0}}@keyframes sc-red{0%{opacity:0}${red}to{opacity:0}}
+@keyframes sc-time{0%,${P(.15)}{transform:scaleX(0)}${P(3.1)},to{transform:none}}
+@keyframes sc-won{0%,${P(WON)}{opacity:0;transform:scale(.3);animation-timing-function:cubic-bezier(.2,.8,.3,1)}${P(WON+.2)}{opacity:1;transform:scale(1.12)}${P(WON+.34)},${P(WORDS)}{opacity:1;transform:none}${P(WORDS+.2)},to{opacity:0;transform:none}}
+@keyframes sc-big{0%,${P(WORDS+.1)}{opacity:0;transform:scale(.5);animation-timing-function:cubic-bezier(.2,.8,.3,1)}${P(WORDS+.35)}{opacity:1;transform:scale(1.1)}${P(WORDS+.5)},${P(END)}{opacity:1;transform:none}${P(END+.25)},to{opacity:0;transform:none}}
+@keyframes sc-small{0%,${P(WORDS+.35)}{opacity:0;transform:translateY(7px)}${P(WORDS+.6)},${P(END)}{opacity:1;transform:none}${P(END+.25)},to{opacity:0;transform:none}}`;
+ document.head.append(Object.assign(document.createElement('style'),{textContent:css}))}
+const board=`<i class="board" aria-hidden="true"><i class="tile us"><b class="roll"><b>0</b><b>1</b><b>2</b></b></i><i class="dash"></i><i class="tile them"><b class="roll"><b>0</b><b>1</b><b>2</b><b>3</b></b></i><i class="time"><b></b></i></i><i class="won" aria-hidden="true"><b></b><em>2-0<svg width="13" height="11" viewBox="0 0 13 11"><path d="M1.5 5.8l3.4 3.4 6.600-7.400" fill="none" stroke="#0a6b36" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></em></i>`;
+const crate=(c,go)=>`<div class="badge bx ${c.kind==='score'?'score':'crate'}${go?' go':''}" data-c="${c.k}" style="--sf:${c.sf}"><strong></strong><span></span>${c.kind==='score'?board:''}</div>`;
 $('track').innerHTML=cards.map(c=>`<article class="card" style="--ac:${c.ac};--dp:${c.dp};--sf:${c.sf}"><div class="shell"><div class="vis">${c.m?`<div class="back" style="background-image:url(${IMG[c.k+'-backdrop']})"></div><span class="shade"></span><div class="pop"><img src="${IMG[c.k]}" alt="" width="800" height="${c.h}" style="width:${c.m}%"></div>`:`<div class="back"><i class="wall" style="background-image:url(${IMG[c.k]})"></i><img src="${IMG[c.k]}" alt=""></div><span class="shade"></span><span class="tag">${c.v}</span>`}${c.kind?crate(c,1):`<div class="badge"><strong>${c.v}</strong><span>${c.u}</span></div>`}</div><div class="copy"><h4>${c.t}</h4>${c.p?`<p>${c.p}</p>`:''}</div></div></article>`).join('');
-const two=cards.slice(0,2),calm=matchMedia('(prefers-reduced-motion:reduce)');
-$('closers').innerHTML=two.map((c,i)=>`<section class="closer" style="--dk:${c.dk}"><div class="stage">${crate(c,1)}</div><div><h2>${c.t}</h2><p>${i?'Gifts land one after another and rest on each other.':'Bundles, loose notes and coins, seen from the side as they fall and stack.'} Change the words here to try it.</p><div class="fields"><label>Large words<input id="v${i}" maxlength="14" value="${esc(c.v)}"></label><label>Small words<input id="u${i}" maxlength="26" value="${esc(c.u)}"></label></div><div class="row"><button type="button" data-again="${i}">Play again</button><button type="button" class="b" data-am="${i}">Try it in Amharic</button></div></div></section>`).join('');
-$('s0').innerHTML=crate(two[0],0);$('s1').innerHTML=crate(two[1],0);
+const two=cards.slice(0,3),calm=matchMedia('(prefers-reduced-motion:reduce)');
+$('closers').innerHTML=two.map((c,i)=>`<section class="closer" style="--dk:${c.dk}"><div class="stage${i>1?' flat':''}">${crate(c,1)}</div><div><h2>${c.t}</h2><p>${['Bundles, loose notes and coins, seen from the side as they fall and stack.','Gifts land one after another and rest on each other.','0-0, 1-0, 2-0, then suddenly 2-1, 2-2, 2-3. The bet still wins, because of the 2-0.'][i]} Change the words here to try it.</p><div class="fields"><label>Large words<input id="v${i}" maxlength="14" value="${esc(c.v)}"></label><label>Small words<input id="u${i}" maxlength="26" value="${esc(c.u)}"></label>${c.w?`<label>Win word<input id="w${i}" maxlength="12" value="${c.w}"></label>`:''}</div><div class="row"><button type="button" data-again="${i}">Play again</button><button type="button" class="b" data-am="${i}">Try it in Amharic</button></div></div></section>`).join('');
+$('s0').innerHTML=crate(two[0],0);$('s1').innerHTML=crate(two[1],0);$('s2').innerHTML=crate(two[2],0);
 /* fills a box for the size that its words give it */
-const fill=b=>{const c=two.find(x=>x.k===b.dataset.c),W=b.offsetWidth,H=b.offsetHeight;if(!W||b.dataset.s===W+'x'+H)return;b.dataset.s=W+'x'+H;
+const fill=b=>{const c=two.find(x=>x.k===b.dataset.c),W=b.offsetWidth,H=b.offsetHeight;if(!W||c.kind==='score'||b.dataset.s===W+'x'+H)return;b.dataset.s=W+'x'+H;
  b.querySelectorAll('svg,.air,.fog,style').forEach(e=>e.remove());const ps=lay(c.kind,W,H),id='bx'+(b.n??=++uid);
  b.insertAdjacentHTML('beforeend',walls(W,H)+`<b class="air" aria-hidden="true"><b class="pile ${id}">${ps.map(p=>`<i style="width:${p.w.toFixed(1)}px;height:${p.h.toFixed(1)}px;background-image:var(--${p.k}${p.a});${rest(p)}"></i>`).join('')}</b></b><b class="fog" aria-hidden="true"></b>`+glass(W,H)+(b.classList.contains('go')?`<style>${moves(ps,id)}</style>`:''))};
-const boxes=i=>[...document.querySelectorAll(`.crate[data-c="${two[i].k}"]`)];
+const boxes=i=>[...document.querySelectorAll(`.bx[data-c="${two[i].k}"]`)];
 const play=i=>{if(!calm.matches)boxes(i).filter(b=>b.classList.contains('go')).forEach(b=>{b.classList.remove('run');void b.offsetWidth;b.classList.add('run')})};
-const words=(i,v,u)=>boxes(i).forEach(b=>{const s=b.querySelector('strong');s.textContent=v;s.className=v.length>4?'long':'';b.querySelector('span').textContent=u;fill(b)});
+const words=(i,v,u)=>boxes(i).forEach(b=>{const s=b.querySelector('strong');s.textContent=v;s.className=v.length>7?'longer':v.length>4?'long':'';b.querySelector('span').textContent=u;const w=b.querySelector('.won b');if(w){w.textContent=$('w'+i).value;const n=[...w.textContent].length;w.className=n>7?'l':n>3?'m':''}fill(b)});
 const read=i=>words(i,$('v'+i).value,$('u'+i).value);
-[0,1].forEach(i=>{read(i);play(i);['v','u'].forEach(k=>$(k+i).addEventListener('input',()=>{read(i);boxes(i).forEach(b=>b.getAnimations({subtree:true}).forEach(a=>a.currentTime=5000));keep()}))});
+[0,1,2].forEach(i=>{read(i);play(i);['v','u','w'].forEach(k=>$(k+i)?.addEventListener('input',()=>{read(i);boxes(i).forEach(b=>b.getAnimations({subtree:true}).forEach(a=>a.currentTime=k==='w'?4000:6000));keep()}))});
 document.querySelectorAll('[data-again]').forEach(b=>b.addEventListener('click',()=>play(+b.dataset.again)));
-document.querySelectorAll('[data-am]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.am,c=two[i],am=b.textContent.includes('Amharic'),w=am?c.am:[c.v,c.u];$('v'+i).value=w[0];$('u'+i).value=w[1];b.textContent=am?'Back to English':'Try it in Amharic';read(i);play(i);keep()}));
-const ids=['v0','u0','v1','u1'],hot=window.claude?.hot;
+document.querySelectorAll('[data-am]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.am,c=two[i],am=b.textContent.includes('Amharic'),w=am?c.am:[c.v,c.u];$('v'+i).value=w[0];$('u'+i).value=w[1];if(c.w)$('w'+i).value=am?c.wam:c.w;b.textContent=am?'Back to English':'Try it in Amharic';read(i);play(i);keep()}));
+const ids=['v0','u0','v1','u1','v2','u2','w2'],hot=window.claude?.hot;
 const keep=()=>hot?.snapshot?.(()=>({w:ids.map(x=>$(x).value)}));
-hot?.ready?.(d=>{if(d?.w){ids.forEach((x,n)=>$(x).value=d.w[n]);read(0);read(1)}});
+hot?.ready?.(d=>{if(d?.w){ids.forEach((x,n)=>$(x).value=d.w[n]);[0,1,2].forEach(read)}});
 const ro=new ResizeObserver(es=>es.forEach(e=>fill(e.target)));document.querySelectorAll('.crate').forEach(b=>ro.observe(b));
 }
 </script></body></html>
