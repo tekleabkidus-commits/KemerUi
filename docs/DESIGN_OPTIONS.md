@@ -12,7 +12,7 @@ The samples are editorial starting points. Configure destinations, uploaded medi
 
 All 28 original module family display names now begin with **1.** (for example, **1. Hero banner** and **1. Support/contact panel**). The prefix is used by the module picker, gallery, editor labels and module selectors. Stable module IDs, type keys and the 86 layout keys are unchanged. User-created resource names and page titles are not rewritten.
 
-These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 31 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
+These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 34 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
 
 | Number and name | Existing module | Preferred layout | New designs | Animation choices |
 | --- | --- | --- | ---: | ---: |
@@ -21,7 +21,7 @@ These are presentation presets within existing modules. They do not replace the 
 | 3. Countdowns | M14 · `countdown` | `inline` | 5 | 5 |
 | 4. Social Banners | M16 · `social_strip`; also M15 · `support_panel` | `single_strip`; support `large_card` | 5 shared | 5 shared |
 | 5. Floating Sticky Banners | M28 · `sticky_actions` | `floating` | 5 | 5 |
-| 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 6 | 5 |
+| 6. Promotion Cards Carousel | M04 · `promotion_collection` | `cards_carousel` | 9 | 5 |
 
 ### Moving background
 
@@ -103,10 +103,15 @@ The two columns are independent choices; an animation can be used with any desig
 | 4. Panorama Rail | D09 | 4. Gentle 3D |
 | 5. Pocket Tiles | D10 | 5. Light Sweep |
 | 6. Paper Cut-out | — | |
+| 7. Sunburst | — | |
+| 8. Color Blocks | — | |
+| 9. Night Lights | — | |
 
 The two columns are independent choices; an animation can be used with any design in this group.
 
-The five approved promotion designs are numbered 1–5, with D04/D06/D08/D09/D10 retained for identification. Pocket Tiles adds the compact tile layout with a rounded artwork window. Stacked Depth and Panorama Rail remain options 3 and 4. Paper Cut-out, option 6, has a lower card on which the person stands taller than the card, with the white edge of cut paper. It uses the cut-out pictures in `public/design-presets/cutouts`, which exist for the three ready pictures with a person (10% Cashback, 2 Goals Ahead and Live Cash Out). Other ready pictures are shown whole on the lower card, and an uploaded picture stays inside it. The small label is left out on a person when it only repeats the large one. Every design works with all five animations and all 13 promotion samples; design and motion can also be chosen independently for each card.
+The five approved promotion designs are numbered 1–5, with D04/D06/D08/D09/D10 retained for identification. Pocket Tiles adds the compact tile layout with a rounded artwork window. Stacked Depth and Panorama Rail remain options 3 and 4. Paper Cut-out, option 6, has a lower card on which the person stands taller than the card, with the white edge of cut paper. It uses the cut-out pictures in `public/design-presets/cutouts`, which exist for the three ready pictures with a person (10% Cashback, 2 Goals Ahead and Live Cash Out). Other ready pictures are shown whole on the lower card, and an uploaded picture stays inside it. The small label is left out on a person when it only repeats the large one. Every design works with all five animations and all 14 promotion samples; design and motion can also be chosen independently for each card.
+
+Sunburst, Color Blocks and Night Lights, options 7 to 9, are the **color cards**: a drawn background in bright colors, a person with the white paper edge who stands taller than the card, and a small box in which the bonus is played before its words appear. Each sample artwork brings its own colors, person and animation. With one of these designs a card has three more settings: **Person** in the Image tab (the six pictures made for that bonus come first, 60 in all, or no person), **Animation in the box** in the Motion tab (15, or words only), and, where the animation shows one, its word (WIN, LIVE or HALF) in the Content tab. The numbers in the animations are samples. `contracts/promo_cards.json` holds the choices, `resources/js/promo-cards.ts` the backgrounds, and `resources/js/promo-scenes.ts` the animations, which are drawn in code. The pictures are in `public/design-presets/people`, about 11 KB each as AVIF, with three pixels for each pixel of the card for sharp phones (the small one, for plain computer screens and for saving data, has one and a half), and 19 KB as WebP for the oldest phones. A picture is fetched when its card comes near, the animations when the first card comes into view, and a card out of view rests. For visitors who asked for less motion the words stand still. An uploaded picture takes the place of the background and the person. `tests/promo-cards.mjs` and `tests/studio-cards.mjs` check all this.
 
 ## Module and card settings
 
@@ -158,9 +163,9 @@ Every original module now has five opt-in motion choices. The seven families wit
 
 These choices move or highlight the existing module content; they do not choose a new layout or replace its visual design. **No animation** remains the default. Generic motion uses the same section element and adds no layout wrapper. Motion pauses outside the viewport, when the document is hidden, and during pointer or keyboard interaction. A device that asks for less motion gets a calm version. All listeners and observers are removed when the module unmounts.
 
-## Thirteen promotion samples
+## Fourteen promotion samples
 
-New promotion collections start with all 13 requested cards. Existing collections can append one sample using **Add sample card**, or append the complete set using **Add all 13 samples**, subject to the existing 30-card limit. Existing cards are not replaced.
+New promotion collections start with all 14 cards. Existing collections can append one sample using **Add sample card**, or append the complete set using **Add all 14 samples**, subject to the existing 30-card limit. Existing cards are not replaced.
 
 1. Cashback 10%.
 2. 2 Million Birr Daily Gifts / 60 Million Birr monthly.
@@ -175,6 +180,9 @@ New promotion collections start with all 13 requested cards. Existing collection
 11. Single Boost.
 12. Bet Builder — up to 1000 odds in one game.
 13. Bet Builder Boost.
+14. Edit Your Bet.
+
+Choosing another **Sample artwork** for a card also changes the words that are still those of the earlier sample. Words that were edited stay.
 
 The two Big Odds entries remain separate, matching the requested list. Sample artwork is bundled with the application; editors can replace it with their own media.
 
@@ -215,6 +223,6 @@ The two Big Odds entries remain separate, matching the requested list. Sample ar
 
 Optional settings are allowlisted in the existing draft/publication contracts and all mirrored module schemas. Unconfigured existing modules retain their previous rendering. The deployment contains no database migration, dependency lockfile change or change to application keys.
 
-New tests cover starter drafts for all 86 variants, all 150 unique design/animation combinations, plus all 25 combinations on Support/contact panels, inherited and overridden card choices, the 13 promotion samples, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
+New tests cover starter drafts for all 86 variants, all 170 unique design/animation combinations, plus all 25 combinations on Support/contact panels, inherited and overridden card choices, the 14 promotion samples, uploaded-image precedence, bundled artwork and publication prerequisites. PHP integration tests exercise draft persistence and rejection of unknown options. See the pull request and its Verify run for the executed results.
 
 This update does not change the global product acceptance or production-readiness registers.

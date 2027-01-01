@@ -447,7 +447,7 @@ function Floating({ row, act, add }: { row: Row; act: Actions; add: () => void }
 }
 
 function VisualEditor({ initial }: { initial: Data }) {
-    const { go, actions, settings } = useStudio();
+    const { go, actions, settings, workspace } = useStudio();
     const draft = useDraft(initial);
     const { item, kind } = draft;
     const d = item.document;
@@ -483,6 +483,20 @@ function VisualEditor({ initial }: { initial: Data }) {
         choose(id);
         chooseCard(cardId);
         if (at) setTab(at);
+    };
+    /** The card that is being edited comes into view on the page as well. */
+    const pickCard = (cardId: string) => {
+        chooseCard(cardId);
+        const section = row?.n.id;
+        if (!cardId || !section) return;
+        requestAnimationFrame(() => {
+            const at = CSS.escape(cardId);
+            document
+                .querySelector(
+                    `.k-canvas section[id="${CSS.escape(section)}"] :is([data-promotion="${at}"], [data-card-id="${at}"])`,
+                )
+                ?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+        });
     };
     const show_ = (id: string) => {
         select(id);
@@ -593,7 +607,11 @@ function VisualEditor({ initial }: { initial: Data }) {
           })
         : { live: false, text: "" };
     const picture = useMemo(
-        () => ({ ...snapshot(asPage(item), ctx, settings!, actions), brand: ctx.brand }),
+        () => ({
+            ...snapshot(asPage(item), ctx, settings!, actions),
+            brand: ctx.brand,
+            websites: workspace.origins,
+        }),
         [
             item,
             context.modules,
@@ -603,6 +621,7 @@ function VisualEditor({ initial }: { initial: Data }) {
             context.forms,
             settings,
             actions,
+            workspace.origins,
         ],
     );
     const back = () => go(kinds[kind].home);
@@ -754,7 +773,7 @@ function VisualEditor({ initial }: { initial: Data }) {
                             tab={tab}
                             setTab={setTab}
                             card={card.trim()}
-                            chooseCard={chooseCard}
+                            chooseCard={pickCard}
                             alone={kind === "modules"}
                             set={(next) => setNodes(replace(nodes, row, next))}
                         />

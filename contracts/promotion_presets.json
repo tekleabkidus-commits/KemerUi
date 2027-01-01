@@ -199,6 +199,21 @@
       "deep": "#68325e",
       "soft": "#ffe1f7",
       "artLabel": "Interlocking sports cards with a football and golden lightning bolt"
+    },
+    {
+      "id": "edit-your-bet",
+      "title": "Edit Your Bet",
+      "kicker": "Sports",
+      "tag": "EDIT YOUR BET",
+      "value": "EDIT",
+      "unit": "YOUR BET",
+      "support": "",
+      "atlas": "first",
+      "position": "0% 100%",
+      "accent": "#509dea",
+      "deep": "#164b84",
+      "soft": "#def0ff",
+      "artLabel": "Football with rising golden chevrons under blue stadium lights"
     }
   ]
 }

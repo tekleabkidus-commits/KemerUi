@@ -1493,9 +1493,16 @@
                 "properties": {
                   "url": {
                     "type": "string",
-                    "format": "uri",
                     "maxLength": 2048,
-                    "pattern": "^https://"
+                    "anyOf": [
+                      {
+                        "format": "uri",
+                        "pattern": "^https://"
+                      },
+                      {
+                        "pattern": "^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false,
@@ -4800,7 +4807,10 @@
                           "depth",
                           "panorama",
                           "pocket",
-                          "cutout"
+                          "cutout",
+                          "sunburst",
+                          "blocks",
+                          "night"
                         ]
                       },
                       {
@@ -4843,7 +4853,8 @@
                           "big-odds-stadium",
                           "single-boost",
                           "bet-builder",
-                          "builder-boost"
+                          "builder-boost",
+                          "edit-your-bet"
                         ]
                       },
                       {
@@ -4916,6 +4927,133 @@
                                 "type": "null"
                               }
                             ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "person_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "thanks-woman-1",
+                          "thanks-woman-2",
+                          "thanks-woman-3",
+                          "thanks-man-1",
+                          "thanks-man-2",
+                          "thanks-man-3",
+                          "gift-woman-1",
+                          "gift-woman-2",
+                          "gift-woman-3",
+                          "gift-man-1",
+                          "gift-man-2",
+                          "gift-man-3",
+                          "v-sign-woman-1",
+                          "v-sign-woman-2",
+                          "v-sign-woman-3",
+                          "v-sign-man-1",
+                          "v-sign-man-2",
+                          "v-sign-man-3",
+                          "money-woman-1",
+                          "money-woman-2",
+                          "money-man-1",
+                          "money-man-2",
+                          "count-woman-1",
+                          "count-man-1",
+                          "amazed-woman-1",
+                          "amazed-woman-2",
+                          "amazed-woman-3",
+                          "amazed-man-1",
+                          "amazed-man-2",
+                          "amazed-man-3",
+                          "relieved-woman-1",
+                          "relieved-woman-2",
+                          "relieved-woman-3",
+                          "relieved-man-1",
+                          "relieved-man-2",
+                          "relieved-man-3",
+                          "pointing-woman-1",
+                          "pointing-woman-2",
+                          "pointing-woman-3",
+                          "pointing-man-1",
+                          "pointing-man-2",
+                          "pointing-man-3",
+                          "thinking-woman-1",
+                          "thinking-woman-2",
+                          "thinking-woman-3",
+                          "thinking-man-1",
+                          "thinking-man-2",
+                          "thinking-man-3",
+                          "cheering-woman-1",
+                          "cheering-woman-2",
+                          "cheering-woman-3",
+                          "cheering-man-1",
+                          "cheering-man-2",
+                          "cheering-man-3",
+                          "crossed-woman-1",
+                          "crossed-woman-2",
+                          "crossed-woman-3",
+                          "crossed-man-1",
+                          "crossed-man-2",
+                          "crossed-man-3"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "box_animation": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "money",
+                          "gifts",
+                          "score",
+                          "edit_pick",
+                          "edit_stake",
+                          "cash_out",
+                          "auto_cash_out",
+                          "half_cut",
+                          "half_pile",
+                          "half_slide",
+                          "climb",
+                          "money_back",
+                          "boost",
+                          "build",
+                          "build_boost"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "box_word": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "maxLength": 12
                           }
                         },
                         "additionalProperties": false,
@@ -5001,7 +5139,10 @@
                 "depth",
                 "panorama",
                 "pocket",
-                "cutout"
+                "cutout",
+                "sunburst",
+                "blocks",
+                "night"
               ]
             },
             {

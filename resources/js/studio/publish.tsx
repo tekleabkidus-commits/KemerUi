@@ -3,6 +3,7 @@ import { CalendarClock, ChevronDown, PowerOff, Rocket } from "lucide-react";
 import { linkName } from "../links";
 import { api, uid, type Data } from "../model";
 import { fromLocal, showDate, toLocal } from "../zone";
+import { AddressField } from "./address";
 import { useStudio } from "./context";
 import { useAction, useQuery } from "./hooks";
 import { SharePanel } from "./share";
@@ -336,18 +337,12 @@ function Unlinked({
                         </label>
                     )}
                     {!shared && (
-                        <label>
-                            {actions.length > 0 ? "Address" : "One address for all of them"}
-                            <input
-                                type="url"
-                                required
-                                pattern="https://.+"
-                                title="An address that starts with https://"
-                                placeholder="https://example.com"
-                                value={url}
-                                onChange={(event) => setUrl(event.target.value)}
-                            />
-                        </label>
+                        <AddressField
+                            title={actions.length > 0 ? "Address" : "One address for all of them"}
+                            required
+                            value={url}
+                            onChange={setUrl}
+                        />
                     )}
                 </form>
             )}

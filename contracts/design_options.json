@@ -306,6 +306,18 @@
         {
           "key": "cutout",
           "label": "6. Paper Cut-out"
+        },
+        {
+          "key": "sunburst",
+          "label": "7. Sunburst"
+        },
+        {
+          "key": "blocks",
+          "label": "8. Color Blocks"
+        },
+        {
+          "key": "night",
+          "label": "9. Night Lights"
         }
       ],
       "animations": [

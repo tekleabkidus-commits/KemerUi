@@ -17,6 +17,8 @@ import { MediaField } from "../media";
 import type { Data } from "../model";
 import { hasWords, noteHtml, type Note, type Notice, type Run } from "../promo/view";
 import { day, fromIsoDay, isoDay } from "../promo/time";
+import { addressProblem, fullAddress, isShort, tidy } from "../site-links";
+import { AddressField } from "./address";
 import { useStudio } from "./context";
 import type { Promo } from "./promo";
 import { TestButton, TestNote } from "./promo-tests";
@@ -24,8 +26,9 @@ import { DesignOptions } from "./promo-designs";
 import { lookOf, NoticePreview, ServerTime } from "./promo-view";
 import { Button, Empty, IconButton, Pill, Tabs, Toggle } from "./ui";
 
-/** A full link that starts with https://. */
-export const goodLink = (url: string) => /^https:\/\/[^\s/"'<>\\]+\.[^\s"'<>\\]+$/.test(url);
+/** A short link, such as /en/promotions, or a full link that starts with https://. */
+export const goodLink = (url: string) =>
+    isShort(url) || /^https:\/\/[^\s/"'<>\\]+\.[^\s"'<>\\]+$/.test(url);
 
 /* ---------- the note ---------- */
 
@@ -143,8 +146,9 @@ function NoteField({ value, change }: { value: Note; change: (note: Note) => voi
         act([tool]);
     };
     const put = () => {
-        const url = link!.trim();
-        if (!goodLink(url)) return say("Paste a full link that starts with https://");
+        const url = tidy(link!);
+        if (!goodLink(url))
+            return say(addressProblem(url) || "Type /en/promotions, or paste a full link");
         setLink(null);
         act(["createLink", url]);
     };
@@ -170,9 +174,9 @@ function NoteField({ value, change }: { value: Note; change: (note: Note) => voi
                     <div>
                         <input
                             autoFocus
-                            type="url"
+                            inputMode="url"
                             aria-label="Link for the marked words"
-                            placeholder="https://"
+                            placeholder="/en/promotions or https://"
                             autoCapitalize="none"
                             autoComplete="off"
                             spellCheck={false}
@@ -284,7 +288,7 @@ export function Notices({
     open: (id: string) => void;
 }) {
     const { doc, set, images, saved } = promo;
-    const { base } = useStudio();
+    const { base, workspace } = useStudio();
     const files = useChoices(base + "media?picker=1", "files");
     const [fresh, addFresh] = useState<Data[]>([]);
     const known = [...images, ...files.items, ...fresh];
@@ -387,6 +391,7 @@ export function Notices({
             }),
         }));
     const stored = saved.notices.find((old: Data) => old.id === one.id);
+    const check = fullAddress(one.url, workspace.origins?.[0]);
     const date = (key: "from" | "to", label: string) => (
         <label>
             {label}
@@ -478,29 +483,17 @@ export function Notices({
                                     onChange={(event) => change({ button: event.target.value })}
                                 />
                             </label>
-                            <label>
-                                Link
-                                <input
-                                    type="url"
-                                    autoCapitalize="none"
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    placeholder="https://"
-                                    maxLength={500}
-                                    aria-invalid={one.url && !goodLink(one.url) ? true : undefined}
-                                    value={one.url}
-                                    onChange={(event) => change({ url: event.target.value.trim() })}
-                                />
-                                <small>
-                                    {one.url && !goodLink(one.url)
-                                        ? "Paste the full link. It starts with https://."
-                                        : "Paste the full link, for Telegram or any other page. Players go exactly there, so check it twice."}
-                                </small>
-                            </label>
-                            {goodLink(one.url) && (
+                            <AddressField
+                                title="Link"
+                                maxLength={500}
+                                note="For a page of your own website, type only what comes after the domain, like /en/promotions. For Telegram or any other page, paste the full link."
+                                value={one.url}
+                                onChange={(url) => change({ url })}
+                            />
+                            {goodLink(one.url) && check && (
                                 <a
                                     className="k-btn"
-                                    href={one.url}
+                                    href={check}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >

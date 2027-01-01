@@ -99,7 +99,7 @@ class DesignOptionsPersistenceTest extends BrandCase
         $this->assertSame(800, $live->footer->nodes[0]->style->typography->heading->font_weight);
     }
 
-    public function test_pocket_tiles_preserve_all_thirteen_bonus_cards_and_independent_overrides(): void
+    public function test_pocket_tiles_preserve_all_fourteen_bonus_cards_and_independent_overrides(): void
     {
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
         $promotion = json_decode(file_get_contents(base_path('contracts/examples/modules/M04_promotion_collection.json')));
@@ -137,9 +137,9 @@ class DesignOptionsPersistenceTest extends BrandCase
         $cards = $saved['document']['nodes'][0]['content']['items'];
         $this->assertSame('pocket', $saved['document']['nodes'][0]['content']['design_preset']);
         $this->assertSame('shine', $saved['document']['nodes'][0]['content']['animation_style']);
-        $this->assertCount(13, $cards);
+        $this->assertCount(14, $cards);
         $this->assertSame(array_column($presets, 'id'), array_column($cards, 'artwork_preset'));
-        $this->assertCount(13, array_unique(array_column($cards, 'id')));
+        $this->assertCount(14, array_unique(array_column($cards, 'id')));
         $this->assertCount(2, array_filter($cards, fn ($card) => $card['title']['en'] === 'Big Odds'));
         foreach ([4, 5, 11] as $index) {
             $this->assertSame($presets[$index]->support, $cards[$index]['summary']['en']);
@@ -158,7 +158,7 @@ class DesignOptionsPersistenceTest extends BrandCase
         $this->assertArrayNotHasKey('design_preset', $stored['items'][2]);
         $this->assertSame('none', $stored['items'][2]['animation_style']);
         $this->assertSame($cards[11], $stored['items'][11]);
-        $this->assertCount(13, $stored['items']);
+        $this->assertCount(14, $stored['items']);
         $this->assertDatabaseCount('media', 0);
     }
 

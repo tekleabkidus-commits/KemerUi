@@ -4,6 +4,7 @@ import { BackdropLayer } from "./backdrop-layer";
 import { textStyles } from "./typography";
 import { useRailDrag } from "./rail-drag";
 import { accountUrl } from "./account-context";
+import { fullAddress, isShort, type Place } from "./site-links";
 import { VideoPlayer } from "./video-player";
 import {
     ActionDesign,
@@ -28,9 +29,9 @@ import {
     type CSSProperties,
     type ReactNode,
 } from "react";
-import { UNLINKED, type Data } from "./model";
+import type { Data } from "./model";
+import { UNLINKED } from "./unlinked";
 import { navigationSize, shapeOf, sizeAttributes, sizesOf } from "./size";
-import QRCode from "qrcode";
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
     (!x.ends_at || Date.parse(x.ends_at) > now);
@@ -340,7 +341,7 @@ export function seeThrough(d: Data, embedded?: boolean) {
     if (d.kind === "module") return !!chosen || blends(d, embedded);
     return chosen ? chosen === "transparent" : blends(d, embedded);
 }
-export function Page({ snapshot, lang, selected, select, embedded, tone }: Data) {
+export function Page({ snapshot, lang, selected, select, embedded, tone, place }: Data) {
     const root = useRef<HTMLDivElement>(null),
         [width, size] = useState(390),
         [now, time] = useState(Date.now);
@@ -401,6 +402,11 @@ export function Page({ snapshot, lang, selected, select, embedded, tone }: Data)
         root,
         studio: !!select,
         snapshot,
+        // Where short links open. The Studio only draws them.
+        place: (place || {
+            website: snapshot.websites?.[0] || null,
+            target: "_blank",
+        }) as Place,
         lang: locale,
         selected,
         select,
@@ -648,9 +654,8 @@ function Block({ n, ctx }: Data) {
                     {t("Host action unavailable")}
                 </span>
             );
-        let href = a?.payload?.url?.startsWith("https://")
-            ? a.payload.url
-            : null;
+        const short = isShort(a?.payload?.url);
+        let href = fullAddress(a?.payload?.url, ctx.place.website);
         if (a?.type === "telegram")
             href =
                 "https://t.me/" +
@@ -684,8 +689,8 @@ function Block({ n, ctx }: Data) {
             href = variant ? "/media/" + asset_id + "/" + variant.file : null;
         }
         if (!href) {
-            // No link chosen yet: it looks finished, but it cannot be pressed.
-            if (id === UNLINKED || (select && id))
+            // No link chosen yet, or no website for it: it looks finished, but it cannot be pressed.
+            if (id === UNLINKED || short || (select && id))
                 return title ? (
                     <a className={treatment} aria-disabled="true" {...typography}>
                         {title}
@@ -719,7 +724,9 @@ function Block({ n, ctx }: Data) {
                         : undefined
                 }
                 target={
-                    a.target === "new_tab"
+                    short
+                        ? ctx.place.target
+                        : a.target === "new_tab"
                         ? "_blank"
                         : a.target === "embed" || a.type === "scroll_to"
                           ? "_self"
@@ -2130,11 +2137,9 @@ function Block({ n, ctx }: Data) {
             case "app_download": {
                 const download = find(c.download_action);
                 const url =
-                    download?.type === "open_url" &&
-                    download.target !== "host" &&
-                    download.payload?.url?.startsWith("https://")
-                        ? download.payload.url
-                        : undefined;
+                    download?.type === "open_url" && download.target !== "host"
+                        ? fullAddress(download.payload?.url, ctx.place.website)
+                        : null;
                 return (
                     <>
                         {image(c.image)}
@@ -2536,8 +2541,12 @@ function Block({ n, ctx }: Data) {
 function Qr({ url }: Data) {
     const canvas = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
-        if (url && canvas.current)
-            QRCode.toCanvas(canvas.current, url, { width: 162 });
+        // Few pages show a code, so only they fetch what draws it.
+        if (url)
+            void import("qrcode").then(
+                ({ default: code }) =>
+                    canvas.current && code.toCanvas(canvas.current, url, { width: 162 }),
+            );
     }, [url]);
     return url ? (
         <canvas ref={canvas} aria-label="QR" style={{ maxWidth: "100%" }} />

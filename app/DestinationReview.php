@@ -273,6 +273,14 @@ class DestinationReview
             return ['state' => 'target found', 'detail' => "Matched $checked page or module contexts across current languages and screen sizes. Check dynamic tabs in preview."];
         }
 
+        if ($action->type === 'open_url' && SiteLink::short($p->url)) {
+            $main = SiteLink::main(json_decode($b->origins));
+
+            return $main
+                ? ['state' => 'format only', 'detail' => 'Opens '.SiteLink::on($p->url, $main).', or the same page on the website that the player is on. Whether that page exists is not checked.']
+                : ['state' => 'unavailable', 'detail' => 'Add your website first, under Share, Allowed websites.'];
+        }
+
         return match ($action->type) {
             'open_url', 'telegram' => ['state' => 'format only', 'detail' => 'Valid external address format. Reachability and approval are unverified.'],
             default => ['state' => 'unavailable', 'detail' => 'Use a concrete destination instead of another registry key.'],
