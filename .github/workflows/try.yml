@@ -35,13 +35,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: ["chromium,webkit"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '24', cache: npm}
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright install --with-deps chromium webkit
       - run: SIZE_ENGINES=${{ matrix.engine }} node tests/size-menu.mjs
   row:
     runs-on: ubuntu-latest
