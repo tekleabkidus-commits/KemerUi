@@ -24,6 +24,8 @@ const sheet = async (name, pics, cols, zoom, labels) => {
 };
 const jobs = JSON.parse(fs.readFileSync("jobs.json"));
 for (const j of jobs) { const t = j.times || times; const pics = []; const labels = []; for (const id of j.ids) { pics.push(...(await strip(id, j.what, j.where, j.w, 1, j.calm, t))); labels.push(...t.map((x) => id + " " + x + "%")); } await sheet(j.name, pics, j.cols, j.zoom || 1, labels); }
+const perf = async (id) => { const page = await (await chromium.launch()).newPage({ viewport: { width: 390, height: 800 } }); await page.goto("file://" + process.cwd() + "/demo.html"); await page.evaluate((id) => document.querySelectorAll(".box").forEach((b) => b.dataset.id !== id && b.closest("section").remove()), id); const c = await page.context().newCDPSession(page); await c.send("Emulation.setCPUThrottlingRate", { rate: 6 }); await page.waitForTimeout(500); const r = await page.evaluate(() => new Promise((done) => { const t = []; const s = performance.now(); const f = (n) => { t.push(n); n - s < 9200 ? requestAnimationFrame(f) : done([(t.length / (t.at(-1) - t[0]) * 1000).toFixed(1), Math.max(...t.slice(1).map((x, i) => x - t[i])).toFixed(0)]); }; requestAnimationFrame(f); })); console.log("PERF " + id + " fps " + r[0] + " longest " + r[1] + " ms"); await page.context().browser().close(); };
+for (const id of ["match", "arsenal-happy", "arsenal-sad"]) await perf(id);
 console.log("errors", JSON.stringify([...new Set(errors)]));
 await browser.close();
 for (const f of fs.readdirSync("shots")) console.log("FILE " + f + "\n" + fs.readFileSync("shots/" + f).toString("base64").match(/.{1,20000}/g).join("\n") + "\nEND");
