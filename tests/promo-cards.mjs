@@ -136,10 +136,12 @@ const look = async (engine, name) => {
         const at = await running();
         assert.ok(at[0] > 20, `${name}: ${at}`);
         assert.deepEqual(at.slice(3).filter(Boolean), [], `${name}: a card out of view rests`);
-        const row = page.locator(".kd-viewport");
-        for (let x = 0; x < 14 * 360; x += 200) {
-            await row.evaluate((el, x) => (el.scrollLeft = x), x);
-            await page.waitForTimeout(60);
+        for (const one of await page.locator(".kd-promotion").all()) {
+            await one.evaluate((el) => {
+                const row = el.closest(".kd-viewport");
+                row.scrollLeft += el.getBoundingClientRect().left - row.getBoundingClientRect().left;
+            });
+            await one.locator(".kd-promo-person img[src]").waitFor({ state: "attached" });
         }
         await page.waitForTimeout(500);
         assert.equal(new Set(pictures(loaded)).size, presets.length);
