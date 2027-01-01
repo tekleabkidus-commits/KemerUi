@@ -1,19 +1,83 @@
-name: Shots
+name: Verify
 on: push
 permissions:
   contents: read
 jobs:
-  shots:
+  cms:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: kemer_test
+          POSTGRES_USER: kemer
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+    env:
+      DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
+      # A slow package server is asked again, so that it can't hold up the checks.
+      - run: |
+          for attempt in 1 2 3; do
+            command -v ffmpeg > /dev/null && break
+            sudo timeout 90 apt-get update && sudo timeout 180 apt-get install -y ffmpeg || true
+          done
+          ffmpeg -version | head -1
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pgsql, mbstring
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci && npx vite build && npx playwright install --with-deps chromium webkit
-      - env:
-          KEMER_UI_OUTPUT: shots
-          WEBKIT: '1'
-        run: true
+      - run: cp .env.example .env && composer install -n && php artisan key:generate
+      - run: npm ci && npm run build 
+        id: frontend
+      - name: Verify acceptance register and catalogue coverage
+        run: python3 scripts/check-registers.py
+      - name: Install the project's Chromium build
+        run: |
+          npx playwright install --with-deps chromium webkit
+          echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Check the Studio against Laravel
+        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
+        timeout-minutes: 30
+        env:
+          APP_ENV: testing
+          APP_DEBUG: 'false'
+          APP_URL: http://127.0.0.1:8000
+          DB_DATABASE: kemer_test
+          DB_URL: ''
+          SESSION_DRIVER: database
+          SESSION_SECURE_COOKIE: 'false'
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+          CMS_HOSTED_TEST: 'false'
+          CMS_MFA_ENABLED: 'false'
+          CMS_PERSISTENT_SIGN_IN: 'true'
+          CMS_FORMS_ENABLED: 'false'
+          CMS_EVENTS_ENABLED: 'false'
+          CMS_PROVIDER_ENDPOINTS: ''
+          CMS_PURGE_URL: ''
+          KEMER_TEST_LOCAL: 'yes'
+          KEMER_UI_FIXTURE: ${{ runner.temp }}/kemer-studio-fixture.json
+          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+        run: |
+          php artisan migrate --force
+          umask 077
+          php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
+          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/kemer-studio-server.log" 2>&1 &
+          kemer_ui_pid=$!
+          trap 'code=$?; [ "$code" = 0 ] || tail -40 "$RUNNER_TEMP/kemer-studio-server.log"; kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/up > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/up > /dev/null
+          for check in cards; do
+            node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
+          done
       - if: always()
-        run: for f in shots/*.jpg; do echo "FILE $(basename $f)"; base64 -w 20000 $f; echo END; done
+        run: for f in $RUNNER_TEMP/kemer-studio-ui/*.png; do echo "FILE $(basename $f)"; base64 -w 20000 $f; echo END; done
