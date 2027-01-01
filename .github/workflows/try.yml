@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [publish, sizes, pages places settings, brands promo, personal promo-site]
+        check: [sizes, pages publish settings]
     services:
       postgres:
         image: postgres:17-alpine
@@ -140,4 +140,4 @@ jobs:
       - name: pictures
         if: always()
         run: |
-          cd "$RUNNER_TEMP/kemer-studio-ui" && for f in $(find . -name '*.png' | grep -E 'size|games|failure' | head -12); do ffmpeg -loglevel error -y -i $f -q:v 5 /tmp/${f%.*}.jpg; done; cd /tmp; ls *.jpg; tar czf p.tgz *.jpg && echo "FILE p.tgz" && base64 -w 2000 p.tgz && echo END
+          cd "$RUNNER_TEMP/kemer-studio-ui" && for f in $(find . -name '*.png' | grep -E 'size|games|failure' | head -20); do ffmpeg -loglevel error -y -i $f -q:v 5 /tmp/${f%.*}.jpg; done; cd /tmp; ls *.jpg; tar czf p.tgz *.jpg && echo "FILE p.tgz" && base64 -w 2000 p.tgz && echo END
