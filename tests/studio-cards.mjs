@@ -55,6 +55,10 @@ await run("cards", async (passed, picture) => {
     await tab(page, "Image");
     await shownTile("amazed-man-1").waitFor();
     assert.equal(await inspector.locator(".k-people button").filter({ visible: true }).count(), 6);
+    await page.waitForFunction(() => {
+        const tiles = [...document.querySelectorAll(".k-people img")].filter((img) => img.checkVisibility());
+        return tiles.length === 6 && tiles.every((img) => img.complete && img.naturalWidth);
+    });
     await picture(page, "people");
     await shownTile("amazed-woman-2").click();
     await saved(page);
@@ -62,6 +66,7 @@ await run("cards", async (passed, picture) => {
     const bonus = cards.find((c) => c.artwork_preset === "accumulator");
     assert.deepEqual([bonus.design_preset, bonus.person_preset], ["night", "amazed-woman-2"]);
     assert.ok(cards.every((c) => c === bonus || (!c.design_preset && !c.person_preset)));
+    // Choosing the card brought it into view.
     await shown(bonus.id).locator('source[srcset*="amazed-woman-2"]').waitFor({ state: "attached" });
     passed("one card gets another design and another person, the others stay");
 
@@ -101,4 +106,10 @@ await run("cards", async (passed, picture) => {
     await tab(page, "Image");
     assert.equal(await inspector.locator(".k-people").filter({ visible: true }).count(), 0);
     passed("other designs show no settings that do nothing for them");
+
+    // The same on a phone.
+    await edit("Partial Cash Out");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    await picture(page, "phone");
 });

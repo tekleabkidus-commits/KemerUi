@@ -452,7 +452,7 @@ body {
         gap: 8px;
         margin: 8px 0;
     }
-    .k-people > button {
+    .k-form .k-people > button {
         display: flex;
         align-items: flex-end;
         justify-content: center;
@@ -473,7 +473,7 @@ body {
         object-fit: contain;
         object-position: 50% 100%;
     }
-    .k-people > button[aria-pressed="true"] {
+    .k-form .k-people > button[aria-pressed="true"] {
         border-color: var(--green);
         box-shadow: 0 0 0 3px var(--green);
     }

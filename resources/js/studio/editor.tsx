@@ -484,6 +484,20 @@ function VisualEditor({ initial }: { initial: Data }) {
         chooseCard(cardId);
         if (at) setTab(at);
     };
+    /** The card that is being edited comes into view on the page as well. */
+    const pickCard = (cardId: string) => {
+        chooseCard(cardId);
+        const section = row?.n.id;
+        if (!cardId || !section) return;
+        requestAnimationFrame(() => {
+            const at = CSS.escape(cardId);
+            document
+                .querySelector(
+                    `.k-canvas section[id="${CSS.escape(section)}"] :is([data-promotion="${at}"], [data-card-id="${at}"])`,
+                )
+                ?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+        });
+    };
     const show_ = (id: string) => {
         select(id);
         showPanel("");
@@ -740,7 +754,7 @@ function VisualEditor({ initial }: { initial: Data }) {
                             tab={tab}
                             setTab={setTab}
                             card={card.trim()}
-                            chooseCard={chooseCard}
+                            chooseCard={pickCard}
                             alone={kind === "modules"}
                             set={(next) => setNodes(replace(nodes, row, next))}
                         />
