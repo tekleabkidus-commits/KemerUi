@@ -630,6 +630,133 @@ body {
     }
     .k-form input[type="range"] {
         width: 100%;
+        height: 34px;
+        margin: 0;
+        accent-color: var(--green);
+        touch-action: pan-y;
+    }
+    .k-size-quick {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+    .k-form .k-size-quick button[aria-pressed="true"] {
+        border-color: var(--green);
+        background: var(--green-soft);
+        color: var(--green-dark);
+    }
+    .k-form .k-size {
+        display: grid;
+        gap: 3px;
+    }
+    .k-size > div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .k-size > div:first-child > label {
+        margin-right: auto;
+    }
+    .k-form .k-size .k-link {
+        margin: 0;
+        padding: 6px 2px;
+        color: var(--green-dark);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    .k-size > div:first-child > span {
+        display: flex;
+        align-items: center;
+        padding-right: 9px;
+        border: 1px solid var(--edge-strong);
+        border-radius: var(--radius);
+        background: var(--card);
+        color: var(--soft);
+    }
+    .k-size > div:first-child > span:focus-within {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px var(--green-soft);
+    }
+    .k-form .k-size input[inputmode] {
+        width: 50px;
+        min-height: 32px;
+        padding: 0 5px 0 6px;
+        border: 0;
+        outline: 0;
+        background: none;
+        box-shadow: none;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    .k-form .k-size > div:last-of-type > button {
+        flex: none;
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        min-height: 36px;
+        padding: 0;
+        justify-content: center;
+        font-size: 18px;
+        line-height: 1;
+        touch-action: manipulation;
+    }
+    .k-form .k-size-note {
+        padding: 10px 12px;
+        border-radius: 11px;
+        background: var(--amber-soft);
+        color: var(--amber);
+    }
+    /* The handles of the Size menu, on the page. */
+    .k-pulls > .k-pull {
+        position: absolute;
+        z-index: 9;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        margin: -17px;
+        padding: 0;
+        touch-action: none;
+    }
+    .k-pull::after {
+        content: "";
+        width: 17px;
+        height: 17px;
+        border: 2px solid #fff;
+        border-radius: 99px;
+        background: #10a566;
+        box-shadow: 0 1px 4px #0006;
+    }
+    .k-pull.box_width {
+        cursor: ew-resize;
+    }
+    .k-pull.box_width::after {
+        width: 11px;
+        height: 34px;
+    }
+    .k-pull:is(.box_height, .box_space) {
+        cursor: ns-resize;
+    }
+    .k-pull:is(.box_height, .box_space)::after {
+        width: 34px;
+        height: 11px;
+    }
+    .k-pull.picture_width {
+        cursor: nwse-resize;
+    }
+    .k-pulls > output {
+        position: absolute;
+        z-index: 9;
+        margin-top: 14px;
+        padding: 3px 11px;
+        border-radius: 99px;
+        background: #0b7a4b;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        translate: -50% 0;
+        pointer-events: none;
     }
     .k-form textarea {
         resize: vertical;
@@ -3110,6 +3237,37 @@ body {
 .k-rendered .cms .chosen {
     outline: 2px solid #08784a;
     outline-offset: -2px;
+}
+
+/* While the Size menu is open the pictures stand still, and the part that a
+   control changes is marked. */
+[data-size-menu] .cms .kd-nav-flipper,
+[data-size-menu] .cms .kd-nav-sweep::after,
+[data-size-menu] .cms .kd-nav-stage::before,
+[data-size-menu] .cms .kd-nav-stage::after {
+    animation: none !important;
+    transform: none !important;
+}
+.k-rendered .popup > dialog[open]:not(:modal) {
+    position: relative;
+    inset: auto;
+    margin: 12px auto;
+    height: auto;
+}
+.k-rendered [data-sizing="picture_width"] .kd-nav-stage,
+.k-rendered [data-sizing="picture_height"]
+    :is(.kd-nav-stage, .banner > img, .tile > img, .gallery-frame img, .promotion > img, .kd-promo-visual, .prize-summary > img, li > img, video),
+.k-rendered [data-sizing="icons"]
+    :is(.symbol, .kd-action-art, .pa-visual, .co-emblem, .so-emblem, .st-kmark, .kb-custom-icon),
+.k-rendered [data-sizing="name"] .kd-nav-label,
+.k-rendered [data-sizing="gap"] :is(.kd-rail-item, .tile, .collection > *, .cms-slides > *, .row > *),
+.k-rendered [data-sizing="card_width"] :is(.kd-rail-item, .tile, .cms-slides > *, ol > li) {
+    outline: 2px solid #2fd58a;
+    outline-offset: 0;
+}
+.k-rendered .cms [data-sizing^="box_"],
+.k-rendered .cms [data-sizing="all"] {
+    outline: 3px solid #10a566;
 }
 
 @keyframes k-spin {

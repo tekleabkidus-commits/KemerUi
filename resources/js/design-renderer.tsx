@@ -1,3 +1,4 @@
+import { zoomOf } from "./rail-drag";
 import {
   useEffect,
   useLayoutEffect,
@@ -350,8 +351,9 @@ export function DesignRail({
     const measure = () => {
       width = Math.max(0, el.scrollWidth - el.clientWidth);
       const origin = group.getBoundingClientRect().left;
+      const scale = zoomOf(el);
       offsets = Array.from(group.children, (card) =>
-        Math.min(width, card.getBoundingClientRect().left - origin),
+        Math.min(width, (card.getBoundingClientRect().left - origin) / scale),
       );
       move = undefined;
     };
@@ -423,8 +425,9 @@ export function DesignRail({
     if (endless) el.scrollLeft = within(el.scrollLeft, group);
     const width = Math.max(0, el.scrollWidth - el.clientWidth);
     const origin = line.getBoundingClientRect().left;
+    const scale = zoomOf(el);
     const offsets = Array.from(line.querySelectorAll(".kd-rail-item"), (card) =>
-      Math.min(width, card.getBoundingClientRect().left - origin),
+      Math.min(width, (card.getBoundingClientRect().left - origin) / scale),
     );
     const next =
       delta > 0
@@ -593,10 +596,6 @@ function MotionOrnaments({ family }: { family: string }) {
   );
 }
 
-/** The space above and below the cards of a designed row, in pixels, while
-    nobody has chosen another. A swinging picture needs 6 of them. */
-export const railBoxSpace = 8;
-
 export function NavigationDesign({
   fonts = {},
   content,
@@ -607,6 +606,8 @@ export function NavigationDesign({
   // Not in a row: a star takes a line of its own below the names.
   highlighted,
   featuredLabel = "Featured",
+  // An uploaded picture with the shape of its place: no part is cut off.
+  whole = false,
   action,
 }: Data) {
   const p = presentation("icon_navigation", content, item);
@@ -638,7 +639,7 @@ export function NavigationDesign({
       family="icon_navigation"
       content={content}
       item={item}
-      className={"kd-navigation kd-treatment-" + p.treatment}
+      className={"kd-navigation kd-treatment-" + p.treatment + (whole ? " kd-whole" : "")}
     >
       {action(body) || <span className="kd-nav-disabled">{body}</span>}
     </DesignFrame>

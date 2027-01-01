@@ -2,7 +2,7 @@ import { RichBody } from "./rich-body";
 import { bundledIcon, fastGames, glyphKeys } from "./bundled-icons";
 import { LinkField } from "./links";
 import { MediaField } from "./media";
-import { BannerMode, boxSpace, designChoice } from "./studio-editor";
+import { BannerMode, designChoice } from "./studio-editor";
 import { fromLocal, toLocal } from "./zone";
 import { bannerOptions } from "./banner-options";
 import { UNLINKED, label, defaults, uid, type Data } from "./model";
@@ -72,8 +72,6 @@ const navigationResetLabels: Record<string, string> = {
     autoplay: "auto slide",
     slide_mode: "way of sliding",
     interval_ms: "slide interval",
-    box_space_px: "box height",
-    box_width_percent: "box width",
     image_treatment: "image shape",
 };
 const navigationIcons = [
@@ -83,28 +81,6 @@ const navigationIcons = [
         name: `Fast Games · ${i + 1}. ${name}`,
     })),
 ];
-
-/** Larger or smaller, for the box behind the cards. */
-function BoxSize({ field, value, start, title, unit, note, change }: Data) {
-    const now = value ?? start;
-    return (
-        <>
-            <label>
-                {title}: {now}
-                {unit}
-                <input
-                    type="range"
-                    min={field.limits.min}
-                    max={field.limits.max}
-                    value={now}
-                    aria-valuetext={now + unit}
-                    onChange={(event) => change(+event.target.value)}
-                />
-            </label>
-            <small>{note}</small>
-        </>
-    );
-}
 
 function SlideInterval({ field, value, change, flow }: Data) {
     // Keep partial input local so typing "2.5" never saves a 2-second delay.
@@ -741,30 +717,6 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     onChange={change}
                 />
             );
-        } else if (navigation && k === "box_space_px") {
-            control = (
-                <BoxSize
-                    field={f}
-                    value={x}
-                    start={boxSpace(ctx.node)}
-                    title="Box height"
-                    unit=" px"
-                    note="The space above and below the cards."
-                    change={change}
-                />
-            );
-        } else if (navigation && k === "box_width_percent") {
-            control = (
-                <BoxSize
-                    field={f}
-                    value={x}
-                    start={100}
-                    title="Box width"
-                    unit="%"
-                    note="How much of the available width the box takes, on every screen."
-                    change={change}
-                />
-            );
         } else if (navigation && k === "image_treatment") {
             control = (
                 <label>
@@ -978,6 +930,14 @@ const gap = [0, 4, 8, 12, 16, 24, 32, 48, 64];
 export function Style({ v, set, ctx }: Data) {
     const [band, select] = useState("style");
     const responsive = band !== "style";
+    const section = v.kind === "module";
+    const values = (responsive ? v.responsive?.[band] : v.style) || {};
+    // The Size menu sets these for a section. One that was filled in here
+    // before stays here, so that it can still be taken away.
+    const sized = (field: Data) =>
+        !section ||
+        values[field.key] != null ||
+        !["item_width", "icon_size", "max_width", "min_height", "gap", "padding"].includes(field.key);
     const fields = responsive
         ? [
               // The cards of a section arrange themselves.
@@ -1021,7 +981,7 @@ export function Style({ v, set, ctx }: Data) {
           ];
     return (
         <details>
-            <summary>Appearance & spacing</summary>
+            <summary>{section ? "Appearance" : "Appearance & spacing"}</summary>
             {ctx.node && (
                 <select
                     aria-label="Breakpoint"
@@ -1095,8 +1055,8 @@ export function Style({ v, set, ctx }: Data) {
                     ...fields,
                     enumField("gap", gap),
                     enumField("padding", gap),
-                ]}
-                v={(responsive ? v.responsive?.[band] : v.style) || {}}
+                ].filter(sized)}
+                v={values}
                 set={(next: Data) => {
                     for (let k of [
                         "gap",

@@ -2910,6 +2910,137 @@
             },
             "additionalProperties": false
           }
+        },
+        "size": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "all": {
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 200
+            },
+            "text": {
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 200
+            },
+            "icons": {
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 200
+            },
+            "box_width": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 100
+            },
+            "box_space": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 400
+            },
+            "box_side": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 400
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 160
+            },
+            "card_width": {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 1600
+            },
+            "picture_width": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 800
+            },
+            "picture_height": {
+              "type": "number",
+              "minimum": 12,
+              "maximum": 1600
+            },
+            "name": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 80
+            },
+            "hide_names": {
+              "type": "boolean"
+            },
+            "phone": {
+              "type": "object",
+              "properties": {
+                "all": {
+                  "type": "integer",
+                  "minimum": 50,
+                  "maximum": 200
+                },
+                "text": {
+                  "type": "integer",
+                  "minimum": 50,
+                  "maximum": 200
+                },
+                "icons": {
+                  "type": "integer",
+                  "minimum": 50,
+                  "maximum": 200
+                },
+                "box_width": {
+                  "type": "integer",
+                  "minimum": 30,
+                  "maximum": 100
+                },
+                "box_space": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 400
+                },
+                "box_side": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 400
+                },
+                "gap": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 160
+                },
+                "card_width": {
+                  "type": "number",
+                  "minimum": 30,
+                  "maximum": 1600
+                },
+                "picture_width": {
+                  "type": "number",
+                  "minimum": 20,
+                  "maximum": 800
+                },
+                "picture_height": {
+                  "type": "number",
+                  "minimum": 12,
+                  "maximum": 1600
+                },
+                "name": {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 80
+                },
+                "hide_names": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false,
@@ -3558,7 +3689,8 @@
         "theme_overrides": {
           "$ref": "#/$defs/Style",
           "properties": {
-            "typography": false
+            "typography": false,
+            "size": false
           }
         },
         "background_color": {
@@ -4463,30 +4595,6 @@
                 "circle",
                 "full_image"
               ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "box_space_px": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 8,
-              "maximum": 80
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "box_width_percent": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 40,
-              "maximum": 100
             },
             {
               "type": "null"

@@ -10,7 +10,6 @@ import {
     CountdownDesign,
     DesignRail,
     NavigationDesign,
-    railBoxSpace,
     PromotionDesign,
     ModuleMotionSection,
     hasPresentation,
@@ -30,6 +29,7 @@ import {
     type ReactNode,
 } from "react";
 import { UNLINKED, type Data } from "./model";
+import { navigationSize, shapeOf, sizeAttributes, sizesOf } from "./size";
 import QRCode from "qrcode";
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
@@ -104,19 +104,19 @@ function scrollRail(track: HTMLElement | null, direction: number) {
 }
 
 /** One slide at a time, or as many cards of this width as fit beside each other. */
-function Carousel({ items, render, c, t, card, showControls = false }: Data) {
+function Carousel({ items, render, c, t, card, gap = 14, showControls = false }: Data) {
     const region = useRef<HTMLDivElement>(null);
     const [fitting, fit] = useState(1);
     useEffect(() => {
         const el = region.current;
         if (!card || !el) return;
         const measure = () =>
-            fit(Math.max(1, Math.floor((el.clientWidth + 14) / (card + 14))));
+            fit(Math.max(1, Math.floor((el.clientWidth + gap) / (card + gap))));
         const observer = new ResizeObserver(measure);
         observer.observe(el);
         measure();
         return () => observer.disconnect();
-    }, [card, items.length > 1]);
+    }, [card, gap, items.length > 1]);
     const together = Math.min(fitting, items.length);
     const rolling = items.length > together;
     const [id, set] = useState(items[0]?.id || ""),
@@ -601,7 +601,8 @@ function Block({ n, ctx }: Data) {
     const ink = background && !n.style.text_color
         ? contrastingInk(background)
         : undefined;
-    const fonts = textStyles(n);
+    const chosen = sizesOf(n, band);
+    const fonts = textStyles(n, chosen.text != null && chosen.text !== 100);
     // Split adjacent values only when styled, keeping default markup and
     // the icon, currency or neighbouring label independent.
     const text = (role: string, value: ReactNode) =>
@@ -609,13 +610,6 @@ function Block({ n, ctx }: Data) {
             ? <span {...fonts[role]}>{value}</span>
             : value;
     const custom = hasPresentation(key, c);
-    const box: Data =
-        key === "icon_navigation"
-            ? {
-                  space: c.box_space_px ?? (custom && v === "rail" ? railBoxSpace : undefined),
-                  width: c.box_width_percent,
-              }
-            : {};
     const combined = activeBanner(n);
     // A ready-made banner has its own colors until the section chooses one.
     const own = combined
@@ -955,7 +949,8 @@ function Block({ n, ctx }: Data) {
                 render={render}
                 c={c}
                 t={t}
-                card={v === "cards_carousel" ? r.item_width || 280 : undefined}
+                card={v === "cards_carousel" ? chosen.card_width || r.item_width || 280 : undefined}
+                gap={chosen.gap}
             />
         ) : (
             <div
@@ -1018,6 +1013,16 @@ function Block({ n, ctx }: Data) {
             </div>
         );
     const items = (c.items || []).filter((x: Data) => shown(x, now));
+    const nav =
+        key === "icon_navigation" && custom
+            ? navigationSize(
+                  n,
+                  band,
+                  items.map((x: Data) => l(x.label)),
+                  items.map((x: Data) => shapeOf(x, s.media)),
+              )
+            : undefined;
+    const sizing = n.kind === "module" ? sizeAttributes(n, band, nav) : { data: {}, style: {} };
     const galleryImage = (item?: Data) =>
         item &&
         (item.image || c.sample_artwork === "stadium") && (
@@ -1201,6 +1206,10 @@ function Block({ n, ctx }: Data) {
                                         art={icon(x)}
                                         title={l(x.label)}
                                         badge={l(x.badge)}
+                                        whole={
+                                            nav &&
+                                            Math.abs((shapeOf(x, s.media) || 0) * nav.width / nav.height - 1) < 0.1
+                                        }
                                         highlighted={x.highlight && v !== "rail"}
                                         featuredLabel={t(
                                             "Featured",
@@ -2453,8 +2462,7 @@ function Block({ n, ctx }: Data) {
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
             data-own={own}
-            data-box-space={box.space ? "" : undefined}
-            data-box-width={box.width ? "" : undefined}
+            {...sizing.data}
             data-module-background={
                 !background
                     ? undefined
@@ -2494,8 +2502,7 @@ function Block({ n, ctx }: Data) {
                         ? r.item_width + "px"
                         : undefined,
                     "--offset": (c.offset_px || 0) + "px",
-                    "--box-space": box.space ? box.space + "px" : undefined,
-                    "--box-width": box.width ? box.width + "%" : undefined,
+                    ...sizing.style,
                     "--columns": columns,
                 } as CSSProperties
             }

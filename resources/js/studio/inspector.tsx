@@ -17,6 +17,7 @@ import {
     type InspectorTab,
 } from "../studio-editor";
 import { ModuleTypography } from "../typography-controls";
+import { SizeMenu } from "./size-menu";
 import { Button, Tabs } from "./ui";
 import { describe, type Row } from "./tree";
 
@@ -190,7 +191,9 @@ export function SectionSettings({
     };
     // Only offer tabs that have something in them for this section.
     const tabs = inspectorTabs.filter(
-        ([at]) => ["design", "more"].includes(at) || scope(at).activeFields.length > 0,
+        ([at]) =>
+            ["design", "more"].includes(at) ||
+            (at === "size" ? n.kind === "module" : scope(at).activeFields.length > 0),
     );
     const open = tabs.some(([at]) => at === tab) ? tab : tabs[0][0];
     const { moduleOnly, chosenCard, activeFields } = scope(open);
@@ -259,7 +262,8 @@ export function SectionSettings({
             </header>
             <Tabs label="Section settings" items={tabs} active={open} set={setTab} />
             <fieldset disabled={!ctx.edit} className="k-form k-inspector-body">
-                {cards.length > 1 && !moduleOnly && (
+                {open === "size" && <SizeMenu key={"size-" + n.id} n={n} ctx={ctx} set={set} />}
+                {cards.length > 1 && !moduleOnly && open !== "size" && (
                     <label className="k-cards">
                         Editing
                         <select value={card} onChange={(event) => chooseCard(event.target.value)}>
@@ -307,7 +311,7 @@ export function SectionSettings({
                         </Button>
                     </div>
                 )}
-                {family && (
+                {family && open !== "size" && (
                     <>
                         {open === "design" && !chosenCard && (
                             <Select
