@@ -678,7 +678,8 @@ function Person({ person, width }: Data) {
       if (!inPage || !inRow) return;
       const pixels = img.getBoundingClientRect().width * devicePixelRatio;
       const save = (navigator as Data).connection?.saveData;
-      come(save || pixels <= 345 ? "small" : "full");
+      // The small file has one and a half pixels for each of the card, the full one three.
+      come(save || pixels <= person.width * 0.92 ? "small" : "full");
     };
     const page = new IntersectionObserver(
       (all) => ((inPage = all.at(-1)!.isIntersecting), check()),

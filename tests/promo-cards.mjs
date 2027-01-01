@@ -148,9 +148,16 @@ const look = async (engine, name) => {
         assert.equal((await running())[0], 0, `${name}: the first card rests once it is gone`);
         // Each person once, and never in the heavier format as well.
         assert.ok(pictures(loaded).every((p) => p.endsWith(".avif")), `${name}: ${pictures(loaded)}`);
+        // Sharp: no fewer pixels in the picture than on the screen.
+        const thin = await page.evaluate(() =>
+            [...document.querySelectorAll(".kd-promo-person img[src]")]
+                .filter((img) => img.naturalWidth < img.getBoundingClientRect().width * devicePixelRatio * 0.98)
+                .map((img) => img.currentSrc),
+        );
+        assert.deepEqual(thin, [], `${name}: soft pictures`);
         const whole = weigh(loaded);
         console.log(`${name}, in KB: at first`, first, `all ${presets.length} cards`, whole);
-        assert.ok(whole.pictures < 130 && whole.code < 150, `${name}: too heavy`);
+        assert.ok(first.pictures < 40 && whole.pictures < 165 && whole.code < 150, `${name}: too heavy`);
         const moved = await page.evaluate(
             () =>
                 new Promise((done) => {
@@ -166,10 +173,10 @@ const look = async (engine, name) => {
         assert.deepEqual(await astray(page), [], name);
         await close();
     }
-    // A plainer phone and a smaller size: small pictures, whole heads.
+    // A plain screen and a smaller size: small pictures, whole heads.
     {
         const row = { ...section("night"), style: { size: { all: 74 } } };
-        const { page, loaded, close } = await open(browser, { ...phone, viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }, [row]);
+        const { page, loaded, close } = await open(browser, { ...phone, viewport: { width: 360, height: 740 }, deviceScaleFactor: 1.5 }, [row]);
         await page.locator(".kd-box[data-run]").first().waitFor({ state: "attached" });
         await page.waitForTimeout(600);
         assert.ok(pictures(loaded).length && pictures(loaded).every((p) => p.endsWith("-s.avif")), `${name}: ${pictures(loaded)}`);
