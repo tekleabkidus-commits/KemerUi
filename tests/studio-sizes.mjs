@@ -57,8 +57,11 @@ await run("sizes", async (passed, picture) => {
         }
         assert.fail(text);
     };
-    for (const [i, { id: section, type_key: type }] of draft.document.nodes.entries()) {
-        await outline(page).nth(i).getByRole("button").first().click();
+    let row = 0;
+    for (const { id: section, type_key: type, children = [] } of draft.document.nodes) {
+        await outline(page).nth(row).getByRole("button").first().click();
+        // The list shows the sections inside tabs as well.
+        row += 1 + children.length;
         await tab(page, "Size");
         await inspector.getByText("Everything together").waitFor();
         const names = await inspector

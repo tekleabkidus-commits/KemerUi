@@ -324,9 +324,11 @@ export function measureNavigation(section: HTMLElement, n: Data, band: string, n
     // The pictures with their names, and the line around the box.
     const content = (rows ? rows.clientHeight - 2 * number(getComputedStyle(rows).paddingTop) : 0) + 2;
     if (rows && !nav.exact) {
-        const [inner, outer] = [rows, rows.closest("nav")!].map((el) => getComputedStyle(el));
-        nav.space = number(inner.paddingTop) + number(outer.paddingTop);
-        nav.side = number(inner.paddingLeft) + number(outer.paddingLeft);
+        // A section with a color of its own is the box.
+        const around = [rows, rows.closest("nav")!, ...(section.dataset.moduleBackground === "solid" ? [section] : [])];
+        const looks = around.map((el) => getComputedStyle(el));
+        nav.space = looks.reduce((sum, look) => sum + number(look.paddingTop), 0);
+        nav.side = looks.reduce((sum, look) => sum + number(look.paddingLeft), 0);
     }
     const found: Record<string, Part> = {};
     const add = (key: string, now: number, low: number, high: number) =>
