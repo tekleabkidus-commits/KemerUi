@@ -76,7 +76,7 @@ const svg=(w,h,s)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='ht
 const note=(a,b)=>svg(36,20,`<rect x='.6' y='.6' width='34.8' height='18.8' rx='2.4' fill='${a}' stroke='#0a4428' stroke-width='1.2'/><rect x='3' y='3' width='30' height='14' rx='1.2' fill='none' stroke='${b}' stroke-width='1.1'/><circle cx='18' cy='10' r='4.9' fill='${b}'/><path d='M16 12.2l4-4.4' stroke='${a}' stroke-width='1.3'/><circle cx='16.3' cy='8.6' r='1' fill='${a}'/><circle cx='19.7' cy='11.4' r='1' fill='${a}'/><path d='M6 10h4M26 10h4' stroke='${b}' stroke-width='1.6'/>`);
 const coin=svg(15,15,`<circle cx='7.5' cy='7.5' r='6.9' fill='#f7c63f' stroke='#8a5406' stroke-width='1.1'/><circle cx='7.5' cy='7.5' r='4.5' fill='none' stroke='#c98a12' stroke-width='1.1'/><path d='M4.4 5.4a4 4 0 0 1 3-2' stroke='#fff3c0' stroke-width='1.1' fill='none'/>`);
 const root=document.documentElement.style;root.setProperty('--coin',coin);
-const N=[note('#37b56f','#c9f4d3'),note('#259257','#aee8bf'),note('#58c985','#e2fbe4')];
+const N=[note('#37b56f','#c9f4d3'),note('#259257','#aee8bf'),note('#58c985','#e2fbe4')];N.forEach((n,i)=>root.setProperty('--n'+i,n));
 /* where each piece lands: row by row from the floor to above the rim */
 const W=87,H=71,T=10,pieces=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,j=a=>(rnd()-.5)*2*a;
 for(let r=0;r<8;r++){const y=H-7-r*9.2;[0,1,2].sort(()=>rnd()-.5).forEach(c=>pieces.push({x:(r%2?1:15)+c*(r%2?42:29)+j(4),y:y+j(2.4),r:j(17)}));pieces.push({c:1,x:10+rnd()*(W-20),y:y-5+j(2),r:j(40)})}
@@ -85,7 +85,7 @@ let css=`:root{--T:${T}s}`;
 pieces.forEach((p,i)=>{const t0=.25+i*.083,fall=.42+.16*p.y/H,P=t=>(t/T*100).toFixed(2)+'%',side=j(13),turn=p.r+j(70);
  css+=`@keyframes mb${i}{0%,${P(t0)}{${at(p.x+side,-16,turn,p.c?1:.5)};animation-timing-function:ease-in}${P(t0+fall*.55)}{${at(p.x-side*.5,p.y*.45-4,(turn+p.r)/2,p.c?1:-.7)};animation-timing-function:linear}${P(t0+fall)}{${at(p.x,p.y+2,p.r,1)}}${P(t0+fall+.07)}{${at(p.x,p.y-(p.c?3:1.2),p.r,1)}}${P(t0+fall+.15)},to{${at(p.x,p.y,p.r,1)}}}.run .pile i:nth-child(${i+1}){animation:mb${i} var(--T) linear both infinite}`});
 document.head.append(Object.assign(document.createElement('style'),{textContent:css}));
-const pile=`<b class="pile" aria-hidden="true">${pieces.map((p,i)=>`<i${p.c?' class="c"':''} style="--x:${p.x.toFixed(1)}px;--y:${p.y.toFixed(1)}px;--r:${p.r.toFixed(0)}deg${p.c?'':`;--note:${N[i%3].replace(/"/g,"'").replace(/'(data)/,"'$1")}`}"></i>`).join('')}</b><b class="veil" aria-hidden="true"></b>`;
+const pile=`<b class="pile" aria-hidden="true">${pieces.map((p,i)=>`<i${p.c?' class="c"':''} style="--x:${p.x.toFixed(1)}px;--y:${p.y.toFixed(1)}px;--r:${p.r.toFixed(0)}deg${p.c?'':`;--note:var(--n${i%3})`}"></i>`).join('')}</b><b class="veil" aria-hidden="true"></b>`;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const box=run=>`<div class="badge money${run?' go':''}">${pile}<strong>10%</strong><span>CASHBACK</span></div>`;
 const cards=[
