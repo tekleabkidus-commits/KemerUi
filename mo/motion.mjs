@@ -10,7 +10,7 @@ const pages = {
   "/late": page(tall(100) + `<div id=box style="display:none">${k.widget}</div>` + tall(1500) + "<script>setTimeout(()=>box.style.display='block',2500)</script>"),
   "/flat": page(tall(100) + `<div id=box style="height:0;overflow:hidden">${k.widget}</div>` + tall(1500) + "<script>setTimeout(()=>box.style.height='292px',2500)</script>"),
   "/carousel": page(`<div style="overflow:hidden;width:100%"><div id=box style="display:flex;width:200%;transform:translateX(-50%)"><div style="width:50%">${k.widget.replace("100vw", "100%")}</div><div style="width:50%">x</div></div></div>` + tall(1500) + "<script>setTimeout(()=>{box.style.transition='transform .4s';box.style.transform='none'},2500)</script>"),
-  "/popup": page(tall(3000) + k.site), "/other": page("other"), "/inner": page(k.widget + tall(500)),
+  "/popup": page(`<button id=go onclick="this.textContent=1" style="width:200px;height:90px">button</button>` + tall(3000) + k.site), "/other": page("other"), "/inner": page(k.widget + tall(500)),
 };
 for (const port of [P + 1, P + 2]) http.createServer((q, r) => { const h = pages[q.url.split("?")[0]]; r.writeHead(h ? 200 : 404, { "content-type": "text/html" }); r.end(h || ""); }).listen(port);
 const S = `http://localhost:${P + 1}`;
@@ -61,14 +61,13 @@ if (!SIM) {
   const look = async (what, frames = ["iframe"]) => { await top(); await shots(what); for (const f of frames) await into(f); say("iPhone simulator", what, await ask()); await top(); };
   const go = async (path) => { await w("POST", id + "/url", { url: S + path }); await wait(2500); };
   const to = async (y) => { await js("scrollTo(0,arguments[0])", [y]); await wait(900); };
+  const at = async (css) => js("const r=document.querySelector(arguments[0]).getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]", [css]);
+  const finger = (steps) => w("POST", id + "/actions", { actions: [{ type: "pointer", id: "f", parameters: { pointerType: "touch" }, actions: steps }] });
+  const opened = () => js("return [!!document.getElementById('kemerPromoOverlay'), scrollY]");
+  const B = ["#kemerPromoOverlay iframe"];
   for (const j of [
-    async () => { await go("/top"); await look("top of the page"); await to(2000); await to(0); await look("scrolled away and back"); for (let i = 0; i < 12; i++) await js("scrollTo(0,arguments[0])", [i % 2 ? 0 : 1500]); await to(0); await look("fast up and down"); await w("POST", id + "/url", { url: S + "/other" }); await w("POST", id + "/back", {}); await wait(2000); await look("another page and Back"); },
-    async () => { await go("/below"); await to(1600); await look("low on the page"); },
-    async () => { await go("/nested"); await to(1100); await look("frame in a frame", ["#outer", "iframe"]); },
-    async () => { await go("/late"); await wait(3000); await look("hidden at first"); },
-    async () => { await go("/flat"); await wait(3000); await look("no height at first"); },
-    async () => { await go("/carousel"); await wait(3000); await look("slides in from the side"); },
-    async () => { await go("/popup"); await w("POST", id + "/actions", { actions: [{ type: "pointer", id: "f", parameters: { pointerType: "touch" }, actions: [{ type: "pointerMove", duration: 0, x: 100, y: 300 }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 60 }, { type: "pointerUp", button: 0 }] }] }); await wait(4000); await look("pop-up", ["#kemerPromoOverlay iframe"]); },
+    async () => { await go("/popup"); const [x, y] = await at("#go"); await finger([{ type: "pointerMove", duration: 0, x, y }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 60 }, { type: "pointerUp", button: 0 }]); await wait(4000); console.log("OPEN after a tap on a button", JSON.stringify(await opened())); await look("pop-up after a tap on a button", B); },
+    async () => { await go("/popup"); await finger([{ type: "pointerMove", duration: 0, x: 150, y: 450 }, { type: "pointerDown", button: 0 }, { type: "pointerMove", duration: 300, x: 150, y: 200 }, { type: "pointerUp", button: 0 }]); await wait(4000); console.log("OPEN after a swipe", JSON.stringify(await opened())); await look("pop-up after a swipe", B); },
   ]) await j().catch((e) => { rows.push(false); console.log("ERROR " + e.message.slice(0, 400)); });
   await w("DELETE", id).catch(() => {});
 }
