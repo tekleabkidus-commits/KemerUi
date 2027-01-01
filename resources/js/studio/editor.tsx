@@ -493,6 +493,18 @@ function VisualEditor({ initial }: { initial: Data }) {
                 ?.scrollIntoView({ block: "center", behavior: "smooth" }),
         );
     };
+    // On a phone the sizes lie over the lower half of the screen, so the section
+    // moves to the top, where every change shows.
+    useEffect(() => {
+        if (panel !== "settings" || tab !== "size" || !selected) return;
+        if (!matchMedia("(max-width: 860px)").matches) return;
+        const frame = requestAnimationFrame(() =>
+            document
+                .querySelector('.k-canvas section[id="' + CSS.escape(selected) + '"]')
+                ?.scrollIntoView({ block: "start" }),
+        );
+        return () => cancelAnimationFrame(frame);
+    }, [panel, tab, selected]);
     const act: Actions = {
         move: (at, to) => setNodes(move(nodes, at, to)),
         duplicate: (at) => {
@@ -595,7 +607,7 @@ function VisualEditor({ initial }: { initial: Data }) {
     const container = adding?.inside && rows.find((item) => item.n.id === adding.inside)?.n;
 
     return (
-        <div className="k-editor" data-panel={panel || undefined}>
+        <div className="k-editor" data-panel={panel || undefined} data-tab={tab}>
             <DraftBar draft={draft} back={back} locate={locate}>
                 <DeviceSwitch width={width} set={setWidth} />
                 <Button icon={Eye} onClick={() => show("view")} title="See the finished page">
