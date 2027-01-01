@@ -62,7 +62,7 @@ async function put(next: Data) {
     await frame();
     section = document.getElementById(n.id)!;
     const dialog = section?.querySelector<HTMLDialogElement>(":scope > dialog");
-    if (dialog && !dialog.open) dialog.show();
+    if (n.type_key === "popup" && dialog && !dialog.open) dialog.show();
 }
 const boxes = {
     window: "dialog",
@@ -70,6 +70,17 @@ const boxes = {
     cover: ".banner > div",
     strip: ":is(.pa-strip, .co-strip, .so-strip, .st-dock)",
 } as Data;
+/** What the width belongs to. */
+const frameOf = () =>
+    section.querySelector<HTMLElement>(n.type_key === "popup" ? ":scope > dialog" : ".st-holder") ||
+    (n.type_key === "icon_navigation" && section.dataset.moduleBackground !== "solid"
+        ? section.querySelector<HTMLElement>(":scope > nav")
+        : null) ||
+    section;
+const inner = (el: HTMLElement) => {
+    const look = getComputedStyle(el);
+    return el.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight);
+};
 const seen = (el: Element) => !!el.getClientRects().length;
 function facts() {
     const name = boxOf(n);
@@ -102,9 +113,9 @@ function facts() {
         .map((el) => el.tagName + "." + (el.getAttribute("class") || ""));
     return {
         height: outer.height,
-        boxWidth: at.width,
+        boxWidth: frameOf().getBoundingClientRect().width,
         boxHeight: at.height,
-        room: section.parentElement!.clientWidth,
+        room: n.type_key === "popup" ? innerWidth : inner(frameOf().parentElement!),
         space: parseFloat(look.paddingTop),
         side: parseFloat(look.paddingLeft),
         gap,

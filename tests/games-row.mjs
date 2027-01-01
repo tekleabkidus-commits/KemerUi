@@ -385,7 +385,8 @@ try {
             });
         };
         // On its own the row is compact in both shapes: the games stand close
-        // together, the box ends below the names, and there is no star.
+        // together, the box ends below the names, and there is no star. Every picture fills its
+        // place up to the edge.
         for (const [shape, apart, tall] of [["full_image", pitch, 138], ["circle", 94, 116]]) {
             const full = row({ image_treatment: shape });
             icons.forEach(([, icon], i) => (full.content.items[i].label.en = icon.name));
@@ -396,6 +397,12 @@ try {
                 const [a, b] = cards.map((el) => el.getBoundingClientRect());
                 return {
                     apart: b.left - a.left,
+                    loose: [...section.querySelectorAll(".kd-treatment-full_image .kd-nav-stage")].filter((place) => {
+                        const a = place.getBoundingClientRect(),
+                            b = place.querySelector("img").getBoundingClientRect();
+                        // A featured picture leans. Its middle and size stay.
+                        return Math.abs(a.width - b.width) > 1 || Math.abs(a.height - b.height) > 1;
+                    }).length,
                     stars: section.querySelectorAll(".kd-nav-highlight").length,
                     room: section.querySelector("nav").getBoundingClientRect().top - section.getBoundingClientRect().top,
                     // Every name stays on one line, however long.
@@ -411,15 +418,16 @@ try {
             assert.equal(look.stars, 0, label);
             assert.deepEqual(look.broken, [], label);
             assert.ok(look.room <= 6, label);
-            assert.ok(Math.abs(size.above - 8) <= 1 && Math.abs(size.below - 8) <= 1, label);
+            assert.ok(Math.abs(size.above - 10) <= 1 && Math.abs(size.below - 10) <= 1, label);
+            assert.equal(look.loose, 0, label);
             assert.ok(size.height <= tall && size.cut <= 0, label);
         }
         const old = await box(row());
         for (const style of [{}, { background_color: "#142a3e" }, { background_color: "transparent" }]) {
             const solid = style.background_color === "#142a3e";
             const heights = [];
-            for (const space of [8, 24, 80]) {
-                const size = await box(row({ box_space_px: space }, { style }));
+            for (const space of [10, 24, 80]) {
+                const size = await box(row({}, { style: { ...style, size: { box_space: space } } }));
                 const label = [device, JSON.stringify(style), space, JSON.stringify(size)].join(" ");
                 heights.push(size.height);
                 assert.ok(Math.abs(size.above - space) <= 2, label);
@@ -427,9 +435,9 @@ try {
                 assert.ok(size.cut <= 0, label);
                 if (!style.background_color) await picture("box-" + space);
             }
-            assert.deepEqual(heights.map((h) => Math.round(h - heights[0])), [0, 32, 144]);
-            for (const percent of [40, 70, 100]) {
-                const size = await box(row({ box_width_percent: percent }, { style }));
+            assert.deepEqual(heights.map((h) => Math.round(h - heights[0])), [0, 28, 140]);
+            for (const percent of [30, 70, 100]) {
+                const size = await box(row({}, { style: { ...style, size: { box_width: percent } } }));
                 const whole = solid ? options.viewport.width : options.viewport.width - 36;
                 const label = [device, JSON.stringify(style), percent, JSON.stringify(size)].join(" ");
                 assert.ok(Math.abs(size.width - Math.max(240, (whole * percent) / 100)) < 1.5, label);
@@ -437,10 +445,10 @@ try {
                 if (!style.background_color && percent < 100) await picture("width-" + percent);
             }
         }
-        const small = await box(row({ box_space_px: 12 }));
+        const small = await box(row({}, { style: { size: { box_space: 12 } } }));
         console.log(device, "box", Math.round(old.height), "to", Math.round(small.height));
-        assert.equal(Math.round(small.height - old.height), 8);
-        const both = await box(row({ box_space_px: 12, box_width_percent: 70, autoplay: true }));
+        assert.equal(Math.round(small.height - old.height), 4);
+        const both = await box(row({ autoplay: true }, { style: { size: { box_space: 12, box_width: 70 } } }));
         assert.ok(both.height === small.height && both.width < small.width);
         // The other two layouts, and a section without a design.
         for (const variant of ["rail", "grid", "pill"])
@@ -450,8 +458,8 @@ try {
                     : {};
                 const style = { background_color: "#142a3e" };
                 const [less, more] = [
-                    await box(row({ ...looks, box_space_px: 12 }, { variant, style })),
-                    await box(row({ ...looks, box_space_px: 52 }, { variant, style })),
+                    await box(row(looks, { variant, style: { ...style, size: { box_space: 12 } } })),
+                    await box(row(looks, { variant, style: { ...style, size: { box_space: 52 } } })),
                 ];
                 assert.equal(Math.round(more.height - less.height), 80, variant + plain);
             }
@@ -463,7 +471,7 @@ try {
             const at = [];
             for (const inner of [width, width - sides]) {
                 await page.setViewportSize({ width: inner, height: 800 });
-                current = row({ box_space_px: 12, box_width_percent: 80, autoplay: true, slide_mode: "flow" });
+                current = row({ autoplay: true, slide_mode: "flow" }, { style: { size: { box_space: 12, box_width: 80 } } });
                 if (!samples.length && !at.length) await page.goto(cms + "/embed/modules/row");
                 await page.waitForTimeout(80);
                 at.push(await page.locator(".cms").evaluate((el) => el.getBoundingClientRect().height));

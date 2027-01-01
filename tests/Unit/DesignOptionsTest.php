@@ -206,9 +206,7 @@ class DesignOptionsTest extends TestCase
 
     public function test_the_box_and_the_way_of_sliding_are_optional_and_limited(): void
     {
-        $choices = ['slide_mode' => [['step', 'flow', null], ['spin', 1]],
-            'box_space_px' => [[8, 80, null], [7, 81, '20']],
-            'box_width_percent' => [[40, 100, null], [39, 101, '50']]];
+        $choices = ['slide_mode' => [['step', 'flow', null], ['spin', 1]]];
         foreach ($choices as $field => [$allowed, $refused]) {
             foreach ($allowed as $value) {
                 $node = $this->example('M03');
@@ -228,6 +226,30 @@ class DesignOptionsTest extends TestCase
         Contract::schema('module', $node);
         foreach (array_keys($choices) as $field) {
             $this->assertFalse(property_exists($node->content, $field));
+        }
+    }
+
+    public function test_every_section_keeps_sizes_within_their_limits(): void
+    {
+        $limits = json_decode(file_get_contents(base_path('contracts/module_catalogue.json')), true)['common_settings']['style']['size'];
+        foreach (range(1, 28) as $number) {
+            $module = sprintf('M%02d', $number);
+            foreach ($limits['percent'] + $limits['px'] as $key => $limit) {
+                foreach ([$limit['minimum'], $limit['maximum']] as $value) {
+                    $node = $this->example($module);
+                    $node->style ??= (object) [];
+                    $node->style->size = (object) [$key => $value, 'phone' => (object) [$key => $value]];
+                    Contract::schema('module', $node);
+                    Contract::schema('page_draft', $node, 'ModuleNode');
+                }
+            }
+            foreach ([['all' => 49], ['all' => '80'], ['gap' => -1], ['width' => 10], ['phone' => (object) ['phone' => (object) []]]] as $size) {
+                $node = $this->example($module);
+                $node->style ??= (object) [];
+                $node->style->size = (object) $size;
+                $this->rejects($node);
+                $this->rejects($node, 'page_draft');
+            }
         }
     }
 
@@ -330,7 +352,8 @@ class DesignOptionsTest extends TestCase
             }
             $found++;
             $this->assertSame($expected['Style']['properties']['typography'], $defs['Style']['properties']['typography'], basename($file));
-            foreach (['interval_ms', 'slide_mode', 'box_space_px', 'box_width_percent'] as $field) {
+            $this->assertSame($expected['Style']['properties']['size'], $defs['Style']['properties']['size'], basename($file));
+            foreach (['interval_ms', 'slide_mode'] as $field) {
                 $this->assertSame($expected['M03Content']['properties'][$field], $defs['M03Content']['properties'][$field], basename($file));
             }
             foreach (range(1, 28) as $number) {

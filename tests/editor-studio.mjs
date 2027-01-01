@@ -304,7 +304,7 @@ test("Navigation settings stay module-wide while a card is selected", () => {
     const before = structuredClone(draft);
     const ctx = { node: draft, selectedCard: card.id, lang: "en", studio: true };
     for (const [tab, names] of [
-        ["design", ["design_preset", "image_treatment", "box_space_px", "box_width_percent"]],
+        ["design", ["design_preset", "image_treatment"]],
         ["motion", ["animation_style", "autoplay", "slide_mode", "interval_ms"]],
     ]) {
         const scope = inspectorScope(family, tab, "items", card);
@@ -321,10 +321,6 @@ test("Navigation settings stay module-wide while a card is selected", () => {
             assert.match(html, /Image shape/);
             assert.match(html, /value="soft_pulse" selected/);
             assert.match(html, /value="circle" selected/);
-            // The sliders start at the size the box has now.
-            assert.match(html, /Box height: 20 px/);
-            assert.match(html, /Box width: 100%/);
-            assert.doesNotMatch(html, /Reset box/);
         } else {
             assert.match(html, /Auto slide/);
             assert.match(html, /switches the whole section to the Rail layout/);

@@ -3,6 +3,7 @@ import { activeBanner } from "./banner-options";
 import { bundledIcon } from "./bundled-icons";
 import { presentation } from "./design-renderer";
 import type { Data } from "./model";
+import { zoomOf } from "./rail-drag";
 
 /**
  * The Size menu of a section. A section keeps only the sizes that somebody
@@ -64,6 +65,8 @@ export function withPhone(n: Data, apart: boolean, band: string): Data {
 export const gameShape = 185 / 288;
 const navigationKeys = ["all", "picture_width", "picture_height", "gap", "name", "hide_names", "box_space", "box_side"];
 
+const isSized = (size: Sizes) => navigationKeys.some((key) => size[key] != null);
+
 let pen: CanvasRenderingContext2D | null | undefined;
 /** How wide a name is, in parts of its letter size. */
 function wide(text: string): number {
@@ -105,7 +108,7 @@ export function navigationSize(
     const size = sizesOf(n, band);
     const rail = n.variant === "rail",
         pill = n.variant === "pill";
-    if (!always && !rail && !navigationKeys.some((key) => size[key] != null)) return;
+    if (!always && !rail && !isSized(size)) return;
     const look = presentation("icon_navigation", c);
     const circle = look.treatment === "circle";
     const k = (size.all ?? 100) / 100;
@@ -227,6 +230,19 @@ export interface Part {
     high: number;
 }
 
+/** A card is never wider than the place it stands in. */
+function cardRoom(section: HTMLElement, cards: HTMLElement): number {
+    const view = cards.closest<HTMLElement>(".kd-viewport");
+    return view ? section.clientWidth - 24 : innerRoom(cards);
+}
+/** The width inside the padding. */
+const innerRoom = (el: HTMLElement) => {
+    const { paddingLeft, paddingRight } = getComputedStyle(el);
+    return el.clientWidth - number(paddingLeft) - number(paddingRight);
+};
+/** The screen that a window opens on: the page, or the phone that the Studio draws. */
+const innerWidthOf = (el: HTMLElement) => (el.offsetParent as HTMLElement | null)?.clientWidth || innerWidth;
+
 /** Only what this section really has, with the size that it has now. */
 export function measureSizes(section: HTMLElement, n: Data, band: string): Record<string, Part> {
     const size = sizesOf(n, band);
@@ -235,27 +251,50 @@ export function measureSizes(section: HTMLElement, n: Data, band: string): Recor
     const box = (name && section.querySelector<HTMLElement>(boxes[name])) || section;
     const look = getComputedStyle(box);
     const found: Record<string, Part> = {};
-    const add = (key: string, now: number, low = offered[key][0], high = offered[key][1]) =>
-        (found[key] = { key, now: size[key] ?? now, low, high: Math.max(low, high) });
-    add("all", 100);
-    add("text", 100);
+    const add = (key: string, now: number, low = offered[key][0], high = offered[key][1]) => {
+        // A control starts where the section stands, also outside of the usual range.
+        now = size[key] ?? now;
+        found[key] = { key, now, low: Math.min(low, now), high: Math.max(low, high, now) };
+    };
+    const banner = name === "banner" || name === "cover";
+    const words = (banner ? box : section).innerText.trim();
+    // A banner that is only a picture always fills its width. Its height is enough.
+    if (words || !banner) add("all", 100);
+    if (words) add("text", 100);
     if (inside(section, sizeParts.icons).length) add("icons", 100);
     const pictures = inside(section, sizeParts.picture);
-    if (pictures.length) add("picture_height", pictures[0].offsetHeight, 40);
+    const cover = name === "cover" && pictures.length > 0;
+    // Words that lie on a picture always stay inside it.
+    const lines = cover ? [...box.children].filter((el) => el.getClientRects().length) : [];
+    const needed = lines.length
+        ? (lines.at(-1)!.getBoundingClientRect().bottom - lines[0].getBoundingClientRect().top) / zoomOf(box) +
+          2 * number(look.paddingTop)
+        : 0;
+    if (pictures.length) add("picture_height", pictures[0].offsetHeight, Math.max(40, Math.ceil(needed)));
     const holders = inside(section, sizeParts.gap).filter(
         (el) => [...el.children].filter((child) => child.getClientRects().length).length > 1,
     );
     if (holders.length) {
-        const style = getComputedStyle(holders[0]);
-        add("gap", Math.max(number(style.columnGap), number(style.rowGap)));
+        // The real distance, whatever makes it.
+        const [a, b] = [...holders[0].children]
+            .filter((child) => child.getClientRects().length)
+            .map((child) => child.getBoundingClientRect());
+        add("gap", Math.max(0, Math.round(Math.max(b.left - a.right, b.top - a.bottom) / zoomOf(holders[0]))));
     }
     const cards = inside(section, sizeParts.card)[0];
     const first = cards?.firstElementChild as HTMLElement | null;
     if (cards && first && !lists.includes(n.variant))
-        add("card_width", first.offsetWidth, 60, Math.min(800, cards.parentElement!.clientWidth));
-    add("box_width", popup ? Math.round((box.offsetWidth / Math.max(1, section.clientWidth)) * 100) : 100);
-    if (popup) found.box_width.high = 94;
-    add("box_space", number(look.paddingTop));
+        add("card_width", first.offsetWidth, 60, Math.min(800, cardRoom(section, cards)));
+    const bar = section.querySelector<HTMLElement>(".st-holder");
+    const part = (el: HTMLElement, room: number) => Math.round((el.offsetWidth / Math.max(1, room)) * 100);
+    add(
+        "box_width",
+        popup ? part(box, innerWidthOf(box)) : bar ? part(bar, innerRoom(bar.parentElement!)) : 100,
+        30,
+        popup ? 94 : 100,
+    );
+    // Words on a picture stay in its middle: the height of the picture says it all.
+    if (!cover) add("box_space", number(look.paddingTop));
     // The words keep at least 160 pixels.
     add("box_side", number(look.paddingLeft), 0, Math.min(120, Math.floor((box.clientWidth - 160) / 2)));
     return found;
@@ -267,6 +306,10 @@ export function measureNavigation(section: HTMLElement, n: Data, band: string, n
     const rows = section.querySelector<HTMLElement>(".kd-viewport, .kd-grid");
     // The pictures with their names, and the line around the box.
     const content = (rows ? rows.clientHeight - 2 * number(getComputedStyle(rows).paddingTop) : 0) + 2;
+    // A grid that nobody resized spreads its pictures over the whole width.
+    const [one, two] = [...section.querySelectorAll(".kd-grid .kd-nav-stage")].map((el) => el.getBoundingClientRect());
+    if (n.variant === "grid" && !isSized(size) && one && two && two.left > one.right)
+        nav.gap = Math.min(offered.gap[1], Math.round((two.left - one.right) / zoomOf(section)));
     const found: Record<string, Part> = {};
     const add = (key: string, now: number, low: number, high: number) =>
         (found[key] = { key, now, low, high: Math.max(low, high) });
@@ -314,7 +357,10 @@ export function writeSize(n: Data, reading: Reading, key: string, value: number)
     const { band, nav, parts, content } = reading;
     const part = parts[key];
     const next = part ? clamp(Math.round(value), part.low, part.high) : Math.round(value);
-    if (!nav || ["all", "box_width"].includes(key)) return withSizes(n, band, { [key]: next });
+    if (!nav || key === "box_width") return withSizes(n, band, { [key]: next });
+    // The first change keeps the distance that the pictures of a grid have.
+    if (n.variant === "grid" && !isSized(sizesOf(n, band)) && key !== "gap") n = withSizes(n, band, { gap: nav.gap });
+    if (key === "all") return withSizes(n, band, { all: next });
     const k = (sizesOf(n, band).all ?? 100) / 100;
     const before = (size: number) => Math.round((size / k) * 100) / 100;
     if (key === "box_height") return withSizes(n, band, { box_space: before((next - content) / 2) });

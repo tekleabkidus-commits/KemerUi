@@ -55,6 +55,8 @@ jobs:
         env:
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
         run: node --import ./tests/ci-report.mjs tests/games-row.mjs
+      - name: Check the Size menu on every layout and design
+        run: node --import ./tests/ci-report.mjs tests/size-menu.mjs
       - name: Check Studio animation lifecycle in the production bundle
         run: |
           node --import ./tests/ci-report.mjs tests/studio-motion.mjs

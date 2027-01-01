@@ -188,7 +188,7 @@ test("M03 resolves only registered artwork and retains uploaded icons and glyphs
     };
     const html = render(draft, { snapshot });
     assert.match(html, /♥/);
-    assert.match(html, /\/fast-games\/zeppelin.webp/);
+    assert.match(html, /\/fast-games\/zeppelin-wide.webp/);
     assert.match(html, /\/media\/custom\/custom.webp/);
     assert.doesNotMatch(html, /untrusted|chicken-road|aviator\.gif|stadium\.webp/);
 });
