@@ -161,6 +161,8 @@ try {
             module.variant = "text_only";
             delete module.content.image;
         }
+        // The example counts down to a date that has passed.
+        if (module.type_key === "countdown") module.content.ends_at = "2099-01-01T00:00:00Z";
         module.style = { ...module.style, backdrop: name };
         html = fixture("none", {
             default_locale: "en",
