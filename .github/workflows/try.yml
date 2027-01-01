@@ -1,0 +1,24 @@
+name: Try
+on: [push]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+        continue-on-error: true
+      - run: npx vite build
+      - run: npm test
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built
+          path: public/build
+          retention-days: 3
