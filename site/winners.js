@@ -1,7 +1,7 @@
 /* The winners widget: six designs from one list. html(design, rows, words) gives the markup; no design loads anything of its own but the small game pictures. */
 const WORDS = {
-  en: { title: "Top winners of the day", short: "Daily winners", where: "Fast Games", birr: "birr", more: n => `+${n} more`, best: "Best win of the day", play: g => `Play ${g}`, day: "January 1", won: "WON", see: "See Fast Games", load: "Bringing the winners", cols: ["#", "Game", "Player", "Time", "Birr won"] },
-  am: { title: "የዕለቱ ከፍተኛ አሸናፊዎች", short: "የዕለቱ አሸናፊዎች", where: "ፈጣን ጨዋታዎች", birr: "ብር", more: n => `+${n} ተጨማሪ`, best: "የዕለቱ ከፍተኛ", play: g => `${g} ተጫወት`, day: "ጃንዋሪ 1", won: "አሸነፈ", see: "ጨዋታዎቹን ይመልከቱ", load: "አሸናፊዎችን በማምጣት ላይ", cols: ["#", "ጨዋታ", "ተጫዋች", "ሰዓት", "ያሸነፈው ብር"] }
+  en: { title: "Top winners of the day", short: "Daily winners", where: "Fast Games", birr: "birr", more: n => `+${n} more`, best: "Best win of the day", play: g => `Play ${g}`, day: "January 1", month: "December", top: "Top winners of the month", shortm: "Monthly winners", won: "WON", see: "See Fast Games", load: "Bringing the winners", cols: ["#", "Game", "Player", "Time", "Birr won"] },
+  am: { title: "የዕለቱ ከፍተኛ አሸናፊዎች", short: "የዕለቱ አሸናፊዎች", where: "ፈጣን ጨዋታዎች", birr: "ብር", more: n => `+${n} ተጨማሪ`, best: "የዕለቱ ከፍተኛ", play: g => `${g} ተጫወት`, day: "ጃንዋሪ 1", month: "ዲሴምበር", top: "የወሩ ከፍተኛ አሸናፊዎች", shortm: "የወሩ አሸናፊዎች", won: "አሸነፈ", see: "ጨዋታዎቹን ይመልከቱ", load: "አሸናፊዎችን በማምጣት ላይ", cols: ["#", "ጨዋታ", "ተጫዋች", "ሰዓት", "ያሸነፈው ብር"] }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const money = n => Math.floor(n).toLocaleString("en-US");
@@ -63,7 +63,21 @@ const DESIGNS = {
   }
 };
 
+const CROWN = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14l10 9 9-15 9 15 10-9-4 22H9z" fill="#00703a"/><path d="M5 14l10 9 9-15v28H9z" fill="#0b8f52"/><path d="M9 39h30v4H9z" fill="#00502a"/><circle cx="5" cy="13" r="3" fill="#00703a"/><circle cx="24" cy="7" r="3" fill="#00703a"/><circle cx="43" cy="13" r="3" fill="#00703a"/></svg>`;
+/* Daily and monthly as one widget, daily on top. A list that is gone closes its own half. */
+const PAIR = {
+  strip(w, day, month) {
+    const line = (raw, k, icon, name, when) => { const all = people(raw).map(r => `<li>${pic(r)}<span><b>${money(r.a)} <small>${w.birr}</small></b><small>${esc(r.p)} · ${k === "month" ? (w === WORDS.am ? esc(r.t.replace("Dec", "ዲሴም")) : esc(r.t)) : esc(r.g)}</small></span></li>`).join(""); return `<div class="line ${k}"><div class="tag">${icon}<span>${name}<small>${when}</small></span></div><div class="flow"><ol>${all}</ol><ol aria-hidden="true">${all}</ol></div></div>`; };
+    return `<section class="w7">${line(day, "day", CUP, w.short, w.day)}${line(month, "month", CROWN, w.shortm, w.month)}</section>`;
+  },
+  podium(w, day, month) {
+    const one = (raw, v, gold) => `<div class="half ${gold ? "month" : "day"}">${DESIGNS.podium(people(raw), v)}</div>`;
+    return `<section class="w8">${one(day, w)}${one(month.map(r => w === WORDS.am ? [r[0], r[1], r[2], r[3].replace("Dec", "ዲሴም")] : r), { ...w, title: w.top, day: w.month }, 1)}</section>`;
+  }
+};
+
 const Winners = {
+  pair(style, lang) { return PAIR[style](WORDS[lang], RAW, MONTH); },
   html(design, raw, lang) { const w = WORDS[lang]; return DESIGNS[design](people(raw), w, raw); },
   loading(design, lang) { return `<section class="wl l-${design}" role="status"><i></i><span>${WORDS[lang].load}</span></section>`; },
   /* What moves: the spotlight changes its winner every 5 seconds, and only while it is in view. */

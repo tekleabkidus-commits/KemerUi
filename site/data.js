@@ -11,3 +11,11 @@ const GAMES = {
   "Aviator":    { pic: "i/aviator.webp", a: "#d3122f", b: "#5c0313", c: "#ffe3c2", art: "plane" },
   "Bingo Star": { pic: "i/bingo.webp",   a: "#c3219b", b: "#54106f", c: "#ffdf4d", art: "balls" }
 };
+/* The Monthly list, read at the same time. Its rows were all from December. */
+const MONTH = [
+  ["35****631","Bingo Star",664800,"Dec 29"],["35****631","Bingo Star",606000,"Dec 29"],["32****863","Chicken Crash",600000,"Dec 4"],["32****863","Chicken Crash",600000,"Dec 4"],
+  ["35****246","Aviator",400000,"Dec 21"],["33****353","Aviator",400000,"Dec 9"],["33****353","Aviator",400000,"Dec 15"],["32****173","Aviator",400000,"Dec 6"],["32****173","Aviator",400000,"Dec 6"],
+  ["31****956","Aviator",400000,"Dec 6"],["31****956","Aviator",400000,"Dec 6"],["35****439","Aviator",350720,"Dec 30"],["35****439","Aviator",325440,"Dec 30"],["35****338","JetX",308260,"Dec 12"],
+  ["29****166","JetX",277600,"Dec 14"],["36****880","Bingo Star",262566,"Dec 29"],["35****338","JetX",258500,"Dec 12"],["31****364","JetX",234052,"Dec 29"],["32****773","Aviator",214920,"Dec 25"],["29****166","JetX",211300,"Dec 14"]
+];
+GAMES["Chicken Crash"] = { pic: "i/chicken.webp", a: "#e2581a", b: "#5a1500", c: "#ffe27a", art: "cup" };

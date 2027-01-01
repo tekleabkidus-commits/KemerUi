@@ -76,6 +76,20 @@
 .w6 ul{margin:11px 0 13px;border-top:1px solid #ffffff3b}.w6 ul li{display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #ffffff26}.w6 ul span{font:600 14px "Noto Sans Ethiopic",sans-serif}
 .best b em{font:700 16px "Noto Sans Ethiopic",sans-serif;letter-spacing:0;margin-left:5px;color:var(--c)}.w6 .go{margin-top:auto;display:grid;place-items:center;height:44px;border-radius:12px;background:#fff;color:var(--b);font-weight:800;font-size:15px}
 
+/* 7 two lines, one widget: daily in Kemer green, monthly in Kemer yellow */
+.w7{border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 1px 3px #0b254026,0 8px 18px -10px #0b254055;color:#16233b}.night .w7{background:#16202c;color:#fff;box-shadow:inset 0 0 0 1px #ffffff1c}
+.line{display:flex;height:68px;overflow:hidden;transition:height .45s cubic-bezier(.4,0,.2,1)}.gone-month .month,.gone-day .day{height:0}
+.w7 .day{background:linear-gradient(90deg,#d9f3e4,#f3fbf6)}.w7 .month{background:linear-gradient(90deg,#fff0ad,#fffaeb)}.night .w7 .day{background:linear-gradient(90deg,#0c3a26,#13241f)}.night .w7 .month{background:linear-gradient(90deg,#4a3a06,#221f16)}
+.w7 .tag{width:146px;gap:8px;padding:0 15px 0 10px;background:linear-gradient(180deg,#0b8f52,#00602f)}.w7 .tag svg{width:25px}.w7 .month .tag{background:linear-gradient(180deg,#ffe14d,#ffc400);color:#123b22}.w7 .month .tag small{color:#3f4a12}
+.w7 .tag span{white-space:normal;font-size:14px;line-height:1.15}.w7 .tag small{margin-top:2px}
+.w7 .flow li{border-color:#16233b1f}.night .w7 .flow li{border-color:#ffffff24}.w7 .month .flow ol{animation-duration:54s}.w7 .flow span>small{color:#48546a}.night .w7 .flow span>small{color:#b9c3d2}
+.w7 .month b{color:#7a4b00}.night .w7 .month .flow b{color:#ffd84a}
+/* 8 two podiums, one widget */
+.w8{border-radius:18px;overflow:hidden}.w8 .w1{border-radius:0}.half{display:grid;grid-template-rows:1fr;transition:grid-template-rows .45s cubic-bezier(.4,0,.2,1)}.half>section{overflow:hidden;min-height:0}.gone-month .half.month,.gone-day .half.day{grid-template-rows:0fr}
+.w8 .month .w1{background:radial-gradient(90% 70% at 50% 30%,#ffef8a,transparent 70%),linear-gradient(180deg,#ffd91f,#f2a900);color:#15321f;--dim:#4f4300}.w8 .month .beam{opacity:.9;filter:brightness(2)}
+.w8 .month .pod small{color:#3d3500}.w8 .month .pod .s1 b{color:#00592d}.w8 .month .s1 .tile{border-color:#00803c;box-shadow:0 0 0 5px #00803c33,0 10px 20px -6px #5a3a0099}.w8 .month .pod .s1{--m:#38b877;--n:#00803c;--k:#d9ffe9}.w8 .month .pod .s2{--m:#fff;--n:#c9d0da;--k:#48546a}.w8 .month .pod .s3{--m:#f2b083;--n:#b25a22;--k:#4a1d04}.w8 .month .pod i{background:linear-gradient(180deg,var(--m) 0 9px,var(--n) 9px,color-mix(in srgb,var(--n) 78%,#7a5200))}
+.w8 .month .rest{background:linear-gradient(180deg,#fff3bd,#ffe78a)}.w8 .month .rest li{border-color:#15321f24}.w8 .month .rest u{color:#8a6a00}.w8 .month .rest small{color:#5d5108}
+
 /* the loading sign keeps the place of the design */
 .wl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:18px;background:#16233b0f;color:var(--dim);font:600 14px "Noto Sans Ethiopic",sans-serif}.night .wl{background:#ffffff14}
 .wl i{width:34px;height:34px;border-radius:50%;border:4px solid #00803c38;border-top-color:#00a14c;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}.l-strip{flex-direction:row}.l-strip i{width:24px;height:24px;border-width:3px}
@@ -88,6 +102,7 @@
 .w3{padding:20px 24px 22px}.cols{display:grid;color:#aab2bb;font:600 13px "Noto Sans Ethiopic",sans-serif;padding:0 14px 7px}.cols,.w3 ol li{grid-template-columns:26px 54px minmax(0,3fr) minmax(0,2.8fr) minmax(0,1.7fr) auto;gap:18px}.cols .c0{grid-column:1}.cols .c1{grid-column:2/4}.cols .c4{text-align:right;width:calc(7*1.02*25px + 9px)}
 .w3 ol li{padding:7px 14px;--z:19px}.w3 u{font-size:18px}.w3 img{width:54px;height:36px}.fl.g,.fl.t{display:inline-flex}.fl.m{--z:25px}.fl.m i{height:1.5em;line-height:1.5em}.w3 ol{gap:6px}
 .w4{height:68px}.tag{font-size:16px;padding:0 30px 0 18px}.tag svg{width:32px}.flow b{font-size:19px}.flow img{width:60px;height:40px}
+.line{height:78px}.w7 .tag{width:236px;padding:0 24px 0 20px;gap:12px}.w7 .tag svg{width:34px}.w7 .tag span{font-size:17px;white-space:nowrap}.w7 .tag small{font-size:14px}
 .w5{height:318px}.w5 .art{width:330px;right:7%;top:26px}.w5 .art.balls{width:270px;right:9%;top:18px}.say{left:34px;bottom:auto;top:28px;right:45%}.tp{position:static;max-width:none;font-size:17px;margin-bottom:18px}.who{font-size:19px}.who small{font-size:16px}.big b{font-size:84px}.big small{font-size:28px}
 .thumbs{padding:12px 34px 14px;gap:14px}.thumbs button{height:58px}.thumbs img{width:87px}.thumbs span{display:block;padding-left:87px;font:800 18px Sora,sans-serif;letter-spacing:-.02em}.curve{inset:10% 0 84px;height:calc(90% - 84px)}
 .w6 ol{width:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px}.w6 ol>li{width:auto;padding:20px 22px}.w6 .art{width:210px;right:0;top:18px}.w6 .art.balls{width:180px;right:10px}.w6 h4{font-size:26px;max-width:150px;min-height:62px}.best b{font-size:46px}
