@@ -30,7 +30,7 @@ const plus = (r, w) => r.n ? `<em>${w.more(r.n)}</em>` : "";
 const DESIGNS = {
   /* 1 The podium */
   podium(rows, w, at) {
-    const step = (r, k) => r ? `<li class="s${k}"><span class="tile">${pic(r)}</span><b>${money(r.a)}</b><small>${esc(r.p)}</small><i><u>${k}</u></i></li>` : "";
+    const step = (r, k) => r ? `<li class="s${k}"><span class="tile">${pic(r)}</span><b>${money(r.a)}<em>${w.birr}</em></b><small>${esc(r.p)}</small><i><u>${k}</u></i></li>` : "";
     return `<section class="w1"><div class="beam"></div><div class="stage">${head(w, at)}<ol class="pod">${step(rows[1], 2)}${step(rows[0], 1)}${step(rows[2], 3)}</ol></div>
       <ol class="rest" start="4">${rows.slice(3, 8).map((r, k) => `<li><u>${k + 4}</u>${pic(r)}<span>${esc(r.p)}<small>${esc(r.g)} · ${r.t}</small></span><b>${money(r.a)} <small>${w.birr}</small></b></li>`).join("")}</ol></section>`;
   },
@@ -59,7 +59,7 @@ const DESIGNS = {
   /* 6 The best of each game */
   games(rows, w, at, raw) {
     const by = new Map(); [...raw].sort((x, y) => y[2] - x[2]).forEach(([p, g, a, t]) => { if (!by.has(g)) by.set(g, new Map()); const m = by.get(g); m.has(p) || m.set(p, { p, g, a, t }); });
-    return `<section class="w6">${head(w, at)}<div class="slide"><ol>${[...by].slice(0, 4).map(([g, m]) => { const q = game(g), r = [...m.values()]; return `<li style="--a:${q.a};--b:${q.b};--c:${q.c}"><div class="art ${q.art}">${ART[q.art]}</div><h4>${esc(g)}</h4><p class="best"><small>${w.best}</small><b>${money(r[0].a)}</b><span>${esc(r[0].p)} · ${r[0].t}</span></p><ul>${r.slice(1, 3).map(x => `<li><span>${esc(x.p)}</span><b>${money(x.a)}</b></li>`).join("")}</ul><a class="go">${w.play(esc(g))}</a></li>`; }).join("")}</ol></div></section>`;
+    return `<section class="w6">${head(w, at)}<div class="slide"><ol>${[...by].slice(0, 4).map(([g, m]) => { const q = game(g), r = [...m.values()]; return `<li style="--a:${q.a};--b:${q.b};--c:${q.c}"><div class="art ${q.art}">${ART[q.art]}</div><h4>${esc(g)}</h4><p class="best"><small>${w.best}</small><b>${money(r[0].a)}<em>${w.birr}</em></b><span>${esc(r[0].p)} · ${r[0].t}</span></p><ul>${r.slice(1, 3).map(x => `<li><span>${esc(x.p)}</span><b>${money(x.a)}</b></li>`).join("")}</ul><a class="go">${w.play(esc(g))}</a></li>`; }).join("")}</ol></div></section>`;
   }
 };
 

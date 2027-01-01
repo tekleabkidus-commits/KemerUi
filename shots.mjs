@@ -12,6 +12,11 @@ await p.close();
 p=await open(390,844,1.5);await j(p,"phone");console.log("WIDE",await p.evaluate(()=>document.documentElement.scrollWidth+" "+innerWidth));await p.close();
 p=await open(1320,900,1);await p.click("#lang [data-v=am]");await p.click("#tone [data-v=night]");await p.waitForTimeout(600);await p.locator("#six").screenshot({path:"shots/am-night.jpg",type:"jpeg",quality:72});
 /* the reader's place is kept */
-await p.evaluate(()=>{const s=document.querySelector("#phone");s.scrollTop=9999});const before=await p.evaluate(()=>document.querySelector("#phone .promos").getBoundingClientRect().top);await p.click("#state [data-v=hidden]");await p.waitForTimeout(700);console.log("MOVED",await p.evaluate(()=>document.querySelector("#phone .promos").getBoundingClientRect().top)-before);
+const rel=()=>p.evaluate(()=>{const a=document.querySelector("#phone"),q=a.querySelector(".promos");return [Math.round(q.getBoundingClientRect().top-a.getBoundingClientRect().top),a.scrollTop,a.scrollHeight]});
+await p.addStyleTag({content:"#phone .promos{padding-bottom:1200px!important}"});await p.evaluate(()=>{document.querySelector("#phone").scrollTop=760});const r0=await rel();
+for(const s of ["hidden","normal","loading","hidden","back"]){await p.click(`#state [data-v=${s}]`);await p.waitForTimeout(700);console.log("MOVED",s,JSON.stringify(r0),JSON.stringify(await rel()))}
+/* a screen that stands still for the strip and the slips, one by one in the page */
+await p.evaluate(()=>{document.querySelector("#phone").scrollTop=0;scrollTo(0,0)});await p.click("#lang [data-v=en]");await p.click("#tone [data-v='']");
+for(const d of ["slips","spot"]){await p.click(`#pick [data-v=${d}]`);await p.waitForTimeout(1900);await j(p,"in-"+d)}
 await b.close();
 for(const f of fs.readdirSync("shots"))console.log("FILE "+f+"\n"+fs.readFileSync("shots/"+f).toString("base64").match(/.{1,20000}/g).join("\n")+"\nEND");
