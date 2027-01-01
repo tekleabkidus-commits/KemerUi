@@ -31,7 +31,7 @@ A button without a link is shown, but cannot be pressed. Publish says how many t
 
 ## Links that follow the website
 
-For a page of the website itself, every link field takes only what comes after the domain, such as `/en/promotions`. A link to any other website is a full address that starts with `https://`. The line under the field says where the link goes, and what is wrong with an address that is not accepted.
+For a page of the website itself, every link field takes only what comes after the domain, such as `/en/promotions`. A link to any other website is a full address that starts with `https://`. An address of an allowed website that is pasted or typed there loses its domain by itself, and keeps the rest, also the language. A full link that was saved before stays until somebody writes in its field. The line under the field says where the link goes, and what is wrong with an address that is not accepted.
 
 A short link opens on the website that the player is on, in the same tab. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed.
 

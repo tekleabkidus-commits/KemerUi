@@ -4,7 +4,14 @@ import fs from "node:fs";
 import test from "node:test";
 import Ajv from "ajv/dist/2020.js";
 import formats from "ajv-formats";
-import { addressProblem, fullAddress, here, isShort, tidy } from "../resources/js/site-links.ts";
+import {
+    addressProblem,
+    fullAddress,
+    here,
+    isShort,
+    shortened,
+    tidy,
+} from "../resources/js/site-links.ts";
 
 const good = ["/", "/en/promotions", "/en/casino?game=1&x={code}#top", "/en/%E1%8D%95", "/.//evil.example"];
 const bad = [
@@ -100,6 +107,28 @@ test("the website of the player comes first, and the main one is the backup", ()
     at({});
     assert.equal(here([]).website, null);
     assert.equal(here(undefined).website, null);
+});
+
+test("a pasted address of an own website loses its domain, and nothing else", () => {
+    const sites = [first, second];
+    for (const [text, short] of [
+        [second + "/en/promotions", "/en/promotions"],
+        ["first.example/en/play/jetx?a=1#top", "/en/play/jetx?a=1#top"],
+        ["HTTP://First.Example/en", "/en"],
+        [" " + first + " ", "/"],
+        [first + "?a=1", "/?a=1"],
+        [first + "/en/ሀ b", "/en/%E1%88%80%20b"],
+        [first + ".evil.example/en", null],
+        [first + "ly/en", null],
+        [first + ":8443/en", null],
+        [first + "//evil.example", null],
+        ["https://www.first.example/en", null],
+        ["https://t.me/first.example/en", null],
+        ["/en/promotions", null],
+        ["", null],
+    ])
+        assert.equal(shortened(text, sites), short, text);
+    assert.equal(shortened(first + "/en", []), null);
 });
 
 test("links stay in the tab, but never take the Studio away", () => {
