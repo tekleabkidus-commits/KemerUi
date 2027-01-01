@@ -55,7 +55,7 @@ The server listens on 127.0.0.1 port 8000. Use /admin. Rebuild assets with npm r
 <script async src="https://your-cms.example/embed/v1/loader.js?page=PAGE-ID"></script>
 ```
 
-Put that line where the page must appear. Every page has its own script. It never changes, so later versions appear without touching the website again. The other places of the Studio and the rules behind each step are described in [Studio](docs/STUDIO_UI.md).
+Put that line where the page must appear. Every page has its own script. It never changes, so later versions appear without touching the website again. The other places of the Studio and the rules behind each step are described in [Studio](docs/STUDIO_UI.md). Nothing may depend on the domain of the website: see [When a domain changes](docs/DOMAINS.md).
 
 ## Recover interrupted work
 

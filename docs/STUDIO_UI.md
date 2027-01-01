@@ -39,6 +39,10 @@ The first allowed website is the **main website**. Short links open there only w
 
 How it works (`resources/js/site-links.ts`, `App\SiteLink`): the link is stored and published as it was typed. The browser of the player completes it. It takes the tab around the frame from the browser, then the website that the loader names, then the address that the website sends, and accepts only the allowed websites of the brand. A short link has one slash and then only plain characters of an address. Two slashes, backslashes, spaces and control characters are refused by the field, by the contracts and by the server, because a browser could read them as another website. `python3 scripts/sync-links.py` writes the same pattern into all contracts.
 
+What happens when the domain changes, and the rule for everything that is built, is in [DOMAINS.md](DOMAINS.md).
+
+- A website that is not in the list and asks for a page or a promo code shows as a warning at the top of the Studio, with **Allow** and **Not mine** (`App\Websites`).
+- **Settings › Websites › Links that stay on one domain** lists the full links to the allowed websites, in drafts, shared links and promo codes, and makes them short in one go. Items whose draft is the same as what is live are published with it. Others change in the draft only.
 - A QR code holds the full address on the website that shows it.
 - `GET /public/v1/placements/{id}/actions` gives full addresses on the website of that named place.
 - A page with a short link can be published only when the brand has an allowed website.

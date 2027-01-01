@@ -41,7 +41,8 @@ final class Websites
     /** A website asked for something of this brand. When it is not in the list, the Studio says so. */
     public static function met(Request $r, string $brand, array $allowed, ?string $site): void
     {
-        if ($site === null || in_array($site, $allowed, true) || $site === $r->getSchemeAndHttpHost() || strlen($site) > 200
+        $ours = [$r->getHttpHost(), preg_replace('~^https?://~', '', rtrim(config('app.url'), '/'))];
+        if ($site === null || in_array($site, $allowed, true) || in_array(preg_replace('~^https?://~', '', $site), $ours, true) || strlen($site) > 200
             || ! preg_match(self::ORIGIN, $site) || ! Cache::add("unlisted:$brand:".md5($site), 1, self::AGAIN)) {
             return;
         }

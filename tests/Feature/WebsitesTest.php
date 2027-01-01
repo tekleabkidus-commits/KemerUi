@@ -79,7 +79,7 @@ class WebsitesTest extends BrandCase
         // What the list has, Kemer UI itself and a page that is opened on its own are not noted.
         $this->get($promo.'state', ['Origin' => self::OLD])->assertOk()->assertHeader('Access-Control-Allow-Origin', self::OLD);
         $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'iframe', 'Referer' => self::OLD.'/'])->assertOk();
-        $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'iframe', 'Referer' => 'http://localhost/admin'])->assertOk();
+        $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'iframe', 'Referer' => url('/admin')])->assertOk();
         $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'document', 'Referer' => 'https://search.example/'])->assertOk();
         foreach (['null', 'https://', 'https://bad_name.example', 'https://x.example/path', 'ftp://x.example', 'https://<b>.example'] as $odd) {
             $this->get($promo.'state', ['Origin' => $odd])->assertOk();
@@ -182,8 +182,9 @@ class WebsitesTest extends BrandCase
         $this->publish($live);
         $edited = $this->make('pages', $this->page([$this->section([self::OLD.'/en/live'])]));
         $this->publish($edited);
-        $this->putJson($edited, ['document' => $this->page([$this->section([self::OLD.'/en/live']), $this->section(['/en/new'])]), 'name' => 'Edited'],
-            ['If-Match' => $this->getJson($edited)->json('etag')])->assertOk();
+        $changed = $this->section([self::OLD.'/en/live']);
+        $changed->content->items[0]->label->en = 'Another word';
+        $this->putJson($edited.'/draft', ['document' => $this->page([$changed])], ['If-Match' => $this->getJson($edited.'/draft')->json('etag')])->assertOk();
         $none = $this->make('pages', $this->page([$this->section(['/en/sport'])]));
         $promo = $this->getJson($this->url.'/promo')->assertOk();
         $doc = json_decode($promo->getContent())->document;
@@ -199,11 +200,11 @@ class WebsitesTest extends BrandCase
         $this->assertSame([true, false], [$items[basename($edited)]['live'], $items[basename($edited)]['clean']]);
         $this->assertCount(3, $items['promo']['links']);
         // Looking changes nothing.
-        $this->assertSame(1, $this->getJson($live)->json('version'));
+        $this->assertSame(1, $this->getJson($live.'/draft')->json('version'));
 
         $changed = $this->postJson($this->url.'/full-links', ['items' => [basename($live), 'promo']])->assertOk()->json('changed');
         $this->assertSame([[basename($live), 2, true]], array_map(fn ($one) => [$one['id'], $one['version'], $one['clean']], $changed));
-        $now = json_decode($this->getJson($live)->getContent());
+        $now = json_decode($this->getJson($live.'/draft')->getContent());
         $this->assertSame(['/en/promotions', 'https://t.me/support', '/en/sport', '/'], array_map(fn ($one) => $one->payload->url, $now->document->nodes[0]->actions));
         // Players see it when it is published, and only then.
         $this->withoutVite();
@@ -215,7 +216,7 @@ class WebsitesTest extends BrandCase
         $this->assertSame(['/en/casino/popup/promocodes?code={code}', '/en/help', '/en/rules', 'https://t.me/x'],
             [$doc->redeem->url, $doc->notices[0]->url, $doc->notices[0]->note[0]->runs[0]->a, $doc->notices[0]->note[0]->runs[1]->a]);
         $this->assertSame([basename($edited)], array_column($this->getJson($this->url.'/full-links')->json('items'), 'id'));
-        $this->assertSame(1, $this->getJson($none)->json('version'));
+        $this->assertSame(1, $this->getJson($none.'/draft')->json('version'));
         $this->assertSame(1, DB::table('audit')->whereBrand($this->brand)->whereEvent('save pages')->whereTarget(basename($live))->whereVersion(2)->count());
 
         // A second press does nothing, and other brands stay out of reach.
