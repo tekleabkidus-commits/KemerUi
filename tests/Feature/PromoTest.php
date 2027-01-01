@@ -195,7 +195,7 @@ class PromoTest extends BrandCase
         };
         $this->assertSame(['10% Sport Cashback', 'Auto Cash Out', 'Single Boost'], $own());
         $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonPath('view.title', 'Auto Cash Out')->assertJsonPath('view.picture', 'auto')
-            ->assertJsonCount(3, 'view.steps')->assertJsonPath('view.url', 'https://kemer.co/en/sport/bet-history')->assertJsonPath('changes_at', '2027-02-01T21:00:00Z')
+            ->assertJsonCount(3, 'view.steps')->assertJsonPath('view.url', '/en/sport/bet-history')->assertJsonPath('changes_at', '2027-02-01T21:00:00Z')
             ->assertJsonMissingPath('view.id')->assertJsonMissingPath('view.enabled');
         $this->open('widget')->assertOk()->assertSee('Auto Cash Out')->assertDontSee('Partial Cash Out');
         // It is no reason for a pop-up.
@@ -242,7 +242,7 @@ class PromoTest extends BrandCase
             $doc->features->list[0]->steps[1] = '';
             $doc->features->list[0]->enabled = false;
         })->assertOk();
-        foreach ([fn ($doc) => $doc->features->list[1]->url = 'javascript:alert(1)', fn ($doc) => $doc->features->list[1]->picture = 'other', fn ($doc) => $doc->features->list[1]->id = 'partial',
+        foreach ([fn ($doc) => $doc->features->list[1]->url = 'javascript:alert(1)', fn ($doc) => $doc->features->list[1]->url = '//evil.example', fn ($doc) => $doc->features->list[1]->picture = 'other', fn ($doc) => $doc->features->list[1]->id = 'partial',
             fn ($doc) => $doc->features->from = '2027-02-30', fn ($doc) => array_pop($doc->features->list[1]->steps), fn ($doc) => $doc->features->list[1]->text = str_repeat('x', 91)] as $bad) {
             $this->change($bad)->assertUnprocessable();
         }

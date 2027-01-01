@@ -625,7 +625,7 @@
         "url": {
           "type": "string",
           "maxLength": 500,
-          "pattern": "^(https://[^\\s\"'<>\\\\]+)?$"
+          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
         },
         "open": {
           "enum": [
@@ -797,7 +797,7 @@
                       "description": "A link.",
                       "type": "string",
                       "maxLength": 500,
-                      "pattern": "^https://[^\\s\"'<>\\\\]+$"
+                      "pattern": "^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
                     }
                   }
                 }
@@ -821,10 +821,10 @@
           "maxLength": 40
         },
         "url": {
-          "description": "Where the button leads: a full link, to Telegram or any other page.",
+          "description": "Where the button leads: a full link, to Telegram or any other page, or a short one on the website itself.",
           "type": "string",
           "maxLength": 500,
-          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$"
+          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
         }
       },
       "required": [
@@ -892,10 +892,10 @@
           "maxLength": 24
         },
         "url": {
-          "description": "Where the button leads. Without one there is no button.",
+          "description": "Where the button leads: a short link on the website itself, or a full one. Without one there is no button.",
           "type": "string",
           "maxLength": 500,
-          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$"
+          "pattern": "^$|^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
         }
       },
       "required": [

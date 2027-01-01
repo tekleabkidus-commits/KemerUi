@@ -10,10 +10,11 @@ import { day, isoDay } from "../promo/time";
 import type { Promo } from "./promo";
 import { goodLink } from "./promo-notices";
 import { Drawing, PHONE_WIDTH, ServerTime } from "./promo-view";
+import { AddressField } from "./address";
 import { useStudio } from "./context";
 import { Button, Card, CodeBox, IconButton, Toggle } from "./ui";
 
-/** Pages of the betting website that a button often opens. */
+/** Pages of the betting website that a button often opens, on whatever domain it is. */
 const pages = [
     ["/en/sport", "Sports page"],
     ["/en/sport/bet-history", "The player’s tickets"],
@@ -25,7 +26,7 @@ const missing = (one: Data) =>
     [one.title, one.text, ...one.steps].some((text) => !text.trim())
         ? "Fill in its words first."
         : one.url && !goodLink(one.url)
-          ? "Paste the full link of its button first."
+          ? "Finish the link of its button first."
           : "";
 
 /** The features, their order and their words. Both widgets follow this one list. */
@@ -86,8 +87,7 @@ export function Features({ promo }: { promo: Promo }) {
               : days[item.id] - now < 864e5
                 ? "Tomorrow"
                 : day(days[item.id]);
-    const site = doc.redeem.url.match(/^https:\/\/[^/]+/)?.[0] || "";
-    const known = site && one && pages.find(([path]) => one.url === site + path)?.[0];
+    const known = one && pages.find(([path]) => one.url === path)?.[0];
     const choice = !one || other === one.id ? "other" : known || (one.url ? "other" : "");
     const input = (key: string, label: string, max: number) => (
         <label>
@@ -276,45 +276,31 @@ export function Features({ promo }: { promo: Promo }) {
                                             const to = event.target.value;
                                             another(to === "other" ? one.id : "");
                                             change(one.id, {
-                                                url: to === "other" || !to ? "" : site + to,
+                                                url: to === "other" ? "" : to,
                                             });
                                         }}
                                     >
-                                        {site &&
-                                            pages.map(([path, name]) => (
-                                                <option key={path} value={path}>
-                                                    {name}
-                                                </option>
-                                            ))}
+                                        {pages.map(([path, name]) => (
+                                            <option key={path} value={path}>
+                                                {name}
+                                            </option>
+                                        ))}
                                         <option value="other">Another page</option>
                                         <option value="">Nothing, no button</option>
                                     </select>
                                 </label>
                             </div>
                             {choice === "other" && (
-                                <label>
-                                    Link
-                                    <input
-                                        type="url"
-                                        autoCapitalize="none"
-                                        autoComplete="off"
-                                        spellCheck={false}
-                                        placeholder="https://"
-                                        maxLength={500}
-                                        aria-invalid={
-                                            one.url && !goodLink(one.url) ? true : undefined
-                                        }
-                                        value={one.url}
-                                        onChange={(event) => {
-                                            another(one.id);
-                                            change(one.id, { url: event.target.value.trim() });
-                                        }}
-                                    />
-                                    <small>
-                                        Paste the full link. It starts with https://. Without a link
-                                        there is no button.
-                                    </small>
-                                </label>
+                                <AddressField
+                                    title="Link"
+                                    maxLength={500}
+                                    note="For a page of your own website, type only what comes after the domain, like /en/promotions. For any other page, paste the full link. Without a link there is no button."
+                                    value={one.url}
+                                    onChange={(url) => {
+                                        another(one.id);
+                                        change(one.id, { url });
+                                    }}
+                                />
                             )}
                             <div className="k-inline">
                                 {one.enabled && one.id !== today?.id && (

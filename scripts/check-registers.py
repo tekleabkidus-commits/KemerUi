@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 subprocess.run([sys.executable, ROOT / "scripts/sync-banner-fields.py", "--check"], check=True)
+subprocess.run([sys.executable, ROOT / "scripts/sync-links.py", "--check"], check=True)
 
 
 def load_rows(filename, key, expected):

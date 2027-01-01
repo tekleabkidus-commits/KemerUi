@@ -238,9 +238,9 @@ await run("promo", async (passed, picture) => {
     await page.getByLabel("Under picture 2").fill("ሁለተኛ ሥዕል");
     await big.getByText("ሁለተኛ ሥዕል").waitFor();
     await page.getByLabel("The button opens").selectOption({ label: "Another page" });
-    await page.getByRole("textbox", { name: /^Link/ }).fill("kemer.co/x");
+    await page.getByRole("textbox", { name: "Link", exact: true }).fill("kemer.co/x");
     assert.equal(await entry("goals").getByRole("switch").isChecked(), false, "half a link");
-    await page.getByRole("textbox", { name: /^Link/ }).fill("https://kemer.co/en/other");
+    await page.getByRole("textbox", { name: "Link", exact: true }).fill("/en/other");
     await page.getByLabel("Show 2 Goals Ahead").click();
     await page.getByLabel("Show Edit Your Bet").click();
     await entry("goals").getByRole("button").first().click();
@@ -260,8 +260,9 @@ await run("promo", async (passed, picture) => {
     const [goals] = features.list;
     assert.deepEqual(
         [goals.text, goals.steps[1], goals.url, features.first, features.list.length],
-        ["ሁለት ግብ ብልጫ", "ሁለተኛ ሥዕል", "https://kemer.co/en/other", "goals", 9],
+        ["ሁለት ግብ ብልጫ", "ሁለተኛ ሥዕል", "/en/other", "goals", 9],
     );
+    const [main] = (await read(page, api + "workspace")).origins;
     // The widget itself, on a phone and on a computer, while no code may show.
     const turn = async (on) => {
         const { document, etag } = await promo();
@@ -280,8 +281,10 @@ await run("promo", async (passed, picture) => {
         await shown.getByText(name).waitFor();
         const box = await shown.boundingBox();
         assert.deepEqual([box.width, box.height], [width, height]);
-        if (kind === "feature")
-            assert.equal(await frame.locator(".fd .go").getAttribute("href"), goals.url);
+        // The button follows the main website, and without one there is no button.
+        const go = frame.locator(".fd .go");
+        if (!main) assert.equal(await go.count(), 0);
+        else if (kind === "feature") assert.equal(await go.getAttribute("href"), main + goals.url);
         for (const step of ["1", "2", "3", "1"])
             await frame.locator(`.fd section[data-s="${step}"]`).waitFor({ timeout: 8000 });
         await frame.waitForTimeout(1500);
@@ -390,7 +393,12 @@ await run("promo", async (passed, picture) => {
     const on = page.getByRole("switch", { name: /This announcement is/ });
     assert.equal(await on.isDisabled(), true);
     await page.getByLabel(/^Link(?! for)/).fill("t.me/Test_support1");
-    await page.getByText("Paste the full link. It starts with https://.").waitFor();
+    await page.getByLabel(/^Link(?! for)/).blur();
+    await page.getByText("Start with a slash for your own website").waitFor();
+    // A page of the website itself needs only what comes after the domain.
+    await page.getByLabel(/^Link(?! for)/).fill("/en/promotions");
+    await page.getByText(/It stays in the same tab|This link needs your website/).waitFor();
+    assert.equal(await on.isDisabled(), false, "a short link is enough");
     await page.getByRole("switch", { name: /^Button/ }).click();
     assert.equal(await on.isDisabled(), false, "without a button it needs no link");
     await page.getByRole("switch", { name: /^Button/ }).click();

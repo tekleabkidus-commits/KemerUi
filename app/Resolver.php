@@ -47,6 +47,8 @@ class Resolver
 
     private int $count = 0;
 
+    private ?array $websites = null;
+
     public function __construct(private string $brand, private array $entries, private bool $preview = false) {}
 
     public static function manifest($brand, $release): array
@@ -149,8 +151,11 @@ class Resolver
             }
             abort_unless($a && in_array($a->type, ['open_url', 'open_page', 'telegram', 'scroll_to', 'open_dialog', 'download']), 422, "Resolve destination: $id");
             abort_if(($a->target ?? '') === 'host', 422, 'No approved host adapter.');
+            if ($a->type === 'open_url' && SiteLink::short($a->payload->url ?? null)) {
+                abort_unless($this->preview || $this->websites(), 422, 'The link '.$a->payload->url.' needs your website. Add it under Share, Allowed websites, and publish again.');
+            }
             if ($k === 'download_action' && ($o->show_qr ?? false)) {
-                abort_unless($a->type === 'open_url' && str_starts_with($a->payload->url ?? '', 'https://'), 422, 'Choose a public HTTPS link for QR delivery.');
+                abort_unless($a->type === 'open_url' && SiteLink::valid($a->payload->url ?? null), 422, 'Choose a public HTTPS link or a short link for QR delivery.');
             }
             if ($a->type === 'open_page') {
                 $page = $this->dependency($a->payload->page_public_id, 'pages')->document;
@@ -163,6 +168,12 @@ class Resolver
                 $this->targets[$a->type.'.'.$a->payload->node_id] = $a;
             }
         }
+    }
+
+    /** The websites that may show this brand. */
+    private function websites(): array
+    {
+        return $this->websites ??= json_decode(DB::table('brands')->whereId($this->brand)->value('origins') ?? '[]');
     }
 
     public static function pageAvailable(object $action, object $page): bool

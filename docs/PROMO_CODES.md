@@ -35,7 +35,7 @@ One feature of the website is explained in three small pictures: one after the o
 - **The widget of the features** stands on a page by itself (**Add section › Features**, or its own code for another website). It always shows, whatever the promo codes do. Neither widget looks at the other one.
 - **The promo widget** explains a feature on a day without a code, a date or a holiday. It takes the next one of the list, so that two widgets on one page don't say the same. A switch turns this off, and the waiting message shows again.
 
-Only people who may publish change the features, in the place **Features**: the order, a switch for each one, the words, the drawing and where the button leads. A feature can be on only when all its words are there. Players rely on these words, so nothing goes in that the brand has not confirmed.
+Only people who may publish change the features, in the place **Features**: the order, a switch for each one, the words, the drawing and where the button leads. The ready buttons have [short links](STUDIO_UI.md#links-that-follow-the-website), so they follow the website to a new domain. A feature can be on only when all its words are there. Players rely on these words, so nothing goes in that the brand has not confirmed.
 
 The settings keep `first` and `from`: the feature of one day. The server counts the days from there (`Promo::feature`), and the Studio counts in the same way (`featureOf` in `promo/schedule.ts`). A change of the list in the Studio keeps the feature of today and lets the others follow. **Show it today** starts again with another one.
 
@@ -47,7 +47,7 @@ Every holiday has its days, its wish, its design and a switch for a wish pop-up.
 
 ## Announcements
 
-An announcement is a plain pop-up for any message: a picture, a note and a button. Each can be left out. The note has bold, italic, underline, a big line and links. It is stored as plain data and never as HTML, and links are https only. The button is a switch with its words and one full link. An announcement can't be on while it is empty, or while its button is on without a link. A picture of 1080 × 732 fills the width, and it is shown whole in any shape.
+An announcement is a plain pop-up for any message: a picture, a note and a button. Each can be left out. The note has bold, italic, underline, a big line and links. It is stored as plain data and never as HTML, and links are https or short. The button is a switch with its words and one link: a full one, or a short one such as `/en/promotions` that opens on [the website the player is on](STUDIO_UI.md#links-that-follow-the-website). The links in the note and the redemption page take both as well. An announcement can't be on while it is empty, or while its button is on without a link. A picture of 1080 × 732 fills the width, and it is shown whole in any shape.
 
 ## Personal codes
 

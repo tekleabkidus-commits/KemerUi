@@ -420,6 +420,8 @@ final class PromoDelivery
         abort_if($kind === 'popup' && ! $state['views'] && ! $state['infos'], 410);
         // This one waits until the website says which player is there.
         $state['waits'] = $kind === 'own';
+        // Short links open on the one of these that the player is on.
+        $state['websites'] = $brand->origins;
         $kind = $kind === 'own' ? 'popup' : $kind;
 
         return self::page($brand, 'promo', $state + ['frame' => $kind, 'base' => "/embed/promo/$id"]);
@@ -438,7 +440,7 @@ final class PromoDelivery
 
         return self::page($brand, 'feature', ['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'),
             'changes_at' => $now->setTimezone(self::ZONE)->startOfDay()->addDay()->utc()->format('Y-m-d\TH:i:s\Z'),
-            'features' => array_filter(array_map(fn ($days) => Promo::feature($doc, $now->addDays($days)), [0, 1, 2])), 'words' => $doc->words ?? null]);
+            'features' => array_filter(array_map(fn ($days) => Promo::feature($doc, $now->addDays($days)), [0, 1, 2])), 'words' => $doc->words ?? null, 'websites' => $brand->origins]);
     }
 
     private static function page(object $brand, string $view, array $data)

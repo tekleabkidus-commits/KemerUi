@@ -2879,6 +2879,10 @@ body {
         font-weight: 530;
         overflow-wrap: anywhere;
     }
+    .k-websites li .k-link {
+        font-size: 12.5px;
+        text-decoration: underline;
+    }
     .k-viewer {
         display: flex;
         flex-direction: column;

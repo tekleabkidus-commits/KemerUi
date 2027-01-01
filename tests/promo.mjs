@@ -400,8 +400,12 @@ test("every feature has its words and three drawings, and words never become mar
     for (const one of defaults.features.list) {
         const html = feature(one);
         assert.equal((html.match(/<li>/g) || []).length, 3);
-        assert.match(html, /<a class="go" href="https:&#47;&#47;kemer|<a class="go" href="https:\/\/kemer/);
-        assert.ok(!/undefined|NaN|<img|https?:\/\/(?!kemer\.co|www\.w3)/.test(html), one.id);
+        // Nothing depends on a domain: a short link opens on the website that the player is on.
+        assert.ok(one.url.startsWith("/en/"), one.id);
+        const on = (website) => feature(one, { website, target: "_top" });
+        assert.match(on("https://new.example"), /<a class="go" href="https:[^"]*new\.example[^"]*" target="_top"/);
+        assert.ok(!/class="go"/.test(on(null)));
+        assert.ok(!/undefined|NaN|<img|https?:\/\//.test(html), one.id);
         // Every cut-out and color that a drawing uses is there.
         for (const [, id] of html.matchAll(/url\(#([\w-]+)\)/g)) assert.ok(html.includes(`id="${id}"`), one.id + " " + id);
         assert.ok(html.length < 16000, one.id + " is heavy: " + html.length);
@@ -409,5 +413,9 @@ test("every feature has its words and three drawings, and words never become mar
     const bad = `"><img src=x onerror=alert(1)>`;
     const html = feature({ picture: "x", title: bad, text: bad, steps: [bad, bad, bad], button: bad, url: "https://x/" + bad });
     assert.ok(!html.includes("<img src=x"));
-    assert.ok(!/class="go"/.test(feature({ ...defaults.features.list[0], url: "" })));
+    const [first] = defaults.features.list;
+    assert.ok(!/class="go"/.test(feature({ ...first, url: "" })));
+    const away = feature({ ...first, url: "https://t.me/x" }, { website: "https://a.example", target: "_top" });
+    assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_blank"/);
+    assert.ok(!/class="go"/.test(feature({ ...first, url: "//evil.example" }, { website: "https://a.example", target: "_top" })));
 });

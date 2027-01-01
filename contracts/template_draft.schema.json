@@ -1479,9 +1479,16 @@
                 "properties": {
                   "url": {
                     "type": "string",
-                    "format": "uri",
                     "maxLength": 2048,
-                    "pattern": "^https://"
+                    "anyOf": [
+                      {
+                        "format": "uri",
+                        "pattern": "^https://"
+                      },
+                      {
+                        "pattern": "^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false,

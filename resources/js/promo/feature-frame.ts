@@ -6,12 +6,13 @@
 import "./fonts.css";
 import "./frame.css";
 import "./feature.css";
+import { here } from "../site-links";
 import { feature, play, type Feature } from "./feature";
 import { fit } from "./fit";
 import { setFixed, type Fixed } from "./fixed";
 import { DAY } from "./time";
 
-const { now, changes_at, features, words } = JSON.parse(
+const { now, changes_at, features, words, websites } = JSON.parse(
     document.getElementById("data")!.textContent!,
 ) as {
     now: string;
@@ -20,7 +21,10 @@ const { now, changes_at, features, words } = JSON.parse(
     /** Today, and the days after it. */
     features: Feature[];
     words?: Partial<Record<Fixed, string>> | null;
+    /** The allowed websites of the brand. Short links open on the one that the player is on. */
+    websites: string[];
 };
+const place = here(websites);
 const root = document.getElementById("promo")!;
 setFixed(words);
 
@@ -34,7 +38,7 @@ function draw() {
     if (!today || today === shown) return;
     shown = today;
     stop();
-    root.innerHTML = feature(today);
+    root.innerHTML = feature(today, place);
     stop = play(root, () => document.hidden || root.hasAttribute("data-rest"));
 }
 draw();

@@ -24,6 +24,7 @@ import { fixed, fixedNames } from "../promo/fixed";
 import { suggestion } from "../promo/moving";
 import { featureOf } from "../promo/schedule";
 import { money, resultNames, shapes, type Result, type View } from "../promo/view";
+import { AddressField } from "./address";
 import { useStudio } from "./context";
 import { useAction, useQuery } from "./hooks";
 import { Known } from "./personal";
@@ -1186,11 +1187,16 @@ function SettingsTab({ promo }: { promo: Promo }) {
                             </span>
                         </label>
                     ))}
-                    {text(
-                        "url",
-                        "Redemption page",
-                        "It starts with https://. Where a website reads the code from its address, write {code} in that place.",
-                    )}
+                    <AddressField
+                        title="Redemption page"
+                        maxLength={500}
+                        value={redeem.url}
+                        onChange={(url) => turn({ url })}
+                    />
+                    <small>
+                        Where a website reads the code from its address, write {"{code}"} in that
+                        place.
+                    </small>
                     <label>
                         The page opens
                         <select

@@ -835,7 +835,7 @@
           "ቀሪው ይቀጥላል"
         ],
         "button": "አሁን ይሞክሩ",
-        "url": "https://kemer.co/en/sport/bet-history"
+        "url": "/en/sport/bet-history"
       },
       {
         "id": "goals",
@@ -849,7 +849,7 @@
           "ውርርድዎ አሸንፏል"
         ],
         "button": "አሁን ይወራረዱ",
-        "url": "https://kemer.co/en/sport"
+        "url": "/en/sport"
       },
       {
         "id": "edit",
@@ -863,7 +863,7 @@
           "ትኬቱ ተስተካክሏል"
         ],
         "button": "ትኬቴን አሳየኝ",
-        "url": "https://kemer.co/en/sport/bet-history"
+        "url": "/en/sport/bet-history"
       },
       {
         "id": "cash",
@@ -877,7 +877,7 @@
           "ወደ ሂሳብዎ ይመለሳል"
         ],
         "button": "ዝርዝሩን ይመልከቱ",
-        "url": "https://kemer.co/en/promotions"
+        "url": "/en/promotions"
       },
       {
         "id": "auto",
@@ -891,7 +891,7 @@
           "በራሱ ይከፈልዎታል"
         ],
         "button": "አሁን ይሞክሩ",
-        "url": "https://kemer.co/en/sport/bet-history"
+        "url": "/en/sport/bet-history"
       },
       {
         "id": "boost",
@@ -905,7 +905,7 @@
           "ነጠላ ውርርድ ይቁረጡ"
         ],
         "button": "ጨዋታዎቹን አሳየኝ",
-        "url": "https://kemer.co/en/sport"
+        "url": "/en/sport"
       },
       {
         "id": "builder",
@@ -919,7 +919,7 @@
           "አንድ ትኬት፣ ትልቅ ኦድ"
         ],
         "button": "አሁን ይገንቡ",
-        "url": "https://kemer.co/en/sport"
+        "url": "/en/sport"
       },
       {
         "id": "generator",
@@ -933,7 +933,7 @@
           "ትኬትዎ ዝግጁ ነው"
         ],
         "button": "አሁን ይሞክሩ",
-        "url": "https://kemer.co/en/sport"
+        "url": "/en/sport"
       }
     ]
   },

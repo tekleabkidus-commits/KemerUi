@@ -3,6 +3,7 @@
  * holiday, the widget explains one feature of the website in three small
  * pictures: one after the other on a phone, beside each other on a computer.
  */
+import { fullAddress, isShort, type Place } from "../site-links";
 import { esc } from "./art";
 import { pictures, shared, tones, type Picture } from "./feature-art";
 import { say } from "./fixed";
@@ -35,7 +36,13 @@ export const pictureNames: Record<Picture, string> = {
 const bulb =
     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a5 5 0 0 0-3 9c.6.5.9 1.1.9 1.8h4.2c0-.7.3-1.3.9-1.8A5 5 0 0 0 8 1ZM6 13h4v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1Z" fill="currentColor"/></svg>';
 
-export function feature({ picture, title, text, steps, button, url }: Feature): string {
+/** `place`: where short links open. Only the frames on a website know it, and the Studio draws them as they are. */
+export function feature(
+    { picture, title, text, steps, button, url }: Feature,
+    place?: Place,
+): string {
+    const link = place ? fullAddress(url, place.website) : url;
+    const target = place && isShort(url) ? place.target : "_blank";
     // A drawing that this browser doesn't know yet, a moment after a new version.
     const known = picture in pictures ? picture : "edit";
     const [base, light, dark] = tones[known];
@@ -47,7 +54,7 @@ export function feature({ picture, title, text, steps, button, url }: Feature): 
         (step, i) =>
             `<button type="button" data-to="${i + 1}" aria-label="${i + 1}. ${esc(step)}"><b></b></button>`,
     );
-    return `${shared}<div class="fd" lang="am"><section data-s="1"${text.length > 66 ? ' class="long"' : ""} style="--b:${base};--l:${light};--d:${dark};--a:#ffdb4d"><p class="tag">${bulb}${say("know")}<i>21+</i></p><div><h3>${esc(title)}</h3><p class="say">${esc(text)}</p></div><div class="show"><ol>${show.join("")}</ol><div class="bars">${bars.join("")}</div></div>${url && button ? `<a class="go" href="${esc(url)}" target="_top" rel="noopener">${esc(button)}</a>` : ""}</section></div>`;
+    return `${shared}<div class="fd" lang="am"><section data-s="1"${text.length > 66 ? ' class="long"' : ""} style="--b:${base};--l:${light};--d:${dark};--a:#ffdb4d"><p class="tag">${bulb}${say("know")}<i>21+</i></p><div><h3>${esc(title)}</h3><p class="say">${esc(text)}</p></div><div class="show"><ol>${show.join("")}</ol><div class="bars">${bars.join("")}</div></div>${link && button ? `<a class="go" href="${esc(link)}" target="${target}" rel="noopener">${esc(button)}</a>` : ""}</section></div>`;
 }
 
 /** How long one picture is the one that is spoken of. The bars in the styles take the same time. */
