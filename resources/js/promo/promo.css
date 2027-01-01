@@ -332,3 +332,64 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .act .bs{animation:act-sway 4s ease-in-out -2s infinite alternate;--a:7deg;--m:0px}
 .act :is(.sway,.flag,.lean,.lag){animation-duration:5s;animation-delay:-2.5s}.act .sway{--a:1.6deg}.act .flag{--a:1.8deg;--m:5px}.act .lag{--a:3deg}
 }
+
+/* ---------- the bonus gift box: it keeps opening. Without animation it stands open (gift.ts) ---------- */
+.gx{--t:4s;pointer-events:none}.gx svg{display:block;width:100%;height:auto;overflow:visible}
+.gx .bx1{fill:var(--b)}.gx .bx2{fill:#000;opacity:.16}.gx .rb{fill:var(--r)}.gx .rk{fill:color-mix(in srgb,var(--r) 75%,#000)}
+.gx .in{fill:color-mix(in srgb,var(--b) 35%,#201000)}.gx .lb{fill:var(--l)}.gx .ray{fill:var(--lt)}
+.gx text{font-family:"Noto Sans Ethiopic",Nyala,"Abyssinica SIL",sans-serif;font-weight:800}.gx .lw{fill:var(--li)}
+/* widget: beside the code and the button, so the picture stays whole */
+.bx :is(.wc,.yc){padding-right:92px}.bx :is(.wc,.yc)>.gx{position:absolute;right:0;bottom:0;width:86px}
+.bx .wcode{font-size:min(27px,calc((100cqw - 112px)/var(--cl)*1.15))}.bx .yc .gco{font-size:min(26px,calc((88cqw - 92px)/var(--cl)*1.15))}
+.bx .red{padding-inline:6px}
+.w-ticket.bx .wc{padding-right:104px}.w-ticket.bx .gx{right:10px;bottom:12px}
+/* the website wants a deposit first: the message and both buttons stay readable in less room */
+.bx .res.deposit i{display:none}.bx .res.deposit{padding:3px 8px;font-size:min(14px,3.700cqw)}.bx .acts:has([data-deposit])>*{font-size:min(15px,3.900cqw);padding-inline:4px}
+@container (max-width:345px){.bx :is(.wc,.yc):has(.deposit){padding-right:0}.w-ticket.bx .wc:has(.deposit){padding-right:14px}.bx .res.deposit~.gx{display:none}.bx .acts:has([data-deposit])>*{font-size:15px}}
+/* pop-up: beside the title and the amount */
+.top{display:grid;grid-template-columns:minmax(0,auto) 104px;justify-content:center;align-items:end;gap:10px}
+.top>div:first-child{display:grid;gap:9px;justify-items:center;text-align:center}.top .gx{margin-bottom:-2px}
+.pp .top h3{font-size:clamp(18px,5.800cqw,26px)}
+.pp .top .amt{font-size:min(40px,11cqw,calc((100cqw - 150px)/(var(--al)*1.02 + 1.9)))}
+.g .top h3{font-size:clamp(18px,5.600cqw,26px)}.g .top .gam{font-size:19px}.g .top .gam b{font-size:min(60px,calc((74cqw - 104px)/var(--al)))}
+@container (min-width:640px){.g .top .gam b{font-size:min(66px,calc((38cqw - 104px)/var(--al)))}}
+@container (min-width:700px){
+.bx :is(.wc,.yc){padding-right:102px}.bx :is(.wc,.yc)>.gx{width:94px}
+.bx .wcode{font-size:min(38px,calc((var(--cw) - 100px)/var(--cl)*1.2))}.bx .yc .gco{font-size:min(28px,calc((28cqw - 96px)/var(--cl)*1.2))}
+.y.bx{grid-template-columns:minmax(0,1fr) clamp(262px,calc(62cqw - 240px),400px)}
+.w-ticket.bx .wc{padding-right:122px}.w-ticket.bx .gx{right:18px;bottom:36px}}
+@container (min-width:900px){
+.w.bx .wc{padding-right:0}.w.bx .wc>.gx{width:116px;right:auto;left:-134px}.bx .wcode{font-size:min(38px,calc(var(--cw)/var(--cl)*1.2))}
+.w-ticket.bx .wc{padding-right:24px}.w-ticket.bx .wc>.gx{left:-142px;bottom:52px}
+.w.bx .wt{padding-right:124px!important}
+.w.bx .amt{font-size:min(clamp(28px,3.2cqw,40px),calc((100cqw - var(--aw) - var(--cw) - 264px)/(var(--al)*1.02 + 1.9)))}
+.w.bx .res.deposit i{display:grid}.w.bx .res.deposit{font-size:15px}}
+@container (min-width:1050px){
+.y.bx{grid-template-columns:minmax(0,1fr) clamp(262px,31cqw,400px)}.y.bx .yc{padding-right:0}.y.bx .yc>.gx{width:112px;right:auto;left:-130px}.y.bx .yc .gco{font-size:min(30px,calc(28cqw/var(--cl)*1.2))}.y.bx .yt{padding-right:112px}
+.y.bx .yt .gam b{font-size:min(44px,calc((24cqw - 60px)/var(--al)))}}
+.gx :is(.all,.lid,.lit,.hero,.tag,.ray,.c1,.c2){transform-box:view-box}
+.gx .all{transform-origin:60px 134px;animation:gx-all var(--t) infinite}
+@keyframes gx-all{0%,4%{transform:none}7%{transform:rotate(-4deg)}10%{transform:rotate(4deg)}13%{transform:rotate(-3deg)}16%{transform:scale(1.08,.88)}21%{transform:scale(.95,1.07)}26%{transform:scale(1.02,.98)}30%,78%{transform:none}81%{transform:scale(1.05,.94)}85%,100%{transform:none}}
+.gx .lid{transform-origin:18px 82px;transform:translate(-9px,-8px) rotate(-36deg);animation:gx-lid var(--t) infinite}
+@keyframes gx-lid{0%,16%{transform:none;animation-timing-function:cubic-bezier(.1,.8,.3,1)}22%{transform:translate(-11px,-16px) rotate(-50deg)}28%{transform:translate(-9px,-7px) rotate(-32deg)}33%,72%{transform:translate(-9px,-8px) rotate(-36deg);animation-timing-function:ease-in}79%,100%{transform:none}}
+.gx .lit{animation:gx-lit var(--t) infinite}
+@keyframes gx-lit{0%,16%{opacity:0}22%{opacity:1}45%{opacity:.8}60%{opacity:1}72%{opacity:.9}78%,100%{opacity:0}}
+.gx .ray{transform-origin:62px 44px;animation:gx-ray 9s linear infinite}
+@keyframes gx-ray{to{transform:rotate(1turn)}}
+.gx .hero{transform-origin:70px 36px;animation:gx-hero var(--t) infinite}
+@keyframes gx-hero{0%,16%{transform:translate(-10px,62px) scale(.2);opacity:0}17%{transform:translate(-10px,62px) scale(.2);opacity:1;animation-timing-function:cubic-bezier(.2,.8,.4,1)}26%{transform:translate(0,-6px) scale(1.22)}32%{transform:none}50%{transform:translate(0,-4px) scale(1.06)}68%{transform:none;opacity:1;animation-timing-function:ease-in}76%{transform:translate(-10px,58px) scale(.2);opacity:1}77%,100%{transform:translate(-10px,62px) scale(.2);opacity:0}}
+.gx .turn{animation:gx-turn var(--t) ease-in-out infinite}
+@keyframes gx-turn{0%,20%{transform:rotate(-40deg)}45%{transform:rotate(12deg)}70%,100%{transform:rotate(-12deg)}}
+.gx .f2{opacity:0}
+.gx .f1{animation:gx-f1 var(--t) infinite}.gx .f2{animation:gx-f2 var(--t) infinite}
+@keyframes gx-f1{0%,17%{transform:scale(.25);opacity:1;animation-timing-function:ease-out}34%{transform:scale(1);opacity:1}46%{transform:scale(1.14);opacity:0}47%{transform:scale(.2);opacity:0}100%{transform:scale(.2);opacity:0}}
+@keyframes gx-f2{0%,38%{transform:scale(.2);opacity:0}42%{opacity:1;animation-timing-function:ease-out}58%,100%{transform:scale(1);opacity:1}}
+.gx .c1,.gx .c2{opacity:0;transform-origin:60px 84px;animation:gx-c1 var(--t) infinite}.gx .c2{animation-name:gx-c2}
+@keyframes gx-c1{0%,17%{transform:none;opacity:0}18%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.1,.7,.4,1)}32%{transform:translate(var(--dx),var(--dy)) rotate(60deg);opacity:1;animation-timing-function:ease-in}46%,100%{transform:translate(calc(var(--dx)*1.15),calc(var(--dy) + 40px)) rotate(140deg);opacity:0}}
+@keyframes gx-c2{0%,40%{transform:none;opacity:0}41%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.1,.7,.4,1)}55%{transform:translate(var(--dx),var(--dy)) rotate(-60deg);opacity:1;animation-timing-function:ease-in}69%,100%{transform:translate(calc(var(--dx)*1.15),calc(var(--dy) + 40px)) rotate(-140deg);opacity:0}}
+.gx .tag{transform-origin:60px 108px;animation:gx-tag var(--t) infinite}
+@keyframes gx-tag{0%,18%{transform:none}24%{transform:scale(1.13)}31%,48%{transform:none}53%{transform:scale(1.07)}59%,100%{transform:none}}
+:is([data-rest],.fx-rest) .gx *{animation-play-state:paused}
+.gx.still *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.gx :is(.all,.lid,.hero,.tag,.ray,.turn,.f1,.f2,.c1,.c2){animation:none}.gx .lit{animation-duration:10s;animation-name:gx-calm}}
+@keyframes gx-calm{0%,100%{opacity:.55}50%{opacity:1}}
