@@ -321,7 +321,12 @@ await run("promo", async (passed, picture) => {
     const on = page.getByRole("switch", { name: /This announcement is/ });
     assert.equal(await on.isDisabled(), true);
     await page.getByLabel(/^Link(?! for)/).fill("t.me/Test_support1");
-    await page.getByText("Paste the full link. It starts with https://.").waitFor();
+    await page.getByLabel(/^Link(?! for)/).blur();
+    await page.getByText("Start with a slash for your own website").waitFor();
+    // A page of the website itself needs only what comes after the domain.
+    await page.getByLabel(/^Link(?! for)/).fill("/en/promotions");
+    await page.getByText(/It stays in the same tab|This link needs your website/).waitFor();
+    assert.equal(await on.isDisabled(), false, "a short link is enough");
     await page.getByRole("switch", { name: /^Button/ }).click();
     assert.equal(await on.isDisabled(), false, "without a button it needs no link");
     await page.getByRole("switch", { name: /^Button/ }).click();

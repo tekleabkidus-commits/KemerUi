@@ -32,7 +32,7 @@ Every holiday has its days, its wish, its design and a switch for a wish pop-up.
 
 ## Announcements
 
-An announcement is a plain pop-up for any message: a picture, a note and a button. Each can be left out. The note has bold, italic, underline, a big line and links. It is stored as plain data and never as HTML, and links are https only. The button is a switch with its words and one full link. An announcement can't be on while it is empty, or while its button is on without a link. A picture of 1080 × 732 fills the width, and it is shown whole in any shape.
+An announcement is a plain pop-up for any message: a picture, a note and a button. Each can be left out. The note has bold, italic, underline, a big line and links. It is stored as plain data and never as HTML, and links are https or short. The button is a switch with its words and one link: a full one, or a short one such as `/en/promotions` that opens on [the website the player is on](STUDIO_UI.md#links-that-follow-the-website). The links in the note and the redemption page take both as well. An announcement can't be on while it is empty, or while its button is on without a link. A picture of 1080 × 732 fills the width, and it is shown whole in any shape.
 
 ## Personal codes
 

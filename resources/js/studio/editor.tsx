@@ -447,7 +447,7 @@ function Floating({ row, act, add }: { row: Row; act: Actions; add: () => void }
 }
 
 function VisualEditor({ initial }: { initial: Data }) {
-    const { go, actions, settings } = useStudio();
+    const { go, actions, settings, workspace } = useStudio();
     const draft = useDraft(initial);
     const { item, kind } = draft;
     const d = item.document;
@@ -593,7 +593,11 @@ function VisualEditor({ initial }: { initial: Data }) {
           })
         : { live: false, text: "" };
     const picture = useMemo(
-        () => ({ ...snapshot(asPage(item), ctx, settings!, actions), brand: ctx.brand }),
+        () => ({
+            ...snapshot(asPage(item), ctx, settings!, actions),
+            brand: ctx.brand,
+            websites: workspace.origins,
+        }),
         [
             item,
             context.modules,
@@ -603,6 +607,7 @@ function VisualEditor({ initial }: { initial: Data }) {
             context.forms,
             settings,
             actions,
+            workspace.origins,
         ],
     );
     const back = () => go(kinds[kind].home);

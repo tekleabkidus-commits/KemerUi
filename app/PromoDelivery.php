@@ -415,6 +415,8 @@ final class PromoDelivery
         abort_if($kind === 'popup' && ! $state['views'] && ! $state['infos'], 410);
         // This one waits until the website says which player is there.
         $state['waits'] = $kind === 'own';
+        // Short links open on the one of these that the player is on.
+        $state['websites'] = $brand->origins;
         $kind = $kind === 'own' ? 'popup' : $kind;
         $ancestors = implode(' ', ["'self'", ...$brand->origins]);
 
