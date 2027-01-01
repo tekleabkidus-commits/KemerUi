@@ -71,7 +71,7 @@ jobs:
         id: frontend
       - name: Install browsers
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
@@ -112,7 +112,44 @@ jobs:
           for check in settings promo; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
-
+      - name: Check a move of the website to another domain
+        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          APP_ENV: testing
+          APP_DEBUG: 'false'
+          # A port of its own: the server of the step before can still be there.
+          APP_URL: http://127.0.0.1:8010
+          KEMER_UI_ORIGIN: http://127.0.0.1:8010
+          DB_DATABASE: kemer_test
+          DB_URL: ''
+          SESSION_DRIVER: database
+          SESSION_SECURE_COOKIE: 'false'
+          CACHE_STORE: file
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+          CMS_HOSTED_TEST: 'false'
+          CMS_MFA_ENABLED: 'false'
+          CMS_PERSISTENT_SIGN_IN: 'true'
+          CMS_FORMS_ENABLED: 'false'
+          CMS_EVENTS_ENABLED: 'false'
+          CMS_PROVIDER_ENDPOINTS: ''
+          CMS_PURGE_URL: ''
+          KEMER_TEST_LOCAL: 'yes'
+          KEMER_UI_FIXTURE: ${{ runner.temp }}/kemer-move-fixture.json
+          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+        run: |
+          php artisan migrate --force
+          umask 077
+          php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
+          php artisan serve --host=127.0.0.1 --port=8010 > "$RUNNER_TEMP/kemer-move-server.log" 2>&1 &
+          kemer_ui_pid=$!
+          trap 'code=$?; [ "$code" = 0 ] || tail -40 "$RUNNER_TEMP/kemer-move-server.log"; kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8010/up > /dev/null; then break; fi
+            sleep 1
+          done
+          node --import ./tests/ci-report.mjs tests/studio-move.mjs
   move:
     runs-on: ubuntu-latest
     services:
@@ -146,48 +183,12 @@ jobs:
         id: frontend
       - name: Install browsers
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Short links
         env:
-          ENGINES: chromium
+          ENGINES: chromium,webkit
         run: node --import ./tests/ci-report.mjs tests/site-links-browser.mjs
-      - name: Check a move of the website to another domain
-        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 15
-        env:
-          APP_ENV: testing
-          APP_DEBUG: 'false'
-          APP_URL: http://127.0.0.1:8000
-          DB_DATABASE: kemer_test
-          DB_URL: ''
-          SESSION_DRIVER: database
-          SESSION_SECURE_COOKIE: 'false'
-          CACHE_STORE: file
-          QUEUE_CONNECTION: sync
-          MAIL_MAILER: array
-          CMS_HOSTED_TEST: 'false'
-          CMS_MFA_ENABLED: 'false'
-          CMS_PERSISTENT_SIGN_IN: 'true'
-          CMS_FORMS_ENABLED: 'false'
-          CMS_EVENTS_ENABLED: 'false'
-          CMS_PROVIDER_ENDPOINTS: ''
-          CMS_PURGE_URL: ''
-          KEMER_TEST_LOCAL: 'yes'
-          KEMER_UI_FIXTURE: ${{ runner.temp }}/kemer-move-fixture.json
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: |
-          php artisan migrate --force
-          umask 077
-          php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
-          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/kemer-move-server.log" 2>&1 &
-          kemer_ui_pid=$!
-          trap 'code=$?; [ "$code" = 0 ] || tail -40 "$RUNNER_TEMP/kemer-move-server.log"; kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8000/up > /dev/null; then break; fi
-            sleep 1
-          done
-          node --import ./tests/ci-report.mjs tests/studio-move.mjs
       - name: Print pictures
         if: always()
         run: |
