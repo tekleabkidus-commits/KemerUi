@@ -120,7 +120,9 @@ jobs:
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
-          APP_URL: http://127.0.0.1:8000
+          # A port of its own: the server of the step before can still be there.
+          APP_URL: http://127.0.0.1:8010
+          KEMER_UI_ORIGIN: http://127.0.0.1:8010
           DB_DATABASE: kemer_test
           DB_URL: ''
           SESSION_DRIVER: database
@@ -142,11 +144,11 @@ jobs:
           php artisan migrate --force
           umask 077
           php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
-          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/kemer-move-server.log" 2>&1 &
+          php artisan serve --host=127.0.0.1 --port=8010 > "$RUNNER_TEMP/kemer-move-server.log" 2>&1 &
           kemer_ui_pid=$!
           trap 'code=$?; [ "$code" = 0 ] || tail -40 "$RUNNER_TEMP/kemer-move-server.log"; kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8000/up > /dev/null; then break; fi
+            if curl --fail --silent http://127.0.0.1:8010/up > /dev/null; then break; fi
             sleep 1
           done
           node --import ./tests/ci-report.mjs tests/studio-move.mjs
