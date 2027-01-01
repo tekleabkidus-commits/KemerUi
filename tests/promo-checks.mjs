@@ -504,9 +504,12 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await Promise.all(pages.map((page) => inside(page).locator(".k-soon .til").waitFor()));
     const other = (page) => page.locator("#block iframe[title='Feature of the day']");
     const room = async (page) => {
-        const top = (selector) =>
-            page.locator(selector).evaluate((el) => el.getBoundingClientRect());
-        return (await top("#below")).top - (await top("#block iframe[title='Promo code']")).bottom;
+        const edge = (selector, side) =>
+            page.locator(selector).evaluate((el, side) => el.getBoundingClientRect()[side], side);
+        return (
+            (await edge("#below", "top")) -
+            (await edge("#block iframe[title='Promo code']", "bottom"))
+        );
     };
     for (const page of pages) await other(page).contentFrame().locator(".fd section").waitFor();
     const next = (await Promise.all(seen)).join("\n");
@@ -570,7 +573,7 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await other(phone).contentFrame().locator(".fd section").waitFor();
     await picture?.(phone, "features-below");
     // On a page without the promo widget it shows too, also on a day without a code.
-    await kemer.follow([]);
+    await kemer.none();
     await phone.goto(site);
     await other(phone).waitFor({ state: "hidden" });
     await phone.evaluate(() => document.querySelector("#block iframe").remove());
