@@ -48,7 +48,7 @@
 
 /* 4 strip */
 .w4{display:flex;height:62px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 1px 3px #0b254026,0 6px 14px -8px #0b254040;color:#16233b}.night .w4{background:#1c2430;color:#fff;box-shadow:inset 0 0 0 1px #ffffff1c}
-.tag{flex:none;display:flex;align-items:center;gap:7px;padding:0 20px 0 11px;background:#00703a;color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 100%,0 100%);font-weight:800;font-size:13px;line-height:1.2}.tag svg{width:27px;flex:none}.tag span{width:min-content}
+.tag{flex:none;display:flex;align-items:center;gap:7px;padding:0 20px 0 11px;background:#00703a;color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 100%,0 100%);font-weight:800;font-size:13px;line-height:1.2}.tag svg{width:27px;flex:none}.tag span{white-space:nowrap}.tag small{display:block;font:600 13px/1.35 "Noto Sans Ethiopic",sans-serif;color:#cdeedb}.tp small{display:block;font:600 13px/1.4 "Noto Sans Ethiopic",sans-serif;opacity:.85}
 .flow{flex:1;display:flex;overflow:hidden;-webkit-mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 24px),#0000);mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 24px),#0000)}
 .flow ol{display:flex;flex:none;align-items:center;animation:flow 42s linear infinite}.flow:hover ol{animation-play-state:paused}
 .flow li{display:flex;align-items:center;gap:9px;padding:0 16px;border-right:1px solid #8a97a84d}.flow img{width:54px;height:36px;border-radius:7px;flex:none}
@@ -59,7 +59,7 @@
 .w5{position:relative;height:306px;border-radius:18px;overflow:hidden;color:#fff;background:#0d1020;isolation:isolate}
 .w5 article{position:absolute;inset:0;background:radial-gradient(80% 90% at 82% 12%,color-mix(in srgb,var(--a) 70%,#fff),transparent 62%),linear-gradient(160deg,var(--a),var(--b) 78%);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}.w5 article.on{opacity:1;visibility:visible}
 .curve{position:absolute;inset:16% 0 74px;width:100%;height:calc(84% - 74px)}.w5 .art{position:absolute;right:-8px;top:12px;width:176px}.w5 .art.jet,.w5 .art.plane{transform:rotate(-20deg)}.w5 .art.balls{right:4px;width:150px}.art svg{display:block;width:100%;overflow:visible}
-.say{position:absolute;left:16px;right:16px;bottom:88px}.tp{position:absolute;bottom:calc(100% + 10px);font-size:14px;font-weight:700;max-width:150px;line-height:1.25;bottom:112px}
+.say{position:absolute;left:16px;right:16px;bottom:88px}.tp{position:absolute;bottom:calc(100% + 10px);font-size:14px;font-weight:700;max-width:170px;line-height:1.25;bottom:112px}
 .who{display:flex;align-items:center;flex-wrap:wrap;gap:0 9px;font-weight:700;font-size:16px}.who u{min-width:28px;height:28px;border-radius:9px;background:var(--c);color:#1b0b2a;font-weight:800;text-align:center;line-height:28px}.who small{font:600 14px "Noto Sans Ethiopic",sans-serif;opacity:.86}
 .big{display:flex;align-items:baseline;gap:8px;margin-top:2px}.big b{font-size:clamp(46px,15cqw,62px);line-height:1.05;font-weight:800;letter-spacing:-.055em;text-shadow:0 2px 0 #0003}.big small{font:800 20px "Noto Sans Ethiopic",sans-serif;color:var(--c)}
 .thumbs{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:9px 12px 11px;background:#0000004d}
@@ -87,7 +87,7 @@
 .w2 li{width:196px}.face{height:124px}.paper b{font-size:28px}.w2 ol{gap:16px}
 .w3{padding:20px 24px 22px}.cols{display:grid;color:#aab2bb;font:600 13px "Noto Sans Ethiopic",sans-serif;padding:0 14px 7px}.cols,.w3 ol li{grid-template-columns:26px 54px minmax(0,3fr) minmax(0,2.8fr) minmax(0,1.7fr) auto;gap:18px}.cols .c0{grid-column:1}.cols .c1{grid-column:2/4}.cols .c4{text-align:right;width:calc(7*1.02*25px + 9px)}
 .w3 ol li{padding:7px 14px;--z:19px}.w3 u{font-size:18px}.w3 img{width:54px;height:36px}.fl.g,.fl.t{display:inline-flex}.fl.m{--z:25px}.fl.m i{height:1.5em;line-height:1.5em}.w3 ol{gap:6px}
-.w4{height:68px}.tag{font-size:16px;padding:0 30px 0 18px}.tag span{width:auto}.tag svg{width:32px}.flow b{font-size:19px}.flow img{width:60px;height:40px}
+.w4{height:68px}.tag{font-size:16px;padding:0 30px 0 18px}.tag svg{width:32px}.flow b{font-size:19px}.flow img{width:60px;height:40px}
 .w5{height:318px}.w5 .art{width:330px;right:7%;top:26px}.w5 .art.balls{width:270px;right:9%;top:18px}.say{left:34px;bottom:auto;top:28px;right:45%}.tp{position:static;max-width:none;font-size:17px;margin-bottom:18px}.who{font-size:19px}.who small{font-size:16px}.big b{font-size:84px}.big small{font-size:28px}
 .thumbs{padding:12px 34px 14px;gap:14px}.thumbs button{height:58px}.thumbs img{width:87px}.thumbs span{display:block;padding-left:87px;font:800 18px Sora,sans-serif;letter-spacing:-.02em}.curve{inset:10% 0 84px;height:calc(90% - 84px)}
 .w6 ol{width:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px}.w6 ol>li{width:auto;padding:20px 22px}.w6 .art{width:210px;right:0;top:18px}.w6 .art.balls{width:180px;right:10px}.w6 h4{font-size:26px;max-width:150px;min-height:62px}.best b{font-size:46px}

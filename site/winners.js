@@ -1,6 +1,6 @@
 /* The winners widget: six designs from one list. html(design, rows, words) gives the markup; no design loads anything of its own but the small game pictures. */
 const WORDS = {
-  en: { title: "Top winners of the day", short: "Winners of the day", where: "Fast Games", birr: "birr", more: n => `+${n} more`, best: "Best win of the day", play: g => `Play ${g}`, day: "January 1", won: "WON", see: "See Fast Games", load: "Bringing the winners", cols: ["#", "Game", "Player", "Time", "Birr won"] },
+  en: { title: "Top winners of the day", short: "Daily winners", where: "Fast Games", birr: "birr", more: n => `+${n} more`, best: "Best win of the day", play: g => `Play ${g}`, day: "January 1", won: "WON", see: "See Fast Games", load: "Bringing the winners", cols: ["#", "Game", "Player", "Time", "Birr won"] },
   am: { title: "የዕለቱ ከፍተኛ አሸናፊዎች", short: "የዕለቱ አሸናፊዎች", where: "ፈጣን ጨዋታዎች", birr: "ብር", more: n => `+${n} ተጨማሪ`, best: "የዕለቱ ከፍተኛ", play: g => `${g} ተጫወት`, day: "ጃንዋሪ 1", won: "አሸነፈ", see: "ጨዋታዎቹን ይመልከቱ", load: "አሸናፊዎችን በማምጣት ላይ", cols: ["#", "ጨዋታ", "ተጫዋች", "ሰዓት", "ያሸነፈው ብር"] }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -47,13 +47,13 @@ const DESIGNS = {
   /* 4 The live strip, one line high */
   strip(rows, w) {
     const all = rows.map(r => `<li>${pic(r)}<span><b>${money(r.a)} <small>${w.birr}</small></b><small>${esc(r.p)} · ${esc(r.g)}</small></span></li>`).join("");
-    return `<section class="w4"><div class="tag">${CUP}<span>${w.short}</span></div><div class="flow"><ol>${all}</ol><ol aria-hidden="true">${all}</ol></div></section>`;
+    return `<section class="w4"><div class="tag">${CUP}<span>${w.short}<small>${w.day}</small></span></div><div class="flow"><ol>${all}</ol><ol aria-hidden="true">${all}</ol></div></section>`;
   },
   /* 5 One winner at a time */
   spot(rows, w) {
     const five = rows.slice(0, 5);
     return `<section class="w5" data-n="0">${five.map((r, k) => { const g = game(r.g); return `<article class="${k ? "" : "on"}" style="--a:${g.a};--b:${g.b};--c:${g.c}"><svg class="curve" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200C170 196 290 150 400 14V200z" fill="#fff" opacity=".1"/><path class="line" pathLength="1" d="M0 200C170 196 290 150 400 14" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div class="art ${g.art}">${ART[g.art]}</div>
-      <div class="say"><p class="tp"><span>${w.title}</span></p><p class="who"><u>${k + 1}</u>${esc(r.p)}<small>${esc(r.g)} · ${r.t}</small></p><p class="big"><b data-to="${Math.floor(r.a)}">${money(r.a)}</b><small>${w.birr}</small></p></div></article>`; }).join("")}
+      <div class="say"><p class="tp">${w.title}<small>${w.day}</small></p><p class="who"><u>${k + 1}</u>${esc(r.p)}<small>${esc(r.g)} · ${r.t}</small></p><p class="big"><b data-to="${Math.floor(r.a)}">${money(r.a)}</b><small>${w.birr}</small></p></div></article>`; }).join("")}
       <div class="thumbs">${five.map((r, k) => `<button type="button" data-k="${k}" aria-label="${k + 1}: ${esc(r.g)}, ${money(r.a)}">${pic(r)}<span>${money(r.a)}</span><i></i></button>`).join("")}</div></section>`;
   },
   /* 6 The best of each game */
