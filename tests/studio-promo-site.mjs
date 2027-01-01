@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {
     checkDeposit,
+    checkKick,
     checkSite,
     checkPlayer,
     checkPopup,
@@ -181,4 +182,5 @@ await run("promo-site", async (passed, picture) => {
     await checkPlayer({ ...checks, port: 8594 });
     await checkDeposit({ ...checks, port: 8595 });
     await checkSite({ ...checks, port: 8596 });
+    await checkKick({ ...checks, port: 8597 });
 });

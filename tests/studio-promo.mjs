@@ -1,5 +1,6 @@
 // Promo codes: the place in the Studio, and the widget on a page of Kemer UI.
 import assert from "node:assert/strict";
+import { travels } from "./kick.mjs";
 import {
     browser,
     button,
@@ -206,6 +207,15 @@ await run("promo", async (passed, picture) => {
     await save();
     assert.equal((await promo()).document.designs[0].title, "የዛሬው ቦነስ");
     await page.getByRole("button", { name: "Back to designs" }).click();
+    for (const name of ["Match day", "Arsenal, happy"]) {
+        await button(page, "Edit " + name).click();
+        await page.getByRole("img", { name: "Widget on a computer" }).waitFor();
+        const ways = await travels(page.locator(".k-drawing > div"));
+        assert.ok(ways.length >= 2 && ways.every((way) => way > 0.25), name + " " + ways);
+        await picture(page, "design-" + name.replace(/\W+/g, "-").toLowerCase());
+        await page.getByRole("button", { name: "Back to designs" }).click();
+    }
+    passed("the ball of a football design flies in the editor");
     await button(page, "Duplicate Timket").click();
     await page.getByLabel("Name, only you see it").fill("My own Timket");
     await save();

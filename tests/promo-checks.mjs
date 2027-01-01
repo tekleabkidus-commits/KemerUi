@@ -2,6 +2,7 @@
 // says where Kemer UI is and changes what is live there, so that these checks
 // run against the real application and need nothing else of it.
 import assert from "node:assert/strict";
+import { travels } from "./kick.mjs";
 import { betting } from "./promo-site.mjs";
 
 const overlay = "#kemerPromoOverlay";
@@ -565,6 +566,37 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await picture?.(phone, "widget-stadium");
     passed("the pictures of the night stadium load only while its design shows");
     await context.close();
+    server.close();
+}
+
+/** The ball of the football designs flies on a website, in the widget and in the pop-up. */
+export async function checkKick({ browser, kemer, port, passed, picture }) {
+    const server = await betting(port, { script: kemer.site, widget: kemer.widget });
+    await kemer.live("KICK-CODE", { popup: "every_visit" });
+    for (const [design, width] of [
+        ["match", 390],
+        ["arsenal-happy", 390],
+        ["arsenal-sad", 1280],
+    ]) {
+        const now = Date.now();
+        await kemer.follow([["KICK-CODE", now - 60000, now + 3600000]], design);
+        const page = await browser.newPage({ viewport: { width, height: 800 } });
+        await page.goto("http://localhost:" + port + "/");
+        const widget = page.frameLocator("#block iframe[title='Promo code']");
+        await widget.getByText("KICK-CODE", { exact: true }).waitFor();
+        const ways = [await travels(widget.locator("body"))];
+        await page.waitForFunction(() => window.closed_ > 0);
+        await game(page);
+        assert.ok(await opens(page), design + ": the pop-up did not open");
+        await picture?.(page, "kick-" + design);
+        ways.push(await travels(promo(page).locator("body")));
+        for (const way of ways) {
+            assert.equal(way.length, 1, design);
+            assert.ok(way[0] > 0.25, design + ": the ball stays where it is, " + way[0]);
+        }
+        await page.close();
+    }
+    passed("the ball flies in the widget and in the pop-up, on match day and for the clubs");
     server.close();
 }
 
