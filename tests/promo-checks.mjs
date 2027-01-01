@@ -888,7 +888,13 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     const reported = (word) => sent.filter((one) => one.includes("result=" + word)).length;
 
     await kemer.personal([]);
-    await kemer.live("DEP-ALL", { popup: "new_code" });
+    await kemer.live("DEP-ALL", {
+        popup: "new_code",
+        answers: [
+            { text: MISSING, result: "fail" },
+            { text: "Deposit {amount} ETB to activate the Promo Code", result: "deposit" },
+        ],
+    });
     await enter(10000011);
     await widget.locator("[data-redeem]").click();
     await page.waitForFunction(() => window.sent.length === 1, null, { timeout: 15000 });

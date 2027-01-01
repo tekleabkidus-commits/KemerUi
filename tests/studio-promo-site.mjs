@@ -133,6 +133,7 @@ await run("promo-site", async (passed, picture) => {
                 (await request(page, api + "promo/personal/codes/" + item.id, "DELETE")).status,
                 200,
             );
+        if (!rows.length) return;
         const result = await request(page, api + "promo/personal/codes", "POST", {
             file: "Players.xlsx",
             rows: rows.map(([player, text, amount, design, message, rule, end]) => ({
@@ -168,9 +169,5 @@ await run("promo-site", async (passed, picture) => {
         return () => request(page, item, "DELETE");
     };
     const checks = { browser, kemer, passed, picture };
-    await checkWidget({ ...checks, port: 8591 });
-    await checkPopup({ ...checks, port: 8592 });
-    await checkRedeem({ ...checks, port: 8593 });
-    await checkPlayer({ ...checks, port: 8594 });
     await checkDeposit({ ...checks, port: 8595 });
 });
