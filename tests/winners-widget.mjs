@@ -258,9 +258,9 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
                 await on.tab.waitForTimeout(600);
                 await room();
                 if (way === "frame") await on.picture("month-gone");
-                // The reader is further down. Everything goes and comes back, and the words stay.
+                // The reader is below the widget. Everything goes and comes back, and the words stay.
                 await on.tab.locator("#after").evaluate((el) =>
-                    scrollTo(0, el.getBoundingClientRect().top + scrollY - 100),
+                    scrollTo(0, el.getBoundingClientRect().top + scrollY + 20),
                 );
                 await on.tab.waitForTimeout(300);
                 const place = await on.after();
