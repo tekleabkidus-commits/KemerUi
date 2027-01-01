@@ -303,7 +303,13 @@ export function measureSizes(section: HTMLElement, n: Data, band: string): Recor
     const cards = inside(section, sizeParts.card)[0];
     const first = cards?.firstElementChild as HTMLElement | null;
     if (cards && first && !lists.includes(n.variant))
-        add("card_width", first.offsetWidth, 60, Math.min(800, cardRoom(section, cards)));
+        // Cards with sentences keep room for whole words.
+        add(
+            "card_width",
+            first.offsetWidth,
+            ["icon_navigation", "game_showcase", "image_gallery"].includes(n.type_key) ? 60 : 140,
+            Math.min(800, cardRoom(section, cards)),
+        );
     const bar =
         section.querySelector<HTMLElement>(".st-holder") || (n.type_key === "sticky_actions" ? section : null);
     const part = (el: HTMLElement, room: number) => Math.round((el.offsetWidth / Math.max(1, room)) * 100);

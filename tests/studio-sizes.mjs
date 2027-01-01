@@ -64,6 +64,8 @@ await run("sizes", async (passed, picture) => {
         row += 1 + children.length;
         await tab(page, "Size");
         await inspector.getByText("Everything together").waitFor();
+        const hidden = await inspector.getByRole("tablist").evaluate((el) => el.scrollWidth - el.clientWidth);
+        assert.ok(hidden <= 0, type + " shows all its menus, " + hidden);
         const names = await inspector
             .locator(".k-size label")
             .evaluateAll((all) => all.map((el) => el.textContent));
