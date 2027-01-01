@@ -291,6 +291,10 @@
   transform: rotateY(180deg);
   background: linear-gradient(225deg, #315e61, #1c3449);
 }
+/* Only a flip shows the back. Safari shows it mirrored when nothing moves. */
+.cms .kd-navigation:not([data-motion="flip"]) .kd-nav-back {
+  visibility: hidden;
+}
 .cms .kd-nav-image {
   width: 100%;
   height: 100%;

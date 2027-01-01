@@ -3264,6 +3264,9 @@ body {
     animation: none !important;
     transform: none !important;
 }
+[data-size-menu] .cms .kd-nav-back {
+    visibility: hidden;
+}
 .k-rendered .popup > dialog[open]:not(:modal) {
     position: relative;
     inset: auto;

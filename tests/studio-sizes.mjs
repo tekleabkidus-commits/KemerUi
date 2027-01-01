@@ -151,6 +151,9 @@ await run("sizes", async (passed, picture) => {
             await phone.waitForTimeout(300);
             await picture(phone, "size-phone-small-" + type);
             if (type !== "icon_navigation") continue;
+            // Safari would show the back of a resting picture, mirrored.
+            const back = phone.locator(".k-frame .kd-nav-back").first();
+            assert.equal(await back.evaluate((el) => getComputedStyle(el).visibility), "hidden");
             // Only for phones, by the number, a press and a pull on the picture.
             const wide = () => phone.locator(".k-frame .kd-nav-stage").first().evaluate((el) => el.offsetWidth);
             await button(sheet, "Back to normal size").tap();
