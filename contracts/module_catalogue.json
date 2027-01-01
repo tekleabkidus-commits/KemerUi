@@ -68,6 +68,7 @@
         "max_width",
         "brand_frame",
         "backdrop",
+        "size",
         "min_height",
         "density"
       ],
@@ -122,7 +123,61 @@
         "regular",
         "spacious"
       ],
-      "limits": "Registered fonts and token values; nonnegative spacing. Icon size 16–96 CSS px. Natural text height overrides media-height preferences. See design_tokens.json for proposed safe ranges."
+      "limits": "Registered fonts and token values; nonnegative spacing. Icon size 16–96 CSS px. Natural text height overrides media-height preferences. See design_tokens.json for proposed safe ranges.",
+      "size": {
+        "description": "The Size menu. Everything is optional; an unset part keeps the size of the design. Percentages are of the design, pixels are CSS pixels before the percentage in all. The limits are wider than the menu offers, so that a size that fits the screen is never refused. Without phone the same sizes count on every screen; with phone, phones use only the sizes in phone.",
+        "percent": {
+          "all": {
+            "minimum": 50,
+            "maximum": 200
+          },
+          "text": {
+            "minimum": 50,
+            "maximum": 200
+          },
+          "icons": {
+            "minimum": 50,
+            "maximum": 200
+          },
+          "box_width": {
+            "minimum": 30,
+            "maximum": 100
+          }
+        },
+        "px": {
+          "box_space": {
+            "minimum": 0,
+            "maximum": 400
+          },
+          "box_side": {
+            "minimum": 0,
+            "maximum": 400
+          },
+          "gap": {
+            "minimum": 0,
+            "maximum": 160
+          },
+          "card_width": {
+            "minimum": 30,
+            "maximum": 1600
+          },
+          "picture_width": {
+            "minimum": 20,
+            "maximum": 800
+          },
+          "picture_height": {
+            "minimum": 12,
+            "maximum": 1600
+          },
+          "name": {
+            "minimum": 4,
+            "maximum": 80
+          }
+        },
+        "switches": [
+          "hide_names"
+        ]
+      }
     },
     "responsive": {
       "bands": {
@@ -897,15 +952,28 @@
           "description": "Automatically move the rail when it is visible and not being read or interacted with."
         },
         {
+          "key": "slide_mode",
+          "type": "enum",
+          "required": false,
+          "default": null,
+          "limits": {
+            "values": [
+              "step",
+              "flow"
+            ]
+          },
+          "description": "Automatic movement one card at a time, or as a steady flow that goes round without an end. One card at a time when unset."
+        },
+        {
           "key": "interval_ms",
           "type": "integer",
           "required": false,
           "default": 5000,
           "limits": {
-            "min": 2500,
+            "min": 1000,
             "max": 20000
           },
-          "description": "Time between automatic card movements, in milliseconds."
+          "description": "Time for one card, in milliseconds: between two steps, or for one card to pass in the flow."
         },
         {
           "key": "image_treatment",

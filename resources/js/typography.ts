@@ -253,12 +253,13 @@ export type TextStyles = Record<
 
 // Resolve once per module. No CSS selectors reach sibling or nested modules,
 // and unconfigured roles keep the preset's native typography.
-export function textStyles(n: Data): TextStyles {
-    const selected = n.style?.typography;
+export function textStyles(n: Data, every = false): TextStyles {
+    const selected = n.style?.typography || {};
     const result: TextStyles = {};
-    if (!selected) return result;
     for (const { key } of textRoles(n)) {
         const v = selected[key];
+        // All words of the section get another size: every text has to be found.
+        if (every) result[key] = { "data-text-role": key, style: {} };
         if (!v) continue;
         const style: CSSProperties = {};
         if (Object.hasOwn(families, v.font_family))

@@ -5,16 +5,17 @@ import { Page } from "./render";
 import { label, modules, type Data } from "./model";
 import { applyBanner, bannerOption, bannerOptions } from "./banner-options";
 
-export type InspectorTab = "content" | "design" | "motion" | "image" | "more";
+export type InspectorTab = "content" | "design" | "size" | "motion" | "image" | "more";
 export const inspectorTabs: [InspectorTab, string][] = [
     ["content", "Content"],
     ["design", "Design"],
+    ["size", "Size"],
     ["motion", "Motion"],
     ["image", "Image"],
     ["more", "More"],
 ];
 const motionKeys =
-    /^(animation_style|autoplay|interval_ms|transition|transition_ms|duration_ms|pause_on_hover|pause_on_focus|animate|speed|show_dots)$/;
+    /^(animation_style|autoplay|slide_mode|interval_ms|transition|transition_ms|duration_ms|pause_on_hover|pause_on_focus|animate|speed|show_dots)$/;
 const imageKeys =
     /^(sample_artwork|artwork_preset|image_ratio|overlay_opacity)$/;
 export function fieldTab(field: Data): InspectorTab {
@@ -408,7 +409,7 @@ export function EditableCanvas({
                 for (const el of elements) {
                     if (
                         el.closest("section[data-band]") !== section ||
-                        el.closest("svg,canvas,video,.kd-ornaments") ||
+                        el.closest("svg,canvas,video,.kd-ornaments,[data-rail-copy]") ||
                         el.querySelector(
                             "input,button,a,img,svg,[data-studio-inline]",
                         )

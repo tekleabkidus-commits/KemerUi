@@ -73,12 +73,14 @@ export function useDraft(initial: Data) {
     const edit = useCallback(
         (next: Data) => {
             if (!editable) return;
-            // Letters typed in one go are undone in one go.
-            const field = document.activeElement?.matches(
-                "input:not([type=checkbox]),textarea,[contenteditable=true]",
-            )
-                ? document.activeElement
-                : null;
+            // Letters typed in one go are undone in one go, and so is one pull of a handle.
+            const field =
+                document.querySelector("[data-pulling]") ||
+                (document.activeElement?.matches(
+                    "input:not([type=checkbox]),textarea,[contenteditable=true]",
+                )
+                    ? document.activeElement
+                    : null);
             const now = Date.now();
             const same = field && field === typing.current.field && now - typing.current.at < 900;
             typing.current = { field, at: now };

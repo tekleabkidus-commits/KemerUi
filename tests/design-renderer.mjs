@@ -188,7 +188,7 @@ test("M03 resolves only registered artwork and retains uploaded icons and glyphs
     };
     const html = render(draft, { snapshot });
     assert.match(html, /♥/);
-    assert.match(html, /\/fast-games\/zeppelin.webp/);
+    assert.match(html, /\/fast-games\/zeppelin-wide.webp/);
     assert.match(html, /\/media\/custom\/custom.webp/);
     assert.doesNotMatch(html, /untrusted|chicken-road|aviator\.gif|stadium\.webp/);
 });
@@ -731,7 +731,7 @@ test("Role changes apply to every card of a single module and cannot inject arbi
     for (const lang of ["en"]) {
         const html = render(draft, { lang, snapshot: { document: { nodes: [draft, sibling] } } });
         assert.equal(
-            (html.match(/data-text-role="label" style="font-weight:800;color:#234578"/g) || [])
+            (html.match(/data-text-role="label" style="font-weight:800;color:#234578(;font-size:\d+px)?"/g) || [])
                 .length,
             24,
         );

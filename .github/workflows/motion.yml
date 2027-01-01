@@ -1,0 +1,29 @@
+name: Motion
+on: [push]
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci --ignore-scripts && npx playwright install --with-deps webkit
+      - run: REPO=$PWD MODS=$PWD/node_modules ENGINES=iphone node mo/motion.mjs
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci --ignore-scripts
+      - run: |
+          xcrun simctl list devices available | grep -E "^--|iPhone" | tail -30
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const r=Object.keys(d).filter(k=>k.includes("iOS")&&d[k].some(x=>x.name.startsWith("iPhone"))).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).pop();console.error(r);console.log(d[r].find(x=>x.name.startsWith("iPhone")).udid)')
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b | tail -1
+          sudo safaridriver --enable
+          safaridriver -p 4444 & sleep 3
+          SIM=4444 UDID=$UDID REPO=$PWD MODS=$PWD/node_modules node mo/motion.mjs

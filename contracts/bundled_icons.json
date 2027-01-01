@@ -12,8 +12,8 @@
   "check": "✓",
   "game_zeppelin": {
     "name": "Zeppelin",
-    "src": "/design-presets/fast-games/zeppelin.webp",
-    "still": "/design-presets/fast-games/zeppelin-still.webp"
+    "src": "/design-presets/fast-games/zeppelin-wide.webp",
+    "still": "/design-presets/fast-games/zeppelin-wide-still.webp"
   },
   "game_minesweeper": {
     "name": "Minesweeper",
@@ -59,7 +59,7 @@
   },
   "game_plinkox": {
     "name": "PlinkoX",
-    "src": "/design-presets/fast-games/plinkox.webp"
+    "src": "/design-presets/fast-games/plinkox-wide.webp"
   },
   "game_maestro": {
     "name": "Maestro",
@@ -75,7 +75,7 @@
   },
   "game_fish_road": {
     "name": "Fish Road",
-    "src": "/design-presets/fast-games/fish-road.webp"
+    "src": "/design-presets/fast-games/fish-road-wide.webp"
   },
   "game_turbo_mines": {
     "name": "Turbo Mines",
@@ -115,12 +115,12 @@
   },
   "game_sport": {
     "name": "Sport",
-    "src": "/design-presets/fast-games/sport.webp",
-    "still": "/design-presets/fast-games/sport-still.webp"
+    "src": "/design-presets/fast-games/sport-lights.webp",
+    "still": "/design-presets/fast-games/sport-lights-still.webp"
   },
   "game_live_sport": {
     "name": "Live sport",
-    "src": "/design-presets/fast-games/live-sport.webp",
-    "still": "/design-presets/fast-games/live-sport-still.webp"
+    "src": "/design-presets/fast-games/live-sport-lights.webp",
+    "still": "/design-presets/fast-games/live-sport-lights-still.webp"
   }
 }

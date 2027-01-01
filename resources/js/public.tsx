@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { loaderVersion, unnumbered } from "./loader-version";
 import { Page, seeThrough } from "./render";
 import "./public.css";
+import "./size.css";
 const snapshot = JSON.parse(document.getElementById("data")!.textContent!);
 const root = document.getElementById("root")!,
     app = createRoot(root);

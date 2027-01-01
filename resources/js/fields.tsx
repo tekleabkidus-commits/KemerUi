@@ -70,6 +70,7 @@ export function Json({ value, set, title = "Structured fields" }: Data) {
 }
 const navigationResetLabels: Record<string, string> = {
     autoplay: "auto slide",
+    slide_mode: "way of sliding",
     interval_ms: "slide interval",
     image_treatment: "image shape",
 };
@@ -81,7 +82,7 @@ const navigationIcons = [
     })),
 ];
 
-function SlideInterval({ field, value, change }: Data) {
+function SlideInterval({ field, value, change, flow }: Data) {
     // Keep partial input local so typing "2.5" never saves a 2-second delay.
     const [editing, edit] = useState<string | null>(null);
     const min = field.limits.min / 1000;
@@ -89,7 +90,7 @@ function SlideInterval({ field, value, change }: Data) {
     return (
         <>
             <label>
-                Slide interval (seconds)
+                {flow ? "Seconds for one card to pass" : "Slide interval (seconds)"}
                 <input
                     type="number"
                     inputMode="decimal"
@@ -106,7 +107,11 @@ function SlideInterval({ field, value, change }: Data) {
                     onBlur={() => edit(null)}
                 />
             </label>
-            <small>Choose {min} to {max} seconds between slides.</small>
+            <small>
+                {flow
+                    ? `Choose ${min} to ${max} seconds. Less is faster.`
+                    : `Choose ${min} to ${max} seconds between slides.`}
+            </small>
         </>
     );
 }
@@ -695,6 +700,21 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     field={f}
                     value={x}
                     change={change}
+                    flow={v.slide_mode === "flow"}
+                />
+            );
+        } else if (navigation && k === "slide_mode") {
+            control = (
+                <Select
+                    title="How it slides"
+                    path={path}
+                    value={x ?? "step"}
+                    emptyLabel={null}
+                    items={[
+                        { id: "step", name: "One card at a time" },
+                        { id: "flow", name: "Steady flow, like water" },
+                    ]}
+                    onChange={change}
                 />
             );
         } else if (navigation && k === "image_treatment") {
@@ -910,6 +930,14 @@ const gap = [0, 4, 8, 12, 16, 24, 32, 48, 64];
 export function Style({ v, set, ctx }: Data) {
     const [band, select] = useState("style");
     const responsive = band !== "style";
+    const section = v.kind === "module";
+    const values = (responsive ? v.responsive?.[band] : v.style) || {};
+    // The Size menu sets these for a section. One that was filled in here
+    // before stays here, so that it can still be taken away.
+    const sized = (field: Data) =>
+        !section ||
+        values[field.key] != null ||
+        !["item_width", "icon_size", "max_width", "min_height", "gap", "padding"].includes(field.key);
     const fields = responsive
         ? [
               // The cards of a section arrange themselves.
@@ -953,7 +981,7 @@ export function Style({ v, set, ctx }: Data) {
           ];
     return (
         <details>
-            <summary>Appearance & spacing</summary>
+            <summary>{section ? "Appearance" : "Appearance & spacing"}</summary>
             {ctx.node && (
                 <select
                     aria-label="Breakpoint"
@@ -1027,8 +1055,8 @@ export function Style({ v, set, ctx }: Data) {
                     ...fields,
                     enumField("gap", gap),
                     enumField("padding", gap),
-                ]}
-                v={(responsive ? v.responsive?.[band] : v.style) || {}}
+                ].filter(sized)}
+                v={values}
                 set={(next: Data) => {
                     for (let k of [
                         "gap",

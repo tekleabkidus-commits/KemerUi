@@ -5,6 +5,7 @@
  */
 import { crop, dated, esc, picture } from "./art";
 import { say, type Fixed } from "./fixed";
+import { giftBox } from "./gift";
 import { moving } from "./moving";
 import { hands, left, soon } from "./time";
 
@@ -236,6 +237,12 @@ function claim(view: Extract<View, { kind: "live" }>, show: Show, code: string):
     return show.result ? resultBox(show.result, show.said) : code + actions(view, show);
 }
 
+/** The answers after which there is no bonus left to promise. */
+const lost: (Result | undefined)[] = ["used", "expired", "fail"];
+/** The gift box of a bonus that can still be had, or that has just been won. */
+export const bonusBox = (art: string, show: Show, backdrop?: string | null) =>
+    lost.includes(show.result) ? "" : giftBox(art, backdrop === "none");
+
 export function widget(view: View, show: Show): string {
     const { design, kind } = view;
     const live = kind === "live";
@@ -258,6 +265,7 @@ export function widget(view: View, show: Show): string {
         : next
           ? countdown("div", "til", next, show.now, "tiles")
           : "";
+    const box = live ? bonusBox(design.art, show, design.backdrop) : "";
     const edge = { genna: '<div class="tib"></div>', timket: '<div class="frn"></div>' }[
         design.shape
     ];
@@ -268,19 +276,26 @@ export function widget(view: View, show: Show): string {
         alone && "solo",
         amount && "has",
         rule && "rl",
+        box && "bx",
     ];
     return `<div class="wf" lang="am"><section class="${names.filter(Boolean).join(" ")}" style="${paint(design)}"><div class="wart">${crop(design, show.now, alone)}</div>${edge || ""}${moving(design.art, design.backdrop)}<div class="wt" style="--n:${title.length}"><h3>${esc(title)}</h3>${sum(amount)}${line ? `<p>${esc(line)}${kind === "soon" ? say("starts") : ""}</p>` : ""}${
         live && show.show_end
             ? `<div class="cd">${say("ends")} ${countdown("span", "", view.ends_at, show.now, "line")}</div>`
             : ""
-    }</div>${inside ? `<div class="wc">${inside}</div>` : ""}${ruleLine(rule)}</section></div>`;
+    }</div>${inside ? `<div class="wc">${inside}${box}</div>` : ""}${ruleLine(rule)}</section></div>`;
 }
+
+/** In a pop-up the box stands beside the title and the amount. */
+export const beside = (words: string, box: string) =>
+    box ? `<div class="top"><div>${words}</div>${box}</div>` : words;
 
 export function popup(view: Extract<View, { kind: "live" }>, show: Show): string {
     const { design } = view;
     const size = (100 / Math.max(7, view.code.length)).toFixed(1);
+    const box = bonusBox(design.art, show, design.backdrop);
+    const head = `<h3>${esc(dated(design.title, show.now))}</h3>${sum(view.amount)}`;
     const code = `<div class="code" style="--cf:clamp(16px,${size}cqw,46px)">${esc(view.code)}</div>`;
-    return `<section class="pp pp-${shaped(design)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show.now, design.backdrop !== "none")}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}${moving(design.art, design.backdrop, true)}<div class="panel"><h3>${esc(dated(design.title, show.now))}</h3>${sum(view.amount)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show, code)}${
+    return `<section class="pp pp-${shaped(design)}${view.amount ? " has" : ""}" lang="am" style="${paint(design)}"><div class="art">${picture(design, show.now, design.backdrop !== "none")}</div>${design.shape === "genna" ? '<div class="tib band"></div>' : ""}${moving(design.art, design.backdrop, true)}<div class="panel">${beside(head, box)}${design.line ? `<p class="sub">${esc(design.line)}</p>` : ""}${claim(view, show, code)}${
         show.show_end
             ? `<p class="cd">${say("ends")} ${countdown("span", "", view.ends_at, show.now, "line")}</p>`
             : ""

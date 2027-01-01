@@ -305,7 +305,7 @@ test("Navigation settings stay module-wide while a card is selected", () => {
     const ctx = { node: draft, selectedCard: card.id, lang: "en", studio: true };
     for (const [tab, names] of [
         ["design", ["design_preset", "image_treatment"]],
-        ["motion", ["animation_style", "autoplay", "interval_ms"]],
+        ["motion", ["animation_style", "autoplay", "slide_mode", "interval_ms"]],
     ]) {
         const scope = inspectorScope(family, tab, "items", card);
         assert.equal(scope.moduleOnly, true);
@@ -325,7 +325,7 @@ test("Navigation settings stay module-wide while a card is selected", () => {
             assert.match(html, /Auto slide/);
             assert.match(html, /switches the whole section to the Rail layout/);
             assert.match(html, /Slide interval \(seconds\)/);
-            assert.match(html, /min="2.5" max="20"/);
+            assert.match(html, /min="1" max="20"/);
             assert.match(html, /value="swing" selected/);
         }
     }

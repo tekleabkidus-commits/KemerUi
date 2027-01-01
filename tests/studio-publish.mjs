@@ -207,6 +207,84 @@ await run("publish", async (passed, picture) => {
     assert.notEqual(color, "rgba(0, 0, 0, 0)");
     passed("a page fills the website, or keeps the look of the brand");
 
+    // The box behind the games gets another size, and the games flow by themselves
+    await outline.first().getByRole("button").first().click();
+    const inspector = page.locator(".k-inspector");
+    await inspector.getByRole("tab", { name: "Design" }).click();
+    await inspector.locator('[data-field="image_treatment"] select').selectOption("full_image");
+    const preview = page.locator(".k-frame .icon_navigation nav");
+    const low = (await preview.boundingBox()).height;
+    await inspector.getByRole("tab", { name: "Size" }).click();
+    const size = (name) => inspector.getByRole("textbox", { name, exact: true });
+    const pictures = () =>
+        page.locator(".k-frame .kd-nav-stage").evaluateAll((all) => [...new Set(all.map((el) => el.offsetWidth))]);
+    assert.equal(await size("Picture width").inputValue(), "130");
+    // One number for all pictures, on the page at once, before it is saved.
+    await size("Picture width").fill("90");
+    assert.deepEqual(await pictures(), [90]);
+    // While somebody types, a number that is too small stays in the box. After
+    // that it is the smallest possible one, and saving never fails.
+    await size("Picture width").fill("3");
+    assert.deepEqual(await pictures(), [90]);
+    await size("Picture width").press("Enter");
+    assert.deepEqual(await pictures(), [40]);
+    await saved(page);
+    await button(inspector, "Reset picture width").click();
+    assert.deepEqual(await pictures(), [130]);
+    const tall = Number(await size("Box height").inputValue());
+    await size("Box height").fill(String(tall + 40));
+    await size("Box width").fill("80");
+    assert.ok((await preview.boundingBox()).height > low + 30);
+    await size("Space between pictures").fill("20");
+    await size("Space between pictures").press("Enter");
+    await picture(page, "size-menu");
+    // Pull the corner of a picture on the page.
+    const corner = await page.locator(".k-pull.picture_width").boundingBox();
+    await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(corner.x + corner.width / 2 + 30, corner.y + corner.height / 2 + 20, { steps: 6 });
+    await page.mouse.up();
+    const [pulled] = await pictures();
+    assert.ok(pulled > 140, "pulled to " + pulled);
+    await button(page, "Undo").click();
+    assert.deepEqual(await pictures(), [130]);
+    await picture(page, "games-box");
+    await inspector.getByRole("tab", { name: "Motion" }).click();
+    await inspector.getByLabel("Auto slide").check();
+    await inspector.getByLabel("How it slides").selectOption("flow");
+    await inspector.getByLabel("Seconds for one card to pass").fill("1");
+    await saved(page);
+    const row = (await draft(id)).document.nodes[0];
+    assert.deepEqual([row.content.slide_mode, row.content.interval_ms], ["flow", 1000]);
+    assert.deepEqual(row.style.size, { box_space: 30, box_width: 80, gap: 20 });
+    const flowing = async (view) => {
+        const at = () => view.locator(".kd-viewport").first().evaluate((el) => el.scrollLeft);
+        await view.locator("[data-rail-copy]").first().waitFor({ state: "attached" });
+        const before = await at();
+        await view.locator(".kd-viewport").first().page().waitForTimeout(1500);
+        assert.ok(Math.abs((await at()) - before) > 40, "the games flow");
+    };
+    await page.mouse.move(2, 2);
+    await flowing(page.locator(".k-frame"));
+    await picture(page, "games-flow");
+    await button(page, "Publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await button(dialog(page), "Close").click();
+    await site.goto("http://localhost:8599/");
+    await flowing(site.frameLocator("iframe").locator(".cms"));
+    await picture(site, "games-on-a-website");
+    // One press brings each size of the design back.
+    await inspector.getByRole("tab", { name: "Size" }).click();
+    await button(inspector, "Reset box height").click();
+    await button(inspector, "Back to normal size").click();
+    await saved(page);
+    assert.equal((await draft(id)).document.nodes[0].style.size, undefined);
+    await button(page, "Publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await button(dialog(page), "Close").click();
+    await page.locator(".k-bar .k-pill.live", { hasText: /^Live$/ }).waitFor();
+    passed("the box of the games changes size, and the games flow, in the Studio and live");
+
     // Later
     await pick(page, "More ways to publish", "Publish later");
     await dialog(page).getByLabel("Date and time").fill("2099-01-02T10:30");

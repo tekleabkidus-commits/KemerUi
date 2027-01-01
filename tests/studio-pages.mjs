@@ -85,7 +85,7 @@ await run("pages", async (passed, picture) => {
     await rows.nth(start.indexOf("promotion_collection")).getByRole("button").first().click();
     const inspector = page.locator(".k-inspector");
     const tabs = await inspector.getByRole("tab").allInnerTexts();
-    assert.deepEqual(tabs, ["Content", "Design", "Motion", "Image", "More"]);
+    assert.deepEqual(tabs, ["Content", "Design", "Size", "Motion", "Image", "More"]);
     await inspector.getByRole("tab", { name: "Design" }).click();
     await inspector
         .locator('select[data-field="design_preset"], [data-field="design_preset"] select')

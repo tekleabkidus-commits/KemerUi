@@ -29,6 +29,7 @@ import {
     type ReactNode,
 } from "react";
 import { UNLINKED, type Data } from "./model";
+import { navigationSize, shapeOf, sizeAttributes, sizesOf } from "./size";
 import QRCode from "qrcode";
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
@@ -103,19 +104,19 @@ function scrollRail(track: HTMLElement | null, direction: number) {
 }
 
 /** One slide at a time, or as many cards of this width as fit beside each other. */
-function Carousel({ items, render, c, t, card, showControls = false }: Data) {
+function Carousel({ items, render, c, t, card, gap = 14, showControls = false }: Data) {
     const region = useRef<HTMLDivElement>(null);
     const [fitting, fit] = useState(1);
     useEffect(() => {
         const el = region.current;
         if (!card || !el) return;
         const measure = () =>
-            fit(Math.max(1, Math.floor((el.clientWidth + 14) / (card + 14))));
+            fit(Math.max(1, Math.floor((el.clientWidth + gap) / (card + gap))));
         const observer = new ResizeObserver(measure);
         observer.observe(el);
         measure();
         return () => observer.disconnect();
-    }, [card, items.length > 1]);
+    }, [card, gap, items.length > 1]);
     const together = Math.min(fitting, items.length);
     const rolling = items.length > together;
     const [id, set] = useState(items[0]?.id || ""),
@@ -600,7 +601,8 @@ function Block({ n, ctx }: Data) {
     const ink = background && !n.style.text_color
         ? contrastingInk(background)
         : undefined;
-    const fonts = textStyles(n);
+    const chosen = sizesOf(n, band);
+    const fonts = textStyles(n, chosen.text != null && chosen.text !== 100);
     // Split adjacent values only when styled, keeping default markup and
     // the icon, currency or neighbouring label independent.
     const text = (role: string, value: ReactNode) =>
@@ -820,6 +822,16 @@ function Block({ n, ctx }: Data) {
             ? accountUrl("/media/" + o.asset_id + "/" + list.at(-1).file)
             : undefined;
     }
+    // A picture as wide as its section gets lower when everything gets smaller.
+    // The pictures of cards follow their cards.
+    const lower = ["hero", "banner_slider", "tournament_showcase", "app_download", "popup"].includes(key)
+        ? (chosen.all ?? 100) / 100
+        : 1;
+    const shape = (ratio: string | undefined, file: Data) => {
+        if (lower === 1) return ratio;
+        const [wide, high] = /^[\d.]+\/[\d.]+$/.test(ratio || "") ? ratio!.split("/") : [file.width, file.height];
+        return wide + "/" + Math.round(high * lower * 1000) / 1000;
+    };
     function image(o: Data, mobile?: Data) {
         if (mobile && band === "mobile") o = mobile;
         if (!o)
@@ -830,7 +842,7 @@ function Block({ n, ctx }: Data) {
                     width={960}
                     height={540}
                     alt=""
-                    style={{ aspectRatio: "16/9", objectFit: "cover" }}
+                    style={{ aspectRatio: shape("16/9", {}), objectFit: "cover" }}
                 />
             ) : null;
         const sample = select && s.sampleArtwork;
@@ -882,13 +894,15 @@ function Block({ n, ctx }: Data) {
                 sizes={ctx.width + "px"}
                 alt={o.decorative ? "" : l(o.alt)}
                 style={{
-                    aspectRatio:
+                    aspectRatio: shape(
                         key === "image_gallery" &&
-                        (!ratio || ratio === "original")
+                            (!ratio || ratio === "original")
                             ? variants[0].width + "/" + variants[0].height
                             : ratio === "original"
                               ? "auto"
                               : ratio?.replace(":", "/"),
+                        variants[0],
+                    ),
                     objectFit: o.fit || "cover",
                     objectPosition: f.x * 100 + "% " + f.y * 100 + "%",
                 }}
@@ -947,7 +961,8 @@ function Block({ n, ctx }: Data) {
                 render={render}
                 c={c}
                 t={t}
-                card={v === "cards_carousel" ? r.item_width || 280 : undefined}
+                card={v === "cards_carousel" ? chosen.card_width || r.item_width || 280 : undefined}
+                gap={chosen.gap}
             />
         ) : (
             <div
@@ -1010,6 +1025,16 @@ function Block({ n, ctx }: Data) {
             </div>
         );
     const items = (c.items || []).filter((x: Data) => shown(x, now));
+    const nav =
+        key === "icon_navigation" && custom
+            ? navigationSize(
+                  n,
+                  band,
+                  items.map((x: Data) => l(x.label)),
+                  items.map((x: Data) => shapeOf(x, s.media)),
+              )
+            : undefined;
+    const sizing = n.kind === "module" ? sizeAttributes(n, band, nav) : { data: {}, style: {} };
     const galleryImage = (item?: Data) =>
         item &&
         (item.image || c.sample_artwork === "stadium") && (
@@ -1193,7 +1218,12 @@ function Block({ n, ctx }: Data) {
                                         art={icon(x)}
                                         title={l(x.label)}
                                         badge={l(x.badge)}
-                                        highlighted={x.highlight}
+                                        letters={nav?.exact ? nav.small[l(x.label)] : undefined}
+                                        whole={
+                                            nav &&
+                                            Math.abs((shapeOf(x, s.media) || 0) * nav.width / nav.height - 1) < 0.1
+                                        }
+                                        highlighted={x.highlight && v !== "rail"}
                                         featuredLabel={t(
                                             "Featured",
                                         )}
@@ -2445,6 +2475,7 @@ function Block({ n, ctx }: Data) {
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
             data-own={own}
+            {...sizing.data}
             data-module-background={
                 !background
                     ? undefined
@@ -2484,6 +2515,7 @@ function Block({ n, ctx }: Data) {
                         ? r.item_width + "px"
                         : undefined,
                     "--offset": (c.offset_px || 0) + "px",
+                    ...sizing.style,
                     "--columns": columns,
                 } as CSSProperties
             }

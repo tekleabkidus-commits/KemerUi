@@ -1,5 +1,7 @@
+import { zoomOf } from "./rail-drag";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -199,6 +201,27 @@ export function DesignFrame({
   );
 }
 
+/** The same cards again, so that a flow has no end. Only the first set counts
+ * for the keyboard and for screen readers. A tap works on every card. */
+function RailCopy({ children }: Data) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current
+      ?.querySelectorAll<HTMLElement>("a, button")
+      .forEach((link) => (link.tabIndex = -1));
+  });
+  return (
+    <div className="kd-rail-group" aria-hidden="true" data-rail-copy ref={ref}>
+      {children}
+    </div>
+  );
+}
+/** The place in the middle set of cards that looks the same as this one. */
+const within = (left: number, group: HTMLElement) => {
+  const lap = group.offsetWidth;
+  return lap + ((((left - lap) % lap) + lap) % lap);
+};
+
 export function DesignRail({
   items,
   render,
@@ -212,6 +235,7 @@ export function DesignRail({
   const drag = useRailDrag(!showControls);
   const outer = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLDivElement>(null);
   const { held, reduced } = useMotionState(outer);
   const [stopped, stop] = useState(false);
@@ -222,6 +246,8 @@ export function DesignRail({
   const motion = presentation(family, content).motion;
   const auto = content.autoplay === true && items.length > 1 && enabled;
   const runningRail = auto && overflowing;
+  const flow = auto && content.slide_mode === "flow" && !reduced;
+  const endless = flow && overflowing;
   useEffect(() => {
     const el = viewport.current,
       group = first.current;
@@ -236,7 +262,9 @@ export function DesignRail({
       );
     };
     const measure = () => {
-      overflow(el.scrollWidth > el.clientWidth + 2);
+      // A flow holds the cards more than once. Measure one set of them.
+      const width = flow ? group.offsetWidth + 12 : el.scrollWidth;
+      overflow(width > el.clientWidth + 2);
       checkEdges();
     };
     const observer = new ResizeObserver(measure);
@@ -248,25 +276,84 @@ export function DesignRail({
       observer.disconnect();
       el.removeEventListener("scroll", checkEdges);
     };
-  }, [signature, enabled]);
+  }, [signature, enabled, flow]);
+  // Start in the middle set, with the same cards in view and room on both sides.
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    if (!endless || !el || !first.current) return;
+    el.scrollLeft = within(el.scrollLeft, first.current);
+    return () => {
+      el.scrollLeft = 0;
+    };
+  }, [endless]);
+  const interval = Math.max(
+    1000,
+    Math.min(20000, content.interval_ms || 5000),
+  );
+  useEffect(() => {
+    const el = viewport.current,
+      line = track.current,
+      group = first.current;
+    if (!el || !line || !group || !endless || held || stopped) return;
+    let raf = 0,
+      last = performance.now(),
+      rest = 0,
+      speed = 0,
+      at = el.scrollLeft,
+      placed = at;
+    const wheel = () => {
+      rest = performance.now() + 2200;
+    };
+    el.addEventListener("wheel", wheel, { passive: true });
+    function tick(now: number) {
+      const time = Math.min(64, Math.max(0, now - last));
+      last = now;
+      // Someone moved the row, or it still rolls on after a swipe.
+      if (Math.abs(el!.scrollLeft - placed) > 2) {
+        at = placed = el!.scrollLeft;
+        rest = Math.max(rest, now + 400);
+      }
+      if (now < rest) speed = 0;
+      else {
+        // Pick up speed gently. One card passes in the chosen time.
+        speed = Math.min(1, speed + time / 700);
+        at += (speed * time * group!.offsetWidth) / items.length / interval;
+        at = within(at, group!);
+        // Some browsers scroll by whole pixels only. The rest of the way is a
+        // shift of the row, or a slow flow would tremble.
+        const whole = Math.floor(at);
+        el!.scrollLeft = whole;
+        placed = el!.scrollLeft;
+        line!.style.transform = `translateX(${whole - at}px)`;
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("wheel", wheel);
+      line.style.transform = "";
+    };
+  }, [signature, endless, held, stopped, interval]);
   useEffect(() => {
     const el = viewport.current,
       group = first.current;
-    if (!el || !group || !runningRail || held || reduced || stopped) return;
-    const interval = Math.max(
-      2500,
-      Math.min(20000, content.interval_ms || 5000),
-    );
+    if (!el || !group || !runningRail || flow || held || reduced || stopped)
+      return;
+    // Short times include the movement itself, so that a card still rests.
+    const glide = Math.min(900, interval * 0.6);
+    const pause = interval < 2500 ? interval - glide : interval;
     let raf = 0,
-      nextAt = performance.now() + interval;
+      nextAt = performance.now() + pause;
     let width = el.scrollWidth - el.clientWidth;
     let offsets: number[] = [];
     let move: { from: number; to: number; start: number } | undefined;
     const measure = () => {
       width = Math.max(0, el.scrollWidth - el.clientWidth);
       const origin = group.getBoundingClientRect().left;
+      const scale = zoomOf(el);
       offsets = Array.from(group.children, (card) =>
-        Math.min(width, card.getBoundingClientRect().left - origin),
+        Math.min(width, (card.getBoundingClientRect().left - origin) / scale),
       );
       move = undefined;
     };
@@ -283,7 +370,7 @@ export function DesignRail({
     const ease = (p: number) =>
       p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
     function tick(now: number) {
-      if (now < cooling) nextAt = now + interval;
+      if (now < cooling) nextAt = now + pause;
       else if (width > 0 && offsets.length) {
         if (!move && now >= nextAt) {
           if (el!.scrollLeft >= width - 2) direction.current = -1;
@@ -302,11 +389,11 @@ export function DesignRail({
           };
         }
         if (move) {
-          const p = Math.min(1, (now - move.start) / 900);
+          const p = Math.min(1, (now - move.start) / glide);
           el!.scrollLeft = move.from + (move.to - move.from) * ease(p);
           if (p >= 1) {
             move = undefined;
-            nextAt = now + interval;
+            nextAt = now + pause;
           }
         }
       }
@@ -321,22 +408,26 @@ export function DesignRail({
   }, [
     signature,
     runningRail,
+    flow,
     held,
     reduced,
     stopped,
     motion,
     family,
-    content.interval_ms,
+    interval,
   ]);
   const move = (delta: number) => {
     const el = viewport.current,
+      line = track.current,
       group = first.current;
-    if (!el || !group) return;
+    if (!el || !line || !group) return;
     stop(true);
+    if (endless) el.scrollLeft = within(el.scrollLeft, group);
     const width = Math.max(0, el.scrollWidth - el.clientWidth);
-    const origin = group.getBoundingClientRect().left;
-    const offsets = Array.from(group.children, (card) =>
-      Math.min(width, card.getBoundingClientRect().left - origin),
+    const origin = line.getBoundingClientRect().left;
+    const scale = zoomOf(el);
+    const offsets = Array.from(line.querySelectorAll(".kd-rail-item"), (card) =>
+      Math.min(width, (card.getBoundingClientRect().left - origin) / scale),
     );
     const next =
       delta > 0
@@ -350,12 +441,12 @@ export function DesignRail({
       behavior: reduced ? "instant" : "smooth",
     });
   };
-  const cardNodes = () =>
+  const cardNodes = (copy = false) =>
     items.map((item: Data, i: number) => (
       <div
         className="kd-rail-item"
         data-card-id={item.id}
-        role="listitem"
+        role={copy ? undefined : "listitem"}
         key={item.id || i}
         style={{ "--kd-card-order": i % 4 } as CSSProperties}
       >
@@ -394,8 +485,10 @@ export function DesignRail({
         tabIndex={0}
         aria-label={label}
         onFocus={(event) => {
-          const tile = (event.target as HTMLElement).closest(".kd-rail-item");
-          tile?.scrollIntoView({
+          const target = event.target as HTMLElement;
+          // Under a mouse or a finger the card has to stay where it is.
+          if (!target.matches(":focus-visible")) return;
+          target.closest(".kd-rail-item")?.scrollIntoView({
             inline: "center",
             block: "nearest",
             behavior: "instant",
@@ -416,10 +509,12 @@ export function DesignRail({
           }
         }}
       >
-        <div className="kd-track">
+        <div className="kd-track" ref={track}>
+          {endless && <RailCopy>{cardNodes(true)}</RailCopy>}
           <div className="kd-rail-group" role="list" ref={first}>
             {cardNodes()}
           </div>
+          {endless && <RailCopy>{cardNodes(true)}</RailCopy>}
         </div>
       </div>
       {showControls && items.length > 1 && overflowing && (
@@ -427,7 +522,7 @@ export function DesignRail({
           <button
             type="button"
             aria-label={t("Previous cards")}
-            disabled={edges.start}
+            disabled={edges.start && !endless}
             onClick={() => move(-1)}
           >
             ‹
@@ -438,7 +533,7 @@ export function DesignRail({
           <button
             type="button"
             aria-label={t("Next cards")}
-            disabled={edges.end}
+            disabled={edges.end && !endless}
             onClick={() => move(1)}
           >
             ›
@@ -508,8 +603,12 @@ export function NavigationDesign({
   art,
   title,
   badge,
+  // Not in a row: a star takes a line of its own below the names.
   highlighted,
   featuredLabel = "Featured",
+  // An uploaded picture with the shape of its place: no part is cut off.
+  whole = false,
+  letters,
   action,
 }: Data) {
   const p = presentation("icon_navigation", content, item);
@@ -527,7 +626,14 @@ export function NavigationDesign({
         </span>
         <span className="kd-nav-sweep" />
       </span>
-      <span className="kd-nav-label" {...fonts.label}>{title}</span>
+      <span
+        className="kd-nav-label"
+        {...fonts.label}
+        // A very long name gets smaller letters, unless the section has its own.
+        style={letters ? { ...fonts.label?.style, fontSize: fonts.label?.style?.fontSize ?? letters } : fonts.label?.style}
+      >
+        {title}
+      </span>
       {badge && <small className="kd-nav-badge" {...fonts.badge}>{badge}</small>}
       {highlighted && (
         <span className="kd-nav-highlight" aria-label={featuredLabel}>
@@ -541,7 +647,7 @@ export function NavigationDesign({
       family="icon_navigation"
       content={content}
       item={item}
-      className={"kd-navigation kd-treatment-" + p.treatment}
+      className={"kd-navigation kd-treatment-" + p.treatment + (whole ? " kd-whole" : "")}
     >
       {action(body) || <span className="kd-nav-disabled">{body}</span>}
     </DesignFrame>
