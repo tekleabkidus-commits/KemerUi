@@ -77,6 +77,11 @@ const html = (entry, root, data) => {
         .join("")}</head><body><div id="${root}"></div><script type="application/json" id="data">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script><script type="module" src="/build/${file.file}"></script></body></html>`;
 };
 
+// A check that stands still says so, and holds nobody up.
+setTimeout(() => {
+    throw Error("The check of the winners takes too long.");
+}, 600000).unref();
+
 for (const engine of (process.env.ENGINES || "chromium").split(",")) {
     const executablePath = engine === "chromium" ? process.env.CHROMIUM : undefined;
     const browser = await playwright[engine].launch({ executablePath });
