@@ -715,6 +715,9 @@ html[data-embedded]::-webkit-scrollbar {
 .cms .icon_navigation.pill .tile:has(.game-icon) :is(a, button) {
     flex-flow: column;
 }
+.cms .icon_navigation.pill .tile:has(.game-icon) :is(a, button) > span:nth-child(2) {
+    flex: none;
+}
 .cms .icon_navigation .tile:has(.game-icon) [aria-hidden="true"] {
     max-width: 100%;
 }
@@ -812,6 +815,7 @@ html[data-embedded]::-webkit-scrollbar {
     width: 100%;
     margin-block-start: auto;
     padding-inline: 6px;
+    text-align: center;
 }
 .cms .game_showcase small {
     padding: 0.2em 0.65em;
