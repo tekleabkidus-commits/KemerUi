@@ -55,7 +55,12 @@ async function run(engine, width) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     const at = engine + " " + width;
     page.on("pageerror", (error) => problems.push(`${at}: ${error.message}`));
-    await page.route("**/media/**", (route) => route.fulfill({ path: "public/design-presets/stadium.webp" }));
+    await page.route("**/media/**", (route) =>
+        // A film stays on its first picture: it never arrives and never fails.
+        route.request().resourceType() === "media"
+            ? undefined
+            : route.fulfill({ path: "public/design-presets/stadium.webp" }),
+    );
     await page.goto(address);
     await page.waitForFunction(() => window.kemer, null, { timeout: 60000 });
     const cases = await page.evaluate(() => kemer.cases);
@@ -92,4 +97,4 @@ try {
 }
 for (const [type, keys] of Object.entries(offered)) console.log(type + ": " + [...keys].join(", "));
 console.log(problems.length + " problems\n" + problems.join("\n"));
-assert.equal(problems.length, 0);
+assert.ok(!problems.length, problems.slice(0, 20).join("\n"));
