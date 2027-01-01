@@ -864,7 +864,7 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
 export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     const first = (sum) => [`Deposit ${sum} ETB to activate the Promo Code.`];
     const options = {
-        ...{ widget: kemer.widget, script: kemer.redeem, cashier: true, above: 1500 },
+        ...{ widget: kemer.widget, script: kemer.redeem, cashier: "Deposit", above: 1500 },
         form: { redraws: true, closes: 600, answers: { "DEP-ALL": first("500") } },
     };
     const server = await betting(port, options);
@@ -938,7 +938,7 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     passed("after the deposit the same button takes the bonus");
 
     // A personal code, in the pop-up: it comes back with the message, and opens at the next visit.
-    Object.assign(options, { popup: kemer.popup, script: "", above: 0 });
+    Object.assign(options, { popup: kemer.popup, script: "", above: 0, cashier: "ዲፖዚት" });
     options.form.answers = { "OWN-DEP": first("2000"), "DEP-ALL": first("500") };
     await kemer.personal([["10000013", "OWN-DEP", 750, "vip"]]);
     const visit = async () => {
