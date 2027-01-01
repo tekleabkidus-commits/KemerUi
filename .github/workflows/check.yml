@@ -148,6 +148,10 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Short links
+        env:
+          ENGINES: chromium
+        run: node --import ./tests/ci-report.mjs tests/site-links-browser.mjs
       - name: Check a move of the website to another domain
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
         timeout-minutes: 15
