@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/geist/wght.css";
 import "./public.css";
+import "./size.css";
 import "./studio/studio.css";
 import { accountSlot, accountUrl, contextualUrl, rememberAccount } from "./account-context";
 import { api, type Data } from "./model";

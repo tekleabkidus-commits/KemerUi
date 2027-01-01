@@ -2,14 +2,14 @@ import { backdrops } from "./backdrop";
 import { accountUrl } from "./account-context";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "./render";
-import { hasPresentation, railBoxSpace } from "./design-renderer";
 import { label, modules, type Data } from "./model";
 import { applyBanner, bannerOption, bannerOptions } from "./banner-options";
 
-export type InspectorTab = "content" | "design" | "motion" | "image" | "more";
+export type InspectorTab = "content" | "design" | "size" | "motion" | "image" | "more";
 export const inspectorTabs: [InspectorTab, string][] = [
     ["content", "Content"],
     ["design", "Design"],
+    ["size", "Size"],
     ["motion", "Motion"],
     ["image", "Image"],
     ["more", "More"],
@@ -19,15 +19,7 @@ const motionKeys =
 const imageKeys =
     /^(sample_artwork|artwork_preset|image_ratio|overlay_opacity)$/;
 export function fieldTab(field: Data): InspectorTab {
-    if (
-        [
-            "design_preset",
-            "image_treatment",
-            "banner_mode",
-            "box_space_px",
-            "box_width_percent",
-        ].includes(field.key)
-    )
+    if (["design_preset", "image_treatment", "banner_mode"].includes(field.key))
         return "design";
     if (motionKeys.test(field.key)) return "motion";
     if (
@@ -143,15 +135,6 @@ export function withModuleBackground(module: Data, color?: string) {
     if (color) style.background_color = color;
     else delete style.background_color;
     return { ...module, style };
-}
-
-/** The space in the box of a navigation section while nobody has chosen one. */
-export function boxSpace(n: Data): number {
-    if (!hasPresentation(n.type_key, n.content)) return 18;
-    if (n.variant === "rail") return railBoxSpace;
-    const own: Data = { grid: 20, pill: 8 };
-    // A color of its own fills the section up to its edge.
-    return own[n.variant] + (n.style?.background_color?.startsWith("#") ? 18 : 0);
 }
 
 export function ModuleBackground({

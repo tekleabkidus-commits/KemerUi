@@ -34,6 +34,7 @@ import { ItemMenu, visual } from "./item-menu";
 import { PromoSection } from "./promo";
 import { PublishButton, standing, usePublish } from "./publish";
 import { Share } from "./share";
+import { SizeHandles } from "./size-menu";
 import { asPage, snapshot } from "./thumb";
 import {
     change,
@@ -535,7 +536,8 @@ function VisualEditor({ initial }: { initial: Data }) {
         if (parts.at(-1) === "en") parts.pop();
         const target = rows.find((item) => item.n.id === id)?.n;
         const family = modules.find((item) => item.type_key === target?.type_key);
-        let at: InspectorTab = parts[0] === "style" ? "design" : "more";
+        let at: InspectorTab =
+            parts[0] === "style" ? (parts[1] === "size" ? "size" : "design") : "more";
         let cardId = "";
         if (parts[0] === "content" && family) {
             const { key, cards } = cardsOf(target);
@@ -706,7 +708,15 @@ function VisualEditor({ initial }: { initial: Data }) {
                                 )}
                             </Empty>
                         )}
-                        {row && ctx.edit && !single && (
+                        {row && ctx.edit && tab === "size" && row.n.kind === "module" && (
+                            <SizeHandles
+                                key={row.n.id}
+                                n={row.n}
+                                ctx={ctx}
+                                set={(next) => setNodes(replace(nodes, row, next))}
+                            />
+                        )}
+                        {row && ctx.edit && !single && tab !== "size" && (
                             <Floating
                                 row={row}
                                 act={act}

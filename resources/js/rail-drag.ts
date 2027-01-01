@@ -1,5 +1,11 @@
 import { useRef, type HTMLAttributes } from "react";
 
+/** A section can be shown larger or smaller. Places on the screen are in
+ *  pixels of the screen, but a row scrolls in its own. Older browsers give
+ *  both in the same pixels. */
+export const zoomOf = (el: Element): number =>
+    (el as Element & { currentCSSZoom?: number }).currentCSSZoom || 1;
+
 // Touch uses the browser's native scrolling or the carousel's swipe handler.
 // Capture only once a mouse drag starts, so links still get normal clicks.
 export function useRailDrag(
@@ -47,7 +53,7 @@ export function useRailDrag(
                 el.dataset.dragging = "true";
                 dragged.current = true;
             }
-            if (!advance) el.scrollLeft = from.left + dx;
+            if (!advance) el.scrollLeft = from.left + dx / zoomOf(el);
         },
         onPointerUp(e) {
             const from = start.current;
