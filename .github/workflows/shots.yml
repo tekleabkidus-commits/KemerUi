@@ -10,10 +10,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci && npx playwright install --with-deps chromium && mkdir -p shots
+      - run: npm ci && npx vite build && npx playwright install --with-deps chromium webkit
       - env:
           KEMER_UI_OUTPUT: shots
           WEBKIT: '1'
-        run: node tests/zz-live.mjs
+        run: node tests/promo-cards.mjs
       - if: always()
         run: for f in shots/*.jpg; do echo "FILE $(basename $f)"; base64 -w 20000 $f; echo END; done

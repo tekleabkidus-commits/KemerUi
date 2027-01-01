@@ -3,6 +3,7 @@
 // the build. WEBKIT=1 looks at them in the engine of the iPhone as well.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import zlib from "node:zlib";
 import { chromium, webkit } from "playwright";
 
 const read = (path) => JSON.parse(fs.readFileSync(path));
@@ -76,6 +77,18 @@ const open = async (browser, options, list) => {
     await page.locator(".kd-promotion").first().waitFor();
     return { page, loaded, close: () => context.close() };
 };
+/** What travels to a phone: code and styles are packed on the way. */
+const weigh = (loaded) => {
+    const kinds = { code: 0, pictures: 0, fonts: 0 };
+    for (const path of new Set(loaded)) {
+        const file = fs.readFileSync("public" + path);
+        const code = /\.(js|css)$/.test(path);
+        kinds[code ? "code" : /woff2?$/.test(path) ? "fonts" : "pictures"] += code
+            ? zlib.brotliCompressSync(file, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }).length
+            : file.length;
+    }
+    return Object.fromEntries(Object.entries(kinds).map(([kind, size]) => [kind, Math.round(size / 1024)]));
+};
 const pictures = (loaded) => loaded.filter((p) => p.includes("/people/"));
 const seek = (page, ms) =>
     page.evaluate((ms) => document.getAnimations().forEach((a) => (a.pause(), (a.currentTime = ms))), ms);
@@ -116,6 +129,7 @@ const look = async (engine, name) => {
         await page.waitForTimeout(600);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
         assert.ok(pictures(loaded).length <= 3, `${name}: ${pictures(loaded)}`);
+        const first = weigh(loaded);
         assert.ok(!loaded.some((p) => /promotions\.webp|cutouts/.test(p)));
         const running = () =>
             page.evaluate(() => [...document.querySelectorAll(".kd-promotion")].map((c) => c.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length));
@@ -130,10 +144,36 @@ const look = async (engine, name) => {
         await page.waitForTimeout(500);
         assert.equal(new Set(pictures(loaded)).size, presets.length);
         assert.equal((await running())[0], 0, `${name}: the first card rests once it is gone`);
-        const weight = pictures(loaded).reduce((sum, p) => sum + fs.statSync("public" + p).size, 0);
-        console.log(`${name}: ${presets.length} people, ${Math.round(weight / 1024)} KB`);
-        assert.ok(weight < 270000);
+        // Each person once, and never in the heavier format as well.
+        assert.ok(pictures(loaded).every((p) => p.endsWith(".avif")), `${name}: ${pictures(loaded)}`);
+        const whole = weigh(loaded);
+        console.log(`${name}, in KB: at first`, first, `all ${presets.length} cards`, whole);
+        assert.ok(whole.pictures < 130 && whole.code < 150, `${name}: too heavy`);
+        const moved = await page.evaluate(
+            () =>
+                new Promise((done) => {
+                    let sum = 0;
+                    if (!PerformanceObserver.supportedEntryTypes.includes("layout-shift")) return done(0);
+                    new PerformanceObserver((list) => {
+                        for (const shift of list.getEntries()) sum += shift.value;
+                    }).observe({ type: "layout-shift", buffered: true });
+                    setTimeout(() => done(sum), 200);
+                }),
+        );
+        assert.ok(moved < 0.02, `${name}: the page jumps, ${moved}`);
         assert.deepEqual(await astray(page), [], name);
+        await close();
+    }
+    // A plainer phone and a smaller size: small pictures, whole heads.
+    {
+        const row = { ...section("night"), style: { size: { all: 74 } } };
+        const { page, loaded, close } = await open(browser, { ...phone, viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }, [row]);
+        await page.locator(".kd-box[data-run]").first().waitFor({ state: "attached" });
+        await page.waitForTimeout(600);
+        assert.ok(pictures(loaded).length && pictures(loaded).every((p) => p.endsWith("-s.avif")), `${name}: ${pictures(loaded)}`);
+        assert.deepEqual(await astray(page), [], name + " at 74%");
+        await seek(page, 6500);
+        await shot(page, `${name}-74`);
         await close();
     }
     for (const design of designs) {
