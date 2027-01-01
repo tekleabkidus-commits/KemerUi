@@ -213,13 +213,14 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             const full = at.getByRole("link", { name: /Full/ }).first();
             await full.waitFor();
             assert.equal(await full.getAttribute("href"), other + "/en/promotions");
-            const [opened] = await Promise.all([context.waitForEvent("page"), full.click()]);
-            await opened.waitForURL(other + "/en/promotions");
-            assert.equal(tab.url(), second + "/en/home");
+            // The page gets its last height with the QR code.
             await at.locator('canvas[aria-label="QR"]').waitFor();
             // Games have links in two kinds of sections.
             const showcase = at.getByRole("link", { name: "Example title", exact: true }).first();
             assert.equal(await showcase.getAttribute("href"), second + "/en/play/game");
+            const [opened] = await Promise.all([context.waitForEvent("page"), full.click()]);
+            await opened.waitForURL(other + "/en/promotions");
+            assert.equal(tab.url(), second + "/en/home");
             if (output) await tab.screenshot({ path: `${output}/site-links-${engine}.png` });
             await close();
         }
