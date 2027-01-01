@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px soli
 <section class="band rules"><h2>How it behaves</h2><ul>
   <li><b>Only real winners</b>The rows come from KemerBet's own Daily list. Nothing is made up, and player numbers stay hidden as they are there.</li>
   <li><b>One place for each player</b>The best win is shown, with “+3 more” beside it. Wins are never added together.</li>
-  <li><b>New about every 10 minutes</b>That is how often KemerBet's list renews. The widget says when it was read.</li>
+  <li><b>The date is always there</b>The widget names the day that the wins belong to, so an old list never looks new. It looks for a newer list every 10 minutes.</li>
   <li><b>Gone after a minute</b>Up to one minute shows the loading sign. Then the widget closes, asks again each minute, and opens when the list is back.</li>
   <li><b>The page stays still</b>When a player has scrolled past it, the widget opens and closes without moving what they read.</li>
   <li><b>Any domain</b>The list and every link use short addresses, such as /en/lobby/fastgames, so they follow the site.</li>
@@ -60,8 +60,8 @@ const LIST=[["podium","Podium","The three best stand on the steps, the next five
 ["strip","Live strip","One thin line that runs by itself. The smallest and lightest, it fits under the menu or near the footer of any page."],
 ["spot","Spotlight","One winner at a time, in the colors of the game. It changes every 5 seconds, or when a player taps a picture."],
 ["games","By game","The best win of each game with a button to play it. This one sends players into the games."]];
-const $=s=>document.querySelector(s),AT="00:01";let design="podium",lang="en",tone="",state="normal",run=0;const stops=new Map();
-const put=(el,d,load)=>{stops.get(el)?.();el.className="w "+tone;el.innerHTML=load?Winners.loading(d,lang):Winners.html(d,RAW,lang,AT);stops.set(el,load?()=>{}:Winners.live(el))};
+const $=s=>document.querySelector(s);let design="podium",lang="en",tone="",state="normal",run=0;const stops=new Map();
+const put=(el,d,load)=>{stops.get(el)?.();el.className="w "+tone;el.innerHTML=load?Winners.loading(d,lang):Winners.html(d,RAW,lang);stops.set(el,load?()=>{}:Winners.live(el))};
 const site=big=>`<div class="bar"><b>KEMER</b>${big?"Sports&emsp;Live&emsp;Fast Games&emsp;Promotion":""}<span>Login</span></div><div class="row">${["aviator","keno","jetx","bingo","hot5","chicken","coins","aviator","keno","jetx","bingo"].map(x=>`<img src="i/${x}.webp" alt="" width="288" height="192">`).join("")}</div><div class="code">5,000 ብር</div><div class="slot"><div class="w"></div></div><div class="promos"><h3>Promotions</h3><div><i style="background:linear-gradient(150deg,#ffb800,#e06a00)">10% cashback</i><i style="background:linear-gradient(150deg,#8b35f0,#4b0fa8)">2M birr daily</i><i style="background:linear-gradient(150deg,#06a3c4,#04556f)">2 goals ahead</i><i style="background:linear-gradient(150deg,#ff3d2e,#a30d0d)">Edit your bet</i></div></div>`;
 $("#phone").innerHTML=site(0);$("#desk").innerHTML=site(1);
 const slots=[...document.querySelectorAll(".slot")];

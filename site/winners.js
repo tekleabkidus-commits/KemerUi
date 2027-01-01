@@ -1,7 +1,7 @@
 /* The winners widget: six designs from one list. html(design, rows, words) gives the markup; no design loads anything of its own but the small game pictures. */
 const WORDS = {
-  en: { title: "Today's top winners", short: "Today's winners", where: "Fast Games", birr: "birr", more: n => `+${n} more`, best: "Best win today", play: g => `Play ${g}`, at: "Updated", won: "WON", see: "See Fast Games", load: "Bringing the winners", cols: ["#", "Game", "Player", "Time", "Birr won"] },
-  am: { title: "የዛሬ ከፍተኛ አሸናፊዎች", short: "የዛሬ አሸናፊዎች", where: "ፈጣን ጨዋታዎች", birr: "ብር", more: n => `+${n} ተጨማሪ`, best: "የዛሬ ከፍተኛ", play: g => `${g} ተጫወት`, at: "የታደሰው", won: "አሸነፈ", see: "ጨዋታዎቹን ይመልከቱ", load: "አሸናፊዎችን በማምጣት ላይ", cols: ["#", "ጨዋታ", "ተጫዋች", "ሰዓት", "ያሸነፈው ብር"] }
+  en: { title: "Top winners of the day", short: "Winners of the day", where: "Fast Games", birr: "birr", more: n => `+${n} more`, best: "Best win of the day", play: g => `Play ${g}`, day: "January 1", won: "WON", see: "See Fast Games", load: "Bringing the winners", cols: ["#", "Game", "Player", "Time", "Birr won"] },
+  am: { title: "የዕለቱ ከፍተኛ አሸናፊዎች", short: "የዕለቱ አሸናፊዎች", where: "ፈጣን ጨዋታዎች", birr: "ብር", more: n => `+${n} ተጨማሪ`, best: "የዕለቱ ከፍተኛ", play: g => `${g} ተጫወት`, day: "ጃንዋሪ 1", won: "አሸነፈ", see: "ጨዋታዎቹን ይመልከቱ", load: "አሸናፊዎችን በማምጣት ላይ", cols: ["#", "ጨዋታ", "ተጫዋች", "ሰዓት", "ያሸነፈው ብር"] }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const money = n => Math.floor(n).toLocaleString("en-US");
@@ -24,24 +24,24 @@ const ART = {
   cup: CUP
 };
 
-const head = (w, at) => `<header><h3>${w.title}</h3><p>${w.where}<span>${w.at} ${at}</span></p></header>`;
+const head = w => `<header><h3>${w.title}</h3><p>${w.where}<span>${w.day}</span></p></header>`;
 const plus = (r, w) => r.n ? `<em>${w.more(r.n)}</em>` : "";
 
 const DESIGNS = {
   /* 1 The podium */
-  podium(rows, w, at) {
+  podium(rows, w) {
     const step = (r, k) => r ? `<li class="s${k}"><span class="tile">${pic(r)}</span><b>${money(r.a)}<em>${w.birr}</em></b><small>${esc(r.p)}</small><i><u>${k}</u></i></li>` : "";
-    return `<section class="w1"><div class="beam"></div><div class="stage">${head(w, at)}<ol class="pod">${step(rows[1], 2)}${step(rows[0], 1)}${step(rows[2], 3)}</ol></div>
+    return `<section class="w1"><div class="beam"></div><div class="stage">${head(w)}<ol class="pod">${step(rows[1], 2)}${step(rows[0], 1)}${step(rows[2], 3)}</ol></div>
       <ol class="rest" start="4">${rows.slice(3, 8).map((r, k) => `<li><u>${k + 4}</u>${pic(r)}<span>${esc(r.p)}<small>${esc(r.g)} · ${r.t}</small></span><b>${money(r.a)} <small>${w.birr}</small></b></li>`).join("")}</ol></section>`;
   },
   /* 2 Paid slips, a row that slides */
-  slips(rows, w, at) {
-    return `<section class="w2">${head(w, at)}<div class="slide"><ol>${rows.map((r, k) => `<li><a class="slip"><span class="face">${pic(r)}<u>${k + 1}</u></span><span class="paper"><b>${money(r.a)}</b><i>${w.birr}</i><span class="by">${esc(r.p)}${plus(r, w)}</span><small>${esc(r.g)}<time>${r.t}</time></small></span></a></li>`).join("")}</ol></div></section>`;
+  slips(rows, w) {
+    return `<section class="w2">${head(w)}<div class="slide"><ol>${rows.map((r, k) => `<li><a class="slip"><span class="face">${pic(r)}<u>${k + 1}</u></span><span class="paper"><b>${money(r.a)}</b><i>${w.birr}</i><span class="by">${esc(r.p)}${plus(r, w)}</span><small>${esc(r.g)}<time>${r.t}</time></small></span></a></li>`).join("")}</ol></div></section>`;
   },
   /* 3 The departure board */
-  board(rows, w, at) {
+  board(rows, w) {
     const flap = (s, n, end, c = "") => { s = String(s); s = (end ? s.padStart(n) : s.padEnd(n)).slice(0, n); return `<span class="fl ${c}" aria-label="${esc(s.trim())}">${[...s].map((x, i) => `<i style="--i:${i}">${x === " " ? "" : esc(x)}</i>`).join("")}</span>`; };
-    return `<section class="w3">${head(w, at)}<div class="grid"><div class="cols">${w.cols.map((c, i) => `<span class="c${i}">${c}</span>`).join("")}</div>
+    return `<section class="w3">${head(w)}<div class="grid"><div class="cols">${w.cols.map((c, i) => `<span class="c${i}">${c}</span>`).join("")}</div>
       <ol>${rows.slice(0, 5).map((r, k) => `<li style="--r:${k}"><u>${k + 1}</u>${pic(r)}${flap(r.g.toUpperCase(), 10, 0, "g")}${flap(r.p, 9, 0, "p")}${flap(r.t, 5, 0, "t")}${flap(money(r.a), 7, 1, "m")}</li>`).join("")}</ol></div></section>`;
   },
   /* 4 The live strip, one line high */
@@ -50,21 +50,21 @@ const DESIGNS = {
     return `<section class="w4"><div class="tag">${CUP}<span>${w.short}</span></div><div class="flow"><ol>${all}</ol><ol aria-hidden="true">${all}</ol></div></section>`;
   },
   /* 5 One winner at a time */
-  spot(rows, w, at) {
+  spot(rows, w) {
     const five = rows.slice(0, 5);
     return `<section class="w5" data-n="0">${five.map((r, k) => { const g = game(r.g); return `<article class="${k ? "" : "on"}" style="--a:${g.a};--b:${g.b};--c:${g.c}"><svg class="curve" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200C170 196 290 150 400 14V200z" fill="#fff" opacity=".1"/><path class="line" pathLength="1" d="M0 200C170 196 290 150 400 14" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div class="art ${g.art}">${ART[g.art]}</div>
       <div class="say"><p class="tp"><span>${w.title}</span></p><p class="who"><u>${k + 1}</u>${esc(r.p)}<small>${esc(r.g)} · ${r.t}</small></p><p class="big"><b data-to="${Math.floor(r.a)}">${money(r.a)}</b><small>${w.birr}</small></p></div></article>`; }).join("")}
       <div class="thumbs">${five.map((r, k) => `<button type="button" data-k="${k}" aria-label="${k + 1}: ${esc(r.g)}, ${money(r.a)}">${pic(r)}<span>${money(r.a)}</span><i></i></button>`).join("")}</div></section>`;
   },
   /* 6 The best of each game */
-  games(rows, w, at, raw) {
+  games(rows, w, raw) {
     const by = new Map(); [...raw].sort((x, y) => y[2] - x[2]).forEach(([p, g, a, t]) => { if (!by.has(g)) by.set(g, new Map()); const m = by.get(g); m.has(p) || m.set(p, { p, g, a, t }); });
-    return `<section class="w6">${head(w, at)}<div class="slide"><ol>${[...by].slice(0, 4).map(([g, m]) => { const q = game(g), r = [...m.values()]; return `<li style="--a:${q.a};--b:${q.b};--c:${q.c}"><div class="art ${q.art}">${ART[q.art]}</div><h4>${esc(g)}</h4><p class="best"><small>${w.best}</small><b>${money(r[0].a)}<em>${w.birr}</em></b><span>${esc(r[0].p)} · ${r[0].t}</span></p><ul>${r.slice(1, 3).map(x => `<li><span>${esc(x.p)}</span><b>${money(x.a)}</b></li>`).join("")}</ul><a class="go">${w.play(esc(g))}</a></li>`; }).join("")}</ol></div></section>`;
+    return `<section class="w6">${head(w)}<div class="slide"><ol>${[...by].slice(0, 4).map(([g, m]) => { const q = game(g), r = [...m.values()]; return `<li style="--a:${q.a};--b:${q.b};--c:${q.c}"><div class="art ${q.art}">${ART[q.art]}</div><h4>${esc(g)}</h4><p class="best"><small>${w.best}</small><b>${money(r[0].a)}<em>${w.birr}</em></b><span>${esc(r[0].p)} · ${r[0].t}</span></p><ul>${r.slice(1, 3).map(x => `<li><span>${esc(x.p)}</span><b>${money(x.a)}</b></li>`).join("")}</ul><a class="go">${w.play(esc(g))}</a></li>`; }).join("")}</ol></div></section>`;
   }
 };
 
 const Winners = {
-  html(design, raw, lang, at) { const w = WORDS[lang]; return DESIGNS[design](people(raw), w, at, raw); },
+  html(design, raw, lang) { const w = WORDS[lang]; return DESIGNS[design](people(raw), w, raw); },
   loading(design, lang) { return `<section class="wl l-${design}" role="status"><i></i><span>${WORDS[lang].load}</span></section>`; },
   /* What moves: the spotlight changes its winner every 5 seconds, and only while it is in view. */
   live(el) {
