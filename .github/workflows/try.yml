@@ -71,7 +71,7 @@ jobs:
         run: sed -i '/^\.cms \.kd-navigation:not(\[data-motion="flip"\]) \.kd-nav-back {$/,/^}$/d' resources/js/design-presets.css && git diff | cat
       - run: npm ci && npx vite build && npx playwright install --with-deps chromium webkit
       - run: |
-          node tests/mirror-try.mjs; cd /tmp/m; for f in *.png; do ffmpeg -loglevel error -y -i $f -q:v 4 ${f%.*}.jpg; done; tar czf p.tgz *.jpg && echo "FILE p.tgz" && base64 -w 2000 p.tgz && echo END
+          node tests/mirror-try.mjs; cd /tmp/m; tar czf p.tgz *.jpg && echo "FILE p.tgz" && base64 -w 2000 p.tgz && echo END
   studio:
     runs-on: ubuntu-latest
     strategy:
