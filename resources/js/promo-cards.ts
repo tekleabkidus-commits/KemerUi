@@ -18,7 +18,8 @@ export const wordBoxes = [
     "half_slide",
 ];
 /** AVIF has about half the weight of WebP, which is there for the oldest phones.
- * The small one, 300 pixels wide, is enough for most of the others. */
+ * The full one has three pixels for each pixel of the card, as sharp phones do, the
+ * small one has one and a half, for plain computer screens and for saving data. */
 export const personPicture = (id: string, type: "webp" | "avif" = "webp", small = false) =>
     `/design-presets/people/${id}${small && type === "avif" ? "-s" : ""}.${type}`;
 /** The people made for this bonus. */

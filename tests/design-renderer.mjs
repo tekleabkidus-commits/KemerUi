@@ -525,14 +525,14 @@ test("every moving box is drawn with the words of its card, and every person is 
     const light = [0, 0];
     for (const { id, width, height } of people) {
         const { size } = fs.statSync(`public${personPicture(id)}`);
-        assert.ok(size < 24000, `${id} ${size}`);
+        assert.ok(size < 28000, `${id} ${size}`);
         assert.ok(width > 250 && height > 500);
         all += size;
         // What nearly every phone gets instead.
         for (const small of [false, true]) light[+small] += fs.statSync(`public${personPicture(id, "avif", small)}`).size;
     }
-    assert.ok(all / people.length < 16500);
-    assert.ok(light[0] / people.length < 8500 && light[1] / people.length < 7500, `${light}`);
+    assert.ok(all / people.length < 19500);
+    assert.ok(light[0] / people.length < 11000 && light[1] / people.length < 11000, `${light}`);
 });
 
 test("Pocket Tiles numbering follows visible promotions and per-card design overrides remain independent", () => {
