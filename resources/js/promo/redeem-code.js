@@ -123,10 +123,10 @@
     if (!api.player) keep('kemerPromoDone').forEach(function (code) { w.postMessage({ kemer: 'promo-gone', code: code }, home); });
   }
 
-  /* The website's own way to its deposit page: a link, or a button that is called so. */
+  /* The website's own way to its deposit page: a link, or a button that is called so, in English or Amharic. */
   function cashier() {
     return buttons().filter(function (el) {
-      return (el.tagName === 'A' && /\/(cashier|deposit)([/?#]|$)/i.test(el.getAttribute('href') || '')) || /^(deposit|ዲፖዚት|ተቀማጭ)$/i.test((el.innerText || el.value || '').trim());
+      return (el.tagName === 'A' && /\/(cashier|deposit)([/?#]|$)/i.test(el.getAttribute('href') || '')) || /^(deposit|\u12f2\u1356\u12da\u1275|\u1270\u1240\u121b\u132d)$/i.test((el.innerText || el.value || '').trim());
     })[0];
   }
   /* `go`: the promo can have a button that leads there. */
