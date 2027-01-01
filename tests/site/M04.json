@@ -1,0 +1,39 @@
+{
+  "id": "node_m04",
+  "kind": "module",
+  "type_key": "promotion_collection",
+  "schema_version": "1.0",
+  "renderer_version": "renderer-example-1",
+  "variant": "cards_grid",
+  "content": {
+    "items": [
+      {
+        "id": "m04_items_1_1",
+        "title": {
+          "en": "Example title"
+        },
+        "action": "act_m04_information"
+      }
+    ],
+    "desktop_columns": 3,
+    "mobile_columns": 1
+  },
+  "style": {},
+  "responsive": {},
+  "visibility": {
+    "enabled": true
+  },
+  "actions": [
+    {
+      "id": "act_m04_information",
+      "type": "open_url",
+      "label": {
+        "en": "Example information"
+      },
+      "payload": {
+        "url": "https://demo.example/information"
+      },
+      "target": "new_tab"
+    }
+  ]
+}
