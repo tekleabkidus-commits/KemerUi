@@ -406,7 +406,6 @@ export function Page({ snapshot, lang, selected, select, embedded, tone, place }
         place: (place || {
             website: snapshot.websites?.[0] || null,
             target: "_blank",
-            hint: "",
         }) as Place,
         lang: locale,
         selected,
@@ -669,8 +668,7 @@ function Block({ n, ctx }: Data) {
                 (a.target === "embed" ? "/embed/pages/" : "/p/") +
                 a.payload.page_public_id +
                 "?locale=" +
-                (a.payload.locale || lang) +
-                ctx.place.hint;
+                (a.payload.locale || lang);
         if (a?.type === "scroll_to" || a?.type === "open_dialog")
             return (
                 <LocalTarget
@@ -1160,7 +1158,7 @@ function Block({ n, ctx }: Data) {
                 return brand ? (
                     <iframe
                         title="Promo code"
-                        src={"/embed/promo/" + brand + "/widget" + ctx.place.hint}
+                        src={"/embed/promo/" + brand + "/widget"}
                         allow="clipboard-write"
                         style={select ? { pointerEvents: "none" } : undefined}
                     />

@@ -35,7 +35,7 @@ For a page of the website itself, every link field takes only what comes after t
 
 A short link opens on the website that the player is on, in the same tab. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed.
 
-The first allowed website is the **main website**. Short links open there only when the browser doesn't say which website shows the page: by the direct link of a page, in a preview, or in a plain frame on a website that hides its address from a browser like Firefox. **Make main** chooses another one. It counts at once, without publishing again.
+The first allowed website is the **main website**. Short links open there only when the browser doesn't say which website shows the page: by the direct link of a page, in a preview, or in an older browser on a website that hides its address. **Make main** chooses another one. It counts at once, without publishing again.
 
 How it works (`resources/js/site-links.ts`, `App\SiteLink`): the link is stored and published as it was typed. The browser of the player completes it. It takes the tab around the frame from the browser, then the website that the loader names, then the address that the website sends, and accepts only the allowed websites of the brand. A short link has one slash and then only plain characters of an address. Two slashes, backslashes, spaces and control characters are refused by the field, by the contracts and by the server, because a browser could read them as another website. `python3 scripts/sync-links.py` writes the same pattern into all contracts.
 
