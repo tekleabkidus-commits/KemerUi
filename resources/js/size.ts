@@ -172,7 +172,8 @@ export function sizeAttributes(n: Data, band: string, nav?: Navigation): { data:
         parts.push(name);
         css["--sz-" + name] = value;
     };
-    if (size.box_width != null && size.box_width < 100) use("box_width", "width", size.box_width + "%");
+    // A floating bar is narrower than its place, so there 100% is a choice as well.
+    if (size.box_width != null && (size.box_width < 100 || n.type_key === "sticky_actions")) use("box_width", "width", size.box_width + "%");
     if (nav) {
         data["data-nav-size"] = nav.shown ? "named" : "";
         Object.assign(css, {
@@ -285,7 +286,8 @@ export function measureSizes(section: HTMLElement, n: Data, band: string): Recor
     const first = cards?.firstElementChild as HTMLElement | null;
     if (cards && first && !lists.includes(n.variant))
         add("card_width", first.offsetWidth, 60, Math.min(800, cardRoom(section, cards)));
-    const bar = section.querySelector<HTMLElement>(".st-holder");
+    const bar =
+        section.querySelector<HTMLElement>(".st-holder") || (n.type_key === "sticky_actions" ? section : null);
     const part = (el: HTMLElement, room: number) => Math.round((el.offsetWidth / Math.max(1, room)) * 100);
     add(
         "box_width",

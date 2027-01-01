@@ -241,6 +241,12 @@
     aspect-ratio: auto;
     object-fit: fill;
 }
+/* A circle is filled to its edge as well. Only the sides of a wide picture go. */
+.cms .icon_navigation .kd-treatment-circle .symbol .game-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 .cms .icon_navigation .kd-grid:has(.game-icon) .kd-treatment-full_image .kd-nav-stage {
     aspect-ratio: 288 / 185;
 }
