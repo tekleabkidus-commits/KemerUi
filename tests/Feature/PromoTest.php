@@ -230,6 +230,21 @@ class PromoTest extends BrandCase
             $this->travelTo($time);
             $this->assertSame([$name, $name], [$own()[0], $title()]);
         }
+        // Settings from before a feature said where it counts get the ready list once. An emptied list stays empty.
+        $this->change(fn ($doc) => $doc->features->first = 'goals')->assertOk();
+        $this->open('view')->assertJsonPath('view.kind', 'feature');
+        $kept = json_decode(DB::table('promos')->value('document'));
+        foreach ($kept->features->list as $one) {
+            unset($one->only);
+        }
+        $kept->features->list[1]->enabled = true;
+        $kept->features->from = '2027-02-12';
+        DB::table('promos')->update(['document' => json_encode($kept)]);
+        $this->open('view')->assertJsonPath('view.title', '2 Goals Ahead')->assertJsonCount(18, 'view.only')->assertJsonPath('view.only.0', 'Premier League, England');
+        $this->change(function ($doc) {
+            $doc->features->list[1]->only = [];
+        })->assertOk();
+        $this->open('view')->assertJsonPath('view.title', '2 Goals Ahead')->assertJsonPath('view.only', []);
         $this->change(fn ($doc) => $doc->features->enabled = false)->assertOk();
         $this->open('view')->assertJsonPath('view.kind', 'empty');
         $this->assertCount(3, $own(), 'the switch is about the promo widget only');
