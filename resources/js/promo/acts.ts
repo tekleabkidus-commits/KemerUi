@@ -107,7 +107,7 @@ const won = (id: string) => (u: string, fans: string) => {
     const burst = cheer(u, { to, colors: [hi, "#ffffff", b === "#ffffff" ? "#ffd75e" : b] }, 84);
     // Under the jacket, for the moment of the jump.
     const more = `<path d="M147 388H327V424H147Z" fill="${c}"/><path d="M276 388H327V424H276Z" fill="#000" opacity=".28"/>`;
-    return `<g class="club joy">${defs}<g class="sky">${goal(240, 64, 152, 110)}${burst}${far}</g>${shout(160, 128, 58, d)}<g class="fans">${more}${fans}</g><g class="sky">${near}</g></g>`;
+    return `<g class="club joy">${defs}<g class="sky">${goal(240, 64, 152, 110)}${burst}${far}</g><g class="shout">${shout(160, 128, 58, d)}</g><g class="fans">${more}${fans}</g><g class="sky">${near}</g></g>`;
 };
 /** The ball comes back from the corner of the goal and falls behind them, and they sink a little. */
 const lost = (u: string, fans: string) => {
