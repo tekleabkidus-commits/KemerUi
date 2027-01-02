@@ -1101,7 +1101,7 @@
   },
   "redeem": {
     "mode": "site",
-    "url": "https://kemer.co/en/casino/popup/promocodes",
+    "url": "/en/casino/popup/promocodes",
     "open": "same",
     "route": "/en/sport/popup/promocodes",
     "box": "input[name=\"promoCode\"]",

@@ -320,7 +320,7 @@ class Resolver
             }
             $n = clone $n;
             $nodes[$i] = $n;
-            if (in_array($n->kind, ['promo_widget', 'feature_widget'], true)) {
+            if (in_array($n->kind, ['promo_widget', 'feature_widget', 'winners_widget'], true)) {
                 // Only the place is published. The widget itself always shows the brand's codes or its feature of this moment.
                 $n->brand = $this->brand;
 

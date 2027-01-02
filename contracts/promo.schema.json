@@ -77,25 +77,25 @@
       ]
     },
     "features": {
-      "description": "The features of the website that the widgets explain, one a day, in the order of the list and then again from its start.",
+      "description": "The features of the website that the widgets explain. Each visit of a page shows the next one of the list.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "The promo widget explains one too, on a day without a code, a date or a holiday."
+          "description": "The promo widget explains one too, without a code, a date or a holiday."
         },
         "first": {
           "type": "string",
           "minLength": 1,
           "maxLength": 40,
           "pattern": "^[A-Za-z0-9_-]+$",
-          "description": "The feature of the day `from`. The day after it has the next one that is on."
+          "description": "Not used since each visit has another feature. An older version needs it to read the settings."
         },
         "from": {
           "type": "string",
           "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$",
-          "description": "A day in Ethiopia."
+          "description": "Not used any more, like `first`."
         },
         "list": {
           "type": "array",

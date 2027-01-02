@@ -109,24 +109,15 @@ final class Promo
     }
 
     /**
-     * The feature of this day, as the widgets draw it. `first` is the feature of
-     * the day `from`, and each day after it has the next one that is on. So a
-     * feature that is switched on or off later doesn't change today.
+     * The features that are on, in their order, as the widgets draw them. The
+     * browser of each visitor chooses among them (`promo/visit.ts`), so that
+     * everybody gets the same answer from here.
      */
-    public static function feature(object $doc, CarbonImmutable $now): ?array
+    public static function features(object $doc): array
     {
-        ['first' => $first, 'from' => $from, 'list' => $list] = (array) $doc->features;
-        $at = (int) array_search($first, array_column($list, 'id'), true);
-        $on = array_values(array_filter([...array_slice($list, $at), ...array_slice($list, 0, $at)], fn ($one) => $one->enabled));
-        if (! $on) {
-            return null;
-        }
-        $days = (int) floor(($now->getTimestamp() - CarbonImmutable::parse($from.'T00:00:00+03:00')->getTimestamp()) / 86400);
-        $turn = $days % count($on);
-
-        $one = $on[$turn < 0 ? $turn + count($on) : $turn];
-
-        return ['kind' => 'feature', 'picture' => $one->picture, 'title' => $one->title, 'text' => $one->text, 'steps' => $one->steps, 'button' => $one->button, 'url' => $one->url, 'only' => $one->only ?? []];
+        return array_values(array_map(
+            fn ($one) => ['id' => $one->id, 'kind' => 'feature', 'picture' => $one->picture, 'title' => $one->title, 'text' => $one->text, 'steps' => $one->steps, 'button' => $one->button, 'url' => $one->url, 'only' => $one->only ?? []],
+            array_filter($doc->features->list, fn ($one) => $one->enabled)));
     }
 
     /** The announcements of a brand that had one notice, about its support account, with fields of its own. */
@@ -280,6 +271,19 @@ final class Promo
         PromoKept::forget($brand);
     }
 
+    /** A change that Kemer UI makes in the saved settings. `$edit` says whether it has changed something. */
+    public static function revise(string $brand, callable $edit): void
+    {
+        self::change($brand, function () use ($brand, $edit) {
+            $saved = self::of($brand);
+            if ($edit($saved->document)) {
+                self::check($brand, $saved->document);
+                self::put($brand, $saved->document, $saved->version + 1);
+                Scope::audit($brand, 'promo.settings', $brand, $saved->version + 1);
+            }
+        });
+    }
+
     public function save(Request $r, string $brand)
     {
         self::change($brand, function () use ($r, $brand) {
@@ -346,8 +350,6 @@ final class Promo
             }
         }
         if (isset($doc->features)) {
-            $day = $doc->features->from;
-            abort_unless(checkdate((int) substr($day, 5, 2), (int) substr($day, 8, 2), (int) substr($day, 0, 4)), 422, 'Choose a real date for the features.');
             foreach (array_filter($doc->features->list, fn ($one) => $one->enabled) as $one) {
                 foreach ([$one->title, $one->text, ...$one->steps] as $text) {
                     abort_if(trim($text) === '', 422, 'Fill in every text of '.(trim($one->title) ?: 'the new feature').' before you switch it on.');

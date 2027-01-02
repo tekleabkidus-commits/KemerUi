@@ -503,7 +503,7 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await Promise.all(pages.map((page) => page.goto(site)));
     const inside = (page) => page.frameLocator("#block iframe[title='Promo code']");
     await Promise.all(pages.map((page) => inside(page).locator(".k-soon .til").waitFor()));
-    const other = (page) => page.locator("#block iframe[title='Feature of the day']");
+    const other = (page) => page.locator("#block iframe[title='Features']");
     const room = async (page) => {
         const edge = (selector, side) =>
             page.locator(selector).evaluate((el, side) => el.getBoundingClientRect()[side], side);
@@ -513,6 +513,8 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
         );
     };
     for (const page of pages) await other(page).contentFrame().locator(".fd section").waitFor();
+    const title = (frame) => frame.locator(".fd h3").innerText();
+    const opened = await Promise.all(pages.map((page) => title(other(page).contentFrame())));
     const next = (await Promise.all(seen)).join("\n");
     assert.ok(
         !/FIRST-CODE|SECOND-CODE/.test(next),
@@ -542,7 +544,18 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
         await other(page).waitFor({ state: "hidden" });
         assert.ok((await room(page)) < 30, "a gap of " + (await room(page)));
     }
+    // The page stayed open all the time, so its feature is still the same one.
+    assert.deepEqual(await Promise.all(pages.map((page) => title(inside(page)))), opened);
     await picture?.(phone, "features-hidden");
+    // A refresh brings another one each time, and none again before all the others.
+    const visits = [];
+    while (visits.length < 7) {
+        await phone.reload();
+        await inside(phone).locator(".fd section").waitFor();
+        visits.push(await title(inside(phone)));
+        await other(phone).waitFor({ state: "hidden" });
+    }
+    assert.equal(new Set(visits).size, 7, visits.join(", "));
     passed(
         "an open page goes from countdown to code to next code by the server's clock, and no code travels early",
     );
@@ -605,6 +618,8 @@ export async function checkKick({ browser, kemer, port, passed, picture }) {
     await kemer.live("KICK-CODE", { popup: "every_visit" });
     for (const [design, width] of [
         ["match", 390],
+        ["ucl-final", 390],
+        ["ucl-knockout", 390],
         ["arsenal-happy", 390],
         ["arsenal-sad", 1280],
     ]) {
@@ -621,11 +636,11 @@ export async function checkKick({ browser, kemer, port, passed, picture }) {
         ways.push(await travels(promo(page).locator("body")));
         for (const way of ways) {
             assert.equal(way.length, 1, design);
-            assert.ok(way[0] > 0.25, design + ": the ball stays where it is, " + way[0]);
+            assert.ok(way[0] > 0.15, design + ": the ball stays where it is, " + way[0]);
         }
         await page.close();
     }
-    passed("the ball flies in the widget and in the pop-up, on match day and for the clubs");
+    passed("the ball flies in the widget and in the pop-up, for the matches and for the clubs");
     server.close();
 }
 

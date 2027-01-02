@@ -182,78 +182,73 @@ class PromoTest extends BrandCase
         $this->open('state')->assertJsonPath('popups', []);
     }
 
-    public function test_a_day_without_a_code_explains_one_feature_and_the_next_day_another_one(): void
+    public function test_without_a_code_both_widgets_get_every_feature_that_is_on(): void
     {
-        // 31 days after the first one, and seven features are on. Both widgets have the one of today.
-        $title = fn () => $this->open('view')->assertOk()->json('view.title');
-        $filled = null;
-        $own = function () use (&$filled) {
-            $page = $this->open('feature')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $on = ['Partial Cash Out', '2 Goals Ahead', 'Edit Your Bet', '10% Sport Cashback', 'Auto Cash Out', 'Single Boost', 'Bet Builder'];
+        $data = function (string $frame) {
+            $page = $this->open($frame)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
             $this->assertStringContainsString("frame-ancestors 'self' ".self::SITE, $page->headers->get('Content-Security-Policy'));
             preg_match('~id="data">(.*?)</script>~s', $page->getContent(), $data);
 
-            $data = json_decode($data[1], true);
-            $filled = $data['filled'];
-
-            return array_column($data['features'], 'title');
+            return json_decode($data[1], true);
         };
-        $this->assertSame(['10% Sport Cashback', 'Auto Cash Out', 'Single Boost'], $own());
-        $this->assertTrue($filled, 'the promo widget explains a feature too, so this one hides beside it');
-        $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonPath('view.title', '10% Sport Cashback')->assertJsonPath('view.picture', 'cash')
-            ->assertJsonCount(3, 'view.steps')->assertJsonPath('view.url', '/en/promotions')->assertJsonPath('changes_at', '2027-02-01T21:00:00Z')
-            ->assertJsonMissingPath('view.id')->assertJsonMissingPath('view.enabled');
-        $this->open('widget')->assertOk()->assertSee('10% Sport Cashback')->assertDontSee('Partial Cash Out');
-        // It is no reason for a pop-up.
+        // The browser of each visitor chooses one (tests/promo.mjs), and everybody gets the same answer.
+        foreach (['feature', 'widget'] as $frame) {
+            $this->assertSame($on, array_column($data($frame)['features'], 'title'), $frame);
+        }
+        $this->assertSame(['id', 'kind', 'picture', 'title', 'text', 'steps', 'button', 'url', 'only'], array_keys($data('feature')['features'][0]));
+        $this->assertTrue($data('feature')['filled'], 'the promo widget explains a feature too, so this one hides beside it');
+        // A day later nothing is different, so no open page has to ask at midnight.
+        $holiday = $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonCount(3, 'view.steps')
+            ->assertJsonMissingPath('view.id')->assertJsonMissingPath('view.enabled')->assertJsonMissingPath('features')->json('changes_at');
+        $this->assertNotSame('2027-02-01T21:00:00Z', $holiday);
+        // It is no reason for a pop-up, and a pop-up has no need of the features.
         $this->open('state')->assertJsonPath('popups', []);
         $this->open('popup')->assertStatus(410);
-        $days = [];
-        foreach (range(1, 8) as $day) {
-            $this->travelTo("2027-02-0{$day}T20:59:59Z");
-            $days[] = $title();
-        }
-        $this->assertSame(['10% Sport Cashback', 'Auto Cash Out', 'Single Boost', 'Bet Builder', 'Partial Cash Out', '2 Goals Ahead', 'Edit Your Bet', '10% Sport Cashback'], $days);
-        $this->travelTo('2027-02-08T21:00:00Z');
-        $this->assertSame('Auto Cash Out', $title());
         // A planned code and a live one come first.
         $this->add([$this->slot('NEXT1', '2027-02-10T09:00:00Z', '2027-02-10T10:00:00Z')])->assertOk();
         $this->open('view')->assertJsonPath('view.kind', 'soon');
         $this->travelTo('2027-02-10T09:30:00Z');
         $this->open('view')->assertJsonPath('view.code', 'NEXT1')->assertJsonPath('idle.kind', 'feature');
-        $this->assertSame('Single Boost', $own()[0], 'its own widget shows beside a live code');
-        $this->assertFalse($filled);
-        // From another day on, and the ones that are off have no turn.
+        $this->assertArrayNotHasKey('features', $data('popup'));
+        $this->assertFalse($data('feature')['filled'], 'its own widget shows beside a live code');
+        $this->travelTo('2027-02-10T12:00:00Z');
+        // The ones that are off have no turn, and the order is the one of the list.
         $this->change(function ($doc) {
-            [$doc->features->first, $doc->features->from] = ['edit', '2027-02-11'];
             $doc->features->list[1]->enabled = $doc->features->list[3]->enabled = false;
+            $doc->features->list = array_reverse($doc->features->list);
         })->assertOk();
-        foreach (['2027-02-10T12:00:00Z' => 'Partial Cash Out', '2027-02-11T12:00:00Z' => 'Edit Your Bet', '2027-02-12T12:00:00Z' => 'Auto Cash Out'] as $time => $name) {
-            $this->travelTo($time);
-            $this->assertSame([$name, $name], [$own()[0], $title()]);
-        }
+        $this->assertSame(['Bet Builder', 'Single Boost', 'Auto Cash Out', 'Edit Your Bet', 'Partial Cash Out'], array_column($data('widget')['features'], 'title'));
         // Settings from before a feature said where it counts get the ready list once. An emptied list stays empty.
-        $this->change(fn ($doc) => $doc->features->first = 'goals')->assertOk();
-        $this->open('view')->assertJsonPath('view.kind', 'feature');
         $kept = json_decode(DB::table('promos')->value('document'));
         foreach ($kept->features->list as $one) {
             unset($one->only);
+            $one->enabled = $one->id === 'goals';
         }
-        $kept->features->list[1]->enabled = true;
-        $kept->features->from = '2027-02-12';
         DB::table('promos')->update(['document' => json_encode($kept)]);
         $this->open('view')->assertJsonPath('view.title', '2 Goals Ahead')->assertJsonCount(18, 'view.only')->assertJsonPath('view.only.0', 'Premier League, England');
         $this->change(function ($doc) {
-            $doc->features->list[1]->only = [];
+            array_column($doc->features->list, null, 'id')['goals']->only = [];
         })->assertOk();
         $this->open('view')->assertJsonPath('view.title', '2 Goals Ahead')->assertJsonPath('view.only', []);
         $this->change(fn ($doc) => $doc->features->enabled = false)->assertOk();
         $this->open('view')->assertJsonPath('view.kind', 'empty');
-        $this->assertCount(3, $own(), 'the switch is about the promo widget only');
+        $this->assertArrayNotHasKey('features', $data('widget'));
+        $this->assertCount(1, $data('feature')['features'], 'the switch is about the promo widget only');
         $this->change(function ($doc) {
             $doc->features->enabled = true;
             $doc->features->list = [];
         })->assertOk();
         $this->open('view')->assertJsonPath('view.kind', 'empty');
-        $this->assertSame([], $own());
+        $this->assertSame([], $data('feature')['features']);
+    }
+
+    public function test_the_widget_of_the_winners_is_an_empty_frame_for_our_websites(): void
+    {
+        $page = $this->open('winners')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->assertStringContainsString("frame-ancestors 'self' ".self::SITE, $page->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString('"now":"', $page->getContent());
+        $this->get('/embed/promo/'.Str::uuid().'/winners')->assertNotFound();
     }
 
     public function test_a_feature_is_on_only_with_all_its_words_and_a_full_link(): void
@@ -556,13 +551,14 @@ class PromoTest extends BrandCase
     {
         $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z')])->assertOk();
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
-        $page->nodes = [(object) ['id' => 'promo', 'kind' => 'promo_widget'], (object) ['id' => 'feature', 'kind' => 'feature_widget']];
+        $page->nodes = [(object) ['id' => 'promo', 'kind' => 'promo_widget'], (object) ['id' => 'feature', 'kind' => 'feature_widget'], (object) ['id' => 'winners', 'kind' => 'winners_widget']];
         $path = $this->make('pages', $page);
         $live = $this->postJson($path.'/publish', ['version' => 1], ['Idempotency-Key' => (string) Str::uuid()]);
         $live->assertOk()->assertJsonPath('status', 'published');
         $html = $this->get('/embed/pages/'.basename($path))->assertOk()->getContent();
         $this->assertStringContainsString('promo_widget', $html);
         $this->assertStringContainsString('feature_widget', $html);
+        $this->assertStringContainsString('winners_widget', $html);
         $this->assertStringContainsString($this->brand, $html);
         $this->assertStringNotContainsString('NOW1', $html);
         // The page has no way to change the widget.
@@ -603,6 +599,8 @@ class PromoTest extends BrandCase
         foreach (['content-type', 'cache-control', 'vary', 'x-robots-tag', 'referrer-policy', 'x-content-type-options', 'access-control-allow-origin'] as $name) {
             $this->assertSame($first->headers->get($name), $sent[$name], $name);
         }
+        // The application notes a website that is not in the list, once in ten minutes.
+        $this->assertNull($this->kept('state', 'https://other.example'));
         foreach ([null, 'https://other.example'] as $origin) {
             $this->assertStringNotContainsStringIgnoringCase('Allow-Origin', implode(' ', $this->kept('state', $origin)[0]));
         }

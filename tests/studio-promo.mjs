@@ -235,7 +235,7 @@ await run("promo", async (passed, picture) => {
     const big = page.getByRole("img", { name: "Feature on a computer" });
     const was = (await promo()).document.features.list.map((one) => one.title);
     assert.deepEqual(await order(), was);
-    assert.equal(await page.locator("[data-feature] small", { hasText: "Today" }).count(), 1);
+    assert.equal(await page.locator("[data-feature] small", { hasText: "On" }).count(), 7);
     await fits("Features");
     for (const { id } of (await promo()).document.features.list) {
         await entry(id).getByRole("button").first().click();
@@ -254,8 +254,7 @@ await run("promo", async (passed, picture) => {
     await page.getByLabel("Show 2 Goals Ahead").click();
     await page.getByLabel("Show Edit Your Bet").click();
     await entry("goals").getByRole("button").first().click();
-    if (await button(page, "Show it today").count()) await button(page, "Show it today").click();
-    await entry("goals").getByText("Today").waitFor();
+    await entry("goals").getByText("On", { exact: true }).waitFor();
     const only = page.getByLabel("Only in these competitions");
     assert.equal((await only.inputValue()).split("\n").length, 18);
     await only.fill("First League, Ethiopia\n\n");
@@ -270,13 +269,17 @@ await run("promo", async (passed, picture) => {
     const { features } = (await promo()).document;
     assert.deepEqual(
         features.list.slice(0, 3).map((one) => [one.id, one.enabled]),
-        [["goals", true], ["partial", true], ["edit", false]],
+        [
+            ["goals", true],
+            ["partial", true],
+            ["edit", false],
+        ],
     );
     const [goals] = features.list;
     assert.deepEqual(goals.only, ["First League, Ethiopia", "Second Cup"]);
     assert.deepEqual(
-        [goals.text, goals.steps[1], goals.url, features.first, features.list.length],
-        ["ሁለት ግብ ብልጫ", "ሁለተኛ ሥዕል", "/en/other", "goals", 9],
+        [goals.text, goals.steps[1], goals.url, features.list.length],
+        ["ሁለት ግብ ብልጫ", "ሁለተኛ ሥዕል", "/en/other", 9],
     );
     const [main] = (await read(page, api + "workspace")).origins;
     // The widget itself, on a phone and on a computer, while no code may show.
@@ -285,6 +288,17 @@ await run("promo", async (passed, picture) => {
         await request(page, api + "promo", "PUT", { document: { ...document, enabled: on } }, etag);
     };
     await turn(false);
+    // A browser that has seen all the others shows this one next.
+    const others = features.list.map((one) => one.id).filter((id) => id !== "goals");
+    const goalsNext = (context) =>
+        context.addInitScript(
+            ([key, seen]) => {
+                try {
+                    localStorage.setItem(key, seen);
+                } catch {}
+            },
+            ["kemerFeatures /embed/promo/" + fixture.brand, JSON.stringify(others)],
+        );
     for (const [width, height, kind, name] of [
         [366, 292, "feature", "2 Goals Ahead"],
         [1200, 224, "feature", "2 Goals Ahead"],
@@ -292,6 +306,7 @@ await run("promo", async (passed, picture) => {
         [1200, 224, "widget", "2 Goals Ahead"],
     ]) {
         const frame = watch(await browser.newPage({ viewport: { width, height } }));
+        await goalsNext(frame);
         await frame.goto(origin + "/embed/promo/" + fixture.brand + "/" + kind);
         const shown = frame.locator(".fd section");
         await shown.getByText(name).waitFor();
@@ -322,10 +337,25 @@ await run("promo", async (passed, picture) => {
         }
         await frame.close();
     }
+    // Each visit shows another one, and none comes again before all the others.
+    const on = features.list.filter((one) => one.enabled).map((one) => one.title);
+    for (const kind of ["feature", "widget"]) {
+        const visitor = watch(await browser.newPage({ viewport: { width: 366, height: 292 } }));
+        const shown = [];
+        for (let visit = 0; visit < on.length * 2; visit++) {
+            await visitor.goto(origin + "/embed/promo/" + fixture.brand + "/" + kind);
+            shown.push(await visitor.locator(".fd h3").innerText());
+        }
+        assert.deepEqual([...new Set(shown.slice(0, on.length))].sort(), [...on].sort());
+        assert.deepEqual(shown.slice(on.length), shown.slice(0, on.length));
+        await visitor.close();
+    }
     watch(page);
     await turn(true);
     await page.reload();
-    passed("one feature a day is edited, put in order and switched, and the widget explains it");
+    passed(
+        "the features are edited, put in order and switched, and each visit explains another one",
+    );
     await place(page, "Promo codes");
     await tab(page, "Waiting messages");
     await page.getByLabel("Title while nothing is planned").fill("ቶሎ እንመለሳለን");
@@ -671,10 +701,22 @@ await run("promo", async (passed, picture) => {
     await dialog(page).frameLocator("iframe").locator(".fd section").waitFor();
     await picture(page, "add-features");
     await button(dialog(page), "Use it").click();
-    await outline(page).filter({ hasText: "Feature of the day" }).waitFor();
-    const feature = 'iframe[title="Feature of the day"]';
-    await canvas(page).frameLocator(feature).getByText("2 Goals Ahead").waitFor();
+    await outline(page).filter({ hasText: "Features" }).waitFor();
+    const feature = 'iframe[title="Features"]';
+    await canvas(page).frameLocator(feature).locator(".fd section").waitFor();
     await button(page, "Open Features").waitFor();
+    // The winners come from the website, so the Studio shows an example of them.
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    await tab(page, "Winners");
+    await dialog(page).frameLocator("iframe").getByText("Example").first().waitFor();
+    await picture(page, "add-winners");
+    await button(dialog(page), "Use it").click();
+    await outline(page).filter({ hasText: "Winners" }).waitFor();
+    const winners = 'iframe[title="Daily and monthly winners"]';
+    await canvas(page).frameLocator(winners).getByText("Monthly winners").waitFor();
+    await canvas(page).locator(winners).scrollIntoViewIfNeeded();
+    await picture(page, "page-winners");
+    await button(page, "Open Embed codes").waitFor();
     await saved(page);
     const { document: made } = await read(page, api + "pages/" + id + "/draft");
     assert.deepEqual(Object.keys(made.nodes.find((node) => node.kind === "promo_widget")).sort(), [
@@ -688,6 +730,7 @@ await run("promo", async (passed, picture) => {
     await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
     await button(dialog(page), "Close").click();
     const visitor = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+    await goalsNext(visitor);
     const seen = watch(await visitor.newPage());
     await seen.goto(origin + "/p/" + id);
     const frame = seen.locator('iframe[title="Promo code"]');
@@ -697,6 +740,8 @@ await run("promo", async (passed, picture) => {
     assert.equal(await seen.locator(feature).evaluate((el) => el.clientHeight), 224);
     await seen.locator(feature).scrollIntoViewIfNeeded();
     await picture(seen, "page-features");
+    // Away from the website nobody has a list, and no example shows.
+    assert.equal(await seen.locator("section.winners_widget").evaluate((el) => el.clientHeight), 0);
     await seen.setViewportSize({ width: 390, height: 800 });
     assert.equal(await seen.locator(feature).evaluate((el) => el.clientHeight), 292);
     assert.equal(await frame.evaluate((el) => el.clientHeight), 292);

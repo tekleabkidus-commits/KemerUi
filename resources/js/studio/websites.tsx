@@ -6,6 +6,7 @@ import { api, type Data } from "../model";
 import { showDate } from "../zone";
 import { useStudio } from "./context";
 import { useAction, useQuery, useWindow } from "./hooks";
+import { FullLinks } from "./moving";
 import { Websites } from "./share";
 import { Button, Card, CopyButton, Dialog, Loading, Pager, Pill, Problem, Search } from "./ui";
 
@@ -19,6 +20,7 @@ export function WebsitesPlace() {
             >
                 <Websites />
             </Card>
+            <FullLinks />
             {can.integrate && <Placements />}
             <Previews />
         </>

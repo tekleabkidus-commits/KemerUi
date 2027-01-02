@@ -5,11 +5,9 @@ import { feature, pictureNames, type Feature, type Picture } from "../promo/feat
 import { tones } from "../promo/feature-art";
 import { featureCode, promoAddress } from "../promo/codes";
 import { setFixed } from "../promo/fixed";
-import { featureDays, featureOf, featuresWith } from "../promo/schedule";
-import { day, isoDay } from "../promo/time";
 import type { Promo } from "./promo";
 import { goodLink } from "./promo-notices";
-import { Drawing, PHONE_WIDTH, ServerTime } from "./promo-view";
+import { Drawing, PHONE_WIDTH } from "./promo-view";
 import { AddressField } from "./address";
 import { useStudio } from "./context";
 import { Button, Card, CodeBox, IconButton, Toggle } from "./ui";
@@ -41,19 +39,16 @@ export function Features({ promo }: { promo: Promo }) {
     const { doc, set, edit } = promo;
     const features: Data = doc.features;
     const list: Data[] = features.list;
-    const now = ServerTime.now();
-    const today = featureOf(features, now);
-    const [at, open] = useState(today?.id);
+    const [at, open] = useState(list.find((item) => item.enabled)?.id);
     const [other, another] = useState("");
     const [held, hold] = useState("");
     const [typed, typeOnly] = useState("");
-    const one = list.find((item) => item.id === at) || today || list[0];
-    const days = featureDays(features, now);
+    const one = list.find((item) => item.id === at) || list[0];
     const put = (next: Data) => set((old) => ({ ...old, features: { ...old.features, ...next } }));
     const arrange = (change: (list: Data[]) => Data[]) =>
         set((old) => ({
             ...old,
-            features: featuresWith(old.features, change(old.features.list), now),
+            features: { ...old.features, list: change(old.features.list) },
         }));
     const change = (id: string, next: Data) =>
         arrange((old) =>
@@ -88,14 +83,6 @@ export function Features({ promo }: { promo: Promo }) {
         arrange((old) => [...old, made]);
         open(made.id);
     };
-    const when = (item: Data) =>
-        !item.enabled
-            ? "Off"
-            : item.id === today?.id
-              ? "Today"
-              : days[item.id] - now < 864e5
-                ? "Tomorrow"
-                : day(days[item.id]);
     const known = one && pages.find(([path]) => one.url === path)?.[0];
     const choice = !one || other === one.id ? "other" : known || (one.url ? "other" : "");
     const input = (key: string, label: string, max: number) => (
@@ -118,8 +105,8 @@ export function Features({ promo }: { promo: Promo }) {
         <div className="k-promo-edit k-features">
             <div className="k-form">
                 <Card
-                    title="One feature a day"
-                    text="A new one comes at midnight, from the top of the list down, and then again from its start."
+                    title="Another feature at each visit"
+                    text="Each time a player opens or refreshes the page, the next one of this list shows. It stays while the page is open. Nobody sees one again before all the others. A new player starts anywhere in the list."
                 >
                     <ul className="k-feature-list">
                         {list.map((item, i) => {
@@ -152,7 +139,7 @@ export function Features({ promo }: { promo: Promo }) {
                                         onClick={() => open(item.id)}
                                     >
                                         <strong lang="am">{name}</strong>
-                                        <small>{when(item)}</small>
+                                        <small>{item.enabled ? "On" : "Off"}</small>
                                     </button>
                                     <span>
                                         <IconButton
@@ -192,8 +179,8 @@ export function Features({ promo }: { promo: Promo }) {
                         onChange={(event) => put({ enabled: event.target.checked })}
                         note={
                             features.enabled
-                                ? "On a day without a live code, a planned code or a holiday, the promo widget explains the feature of the day. The pop-up stays closed, and the Features widget on the same page hides until a code is live or planned."
-                                : "On a day without a code the promo widget shows its waiting message."
+                                ? "Without a live code, a planned code or a holiday, the promo widget explains a feature, another one at each visit. The pop-up stays closed, and the Features widget on the same page hides until a code is live or planned."
+                                : "Without a code the promo widget shows its waiting message."
                         }
                     >
                         Fill the empty promo widget
@@ -330,13 +317,6 @@ export function Features({ promo }: { promo: Promo }) {
                                 />
                             )}
                             <div className="k-inline">
-                                {one.enabled && one.id !== today?.id && (
-                                    <Button
-                                        onClick={() => put({ first: one.id, from: isoDay(now) })}
-                                    >
-                                        Show it today
-                                    </Button>
-                                )}
                                 <Button
                                     icon={Trash2}
                                     kind="ghost"
@@ -380,9 +360,9 @@ export function FeatureSection({ add }: { add: () => void }) {
     return (
         <>
             <p>
-                The feature of today, as players see it. It hides while the promo widget on the same
-                page explains it already. The features are edited in Features, and every page that
-                has it follows.
+                A feature, as players see it, and another one at each visit. It hides while the
+                promo widget on the same page explains it already. The features are edited in
+                Features, and every page that has it follows.
             </p>
             <iframe
                 className="k-promo-frame"

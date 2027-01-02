@@ -31,7 +31,7 @@ A button without a link is shown, but cannot be pressed. Publish says how many t
 
 ## Links that follow the website
 
-For a page of the website itself, every link field takes only what comes after the domain, such as `/en/promotions`. A link to any other website is a full address that starts with `https://`. The line under the field says where the link goes, and what is wrong with an address that is not accepted.
+For a page of the website itself, every link field takes only what comes after the domain, such as `/en/promotions`. A link to any other website is a full address that starts with `https://`. An address of an allowed website that is pasted or typed there loses its domain by itself, and keeps the rest, also the language. A full link that was saved before stays until somebody writes in its field. The line under the field says where the link goes, and what is wrong with an address that is not accepted.
 
 A short link opens on the website that the player is on, in the same tab. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed.
 
@@ -39,6 +39,10 @@ The first allowed website is the **main website**. Short links open there only w
 
 How it works (`resources/js/site-links.ts`, `App\SiteLink`): the link is stored and published as it was typed. The browser of the player completes it. It takes the tab around the frame from the browser, then the website that the loader names, then the address that the website sends, and accepts only the allowed websites of the brand. A short link has one slash and then only plain characters of an address. Two slashes, backslashes, spaces and control characters are refused by the field, by the contracts and by the server, because a browser could read them as another website. `python3 scripts/sync-links.py` writes the same pattern into all contracts.
 
+What happens when the domain changes, and the rule for everything that is built, is in [DOMAINS.md](DOMAINS.md).
+
+- A website that is not in the list and asks for a page or a promo code shows as a warning at the top of the Studio, with **Allow** and **Not mine** (`App\Websites`).
+- **Settings › Websites › Links that stay on one domain** lists the full links to the allowed websites, in drafts, shared links and promo codes, and makes them short in one go. Items whose draft is the same as what is live are published with it. Others change in the draft only.
 - A QR code holds the full address on the website that shows it.
 - `GET /public/v1/placements/{id}/actions` gives full addresses on the website of that named place.
 - A page with a short link can be published only when the brand has an allowed website.

@@ -17,12 +17,11 @@ import {
 } from "../promo/time";
 import defaults from "../../../contracts/promo_defaults.json";
 import calendar from "../../../contracts/holidays.json";
-import { popupEmbed, promoAddress, siteEmbed, widgetCode } from "../promo/codes";
+import { popupEmbed, promoAddress, siteEmbed, widgetCode, winnersCode } from "../promo/codes";
 import { backdrops } from "../backdrop";
 import { arts, dated } from "../promo/art";
 import { fixed, fixedNames } from "../promo/fixed";
 import { suggestion } from "../promo/moving";
-import { featureOf } from "../promo/schedule";
 import { money, resultNames, shapes, type Result, type View } from "../promo/view";
 import { AddressField } from "./address";
 import { useStudio } from "./context";
@@ -259,7 +258,7 @@ export function PromoPlace({ features }: { features?: boolean }) {
             <div className="k-promo">
                 <Head
                     title="Features"
-                    text="One feature of your website explained each day, in a widget of its own and in the empty promo widget."
+                    text="Your website explained, feature by feature. Each time a player opens the page, another one shows."
                 />
                 {!can.publish && (
                     <p className="k-note">
@@ -419,7 +418,11 @@ function Schedule({
     const wish = doc.holidays.find(
         (day: Data) => day.wish !== false && day.from <= isoDay(now) && isoDay(now) <= day.to,
     );
-    const feature = !wish && !next && doc.features.enabled && featureOf(doc.features, now);
+    const feature =
+        !wish &&
+        !next &&
+        doc.features.enabled &&
+        doc.features.list.some((one: Data) => one.enabled);
     const nameOf = (row: Data) =>
         doc.designs.find((design: Data) => design.id === row.design)?.name || "a removed design";
     const codeOf = (row: Data) => row.code || "Hidden until it starts";
@@ -475,7 +478,7 @@ function Schedule({
                                 {wish
                                     ? "Holiday wish"
                                     : feature
-                                      ? "Feature: " + feature.title
+                                      ? "Features, another one at each visit"
                                       : "Waiting message"}
                             </strong>
                             <p>Widget only, no pop-up</p>
@@ -1091,7 +1094,7 @@ function Messages({ promo }: { promo: Promo }) {
                         title="Nothing is planned"
                         text={
                             doc.features.enabled
-                                ? "The widget shows a feature of your website on such a day. Players see this message only when that is switched off in Features."
+                                ? "The widget then shows a feature of your website. Players see this message only when that is switched off in Features."
                                 : "Players see it until a code, a date or a holiday comes."
                         }
                     >
@@ -1387,8 +1390,13 @@ function Embed() {
                 value: widgetCode(address),
             },
             {
+                title: "Winners",
+                text: "Paste it into an HTML block, where the daily and monthly winners of your Fast Games should stay. It needs the Website script below, which reads the list. While there is no list, it takes no room.",
+                value: winnersCode(address),
+            },
+            {
                 title: "Website script",
-                text: "Paste it where your website runs a script on every page, in place of the old Redeem script. It opens the pop-up when something is live, and does nothing when nothing is. It also makes Redeem work, removes a code that a player has redeemed, and tells the frames the ID of the player who is signed in, for Personal codes. Then switch off the pop-up of your website builder that held the old pop-up code.",
+                text: "Paste it where your website runs a script on every page, in place of the old Redeem script. It opens the pop-up when something is live, and does nothing when nothing is. It also makes Redeem work, removes a code that a player has redeemed, tells the frames the ID of the player who is signed in, for Personal codes, and reads the list of your winners for the Winners widget. Then switch off the pop-up of your website builder that held the old pop-up code.",
                 value: siteEmbed(address),
             },
             {
@@ -1452,6 +1460,28 @@ function Embed() {
                     </ul>
                 </Card>
             </div>
+        </>
+    );
+}
+
+/** An example of the winners, for the window that adds a section to a page. */
+export function WinnersSection({ add }: { add: () => void }) {
+    const { brand } = useStudio();
+    return (
+        <>
+            <p>
+                An example. On your website it shows the daily and the monthly winners of your Fast
+                Games. It needs the Website script from Promo codes, Embed codes. While there is no
+                list, it takes no room.
+            </p>
+            <iframe
+                className="k-promo-frame k-winners-frame"
+                title="Widget of the winners"
+                src={`/embed/promo/${brand!.id}/winners#example`}
+            />
+            <Button kind="primary" onClick={add}>
+                Use it
+            </Button>
         </>
     );
 }

@@ -33,6 +33,7 @@ import {
 import type { Data } from "./model";
 import { UNLINKED } from "./unlinked";
 import { FeatureFrame } from "./feature-section";
+import { WinnersFrame } from "./winners-section";
 import { navigationSize, shapeOf, sizeAttributes, sizesOf } from "./size";
 const shown = (x: Data, now: number) =>
     (!x.starts_at || Date.parse(x.starts_at) <= now) &&
@@ -1180,6 +1181,16 @@ function Block({ n, ctx }: Data) {
                 return brand ? (
                     <FeatureFrame
                         src={"/embed/promo/" + brand + "/feature"}
+                        fixed={!!select}
+                    />
+                ) : null;
+            }
+            case "winners_widget": {
+                const brand = n.brand || s.brand;
+                return brand ? (
+                    <WinnersFrame
+                        id={n.id}
+                        src={"/embed/promo/" + brand + "/winners"}
                         fixed={!!select}
                     />
                 ) : null;

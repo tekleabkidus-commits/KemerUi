@@ -59,7 +59,7 @@ await run("settings", async (passed, picture) => {
     for (const [typed, answer] of [
         ["en/promotions", /Start with a slash for your own website/],
         ["//evil.example", /Start with one slash/],
-        ["http://betting.example/en", /must start with https/],
+        ["http://another.example/en", /must start with https/],
     ]) {
         await address.fill(typed);
         await address.blur();
@@ -69,6 +69,25 @@ await run("settings", async (passed, picture) => {
     }
     await address.fill("https://betting.example/en/promotions");
     await dialog(page).getByText(/Type \/en\/promotions instead/).waitFor();
+    await address.blur();
+    assert.equal(await address.inputValue(), "/en/promotions");
+    // Pasted as it is copied from the browser, the domain goes at once.
+    await address.fill("");
+    await address.focus();
+    await page.evaluate(() => {
+        const input = document.activeElement;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(
+            input,
+            "betting.example/en/play/jetx?a=1",
+        );
+        input.dispatchEvent(
+            new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }),
+        );
+    });
+    assert.equal(await address.inputValue(), "/en/play/jetx?a=1");
+    await address.fill("https://betting.example.evil.example/en");
+    await address.blur();
+    assert.equal(await address.inputValue(), "https://betting.example.evil.example/en");
     await address.fill(" /en/promotions ");
     assert.equal(await address.inputValue(), "/en/promotions");
     await dialog(page).getByText(/^Opens betting\.example\/en\/promotions, or the same page/).waitFor();

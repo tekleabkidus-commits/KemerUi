@@ -1,3 +1,3 @@
-// The feature of the day with its styles. The widget loads it only on a day that has one.
+// A feature with its styles. The promo widget loads it only when it shows one.
 import "./feature.css";
 export { feature, play } from "./feature";

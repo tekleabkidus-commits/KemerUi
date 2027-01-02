@@ -215,6 +215,8 @@ class Studio
             DB::table('brands')->whereId($brand)->update(['origins' => json_encode($r->origins)]);
             Scope::audit($brand, 'origins', $brand);
         });
+        // A new website works at once, also for what this server keeps.
+        PromoKept::forget($brand);
 
         return response()->noContent();
     }

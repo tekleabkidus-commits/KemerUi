@@ -17,6 +17,7 @@ import { Items, NewItem } from "./studio/items";
 import { Library } from "./studio/library";
 import { PersonalPlace } from "./studio/personal";
 import { PromoPlace } from "./studio/promo";
+import { WebsiteWarnings } from "./studio/moving";
 import { HolidayWarnings } from "./studio/promo-holidays";
 import { Settings } from "./studio/settings";
 import { places, Shell } from "./studio/shell";
@@ -60,6 +61,7 @@ function Studio() {
     return (
         <Shell bare={!!editing} create={() => show("page")} newBrand={() => show("brand")}>
             <div key={brand.id} className={editing ? undefined : "k-place"}>
+                {!editing && <WebsiteWarnings />}
                 {!editing && <HolidayWarnings key={path} />}
                 {!allowed(path, brand) ? (
                     <Empty title="You cannot open this">

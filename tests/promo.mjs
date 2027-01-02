@@ -1,4 +1,5 @@
 // The times, the schedule and the drawing of the promo codes, without a browser.
+import { examples, picture as gamePicture, standing, strip, when } from "../resources/js/promo/winners.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
@@ -15,7 +16,8 @@ import { fixed, fixedNames, setFixed } from "../resources/js/promo/fixed.ts";
 import { check, columns } from "../resources/js/promo/excel.ts";
 import { feature, pictureNames } from "../resources/js/promo/feature.ts";
 import { pictures, tones } from "../resources/js/promo/feature-art.ts";
-import { clash, featureDays, featureOf, featuresWith, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
+import { featureOfVisit, following } from "../resources/js/promo/visit.ts";
+import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
 import { giftBox } from "../resources/js/promo/gift.ts";
 import { backdrops } from "../resources/js/backdrop.ts";
 import { suggestion } from "../resources/js/promo/moving.ts";
@@ -380,28 +382,57 @@ test("the script reads any sum from the words of the website", () => {
     assert.deepEqual(says(defaults.redeem.answers[0], "The promo code does not exist"), ["fail", "The promo code does not exist"]);
 });
 
-test("a feature for each day, in the order of the list", () => {
-    const { features } = defaults;
-    const on = features.list.filter((one) => one.enabled).map((one) => one.id);
-    const noon = (day) => at(day + "T12:00:00");
-    const ids = (from, count, now) => Array.from({ length: count }, (_, i) => featureOf(from, now + i * 24 * HOUR)?.id);
-    assert.deepEqual(ids(features, 8, noon("2027-01-01")), [...on, on[0]]);
-    // The same as on the server: tests/Feature/PromoTest.php.
-    assert.equal(featureOf(features, noon("2027-02-01")).id, "cash");
-    assert.equal(featureOf(features, noon("2026-12-31")).id, "builder");
-    assert.equal(featureOf(features, at("2027-01-01T23:59:59")).id, "partial");
-    assert.equal(featureOf(features, at("2027-01-02T00:00:00")).id, "goals");
-    const days = featureDays(features, noon("2027-01-03"));
-    assert.deepEqual([days.edit, days.cash, days.goals, days.generator], [at("2027-01-03T00:00:00"), at("2027-01-04T00:00:00"), at("2027-01-09T00:00:00"), undefined]);
-    // Another order or a switch leaves today as it is.
-    const now = noon("2027-01-03");
-    const turned = featuresWith(features, [...features.list].reverse(), now);
-    assert.deepEqual(ids(turned, 4, now), ["edit", "goals", "partial", "builder"]);
-    const less = featuresWith(features, features.list.filter((one) => one.id !== "edit"), now);
-    assert.deepEqual(ids(less, 2, now), ["cash", "auto"]);
-    const none = featuresWith(features, [], now);
-    assert.equal(featureOf(none, now), undefined);
-    assert.deepEqual(ids(featuresWith(none, [features.list[1]], now), 2, now), ["goals", "goals"]);
+test("another feature at each visit, and none again before all the others", () => {
+    const ids = ["a", "b", "c", "d", "e"];
+    const list = ids.map((id) => ({ id }));
+    for (let start = 0; start < 5; start++) {
+        let seen = [];
+        const shown = Array.from({ length: 15 }, () => {
+            const [one, next] = following(list, seen, start / 5);
+            seen = next;
+            return one.id;
+        });
+        assert.equal(shown[0], ids[start], "somebody new starts anywhere");
+        for (let round = 0; round < 15; round += 5) assert.deepEqual(shown.slice(round, round + 5).sort(), ids);
+        shown.slice(1).forEach((id, i) => assert.notEqual(id, shown[i]));
+    }
+    // The list changes between two visits: what is gone doesn't matter, and what is new has its turn.
+    assert.deepEqual(following(list, ["a", "gone", "b"]), [{ id: "c" }, ["a", "gone", "b", "c"]]);
+    assert.deepEqual(following([{ id: "new" }, ...list], ids)[0], { id: "new" });
+    assert.deepEqual(following(list, ["a", "b", "c", "d", "gone"], 0)[0], { id: "e" });
+    assert.deepEqual(following([list[0]], ["a"]), [{ id: "a" }, ["a"]]);
+    assert.deepEqual(following([], ["a"]), [undefined, []]);
+});
+
+test("both widgets of a page show the same feature, and a browser that keeps nothing gets one too", () => {
+    const list = ["a", "b", "c"].map((id) => ({ id }));
+    const kept = new Map();
+    const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const page = (storage) => {
+        const origin = "https://cms.example";
+        const frames = [0, 1].map(() => ({ location: { origin }, length: 0 }));
+        const top = Object.assign({ length: 2, location: {} }, frames);
+        Object.defineProperty(globalThis, "localStorage", { configurable: true, get: storage });
+        return frames.map((frame) => () => {
+            Object.assign(globalThis, { window: frame, location: frame.location });
+            frame.top = top;
+            return featureOfVisit(list, "/embed/promo/x").id;
+        });
+    };
+    const store = () => ({ getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => void kept.set(key, value) });
+    const shown = Array.from({ length: 6 }, () => {
+        const [one, other] = page(store);
+        const id = one();
+        assert.deepEqual([other(), one()], [id, id]);
+        return id;
+    });
+    assert.deepEqual([shown.slice(0, 3).sort(), shown.slice(3).sort()], [["a", "b", "c"], ["a", "b", "c"]]);
+    const [alone, beside] = page(() => { throw Error("blocked"); });
+    assert.equal(alone(), beside());
+    delete globalThis.window;
+    delete globalThis.location;
+    if (before) Object.defineProperty(globalThis, "localStorage", before);
+    else delete globalThis.localStorage;
 });
 
 test("every feature has its words and three drawings, and words never become markup", () => {
@@ -437,4 +468,50 @@ test("every feature has its words and three drawings, and words never become mar
     const away = feature({ ...first, url: "https://t.me/x" }, { website: "https://a.example", target: "_top" });
     assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_blank"/);
     assert.ok(!/class="go"/.test(feature({ ...first, url: "//evil.example" }, { website: "https://a.example", target: "_top" })));
+});
+
+test("the winners: each player once, the sum rounded down, and no old list", () => {
+    const now = at("2027-01-02T00:04:00");
+    const row = (player, game, sum, time, money = "ETB") => ({ player, game, sum, time, money });
+    const rows = [
+        row("36****055", "JetX", 128353, "2027-01-01T14:45:00"),
+        row("36****836", "JetX", 173627.99, "2027-01-01T05:45:00"),
+        row("36****836", "JetX", 176498.93, "2027-01-01T05:47:17.02"),
+        row("36123456", "Bingo Star", 90000, "2027-01-01T00:18:00"),
+        row("36****099", "JetX", 9e9, "2027-01-01T05:45:00", "USD"),
+        row("36****099", "", 500, "2027-01-01T05:45:00"),
+        row("36****099", "JetX", "500", "2027-01-01T05:45:00"),
+        row("36****099", "JetX", 500, "yesterday"),
+        null,
+    ];
+    const wins = standing(rows, "day", now);
+    assert.deepEqual(wins.map((one) => [one.player, one.sum]), [["36****836", 176498.93], ["36****055", 128353], ["36****56", 90000]]);
+    const html = strip(wins, "day", "en");
+    assert.match(html, /Daily winners<small>January 1</);
+    assert.match(html, /176,498 <small>birr</);
+    assert.ok(!html.includes("36123456"));
+    assert.match(strip(wins, "month", "am"), /የወሩ አሸናፊዎች<small>ጃንዋሪ</);
+    assert.equal(when([...wins, { ...wins[0], at: Date.parse("2026-12-30T10:00:00Z") }], "month", "en"), "Dec 30 – Jan 1");
+    // The day before yesterday is not a daily list any more, and the month may be older.
+    assert.deepEqual(standing(rows, "day", now + 3 * 24 * HOUR), []);
+    assert.equal(standing(rows, "month", now + 20 * 24 * HOUR).length, 3);
+    for (const none of [null, [], "x", [{}]]) assert.deepEqual(standing(none, "day", now), []);
+    const bad = strip([{ ...wins[0], game: "<img src=x>", player: "<b>" }], "day", "en");
+    assert.ok(!/<img src=x|<b><b>/.test(bad));
+});
+
+test("the pictures of the winners are there, and the example says that it is one", () => {
+    for (const name of ["JetX", "Aviator", "Bingo Star", "Chicken Crash", "Cash Show", "Keno Express", "Hi-Lo", "JetX3", "PlinkoX", "Zeppelin", "Fortune Coins 2", "Multi Hot 5", "3 Roaring Bells", "777 Coins", "Fast Keno", "Keno", "Egyptian Legends", "Fruity Wilds", "Habesha Fortune 5"])
+        assert.ok(fs.existsSync("public" + gamePicture(name)), name);
+    for (const name of ["constructor", "New Game", ""]) assert.equal(gamePicture(name), undefined);
+    for (const place of ["day", "month"]) assert.match(strip(examples(place, Date.now()), place, "en", true), /<small>Example</);
+});
+
+test("the website script passes on only what the widget shows", () => {
+    const code = fs.readFileSync("resources/js/promo/redeem-code.js", "utf8");
+    const asks = [...code.matchAll(/fetch\('([^']+)'/g)].map((found) => found[1]);
+    assert.deepEqual(asks, ["/siteapi/Statistics/GetTopWinners?dateType="], "an address without a domain");
+    assert.ok(!/documentId/.test(code));
+    // Some website editors break other letters.
+    assert.match(code, /^[\x00-\x7f]*$/);
 });

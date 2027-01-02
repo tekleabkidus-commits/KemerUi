@@ -1,5 +1,5 @@
 /**
- * The drawings of the feature of the day, three for each feature. They are
+ * The drawings of the features, three for each feature. They are
  * built from a few parts, in a field of 200 by 140, with one light from the top
  * left. Nothing here is a photo or belongs to a team, a bank or another brand.
  * The classes move a part when its picture is the one that is spoken of.

@@ -23,7 +23,7 @@ use Throwable;
  */
 final class PromoKept
 {
-    private const PAGE = '~^/embed/promo/([0-9a-f-]{36})/(state|view|widget|feature|popup|own|notice|notice/[A-Za-z0-9_-]{1,60})(?:\?info=([A-Za-z0-9_,-]{1,400}))?$~D';
+    private const PAGE = '~^/embed/promo/([0-9a-f-]{36})/(state|view|widget|feature|winners|popup|own|notice|notice/[A-Za-z0-9_-]{1,60})(?:\?info=([A-Za-z0-9_,-]{1,400}))?$~D';
 
     /** How long the last answer may still be given while a new one is made, in milliseconds. */
     private const LATE = 60000;
@@ -97,12 +97,43 @@ final class PromoKept
                 return null;
             }
         }
+        if (self::stranger(dirname($file), $server, $kept['origins'], $now)) {
+            return null;
+        }
         $headers = $kept['headers'];
         if (in_array($origin = $server['HTTP_ORIGIN'] ?? '', $kept['origins'], true)) {
             $headers[] = "Access-Control-Allow-Origin: $origin";
         }
 
         return [$headers, substr_replace($kept['text'], gmdate('Y-m-d\TH:i:s', intdiv($now, 1000)).sprintf('.%03dZ', $now % 1000), $kept['clock'], 24)];
+    }
+
+    /**
+     * A website that is not in the list of the brand, such as a new domain that
+     * somebody forgot to add. The application notes it, so it gets one of these
+     * requests in ten minutes. A file without anything in it says when that was.
+     */
+    private static function stranger(string $folder, array $server, array $websites, int $now): bool
+    {
+        $site = $server['HTTP_ORIGIN'] ?? (($server['HTTP_SEC_FETCH_DEST'] ?? '') === 'iframe' && preg_match('~^https?://[^/?#]+~', $server['HTTP_REFERER'] ?? '', $found) ? $found[0] : '');
+        if (! str_starts_with($site, 'http') || in_array($site, $websites, true) || self::ours(['HTTP_ORIGIN' => $site] + $server)) {
+            return false;
+        }
+        $mark = self::folder('promo-asks/'.basename($folder).'.sites/').md5($site);
+        if ((int) @filemtime($mark) > intdiv($now, 1000) - 600) {
+            return false;
+        }
+        @mkdir(dirname($mark), 0700, true);
+        // Anybody can claim to be a website. More than these in a day are not looked at.
+        $marks = glob(dirname($mark).'/*') ?: [];
+        foreach (count($marks) < 50 ? [] : $marks as $i => $old) {
+            if ((int) @filemtime($old) < intdiv($now, 1000) - 86400) {
+                @unlink($old);
+                unset($marks[$i]);
+            }
+        }
+
+        return count($marks) < 50 && @touch($mark, intdiv($now, 1000));
     }
 
     /** One visitor waits for the new answer. The others get the last one meanwhile. */

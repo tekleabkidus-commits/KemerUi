@@ -1923,7 +1923,7 @@ body {
     .k-holiday-list li > details {
         grid-column: 1 / -1;
     }
-    /* The feature of the day: the order of the features, and the one that is open. */
+    /* The features: their order, and the one that is open. */
     .k-features {
         margin-bottom: 30px;
     }
@@ -2269,9 +2269,15 @@ body {
             height: 292px;
         }
     }
+    .k-promo-frame.k-winners-frame {
+        height: 156px;
+    }
     @media (max-width: 760px) {
         .k-warnings article {
             grid-template-columns: 72px minmax(0, 1fr);
+        }
+        .k-warnings .k-plain-warning {
+            grid-template-columns: auto minmax(0, 1fr);
         }
         .k-warnings article > .k-inline {
             grid-column: 1 / -1;
@@ -2882,6 +2888,44 @@ body {
     .k-websites li .k-link {
         font-size: 12.5px;
         text-decoration: underline;
+    }
+    .k-warnings .k-plain-warning {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding-left: 18px;
+    }
+    .k-full-links {
+        display: grid;
+        gap: 18px;
+        margin: 0 0 18px;
+        padding: 0;
+        list-style: none;
+    }
+    .k-full-links li > label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .k-full-links small {
+        color: var(--soft);
+    }
+    .k-full-links table {
+        width: 100%;
+        margin-top: 8px;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .k-full-links :is(th, td) {
+        padding: 6px 8px 6px 0;
+        border-bottom: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+        text-align: start;
+        vertical-align: top;
+    }
+    .k-full-links th {
+        color: var(--soft);
+        font-weight: 500;
     }
     .k-viewer {
         display: flex;

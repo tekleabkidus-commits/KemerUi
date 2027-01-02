@@ -32,6 +32,7 @@ const nodes = [
     games("full", other + "/en/promotions", "Full"),
     section("M19_app_download", "/en/app", { id: "app", content: { show_qr: true } }),
     { id: "widget", kind: "promo_widget", brand: "brand" },
+    section("M06_game_showcase", "/en/play/game", { id: "showcase" }),
 ];
 const page = (way) => ({
     public_id: "page",
@@ -223,13 +224,17 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             const full = at.getByRole("link", { name: /Full/ }).first();
             await full.waitFor();
             assert.equal(await full.getAttribute("href"), other + "/en/promotions");
+            // The page gets its last height with the QR code.
+            await at.locator('canvas[aria-label="QR"]').waitFor();
+            // Games have links in two kinds of sections.
+            const showcase = at.getByRole("link", { name: "Example title", exact: true }).first();
+            assert.equal(await showcase.getAttribute("href"), second + "/en/play/game");
             const opened = await pressed(
                 () => full.click(),
                 (timeout) => context.waitForEvent("page", { timeout }),
             );
             await opened.waitForURL(other + "/en/promotions");
             assert.equal(tab.url(), second + "/en/home");
-            await at.locator('canvas[aria-label="QR"]').waitFor();
             if (output) await tab.screenshot({ path: `${output}/site-links-${engine}.png` });
             await close();
         }

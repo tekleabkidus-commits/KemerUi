@@ -47,7 +47,7 @@ export function FeatureFrame({ src, fixed }: { src: string; fixed: boolean }) {
     return (
         <iframe
             ref={frame}
-            title="Feature of the day"
+            title="Features"
             src={src}
             style={fixed ? { pointerEvents: "none" } : undefined}
         />

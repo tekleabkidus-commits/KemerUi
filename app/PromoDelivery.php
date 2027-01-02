@@ -90,10 +90,9 @@ final class PromoDelivery
         } elseif ($next) {
             $idle = ['kind' => 'soon', 'title' => $doc->messages->soon, 'starts_at' => $iso($time($next->starts_at)),
                 'amount' => $doc->settings->show_amount_before ? $next->amount : null, 'design' => self::design($brand, $doc, $next->design)];
-        } elseif ($doc->features->enabled && $one = Promo::feature($doc, $now)) {
-            $idle = $one;
-            // Another one from midnight on.
-            $changes[] = $now->setTimezone(self::ZONE)->startOfDay()->addDay();
+        } elseif ($doc->features->enabled && $features = Promo::features($doc)) {
+            // Which one it is, the browser decides from the whole list that came with its page.
+            $idle = array_diff_key($features[0], ['id' => true]);
         } else {
             $idle = $empty;
         }
@@ -374,6 +373,7 @@ final class PromoDelivery
     {
         $r->attributes->set('promo_origins', $brand->origins);
         $origin = $r->header('Origin');
+        Websites::met($r, $brand->id, $brand->origins, $origin);
         if ($origin && in_array($origin, $brand->origins, true)) {
             $response->header('Access-Control-Allow-Origin', $origin);
         }
@@ -422,32 +422,45 @@ final class PromoDelivery
         // Short links open on the one of these that the player is on.
         $state['websites'] = $brand->origins;
         $kind = $kind === 'own' ? 'popup' : $kind;
+        if ($kind === 'widget' && $doc->features->enabled) {
+            $state['features'] = Promo::features($doc);
+        }
 
         return self::page($brand, 'promo', $state + ['frame' => $kind, 'base' => "/embed/promo/$id"]);
     }
 
     /**
-     * The widget of the features. It gets the features of three days, so that a
-     * page that stays open goes on at midnight without asking again. `filled`:
-     * the promo widget explains a feature too at this moment. When both are on
-     * one page, this one then hides.
+     * The widget of the features. It gets all that are on, and shows one of
+     * them at each visit. `filled`: the promo widget explains a feature too at
+     * this moment. When both are on one page, this one then hides.
      */
     public function features(string $id)
     {
         $brand = self::brand($id);
         $doc = Promo::of($id)->document;
-        $now = CarbonImmutable::now();
-        [$state] = self::now($id, $doc, $now);
+        [$state] = self::now($id, $doc);
 
-        return self::page($brand, 'feature', ['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'),
-            'changes_at' => $now->setTimezone(self::ZONE)->startOfDay()->addDay()->utc()->format('Y-m-d\TH:i:s\Z'),
-            'features' => array_filter(array_map(fn ($days) => Promo::feature($doc, $now->addDays($days)), [0, 1, 2])), 'words' => $doc->words ?? null, 'websites' => $brand->origins,
+        // A page that is kept for everybody needs the time of its next change, also when that is the one of the promo widget.
+        return self::page($brand, 'feature', ['now' => $state['now'], 'changes_at' => $state['changes_at'],
+            'features' => Promo::features($doc), 'words' => $doc->words ?? null, 'websites' => $brand->origins,
             'base' => "/embed/promo/$id", 'filled' => $state['view']['kind'] === 'feature']);
+    }
+
+    /**
+     * The widget of the winners. The list belongs to the website, which shows it
+     * to everybody, and only the website's own page can read it. So it never
+     * comes through here: the Website script hands it to this frame.
+     */
+    public function winners(string $id)
+    {
+        return self::page(self::brand($id), 'winners', ['now' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => null]);
     }
 
     private static function page(object $brand, string $view, array $data)
     {
         $ancestors = implode(' ', ["'self'", ...$brand->origins]);
+        Websites::met(request(), $brand->id, $brand->origins, Websites::around(request()));
+        request()->attributes->set('promo_origins', $brand->origins);
 
         return self::guard(response()->view($view, ['data' => $data]))->withHeaders([
             'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors $ancestors; base-uri 'none'; object-src 'none'; form-action 'none'",
