@@ -336,14 +336,16 @@ final class PromoDelivery
             DB::table('promo_redeemed')->insertOrIgnore(['code' => $one, 'player' => $player, 'result' => $result, 'created_at' => now()]);
             DB::table('promo_redeemed')->whereCode($one)->wherePlayer($player)->whereIn('result', ['fail', 'deposit'])->where('result', '!=', $result)->update(['result' => $result, 'created_at' => now()]);
         }
+        // One press is for one answer, whatever that is.
+        $presses = DB::table('promo_presses')->wherePlayer($player)->whereIn('code', $live)->where('at', '>=', now()->subMinutes(self::WAIT));
+        $pressed = $presses->pluck('code');
+        $presses->delete();
         if (in_array($result, ['ok', 'deposit'], true)) {
             Promo::worked($live->all());
             DB::table('promo_refused')->whereIn('code', $live)->delete();
         } elseif (in_array($result, ['fail', 'expired'], true)) {
-            foreach ($live as $one) {
-                if (DB::table('promo_presses')->whereCode($one)->wherePlayer($player)->where('at', '>=', now()->subMinutes(self::WAIT))->delete()) {
-                    self::refuse($r, $id, $one, $player);
-                }
+            foreach ($pressed as $one) {
+                self::refuse($r, $id, $one, $player);
             }
         }
         if (! $known) {
