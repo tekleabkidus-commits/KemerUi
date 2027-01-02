@@ -1,4 +1,5 @@
 // The times, the schedule and the drawing of the promo codes, without a browser.
+import { examples, picture as gamePicture, standing, strip, when } from "../resources/js/promo/winners.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
@@ -429,4 +430,50 @@ test("every feature has its words and three drawings, and words never become mar
     const away = feature({ ...first, url: "https://t.me/x" }, { website: "https://a.example", target: "_top" });
     assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_blank"/);
     assert.ok(!/class="go"/.test(feature({ ...first, url: "//evil.example" }, { website: "https://a.example", target: "_top" })));
+});
+
+test("the winners: each player once, the sum rounded down, and no old list", () => {
+    const now = at("2027-01-02T00:04:00");
+    const row = (player, game, sum, time, money = "ETB") => ({ player, game, sum, time, money });
+    const rows = [
+        row("36****055", "JetX", 128353, "2027-01-01T14:45:00"),
+        row("36****836", "JetX", 173627.99, "2027-01-01T05:45:00"),
+        row("36****836", "JetX", 176498.93, "2027-01-01T05:47:17.02"),
+        row("36123456", "Bingo Star", 90000, "2027-01-01T00:18:00"),
+        row("36****099", "JetX", 9e9, "2027-01-01T05:45:00", "USD"),
+        row("36****099", "", 500, "2027-01-01T05:45:00"),
+        row("36****099", "JetX", "500", "2027-01-01T05:45:00"),
+        row("36****099", "JetX", 500, "yesterday"),
+        null,
+    ];
+    const wins = standing(rows, "day", now);
+    assert.deepEqual(wins.map((one) => [one.player, one.sum]), [["36****836", 176498.93], ["36****055", 128353], ["36****56", 90000]]);
+    const html = strip(wins, "day", "en");
+    assert.match(html, /Daily winners<small>January 1</);
+    assert.match(html, /176,498 <small>birr</);
+    assert.ok(!html.includes("36123456"));
+    assert.match(strip(wins, "month", "am"), /የወሩ አሸናፊዎች<small>ጃንዋሪ</);
+    assert.equal(when([...wins, { ...wins[0], at: Date.parse("2026-12-30T10:00:00Z") }], "month", "en"), "Dec 30 – Jan 1");
+    // The day before yesterday is not a daily list any more, and the month may be older.
+    assert.deepEqual(standing(rows, "day", now + 3 * 24 * HOUR), []);
+    assert.equal(standing(rows, "month", now + 20 * 24 * HOUR).length, 3);
+    for (const none of [null, [], "x", [{}]]) assert.deepEqual(standing(none, "day", now), []);
+    const bad = strip([{ ...wins[0], game: "<img src=x>", player: "<b>" }], "day", "en");
+    assert.ok(!/<img src=x|<b><b>/.test(bad));
+});
+
+test("the pictures of the winners are there, and the example says that it is one", () => {
+    for (const name of ["JetX", "Aviator", "Bingo Star", "Chicken Crash", "Cash Show", "Keno Express", "Hi-Lo", "JetX3", "PlinkoX", "Zeppelin", "Fortune Coins 2", "Multi Hot 5", "3 Roaring Bells", "777 Coins", "Fast Keno", "Keno", "Egyptian Legends", "Fruity Wilds", "Habesha Fortune 5"])
+        assert.ok(fs.existsSync("public" + gamePicture(name)), name);
+    for (const name of ["constructor", "New Game", ""]) assert.equal(gamePicture(name), undefined);
+    for (const place of ["day", "month"]) assert.match(strip(examples(place, Date.now()), place, "en", true), /<small>Example</);
+});
+
+test("the website script passes on only what the widget shows", () => {
+    const code = fs.readFileSync("resources/js/promo/redeem-code.js", "utf8");
+    const asks = [...code.matchAll(/fetch\('([^']+)'/g)].map((found) => found[1]);
+    assert.deepEqual(asks, ["/siteapi/Statistics/GetTopWinners?dateType="], "an address without a domain");
+    assert.ok(!/documentId/.test(code));
+    // Some website editors break other letters.
+    assert.match(code, /^[\x00-\x7f]*$/);
 });

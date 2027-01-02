@@ -31,7 +31,7 @@ import { DraftBar } from "./draft-bar";
 import { useQuery } from "./hooks";
 import { cardsOf, PageSettings, SectionSettings, useLocate } from "./inspector";
 import { ItemMenu, visual } from "./item-menu";
-import { PromoSection } from "./promo";
+import { PromoSection, WinnersSection } from "./promo";
 import { FeatureSection } from "./promo-features";
 import { PublishButton, standing, usePublish } from "./publish";
 import { Share } from "./share";
@@ -145,7 +145,7 @@ function AddSection({
 }) {
     const { base } = useStudio();
     const [tab, setTab] = useState<
-        "sections" | "designs" | "shared" | "promo" | "features" | "blocks"
+        "sections" | "designs" | "shared" | "promo" | "features" | "winners" | "blocks"
     >("sections");
     const [term, setTerm] = useState("");
     const mine = useChoices(tab === "shared" ? base + "modules?picker=1" : "", "shared sections");
@@ -166,6 +166,7 @@ function AddSection({
                         ["shared", "Shared sections"],
                         ["promo", "Promo code"],
                         ["features", "Features"],
+                        ["winners", "Winners"],
                         ["blocks", "Layout"],
                     ]}
                 />
@@ -185,6 +186,10 @@ function AddSection({
             ) : tab === "features" ? (
                 <FeatureSection
                     add={() => add({ id: crypto.randomUUID(), kind: "feature_widget" })}
+                />
+            ) : tab === "winners" ? (
+                <WinnersSection
+                    add={() => add({ id: crypto.randomUUID(), kind: "winners_widget" })}
                 />
             ) : tab === "blocks" ? (
                 <div className="k-tiles">

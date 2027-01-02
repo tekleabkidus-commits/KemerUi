@@ -56,6 +56,11 @@ jobs:
           ENGINES: chromium,webkit
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
         run: node --import ./tests/ci-report.mjs tests/site-links-browser.mjs
+      - name: Check the widget of the winners, in Chrome and in the engine of the iPhone
+        env:
+          ENGINES: chromium,webkit
+          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+        run: node --import ./tests/ci-report.mjs tests/winners-widget.mjs
       - name: Check the sliding games and the size of their box
         env:
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
