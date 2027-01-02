@@ -162,7 +162,7 @@ export const endings: Record<string, [string, string]> = {
         "The pop-up stops for this player. The widget keeps the code until its days end, so they can try once more.",
     ],
     deposit: [
-        "Your site asks for a deposit first. The player sees how much, in the pop-up and the widget.",
+        "Your site asks for a deposit first. The player sees that this bonus is for regular customers, in the pop-up and the widget.",
         "The code stays for them, and the pop-up opens again as often as your settings say.",
     ],
     expired: [

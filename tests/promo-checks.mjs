@@ -1060,6 +1060,8 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
             { text: "Deposit {amount} ETB to activate the Promo Code", result: "deposit" },
         ],
     });
+    // The brand can name the sum. The built-in words don't.
+    await kemer.words({ deposit: "መጀመሪያ {amount} ብር ዲፖዚት ያድርጉ።" });
     await enter(10000011);
     await widget.locator("[data-redeem]").click();
     await page.waitForFunction(() => window.sent.length === 1, null, { timeout: 15000 });
@@ -1153,6 +1155,11 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     await page.click(".tb--promo-form__cta input");
     await widget.getByText("300 ብር").waitFor({ timeout: 10000 });
     passed("a code that is typed in the website's own form gets the message too");
+    await kemer.words({ deposit: "" });
+    await page.goto(site);
+    await widget.getByText("ይህ ቦነስ ለቀመር ቋሚ ደንበኞች ብቻ ነው።").waitFor({ timeout: 15000 });
+    assert.doesNotMatch(await widget.locator(".res.deposit").innerText(), /\d/);
+    passed("with the built-in words the player doesn't learn the sum");
     assert.deepEqual(errors, []);
     await context.close();
     server.close();
