@@ -20,6 +20,7 @@ import { day, fromIsoDay, isoDay } from "../promo/time";
 import { addressProblem, fullAddress, isShort, tidy } from "../site-links";
 import { AddressField } from "./address";
 import { useStudio } from "./context";
+import { NumberField } from "./number-field";
 import type { Promo } from "./promo";
 import { TestButton, TestNote } from "./promo-tests";
 import { DesignOptions } from "./promo-designs";
@@ -522,8 +523,25 @@ export function Notices({
                         >
                             <option value="every_visit">Every time the website opens</option>
                             <option value="once">Once for each player</option>
+                            <option value="times">A number of times, then a pause</option>
                         </select>
                     </label>
+                    {one.popup === "times" && (
+                        <div className="k-promo-when">
+                            <NumberField
+                                label="Times for each visitor"
+                                value={one.times || 2}
+                                most={20}
+                                set={(times) => change({ times })}
+                            />
+                            <NumberField
+                                label="Hours until it opens as often again"
+                                value={one.hours || 12}
+                                most={168}
+                                set={(hours) => change({ hours })}
+                            />
+                        </div>
+                    )}
                     <div className="k-promo-when">
                         {date("from", "From, if you like")}
                         {date("to", "Until, if you like")}

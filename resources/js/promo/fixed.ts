@@ -36,11 +36,15 @@ export const fixed = {
     only: "በ{count} ውድድሮች ብቻ",
     only_title: "የሚሰራባቸው {count} ውድድሮች",
     close: "ዝጋ",
+    over: "ቦነሱ አልቋል",
+    over_all: "{count} ተጫዋቾች ተጠቅመውበታል",
+    had: "ይህን ቦነስ ወስደዋል",
 };
 export type Fixed = keyof typeof fixed;
 /** What each line is, for the person who edits it. */
 export const fixedNames: [string, [Fixed, string][]][] = [
     ["Features", [["know", "Above the name of the feature"], ["only", "When it counts only in some competitions. {count} turns into how many"], ["only_title", "Above the list of the competitions"], ["close", "Closes that list, for people who hear the page"]]],
+    ["After a code", [["over", "The code is over"], ["over_all", "The code is used up, second line. {count} turns into how many players it was for"], ["had", "This player has redeemed the code"]]],
     ["Gift box", [["bonus", "On the box that opens"]]],
     ["Countdown", [["ends", "Before the time left"], ["starts", "After the start of the next code"], ["days", "Days"], ["hours", "Hours"], ["minutes", "Minutes"], ["seconds", "Seconds"]]],
     ["Buttons and labels", [["copy", "Copy button"], ["copy_done", "Copy button, when it worked"], ["copy_hand", "Copy button, when it did not"], ["enter", "Button to the redeem page"], ["player", "Player ID"]]],

@@ -28,6 +28,10 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .pp-ticket .code::before{left:-11px}.pp-ticket .code::after{right:-11px}
 .acts{display:flex;gap:8px}
 .red{flex:1;display:grid;place-items:center;text-align:center;text-decoration:none;cursor:pointer;min-height:48px;border-radius:10px;background:var(--pb);color:var(--pbi);font:800 17px/1.2 "Noto Sans Ethiopic",sans-serif;padding:6px 10px}
+/* A code that is over, or that this player has had: the same card, and words in place of the button. */
+.shut{flex:1;display:grid;place-content:center;text-align:center;min-height:48px;border-radius:10px;background:#1b1f24;color:#fff;font:800 17px/1.25 "Noto Sans Ethiopic",sans-serif;padding:3px 10px}
+.shut small{display:block;font-size:13.5px;font-weight:700;color:#ffdf7a}
+.shutw .wcode{user-select:none;-webkit-user-select:none;text-decoration:line-through;text-decoration-thickness:2px}
 .cpy{flex:none;min-height:48px;padding:0 14px;border-radius:10px;border:2px solid var(--pb);color:inherit;font:800 15px/1.2 "Noto Sans Ethiopic",sans-serif}
 .cd{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .cd b{font:700 1.15em Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ph);margin-inline-start:4px;white-space:nowrap}

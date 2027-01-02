@@ -179,6 +179,7 @@ Route::withoutMiddleware('web')->prefix('embed/promo/{id}')->whereUuid('id')->gr
     });
     Route::post('player', [PromoDelivery::class, 'mine']);
     Route::post('redeemed', [PromoDelivery::class, 'redeemed']);
+    Route::post('tried', [PromoDelivery::class, 'tried']);
     Route::post('count', [PromoDelivery::class, 'count']);
 });
 Route::post('public/v1/forms/{id}/submissions', [Inbox::class, 'submit'])->whereUuid('id')->withoutMiddleware('web')->middleware('throttle:8,1,public-v1-forms-{id}-submissions-');

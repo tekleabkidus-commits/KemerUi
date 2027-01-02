@@ -5,7 +5,8 @@
 import "./fonts.css";
 import "./promo.css";
 import "./frame.css";
-import { arrowKey, deck, goTo, slides } from "./deck";
+import { arrowKey, deck, glide, goTo, slides } from "./deck";
+import { may, opened, type Opens } from "./opens";
 import { fills } from "./together";
 import { featureOfVisit } from "./visit";
 import { fit as fitted } from "./fit";
@@ -29,14 +30,17 @@ import {
 
 /** `test`: only a test player sees it, and it doesn't count. */
 type Live = Extract<View, { kind: "live" }> & { test?: boolean };
+type Over = Extract<View, { kind: "over" }>;
 type Bonus = Live | Own;
 /** An announcement or a wish, with its name in the address of the frame. */
-type Info = (Notice | Message) & { name: string };
+type Info = (Notice | Message) & { name: string; key?: string } & Opens;
 interface State {
     now: string;
     changes_at: string | null;
     /** The live codes for everyone, at most two. */
     views: Live[];
+    /** Codes for everyone that were over a short time ago. Only the widget gets them. */
+    over?: Over[];
     /** What shows without a code. */
     idle: View | Feature;
     empty: View;
@@ -53,6 +57,11 @@ interface State {
     done?: string[];
     /** The codes of both kinds that the website refused once for this player. */
     refused?: string[];
+    /** The live codes that this player redeemed a short time ago, and the personal ones. */
+    had?: string[];
+    /** The widget keeps what a player has redeemed. */
+    keeps?: boolean;
+    past?: (Own & { result: "ok" | "used" })[];
     /** Only a test player gets these. */
     tests?: string[];
 }
@@ -66,8 +75,11 @@ const first = JSON.parse(document.getElementById("data")!.textContent!) as State
     websites: string[];
     /** All the features, for the widget. It shows one of them without a code. */
     features?: (Feature & { id: string })[];
+    /** For a pop-up: how often it opens for one player. `never`: only the widget shows codes. */
+    opens?: Opens & { never: boolean };
 };
-const { infos, websites = [], features = [] } = first;
+const { websites = [], features = [] } = first;
+const times: Opens = first.opens || {};
 /** Where short links open. */
 let place = here(websites);
 setPlace(place);
@@ -97,6 +109,17 @@ let started = performance.now();
 let base = Date.parse(first.now);
 const now = () => base + performance.now() - started;
 
+/** The announcements of this pop-up. One that has opened often enough here waits. */
+const infos = first.infos.filter((one) => !one.key || may(null, one.key, one, now()));
+/** For this player the codes have opened the pop-up often enough. Once it is open, they stay. */
+function spent(open: Bonus[]): boolean {
+    if (kind === "widget" || tried.size || (told && visible)) return false;
+    if (first.opens?.never) return !open.some((one) => one.kind === "live" && one.test);
+    return !open.some(
+        (one) => (one.kind === "live" && one.test) || may(player, one.id, times, now()),
+    );
+}
+
 const top_ = window.top !== window ? window.top : null;
 const tell = (message: unknown) => parent !== window && parent.postMessage(message, "*");
 
@@ -116,7 +139,21 @@ function bonuses(): Bonus[] {
         if (stays && !list.some((other) => other.id === one.id))
             list.splice(Math.min(i, list.length), 0, one);
     });
-    return list;
+    return spent(list) ? [] : list;
+}
+
+/** What can't be redeemed any more, for the widget: what this player has had, and then the codes that are over. */
+function closed(): (Live | Over | NonNullable<State["past"]>[number])[] {
+    if (kind !== "widget") return [];
+    // Redeemed a moment ago, outside this frame. The server says so at its next answer.
+    const left = (one: Bonus) => !!state.keeps && gone.has(one.code.toLowerCase());
+    const had = (one: Bonus) => left(one) || (state.had || []).includes(one.id);
+    return [
+        ...(state.past || []),
+        ...(state.mine || []).filter(left).map((one) => ({ ...one, result: "used" as const })),
+        ...state.views.filter(had).map((one) => ({ ...one, had: true as const })),
+        ...(state.over || []),
+    ].filter((one, i, all) => ![...shown, ...all.slice(0, i)].some((other) => other.id === one.id));
 }
 
 /** The drawings of the features. `null`: they could not be loaded. */
@@ -145,6 +182,9 @@ function idle(show: Parameters<typeof widget>[1]): string {
 }
 
 let at = "";
+/** The next code or a wish, when it is a slide before the codes that are over. */
+let soon = false;
+let past: ReturnType<typeof closed> = [];
 let drawn = "";
 let holds = first.waits;
 const wide = matchMedia("(min-width: 640px)");
@@ -152,6 +192,8 @@ function draw() {
     if (holds) return;
     setFixed(state.words);
     shown = kind === "notice" ? [] : bonuses();
+    past = closed();
+    soon = !shown.length && !!past.length && ["soon", "holiday"].includes(state.idle.kind);
     const url = fullAddress(state.redeem.url, place.website);
     const link = url ? { ...state.redeem, url } : undefined;
     const show = (one?: Bonus) => {
@@ -176,13 +218,20 @@ function draw() {
         const more = shown.some((other) => other !== one && waits(other));
         return (kind === "popup" ? ownPopup : ownWidget)(one, show(one), more);
     });
+    const before = past.map((one) =>
+        one.kind === "own"
+            ? ownWidget(one, { now: now(), show_end: false, result: one.result }, false)
+            : widget(one, show()),
+    );
+    if (soon) before.unshift(widget(state.idle as View, show()));
     const land = wide.matches && shown.some((one) => one.kind === "own");
     // Compare without the countdown, so that a second tick does not draw again.
     const key = JSON.stringify([
         shown,
         shown.map((one) => [results.get(one.id), one.kind === "own" && over(one)]),
         [...deposits],
-        shown.length ? 0 : state.idle,
+        past,
+        shown.length || (past.length && !soon) ? 0 : state.idle,
         state.show_end,
         state.words,
         link,
@@ -191,19 +240,18 @@ function draw() {
     ]);
     if (key === drawn) return;
     drawn = key;
-    const all = [...said, ...parts];
+    const all = [...said, ...parts, ...before];
     const i = Math.max(0, names().indexOf(at));
     // An announcement by itself is only as tall as what is in it.
     const low = all.length === 1 && infos[0]?.kind === "notice";
     if (kind !== "widget")
         root.innerHTML = `<div class="pane${land ? " land" : ""}${low ? " low" : ""}">${deck("p", all, i, !!said.length)}</div>`;
-    else root.innerHTML = parts.length ? deck("w", parts, i) : idle(show());
+    else root.innerHTML = all.length ? deck("w", all, i) : idle(show());
     stop();
     stop =
-        (!parts.length &&
-            day?.play(root, () => document.hidden || root.hasAttribute("data-rest"))) ||
+        (!all.length && day?.play(root, () => document.hidden || root.hasAttribute("data-rest"))) ||
         (() => {});
-    filled(!parts.length && state.idle.kind === "feature" && day !== null);
+    filled(!all.length && state.idle.kind === "feature" && day !== null);
     const rail = root.querySelector<HTMLElement>(".rail");
     if (rail && i) goTo(rail, i, true);
     fit();
@@ -214,7 +262,12 @@ function draw() {
     see(at || names()[0]);
 }
 /** Every slide by its name: the ID of a code, or of an announcement. */
-const names = () => [...infos.map((one) => "info " + one.name), ...shown.map((one) => one.id)];
+const names = () => [
+    ...infos.map((one) => "info " + one.name),
+    ...shown.map((one) => one.id),
+    ...(soon ? ["soon"] : []),
+    ...past.map((one) => one.id),
+];
 /** The pop-up is as tall as an announcement needs. 0 is its usual height. */
 let asked = -1;
 function size(height: number) {
@@ -273,16 +326,42 @@ if (kind === "widget")
         root.toggleAttribute("data-rest", !all.at(-1)!.isIntersecting),
     ).observe(root);
 
-/** The website keeps in mind which parts this visitor has looked at. */
+/** The website keeps in mind which parts this visitor has looked at, and this frame how often. */
 const seen = new Set<string>();
 function see(name?: string) {
     look();
-    if (kind === "widget" || !name || seen.has(name)) return;
+    if (kind === "widget" || !name) return;
+    if (visible) note(name);
+    if (seen.has(name)) return;
     seen.add(name);
     tell({ kemer: "promo-seen", name: name.startsWith("info ") ? name.slice(5) : "" });
 }
+/** One more opening, of this announcement or of the codes together. */
+const noted = new Set<string>();
+function note(name: string) {
+    const info = name.startsWith("info ") && infos.find((one) => "info " + one.name === name);
+    if (info && info.key && !noted.has(name)) opened(null, info.key, info, now());
+    noted.add(name);
+    if (info) return;
+    for (const one of shown) {
+        const key = (player || "") + " " + one.id;
+        if (!noted.has(key) && !(one.kind === "live" && one.test))
+            opened(player, one.id, times, now());
+        noted.add(key);
+    }
+}
 slides(root, (i) => see((at = names()[i] || "")));
 wide.addEventListener("change", draw);
+
+if (kind === "widget")
+    glide(
+        root,
+        () =>
+            document.hidden ||
+            root.hasAttribute("data-rest") ||
+            !!waiting ||
+            [...results.values()].some((one) => !final(one.name)),
+    );
 
 const fit = () => kind === "widget" && fitted(root);
 addEventListener("resize", fit);
@@ -347,9 +426,9 @@ async function ask() {
         }
         const news = who && !personal && (next.own || next.views.length) && !fits(next);
         if (who && !next.mine && own && fits(next)) {
-            const { mine: codes, done, refused, changes_at } = own.state;
+            const { mine: codes, done, refused, had, past, changes_at } = own.state;
             const soon = [next.changes_at, changes_at].filter((time) => time !== null).sort()[0];
-            next = { ...next, mine: codes, done, refused, changes_at: soon ?? null };
+            next = { ...next, mine: codes, done, refused, had, past, changes_at: soon ?? null };
         }
         state = next;
         if (news) return void ask();
@@ -446,7 +525,7 @@ addEventListener("message", (event) => {
         }
         player = id;
         own = null;
-        state = { ...state, mine: [], done: [], refused: [] };
+        state = { ...state, mine: [], done: [], refused: [], had: [], past: [] };
         return void ask();
     }
     // The player has typed a code in the website's own form.
@@ -488,6 +567,7 @@ addEventListener("message", (event) => {
                 if (bonuses().some((one) => one.id === bonus.id)) byHand(bonus, true);
                 else say(bonus.id, null);
             });
+        if (player && bonus.kind === "live" && !bonus.test) heard(player, bonus.id, data.result);
         // The card already says how much, and stays so until another answer comes.
         if (data.result === "deposit") return say(bonus.id, null);
         deposits.delete(bonus.code.toLowerCase());
@@ -496,6 +576,18 @@ addEventListener("message", (event) => {
         say(bonus.id, name);
     }
 });
+
+/** What the website answered to our own button. The server ends a code that fails for too many players. */
+function heard(who: string, code: string, result: unknown) {
+    if (!["ok", "deposit", "fail", "expired"].includes(String(result))) return;
+    const body = new URLSearchParams({ player: who, code, result: String(result) });
+    void fetch(first.base + "/tried", {
+        method: "POST",
+        body,
+        credentials: "omit",
+        keepalive: true,
+    }).catch(() => {});
+}
 
 /** Copy the code, and open the website's own form for it. */
 function byHand(bonus: Bonus, follow: boolean) {
@@ -571,11 +663,18 @@ function ready() {
                 root.removeAttribute("data-rest");
             }
             look();
+            if (kind !== "widget") note(at || names()[0] || "");
         });
 }
 
-draw();
-ready();
+/** There is nothing to open for, for this player and now. */
+const nothing = () =>
+    kind !== "widget" && !infos.length && (kind === "notice" || !bonuses().length);
+if (!holds && nothing()) tell("kemer-promo-close");
+else {
+    draw();
+    ready();
+}
 // Announcements by themselves have nothing to ask for.
 if (kind !== "notice") plan();
 // The website did not say who is there. Then everybody's code shows.

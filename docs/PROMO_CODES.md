@@ -6,17 +6,24 @@ A promo code is entered once, with its amount, rule, design, start and end. From
 
 | Moment | Widget | Pop-up |
 | --- | --- | --- |
-| A code is live | Amount, code, rule, time left and Redeem | The same, once for each code or on every visit |
-| A player has a personal code | That code in its premium design | The same on every visit, until it is redeemed or has ended |
+| A code is live | Amount, code, rule, time left and Redeem | The same, twice for each player and twice again after 12 hours. Both numbers are settings |
+| A player has a personal code | That code in its premium design | The same, as often as a code for everyone, until it is redeemed or has ended |
+| A player has redeemed a code | The same card, without a button, for 24 hours | Nothing |
+| A code for everyone is over | The same card with “Bonus finished”, for 24 hours | Nothing |
 | A code is planned | Countdown to it. The code itself stays secret | Nothing |
 | A holiday | Its wish, with the countdown when a code is planned too | Nothing, or the wish when its holiday asks for one |
 | None of these | A feature of the website | Nothing |
+| The pop-up is off, under Settings › Pop-up and countdown | Everything as above | Announcements and holiday wishes only |
 | Promos are off | The wish of a holiday or a feature | Announcements only |
 | The features are off | The waiting message | Nothing |
 
 Two codes for everyone may show at the same time. The server refuses a third one, and the Studio offers the next free time. Times are typed in Ethiopian time (GMT+3), and the Ethiopian clock stands beside them.
 
-What shows together is **slides in one pop-up**: announcements first, then personal codes, then the codes for everyone. The player moves them with the arrows or with a swipe, and nothing moves by itself. Each part keeps its own rule for how often it opens, and "once" counts only when its slide was in view. One part alone has no arrows.
+What shows together is **slides in one pop-up**: announcements first, then personal codes, then the codes for everyone. The player moves them with the arrows or with a swipe, and in the pop-up nothing moves by itself. Each part keeps its own rule for how often it opens, and "once" counts only when its slide was in view. One part alone has no arrows. The **widget** has slides too: what can still be redeemed first, the newest code before the others, then the countdown or a wish when nothing can be redeemed, and then what was redeemed or is over. These move by themselves, and rest while somebody touches them, out of view, and for a visitor who asked for less motion.
+
+**How often** the pop-up opens is counted for each player account and each code, in the player's own browser (`promo/opens.ts`). A new code starts a new count, and so does another account on the same phone. The website script opens the pop-up by itself, on every page, so the builder's own rule for its pop-up isn't needed.
+
+**A code ends by itself** when the website refuses it for 1,000 different players one after the other. That number is a setting. Only presses on our own button count (`tried`), and only for codes for everyone. One player who gets the bonus, or is asked for a deposit first, starts the count again. Ten players with one network address count at most, and the address is kept as a keyed hash until the code is over. The list then says so, and switching the code on starts it anew. **For how many players** a code is starts with 20,000, a setting. The finished card says that number only when the code is used up: the website refused it for so many players, or the person who ended it chose “It's used up”. It also has to have worked for at least one player. Nothing is counted for it, because codes are also used without our button.
 
 ## Designs
 
@@ -96,7 +103,7 @@ The website answers in three ways, as it was seen with real codes on December 31
 | --- | --- | --- |
 | It worked | It is over, on every device | It goes away for that player, on every device |
 | It didn't work | It stays in the widget until it ends, and the pop-up doesn't open for it again. The list says **Not accepted** | It stays in the widget, and the pop-up doesn't open for it again |
-| A deposit first | It stays everywhere, and the pop-up opens at every visit until the bonus is taken. The list says **Needs a deposit** | It stays everywhere |
+| A deposit first | It stays everywhere, and the pop-up keeps opening as often as the settings say. The list says **Needs a deposit** | It stays everywhere |
 
 After "a deposit first" the card says how much to deposit, with a button that presses the website's own way to its deposit page, and the redeem button to try again. The website closes its form and can leave the player on another page, so the script takes the player back to the page with the promo and brings the widget into view. The browser keeps the sum for that player until another answer comes. The server gets only the word `deposit` and no sum, so that nobody can show a false one to another player. When the page has no link or button to a deposit, only the redeem button shows.
 

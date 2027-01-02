@@ -22,6 +22,9 @@ final class PromoDelivery
     /** Reports in an hour about codes that are not there. */
     private const WRONG = 20;
 
+    /** So many players with one network address count when a code is refused. Players of a mobile network share one. */
+    private const PLACE = 10;
+
     private static function brand(string $id): object
     {
         $brand = DB::table('brands')->whereId($id)->whereNull('archived_at')->first(['id', 'origins']);
@@ -55,12 +58,34 @@ final class PromoDelivery
             'ends_at' => CarbonImmutable::parse($c->ends_at)->utc()->format('Y-m-d\TH:i:s\Z'), 'design' => self::design($brand, $doc, $c->design)];
     }
 
+    /**
+     * The codes for everyone that were over a short time ago, at most two. The
+     * widget keeps them that long, and the pop-up doesn't. A code that was a test only never comes here.
+     *
+     * @return list<array{0: array, 1: CarbonImmutable}> what the widget shows, and until when
+     */
+    private static function finished(string $brand, object $doc, CarbonImmutable $now): array
+    {
+        $hours = $doc->settings->finished_hours;
+        if (! $doc->enabled || ! $hours) {
+            return [];
+        }
+        $since = $now->subHours($hours);
+        $end = 'case when enabled then ends_at when finished_at is not null then least(finished_at, ends_at) end';
+        $codes = DB::table('promo_codes')->whereBrand($brand)->where('shows_end', true)->where('starts_at', '<=', $now)
+            ->whereRaw("$end > ? and $end <= ?", [$since, $now])->orderByRaw("$end desc")->orderBy('id')->limit(2)->get(['*', DB::raw("$end as over_at")])->all();
+        // Used up, and it had worked: only then is the number of its players said.
+        $worked = $codes ? DB::table('promo_redeemed')->whereIn('code', array_column($codes, 'id'))->whereResult('ok')->distinct()->pluck('code')->all() : [];
+
+        return array_map(fn ($c) => [['kind' => 'over', 'taken' => ! $c->enabled && $c->used_up && in_array($c->id, $worked, true) ? $c->places : null] + self::code($brand, $doc, $c), CarbonImmutable::parse($c->over_at)->addHours($hours)], $codes);
+    }
+
     /** @return array{0: array, 1: list<object>} what shows at this moment, and the live codes, at most two */
     public static function now(string $brand, object $doc, ?CarbonImmutable $now = null): array
     {
         $now ??= CarbonImmutable::now();
         $codes = fn () => DB::table('promo_codes')->whereBrand($brand)->whereEnabled(true);
-        $live = $doc->enabled ? $codes()->where('starts_at', '<=', $now)->where('ends_at', '>', $now)->orderBy('ends_at')->orderBy('id')->limit(2)->get()->all() : [];
+        $live = $doc->enabled ? $codes()->where('starts_at', '<=', $now)->where('ends_at', '>', $now)->orderByDesc('starts_at')->orderBy('ends_at')->orderBy('id')->limit(2)->get()->all() : [];
         $next = $doc->enabled ? $codes()->where('starts_at', '>', $now)->orderBy('starts_at')->first(['starts_at', 'design', 'amount']) : null;
         $time = fn ($value) => CarbonImmutable::parse($value)->utc();
         $changes = array_map(fn ($c) => $time($c->ends_at), $live);
@@ -81,6 +106,8 @@ final class PromoDelivery
                 $changes[] = $from;
             }
         }
+        $finished = self::finished($brand, $doc, $now);
+        array_push($changes, ...array_column($finished, 1));
         $iso = fn ($value) => $value->utc()->format('Y-m-d\TH:i:s\Z');
         $empty = ['kind' => 'empty', 'title' => $doc->messages->empty, 'line' => $doc->messages->empty_line, 'design' => self::design($brand, $doc, $doc->messages->design)];
         // What shows when no code is live, and to a player who has redeemed every live code.
@@ -98,7 +125,7 @@ final class PromoDelivery
         }
         $views = array_map(fn ($c) => self::code($brand, $doc, $c), $live);
 
-        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand), 'mark' => self::mark($brand),
+        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'over' => array_column($finished, 0), 'keeps' => $doc->settings->redeemed_hours > 0, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand), 'mark' => self::mark($brand),
             'words' => $doc->words ?? null, 'show_end' => $doc->settings->show_end, 'redeem' => ['mode' => $doc->redeem->mode, 'url' => $doc->redeem->url, 'open' => $doc->redeem->open]], $live];
     }
 
@@ -120,6 +147,12 @@ final class PromoDelivery
     {
         // The website refused a code once: its player can still try it again in the widget. One that needs a deposit first is still open.
         return DB::table('promo_players')->whereBrand($brand)->whereIn('state', ['wait', 'fail', 'deposit'])->where('ends_at', '>', now())->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()));
+    }
+
+    /** The personal codes that their players have redeemed in these hours. */
+    private static function redeemedBy(string $brand, int $hours)
+    {
+        return DB::table('promo_players')->whereBrand($brand)->whereIn('state', ['ok', 'used'])->where('redeemed_at', '>', now()->subHours($hours));
     }
 
     /** Who asks: a kind of browser at a network address, and that address. */
@@ -184,15 +217,22 @@ final class PromoDelivery
         [$state, $live] = self::now($id, $doc);
         $saved = PromoPersonal::of($id);
         // Most players have nothing of their own here. They all get this one answer, without the database.
-        PromoKept::players($r, $id, $brand->origins, fn () => self::guard(response()->json($state + ['mine' => [], 'done' => [], 'refused' => []]))->header('Vary', 'Origin'),
+        PromoKept::players($r, $id, $brand->origins, fn () => self::guard(response()->json($state + ['mine' => [], 'done' => [], 'refused' => [], 'had' => [], 'past' => []]))->header('Vary', 'Origin'),
             fn () => self::known($id, $saved, array_column($live, 'id')));
         $words = PromoPersonal::words($saved);
         $iso = fn ($value) => CarbonImmutable::parse($value)->utc()->format('Y-m-d\TH:i:s\Z');
         $rows = $saved->enabled ? self::own($id)->wherePlayer($player)->orderBy('ends_at')->orderBy('place')->limit(10)->get() : collect();
-        $state['mine'] = $rows->map(fn ($c) => ['kind' => 'own', 'id' => $c->id, 'player' => $c->player, 'code' => $c->code, 'amount' => $c->amount, 'design' => $c->design,
-            'words' => $words[$c->design], 'message' => $c->message, 'rule' => $c->rule, 'ends_at' => $iso($c->ends_at)])->all();
-        $said = $live ? DB::table('promo_redeemed')->wherePlayer($player)->whereIn('code', array_column($live, 'id'))->get(['code', 'result']) : collect();
+        $card = fn ($c) => ['kind' => 'own', 'id' => $c->id, 'player' => $c->player, 'code' => $c->code, 'amount' => $c->amount, 'design' => $c->design,
+            'words' => $words[$c->design], 'message' => $c->message, 'rule' => $c->rule, 'ends_at' => $iso($c->ends_at)];
+        $state['mine'] = $rows->map($card)->all();
+        $said = $live ? DB::table('promo_redeemed')->wherePlayer($player)->whereIn('code', array_column($live, 'id'))->get(['code', 'result', 'created_at']) : collect();
         $state['done'] = $said->whereNotIn('result', ['fail', 'deposit'])->pluck('code')->all();
+        // What this player has redeemed stays in the widget for some hours, behind what can still be redeemed.
+        $hours = $doc->settings->redeemed_hours;
+        $had = $said->whereIn('result', ['ok', 'used'])->filter(fn ($one) => now()->lt(CarbonImmutable::parse($one->created_at)->addHours($hours)));
+        $state['had'] = $had->pluck('code')->all();
+        $past = $saved->enabled && $hours ? self::redeemedBy($id, $hours)->wherePlayer($player)->orderByDesc('redeemed_at')->limit(5)->get() : collect();
+        $state['past'] = $past->map(fn ($c) => $card($c) + ['result' => $c->state])->all();
         // The website refused these once. The widget still shows them, and the pop-up doesn't open for them again.
         $state['refused'] = [...$rows->where('state', 'fail')->pluck('id'), ...$said->where('result', 'fail')->pluck('code')];
         $next = $saved->enabled ? DB::table('promo_players')->whereBrand($id)->wherePlayer($player)->whereState('wait')->where('starts_at', '>', now())->min('starts_at') : null;
@@ -206,7 +246,7 @@ final class PromoDelivery
             $state['tests'] = array_column($codes, 'code');
             $state['test_notices'] = array_map(PromoTests::name(...), array_values(array_intersect_key($tests, array_column($doc->notices, null, 'id'))));
         }
-        $times = array_filter([$state['changes_at'], ...array_map(fn ($one) => $iso($one->until), array_values($tests)), $next ? $iso($next) : null, ...array_column($state['mine'], 'ends_at')]);
+        $times = array_filter([$state['changes_at'], ...$had->pluck('created_at')->merge($past->pluck('redeemed_at'))->map(fn ($at) => $iso(CarbonImmutable::parse($at)->addHours($hours)))->all(), ...array_map(fn ($one) => $iso($one->until), array_values($tests)), $next ? $iso($next) : null, ...array_column($state['mine'], 'ends_at')]);
         $state['changes_at'] = $times ? min($times) : null;
 
         return self::open($r, $brand, response()->json($state));
@@ -217,7 +257,7 @@ final class PromoDelivery
     {
         $own = fn () => DB::table('promo_players')->whereBrand($brand)->whereIn('state', ['wait', 'fail', 'deposit'])->where('ends_at', '>', now())->distinct()->pluck('player')->all();
 
-        return [...$saved->enabled ? $own() : [], ...$live ? DB::table('promo_redeemed')->whereIn('code', $live)->distinct()->pluck('player')->all() : [], ...$saved->testers];
+        return [...$saved->enabled ? [...$own(), ...self::redeemedBy($brand, 24)->distinct()->pluck('player')->all()] : [], ...$live ? DB::table('promo_redeemed')->whereIn('code', $live)->distinct()->pluck('player')->all() : [], ...$saved->testers];
     }
 
     /**
@@ -256,7 +296,7 @@ final class PromoDelivery
         $known = $own()->exists();
         // A code belongs to whoever redeems it first. That another player's try failed says nothing about its owner.
         $open = in_array($result, ['fail', 'deposit'], true);
-        $own()->when($open, fn ($q) => $q->wherePlayer($player))->whereIn('state', in_array($result, ['ok', 'deposit'], true) ? ['wait', 'fail', 'deposit'] : ['wait', 'deposit'])->update(['state' => $result === 'expired' ? 'end' : $result]);
+        $own()->when($open, fn ($q) => $q->wherePlayer($player))->whereIn('state', in_array($result, ['ok', 'deposit'], true) ? ['wait', 'fail', 'deposit'] : ['wait', 'deposit'])->update(['state' => $result === 'expired' ? 'end' : $result, 'redeemed_at' => in_array($result, ['ok', 'used'], true) ? now() : null]);
         // The answer can come a moment after the end of the code.
         $live = DB::table('promo_codes')->whereBrand($id)->whereRaw('lower(code) = ?', [$key])->where('starts_at', '<=', now())->where('ends_at', '>', now()->subHour())->pluck('id');
         foreach ($live as $one) {
@@ -272,6 +312,47 @@ final class PromoDelivery
 
         // The same answer for every code, so that nobody learns which ones are real.
         return self::open($r, $brand, response()->noContent());
+    }
+
+    /**
+     * What the website answered to a press on our own Redeem button, from the
+     * frame that holds the button. A code that somebody types into the
+     * website's own form never comes here. When the website refuses a code for
+     * everyone for so many different players one after the other, the code is
+     * over. One player for whom it works, or who has to deposit first, shows
+     * that the code is good, and the row starts again. A player counts once,
+     * and one network address counts for a few players only, so nobody can end
+     * a code alone. The address is kept as a keyed hash until the code is over.
+     */
+    public function tried(Request $r, string $id)
+    {
+        $brand = self::brand($id);
+        abort_unless(in_array($r->header('Origin'), [null, $r->getSchemeAndHttpHost()], true), 403);
+        $player = self::player($r, $brand);
+        $code = $r->request->get('code');
+        $result = $r->request->get('result');
+        abort_unless(is_string($code) && Str::isUuid($code) && in_array($result, ['ok', 'deposit', 'fail', 'expired'], true), 422);
+        $most = Promo::of($id)->document->settings->finish_after;
+        $live = fn () => DB::table('promo_codes')->whereBrand($id)->whereId($code)->whereEnabled(true)->where('starts_at', '<=', now())->where('ends_at', '>', now());
+        if (! $most || in_array($player, PromoPersonal::of($id)->testers, true) || ! $live()->exists()) {
+            return self::guard(response()->noContent());
+        }
+        $refused = fn () => DB::table('promo_refused')->whereCode($code);
+        if (in_array($result, ['ok', 'deposit'], true)) {
+            $refused()->delete();
+
+            return self::guard(response()->noContent());
+        }
+        $place = hash_hmac('sha256', $code.' '.self::phone($r)[1], config('app.key'));
+        if ($refused()->where('place', $place)->count() < self::PLACE && $refused()->insertOrIgnore(['code' => $code, 'player' => $player, 'place' => $place, 'created_at' => now()]) && ($count = $refused()->count()) >= $most
+            && $live()->update(['enabled' => false, 'finished_at' => now(), 'refused' => $count, 'used_up' => true, 'version' => DB::raw('version + 1')])) {
+            Scope::audit($id, 'promo.code_finished', $code);
+            PromoKept::forget($id);
+        }
+        // Nothing about a code that is over has to stay.
+        DB::table('promo_refused')->whereIn('code', DB::table('promo_codes')->whereBrand($id)->where(fn ($q) => $q->where('enabled', false)->orWhere('ends_at', '<=', now()))->select('id'))->delete();
+
+        return self::guard(response()->noContent());
     }
 
     /**
@@ -318,7 +399,13 @@ final class PromoDelivery
     {
         return ['kind' => 'notice', 'image' => self::picture($brand, $one->image), 'design' => $one->picture ? self::design($brand, $doc, $one->picture) : null,
             'note' => $one->note, 'background' => $one->background,
-            'button' => $one->has_button && $one->url !== '' ? ['text' => $one->button, 'url' => $one->url] : null, 'popup' => $one->popup];
+            'button' => $one->has_button && $one->url !== '' ? ['text' => $one->button, 'url' => $one->url] : null, 'popup' => $one->popup] + ($one->popup === 'times' ? ['times' => $one->times ?? 2, 'hours' => $one->hours ?? 12] : []);
+    }
+
+    /** Players see a changed notice again, so its name changes with it. */
+    private static function name(string $name, array $notice): string
+    {
+        return 'n'.substr(hash('sha256', json_encode([$name, $notice])), 0, 16);
     }
 
     /** The messages that are on now, by their name in the address: announcements, then the wishes of a holiday. */
@@ -351,10 +438,9 @@ final class PromoDelivery
         [$state, $live] = self::now($id, $doc);
         $popups = [];
         foreach (self::notices($id, $doc) as $name => $notice) {
-            // Players see a changed notice again.
-            $popups[] = ['id' => 'n'.substr(hash('sha256', json_encode([$name, $notice])), 0, 16), 'once' => $notice['popup'] === 'once', 'page' => "/notice/$name", 'info' => $name];
+            $popups[] = ['id' => self::name($name, $notice), 'once' => $notice['popup'] === 'once', 'page' => "/notice/$name", 'info' => $name];
         }
-        if ($live) {
+        if ($live && $doc->settings->popup !== 'never') {
             // One pop-up for both. It opens again when a second code joins the first.
             $newest = array_reduce($live, fn ($a, $b) => $a && $a->starts_at >= $b->starts_at ? $a : $b);
             $popups[] = ['id' => $newest->id, 'once' => $doc->settings->popup === 'new_code', 'page' => '/popup', 'codes' => array_column($live, 'id')];
@@ -409,14 +495,25 @@ final class PromoDelivery
         }
         $state['infos'] = [];
         foreach (array_intersect(array_unique($names), array_map(strval(...), array_keys($on))) as $one) {
-            $state['infos'][] = ['name' => $one] + $on[$one];
+            $state['infos'][] = ['name' => $one] + $on[$one] + ['key' => self::name($one, $on[$one])];
         }
         // Only an address that names messages of now, in their order, is worth keeping.
         $r->attributes->set('promo_infos', $names === array_values(array_intersect(array_map(strval(...), array_keys($on)), $names))
             && ($name !== '' || implode(',', $names) === (string) $r->query('info')));
         // A pop-up with nothing to show never opens.
         abort_if($kind === 'notice' && ! $state['infos'], 410);
-        abort_if($kind === 'popup' && ! $state['views'] && ! $state['infos'], 410);
+        $never = $doc->settings->popup === 'never';
+        abort_if($kind === 'popup' && ($never || ! $state['views']) && ! $state['infos'], 410);
+        if ($kind !== 'widget') {
+            // A pop-up never shows a code that is over. How often it opens for one player, the frame knows: the website's script can be an old one.
+            $state['over'] = [];
+            $state['views'] = $never ? [] : $state['views'];
+            $state['opens'] = ['never' => $never] + match ($doc->settings->popup) {
+                'times' => ['times' => $doc->settings->popup_times, 'hours' => $doc->settings->popup_hours],
+                'new_code' => ['times' => 1, 'hours' => null],
+                default => [],
+            };
+        }
         // This one waits until the website says which player is there.
         $state['waits'] = $kind === 'own';
         // Short links open on the one of these that the player is on.
@@ -443,7 +540,7 @@ final class PromoDelivery
         // A page that is kept for everybody needs the time of its next change, also when that is the one of the promo widget.
         return self::page($brand, 'feature', ['now' => $state['now'], 'changes_at' => $state['changes_at'],
             'features' => Promo::features($doc), 'words' => $doc->words ?? null, 'websites' => $brand->origins,
-            'base' => "/embed/promo/$id", 'filled' => $state['view']['kind'] === 'feature']);
+            'base' => "/embed/promo/$id", 'filled' => $state['view']['kind'] === 'feature' && ! $state['over']]);
     }
 
     /**
