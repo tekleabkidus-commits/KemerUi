@@ -14,6 +14,14 @@ export function bundledIcon(key: string) {
     return Object.hasOwn(icons, key) ? icons[key] : undefined;
 }
 
+/** The page of the game that a card shows: by its drawing, or by its name below a picture of its own. */
+export function gamePage(key?: string, name?: string): string | undefined {
+    const icon = key ? bundledIcon(key) : undefined;
+    if (typeof icon === "object" && icon.link) return icon.link;
+    const said = name?.trim().toLowerCase();
+    return said ? defaultGames.find((game) => game.name.toLowerCase() === said)?.link : undefined;
+}
+
 export const glyphKeys = Object.keys(icons).filter(
     (key) => typeof icons[key] === "string",
 );

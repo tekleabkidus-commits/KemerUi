@@ -16,7 +16,7 @@ import {
     hasPresentation,
     presentation,
 } from "./design-renderer";
-import { bundledIcon, type IconImage } from "./bundled-icons";
+import { bundledIcon, gamePage, type IconImage } from "./bundled-icons";
 import { moduleMotion, ownLook } from "./design-options";
 import { Contact } from "./form";
 import { word } from "./words";
@@ -650,7 +650,7 @@ function Block({ n, ctx }: Data) {
         title?: ReactNode,
         treatment = "primary",
         role: string | null = "button",
-        // The picture of a game knows the page of that game.
+        // The page of the game that the card shows.
         game?: string,
     ) => {
         const typography = role ? fonts[role] : undefined;
@@ -663,8 +663,7 @@ function Block({ n, ctx }: Data) {
             );
         let url = a?.payload?.url;
         // Cards that were saved with the front page, before games had links of their own.
-        const own = game && isFront(url, s.websites) ? bundledIcon(game) : undefined;
-        if (typeof own === "object" && own.link) url = own.link;
+        if (game && isFront(url, s.websites)) url = game;
         const short = isShort(url);
         let href = isNothing(url) ? null : fullAddress(url, ctx.place.website);
         if (a?.type === "telegram" && a.payload.username)
@@ -1322,7 +1321,7 @@ function Block({ n, ctx }: Data) {
                                                     ? "primary"
                                                     : "soft",
                                                 undefined,
-                                                x.icon?.key,
+                                                gamePage(x.icon?.key, l(x.label)),
                                             )
                                         }
                                     />
@@ -1356,7 +1355,7 @@ function Block({ n, ctx }: Data) {
                                 </>,
                                 x.highlight ? "primary" : "soft",
                                 undefined,
-                                x.icon?.key,
+                                gamePage(x.icon?.key, l(x.label)),
                             ),
                         )}
                     </nav>
@@ -1516,7 +1515,7 @@ function Block({ n, ctx }: Data) {
                                     l(x.provider) !== l(x.title) && (
                                         <span {...fonts.provider}>{l(x.provider)}</span>
                                     )}
-                                {link(x.action, l(x.title), "soft", "title", x.game_picture) || (
+                                {link(x.action, l(x.title), "soft", "title", gamePage(x.game_picture, l(x.title))) || (
                                     <span {...fonts.title}>
                                         {l(x.title)} ·{" "}
                                         {t("Unavailable")}
