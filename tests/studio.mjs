@@ -85,7 +85,9 @@ test("one link can fill every button that has none, and leaves chosen links alon
     );
     const shared = fillLinks(page, { id: "deposit" }, true);
     assert.ok(JSON.stringify(shared).includes('"deposit"'));
-    assert.ok(shared.nodes.every((n) => !n.actions?.length));
+    // The games came with their own links. Nothing else got one.
+    assert.deepEqual(shared.nodes.map((n) => n.actions), page.nodes.map((n) => n.actions));
+    assert.deepEqual(own.nodes[0], page.nodes[0]);
 });
 
 test("a problem names the section and the field in plain words", () => {
