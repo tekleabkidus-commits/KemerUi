@@ -8,6 +8,7 @@ import {
     checkPlayer,
     checkPopup,
     checkRedeem,
+    checkSafety,
     checkWidget,
 } from "./promo-checks.mjs";
 import {
@@ -42,6 +43,7 @@ await run("promo-site", async (passed, picture) => {
         "http://localhost:8595",
         "http://localhost:8596",
         "http://localhost:8597",
+        "http://localhost:8598",
     ];
     for (const website of websites) {
         await page.getByLabel("Website address").fill(website);
@@ -106,6 +108,7 @@ await run("promo-site", async (passed, picture) => {
             amount: 100,
             design,
             rule: "r1",
+            enabled: true,
         });
         assert.equal(result.status, 200, JSON.stringify(result.data));
     };
@@ -136,6 +139,13 @@ await run("promo-site", async (passed, picture) => {
     kemer.more = (text) => add([[text, Date.now() - 60000, Date.now() + HOUR]]);
     /** Settings of the pop-up and the widget, without another code. */
     kemer.rules = (next) => change((doc) => Object.assign(doc.settings, next));
+    kemer.code = async (text) => (await promo()).codes.find((one) => one.code === text);
+    /** The button that takes everything off, and the one that brings it back. */
+    kemer.halt = async (stop) =>
+        assert.equal(
+            (await request(page, api + "promo/stop", stop ? "POST" : "DELETE")).status,
+            200,
+        );
     /** Switch a live code off, as a person does, and say that it is finished. */
     kemer.stop = async (text) => {
         await page.reload();
@@ -212,4 +222,5 @@ await run("promo-site", async (passed, picture) => {
     await checkDeposit({ ...checks, port: 8595 });
     await checkSite({ ...checks, port: 8596 });
     await checkKick({ ...checks, port: 8597 });
+    await checkSafety({ ...checks, port: 8598 });
 });

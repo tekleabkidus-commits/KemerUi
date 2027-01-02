@@ -567,7 +567,6 @@ addEventListener("message", (event) => {
                 if (bonuses().some((one) => one.id === bonus.id)) byHand(bonus, true);
                 else say(bonus.id, null);
             });
-        if (player && bonus.kind === "live" && !bonus.test) heard(player, bonus.id, data.result);
         // The card already says how much, and stays so until another answer comes.
         if (data.result === "deposit") return say(bonus.id, null);
         deposits.delete(bonus.code.toLowerCase());
@@ -577,10 +576,14 @@ addEventListener("message", (event) => {
     }
 });
 
-/** What the website answered to our own button. The server ends a code that fails for too many players. */
-function heard(who: string, code: string, result: unknown) {
-    if (!["ok", "deposit", "fail", "expired"].includes(String(result))) return;
-    const body = new URLSearchParams({ player: who, code, result: String(result) });
+/**
+ * This player has pressed our own button. The server stops a code that the
+ * website refuses for too many players, and counts only answers to this button.
+ * The website often closes this frame before it answers, so the press is told
+ * now, and the answer comes from the script on the website.
+ */
+function press(who: string, code: string) {
+    const body = new URLSearchParams({ player: who, code, result: "press" });
     void fetch(first.base + "/tried", {
         method: "POST",
         body,
@@ -622,6 +625,7 @@ root.addEventListener("click", (event) => {
     event.preventDefault();
     if (waiting) return;
     tried.add(bonus.id);
+    if (player && bonus.kind === "live" && !bonus.test) press(player, bonus.id);
     const id = crypto.randomUUID();
     copy(bonus.code);
     waiting = {

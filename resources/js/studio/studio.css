@@ -554,7 +554,13 @@ body {
         display: block;
     }
     button.k-row:hover {
-        background: linear-gradient(90deg, transparent, var(--hover) 4%, var(--hover) 96%, transparent);
+        background: linear-gradient(
+            90deg,
+            transparent,
+            var(--hover) 4%,
+            var(--hover) 96%,
+            transparent
+        );
     }
     .k-card {
         display: grid;
@@ -635,10 +641,8 @@ body {
         font-weight: 530;
         min-width: 0;
     }
-    .k-form label:has(> input:is([type="checkbox"], [type="radio"])):not(
-            .k-toggle,
-            .k-starters label
-        ) {
+    .k-form
+        label:has(> input:is([type="checkbox"], [type="radio"])):not(.k-toggle, .k-starters label) {
         display: flex;
         align-items: flex-start;
         gap: 9px;
@@ -648,7 +652,15 @@ body {
         display: block;
         font-weight: 400;
     }
-    .k-form input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="search"], .k-code *),
+    .k-form
+        input:not(
+            [type="checkbox"],
+            [type="radio"],
+            [type="color"],
+            [type="range"],
+            [type="search"],
+            .k-code *
+        ),
     .k-form select,
     .k-form textarea,
     .k-choice input {
@@ -1454,7 +1466,9 @@ body {
         border: 1px solid var(--edge-strong);
         border-radius: 6px;
         background: var(--card);
-        font: 500 11.5px/1.6 "Geist Variable", system-ui;
+        font:
+            500 11.5px/1.6 "Geist Variable",
+            system-ui;
         white-space: nowrap;
     }
     .k-side-places {
@@ -1652,7 +1666,10 @@ body {
     }
     .k-promo-now strong {
         display: block;
-        font: 800 25px/1.3 Sora, system-ui, sans-serif;
+        font:
+            800 25px/1.3 Sora,
+            system-ui,
+            sans-serif;
         overflow-wrap: anywhere;
     }
     .k-promo-now .on {
@@ -1683,7 +1700,10 @@ body {
         color: var(--ink);
     }
     .k-promo-list article strong {
-        font: 700 17px/1.4 Sora, system-ui, sans-serif;
+        font:
+            700 17px/1.4 Sora,
+            system-ui,
+            sans-serif;
         overflow-wrap: anywhere;
     }
     .k-promo-list article small {
@@ -2021,7 +2041,10 @@ body {
     .k-note-text {
         min-height: 190px;
         padding: 14px;
-        font: 500 17px/1.55 "Noto Sans Ethiopic", system-ui, sans-serif;
+        font:
+            500 17px/1.55 "Noto Sans Ethiopic",
+            system-ui,
+            sans-serif;
         overflow-wrap: anywhere;
     }
     .k-note-text:focus {
@@ -2099,7 +2122,10 @@ body {
         vertical-align: top;
     }
     .k-players td strong {
-        font: 700 15px/1.4 Sora, system-ui, sans-serif;
+        font:
+            700 15px/1.4 Sora,
+            system-ui,
+            sans-serif;
         overflow-wrap: anywhere;
     }
     .k-players td > span:not(.k-pill) {
@@ -2154,6 +2180,22 @@ body {
         .k-failing .k-btn {
             grid-column: 1 / -1;
         }
+    }
+    .k-waiting article {
+        border-color: var(--amber);
+        background: var(--amber-soft);
+    }
+    .k-waiting svg {
+        color: var(--amber);
+    }
+    .k-failing .k-btn svg {
+        color: inherit;
+    }
+    .k-promo-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 18px;
     }
     .k-promo small.k-test {
         color: var(--amber);
@@ -2640,7 +2682,9 @@ body {
         margin: auto;
         background: #fff;
         border-radius: 14px;
-        box-shadow: 0 1px 2px #1115120f, 0 18px 50px #1115121f;
+        box-shadow:
+            0 1px 2px #1115120f,
+            0 18px 50px #1115121f;
         transition: width 0.25s ease;
     }
     .k-rendered {
@@ -2679,7 +2723,9 @@ body {
         border-radius: 50%;
         background: var(--green);
         color: #fff;
-        box-shadow: 0 0 0 4px #fff, var(--shadow);
+        box-shadow:
+            0 0 0 4px #fff,
+            var(--shadow);
     }
     .k-workspace > .k-inspector {
         padding: 18px 18px 60px;
@@ -2865,7 +2911,11 @@ body {
         field-sizing: content;
         background: none;
         color: #c9f5da;
-        font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace;
+        font:
+            13px/1.55 ui-monospace,
+            "SF Mono",
+            Menlo,
+            monospace;
     }
     .k-code .k-btn.primary {
         background: #b8f26b;
@@ -2969,7 +3019,9 @@ body {
     }
     .k-viewer-stage iframe[data-device] {
         border-radius: 26px;
-        box-shadow: 0 0 0 9px var(--ink), var(--shadow);
+        box-shadow:
+            0 0 0 9px var(--ink),
+            var(--shadow);
     }
     .k-versions {
         display: grid;
@@ -3436,12 +3488,26 @@ body {
     height: auto;
 }
 .k-rendered [data-sizing="picture_width"] .kd-nav-stage,
-.k-rendered [data-sizing="picture_height"]
-    :is(.kd-nav-stage, .banner > img, .tile > img, .gallery-frame img, .promotion > img, .kd-promo-visual, .prize-summary > img, li > img, video),
-.k-rendered [data-sizing="icons"]
+.k-rendered
+    [data-sizing="picture_height"]
+    :is(
+        .kd-nav-stage,
+        .banner > img,
+        .tile > img,
+        .gallery-frame img,
+        .promotion > img,
+        .kd-promo-visual,
+        .prize-summary > img,
+        li > img,
+        video
+    ),
+.k-rendered
+    [data-sizing="icons"]
     :is(.symbol, .kd-action-art, .pa-visual, .co-emblem, .so-emblem, .st-kmark, .kb-custom-icon),
 .k-rendered [data-sizing="name"] .kd-nav-label,
-.k-rendered [data-sizing="gap"] :is(.kd-rail-item, .tile, .collection > *, .cms-slides > *, .row > *),
+.k-rendered
+    [data-sizing="gap"]
+    :is(.kd-rail-item, .tile, .collection > *, .cms-slides > *, .row > *),
 .k-rendered [data-sizing="card_width"] :is(.kd-rail-item, .tile, .cms-slides > *, ol > li) {
     outline: 2px solid #2fd58a;
     outline-offset: 0;

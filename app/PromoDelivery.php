@@ -22,6 +22,9 @@ final class PromoDelivery
     /** Reports in an hour about codes that are not there. */
     private const WRONG = 20;
 
+    /** Minutes in which the website answers a press on our button. */
+    private const WAIT = 10;
+
     /** So many players with one network address count when a code is refused. Players of a mobile network share one. */
     private const PLACE = 10;
 
@@ -67,7 +70,7 @@ final class PromoDelivery
     private static function finished(string $brand, object $doc, CarbonImmutable $now): array
     {
         $hours = $doc->settings->finished_hours;
-        if (! $doc->enabled || ! $hours) {
+        if (! $doc->enabled || ! $hours || self::halted($brand)) {
             return [];
         }
         $since = $now->subHours($hours);
@@ -85,7 +88,8 @@ final class PromoDelivery
     {
         $now ??= CarbonImmutable::now();
         $codes = fn () => DB::table('promo_codes')->whereBrand($brand)->whereEnabled(true);
-        $live = $doc->enabled ? $codes()->where('starts_at', '<=', $now)->where('ends_at', '>', $now)->orderByDesc('starts_at')->orderBy('ends_at')->orderBy('id')->limit(2)->get()->all() : [];
+        // Everything is stopped: no code shows, and the widget still says when the next one comes.
+        $live = $doc->enabled && ! self::halted($brand) ? $codes()->where('starts_at', '<=', $now)->where('ends_at', '>', $now)->orderByDesc('starts_at')->orderBy('ends_at')->orderBy('id')->limit(2)->get()->all() : [];
         $next = $doc->enabled ? $codes()->where('starts_at', '>', $now)->orderBy('starts_at')->first(['starts_at', 'design', 'amount']) : null;
         $time = fn ($value) => CarbonImmutable::parse($value)->utc();
         $changes = array_map(fn ($c) => $time($c->ends_at), $live);
@@ -129,16 +133,38 @@ final class PromoDelivery
             'words' => $doc->words ?? null, 'show_end' => $doc->settings->show_end, 'redeem' => ['mode' => $doc->redeem->mode, 'url' => $doc->redeem->url, 'open' => $doc->redeem->open]], $live];
     }
 
+    /** Has somebody taken everything off the websites? */
+    private static function halted(string $brand): bool
+    {
+        return (bool) PromoPersonal::of($brand)->stopped_at;
+    }
+
+    /** The settings of the personal codes and the tests, as players get them. */
+    private static function personal(string $brand): object
+    {
+        $saved = PromoPersonal::of($brand);
+        if ($saved->stopped_at) {
+            $saved->enabled = false;
+            $saved->testers = [];
+        }
+
+        return $saved;
+    }
+
     /** Is there a personal code or a test that somebody could see now? */
     private static function waiting(string $brand): bool
     {
+        if (self::halted($brand)) {
+            return false;
+        }
+
         return PromoPersonal::of($brand)->enabled && self::own($brand)->exists() || PromoTests::active($brand);
     }
 
     /** Does the widget still show a player a personal code that is redeemed? */
     private static function kept(string $brand, object $doc): bool
     {
-        return $doc->settings->redeemed_hours > 0 && PromoPersonal::of($brand)->enabled && self::redeemedBy($brand, $doc->settings->redeemed_hours)->exists();
+        return $doc->settings->redeemed_hours > 0 && self::personal($brand)->enabled && self::redeemedBy($brand, $doc->settings->redeemed_hours)->exists();
     }
 
     /** Another word after each change in the Studio, so that a browser knows when to ask about its player again. */
@@ -221,7 +247,7 @@ final class PromoDelivery
         $player = self::player($r, $brand);
         $doc = Promo::of($id)->document;
         [$state, $live] = self::now($id, $doc);
-        $saved = PromoPersonal::of($id);
+        $saved = self::personal($id);
         // Most players have nothing of their own here. They all get this one answer, without the database.
         PromoKept::players($r, $id, $brand->origins, fn () => self::guard(response()->json($state + ['mine' => [], 'done' => [], 'had' => [], 'past' => [], 'refused' => []]))->header('Vary', 'Origin'),
             fn () => self::known($id, $saved, array_column($live, 'id')));
@@ -310,6 +336,16 @@ final class PromoDelivery
             DB::table('promo_redeemed')->insertOrIgnore(['code' => $one, 'player' => $player, 'result' => $result, 'created_at' => now()]);
             DB::table('promo_redeemed')->whereCode($one)->wherePlayer($player)->whereIn('result', ['fail', 'deposit'])->where('result', '!=', $result)->update(['result' => $result, 'created_at' => now()]);
         }
+        if (in_array($result, ['ok', 'deposit'], true)) {
+            Promo::worked($live->all());
+            DB::table('promo_refused')->whereIn('code', $live)->delete();
+        } elseif (in_array($result, ['fail', 'expired'], true)) {
+            foreach ($live as $one) {
+                if (DB::table('promo_presses')->whereCode($one)->wherePlayer($player)->where('at', '>=', now()->subMinutes(self::WAIT))->delete()) {
+                    self::refuse($r, $id, $one, $player);
+                }
+            }
+        }
         if (! $known) {
             RateLimiter::hit($wrong, 3600);
         }
@@ -321,14 +357,11 @@ final class PromoDelivery
     }
 
     /**
-     * What the website answered to a press on our own Redeem button, from the
-     * frame that holds the button. A code that somebody types into the
-     * website's own form never comes here. When the website refuses a code for
-     * everyone for so many different players one after the other, the code is
-     * over. One player for whom it works, or who has to deposit first, shows
-     * that the code is good, and the row starts again. A player counts once,
-     * and one network address counts for a few players only, so nobody can end
-     * a code alone. The address is kept as a keyed hash until the code is over.
+     * A player presses our own Redeem button. The frame that holds the button
+     * says so at once, because the website often closes that frame before it
+     * answers. The answer comes from the website's script, in `redeemed`, and
+     * counts as a refusal only together with this press. So a code that
+     * somebody types into the website's own form never counts.
      */
     public function tried(Request $r, string $id)
     {
@@ -337,18 +370,35 @@ final class PromoDelivery
         $player = self::player($r, $brand);
         $code = $r->request->get('code');
         $result = $r->request->get('result');
-        abort_unless(is_string($code) && Str::isUuid($code) && in_array($result, ['ok', 'deposit', 'fail', 'expired'], true), 422);
+        // The other words are from frames that were opened before the press itself was told.
+        abort_unless(is_string($code) && Str::isUuid($code) && in_array($result, ['press', 'ok', 'deposit', 'fail', 'expired'], true), 422);
+        if ($result === 'press') {
+            DB::table('promo_presses')->where('at', '<', now()->subMinutes(self::WAIT))->delete();
+            if (DB::table('promo_codes')->whereBrand($id)->whereId($code)->whereEnabled(true)->exists()) {
+                DB::table('promo_presses')->upsert(['code' => $code, 'player' => $player, 'at' => now()], ['code', 'player']);
+            }
+        }
+
+        return self::guard(response()->noContent());
+    }
+
+    /**
+     * The website refused this code for one player more, after a press on our
+     * own button. When it refuses a code for everyone for so many different
+     * players one after the other, the code is over. One player for whom it
+     * works, or who has to deposit first, shows that the code is good, and the
+     * row starts again. A player counts once, and one network address counts
+     * for a few players only, so nobody can end a code alone. The address is
+     * kept as a keyed hash until the code is over.
+     */
+    private static function refuse(Request $r, string $id, string $code, string $player): void
+    {
         $most = Promo::of($id)->document->settings->finish_after;
         $live = fn () => DB::table('promo_codes')->whereBrand($id)->whereId($code)->whereEnabled(true)->where('starts_at', '<=', now())->where('ends_at', '>', now());
         if (! $most || in_array($player, PromoPersonal::of($id)->testers, true) || ! $live()->exists()) {
-            return self::guard(response()->noContent());
+            return;
         }
         $refused = fn () => DB::table('promo_refused')->whereCode($code);
-        if (in_array($result, ['ok', 'deposit'], true)) {
-            $refused()->delete();
-
-            return self::guard(response()->noContent());
-        }
         $place = hash_hmac('sha256', $code.' '.self::phone($r)[1], config('app.key'));
         if ($refused()->where('place', $place)->count() < self::PLACE && $refused()->insertOrIgnore(['code' => $code, 'player' => $player, 'place' => $place, 'created_at' => now()]) && ($count = $refused()->count()) >= $most
             && $live()->update(['enabled' => false, 'finished_at' => now(), 'refused' => $count, 'used_up' => true, 'version' => DB::raw('version + 1')])) {
@@ -357,8 +407,6 @@ final class PromoDelivery
         }
         // Nothing about a code that is over has to stay.
         DB::table('promo_refused')->whereIn('code', DB::table('promo_codes')->whereBrand($id)->where(fn ($q) => $q->where('enabled', false)->orWhere('ends_at', '<=', now()))->select('id'))->delete();
-
-        return self::guard(response()->noContent());
     }
 
     /**
@@ -417,6 +465,9 @@ final class PromoDelivery
     /** The messages that are on now, by their name in the address: announcements, then the wishes of a holiday. */
     private static function notices(string $brand, object $doc): array
     {
+        if (self::halted($brand)) {
+            return [];
+        }
         $today = CarbonImmutable::now(self::ZONE)->format('Y-m-d');
         $on = [];
         foreach ($doc->notices as $one) {
@@ -493,7 +544,7 @@ final class PromoDelivery
         [$state] = self::now($id, $doc);
         $on = self::notices($id, $doc);
         $names = $name !== '' ? [$name] : ($kind === 'widget' ? [] : array_filter(explode(',', substr((string) $r->query('info'), 0, 2000)), strlen(...)));
-        if (preg_grep('/^t-/', $names)) {
+        if (preg_grep('/^t-/', $names) && ! self::halted($id)) {
             $all = array_column($doc->notices, null, 'id');
             foreach (array_intersect_key(PromoTests::active($id), $all) as $item => $test) {
                 $on[PromoTests::name($test)] = self::notice($id, $doc, $all[$item]);

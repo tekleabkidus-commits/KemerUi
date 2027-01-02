@@ -1,4 +1,3 @@
-import { FlaskConical } from "lucide-react";
 import { useState } from "react";
 import { api, type Data } from "../model";
 import {
@@ -93,7 +92,10 @@ export function CodeDialog({
     saved,
     holiday,
     testers,
+    stopped,
 }: {
+    /** Everything is off the websites, tests too. */
+    stopped: string | null;
     /** The player IDs that see a test. */
     testers: string[];
     row?: Data;
@@ -132,16 +134,13 @@ export function CodeDialog({
         };
     });
     const [blocked, block] = useState<Slot | null>(null);
-    /** A new code is for all players or only a test. The person says which before it is saved. */
-    const [asked, ask] = useState(false);
     const [at, look] = useState(everything);
     /** The ID of the first test player, when none is saved yet. */
-    const [tester, setTester] = useState<string | null>(null);
+    const [tester, setTester] = useState("");
     const change = (next: Partial<typeof form>) => {
         set((old) => ({ ...old, ...next }));
         setError("");
         block(null);
-        ask(false);
     };
     const slots: Slot[] =
         many === "many"
@@ -163,8 +162,10 @@ export function CodeDialog({
         ends_at: new Date(Math.ceil(ServerTime.now() / 1000) * 1000 + length).toISOString(),
         design: lookOf(design, images),
     };
-    /** A test is off for everybody, and shows to the test players at once. */
-    const save = (test = false) =>
+    /** Another text is another code, and starts like a new one. */
+    const fresh = !row || slots[0]?.code !== row.code;
+    /** One new code shows to the test players at once. All players see it only after another press, on the Schedule. */
+    const save = () =>
         run(async () => {
             const wrong = problemOf(slots, ServerTime.now());
             if (wrong) throw Error(wrong);
@@ -177,13 +178,9 @@ export function CodeDialog({
                         : `Two codes already show at that time, and that is the most. The first one, ${other.code}, ends ${day(other.end)} at ${clock(other.end)}.`,
                 );
             }
-            if (test && !testers.length) {
-                if (!tester?.trim()) {
-                    setTester("");
-                    throw Error("Type your own player ID, so that only you see the test.");
-                }
+            const test = fresh && many === "one" && !stopped && !!(testers.length || tester.trim());
+            if (test && !testers.length)
                 await api(base + "promo/testers", "PUT", { players: [tester.trim()] });
-            }
             const look = {
                 amount,
                 places: Number(form.places) || null,
@@ -206,29 +203,29 @@ export function CodeDialog({
                 : await api(base + "promo/codes", "POST", {
                       ...look,
                       codes: times,
-                      ...(test && { enabled: false }),
                   });
+            if (!fresh) return saved(answer, "Changes saved");
+            if (many === "many")
+                return saved(answer, slots.length + " codes added. Nobody sees them yet");
+            const text = times[0].code;
             if (test) {
-                const made = answer.codes.find(
-                    (one: Data) =>
-                        one.code === times[0].code &&
-                        !one.enabled &&
-                        Date.parse(one.starts_at) === slots[0].start,
+                const made = answer.codes.find((one: Data) =>
+                    row
+                        ? one.id === row.id
+                        : one.code === text &&
+                          one.waits &&
+                          Date.parse(one.starts_at) === Math.floor(slots[0].start / 1000) * 1000,
                 );
-                answer = await api(base + "promo/tests/" + made.id, "POST");
-                return saved(answer, made.code + " is a test now. Only your test players see it");
+                // The code is there already. A test that didn't start is no reason to add it again.
+                answer = await api(base + "promo/tests/" + made.id, "POST").catch(() => null);
+                if (answer)
+                    return saved(answer, text + " is a test now. Only your test players see it");
+                return saved(
+                    await api(base + "promo"),
+                    text + " is added, but its test did not start. Press Test beside it",
+                );
             }
-            const first = slots[0];
-            saved(
-                answer,
-                row
-                    ? "Changes saved"
-                    : slots.length > 1
-                      ? slots.length + " codes added"
-                      : first.start <= ServerTime.now()
-                        ? first.code + " is showing now"
-                        : `${first.code} shows ${day(first.start)} at ${clock(first.start)}`,
-            );
+            saved(answer, text + " is added. Nobody sees it yet");
         });
     const last = slots.at(-1);
     const room = blocked ? nextRoom(codes, slots, row?.id) : 0;
@@ -241,46 +238,23 @@ export function CodeDialog({
             size="full"
             close={close}
             foot={
-                asked ? (
-                    <>
-                        <p className="k-promo-all" role="alert">
+                <>
+                    {fresh && (
+                        <p className="k-promo-all" role="status">
+                            {row ? "Another text is a new code. " : ""}
                             <strong>
-                                All players will see {many === "many" ? "these codes" : "this code"}
-                                .
+                                {many === "many"
+                                    ? "No player sees them"
+                                    : "Only test players see it"}
                             </strong>{" "}
-                            Is it active on your betting website?
+                            until you press Show to all players.
                         </p>
-                        <Button onClick={() => ask(false)}>Back</Button>
-                        {many === "one" && (
-                            <Button
-                                icon={FlaskConical}
-                                disabled={busy}
-                                onClick={() => void save(true)}
-                            >
-                                Only test players
-                            </Button>
-                        )}
-                        <Button kind="go" busy={busy} onClick={() => void save()}>
-                            Show to all players
-                        </Button>
-                    </>
-                ) : (
-                    <>
-                        <Button onClick={close}>Cancel</Button>
-                        {!row && many === "one" && (
-                            <Button
-                                icon={FlaskConical}
-                                disabled={busy}
-                                onClick={() => void save(true)}
-                            >
-                                Add as a test
-                            </Button>
-                        )}
-                        <Button kind="go" busy={busy} type="submit" form="k-promo-code">
-                            {row ? "Save changes" : many === "many" ? "Add all" : "Add code"}
-                        </Button>
-                    </>
-                )
+                    )}
+                    <Button onClick={close}>Cancel</Button>
+                    <Button kind="go" busy={busy} type="submit" form="k-promo-code">
+                        {row ? "Save changes" : many === "many" ? "Add all" : "Add code"}
+                    </Button>
+                </>
             }
         >
             <div className="k-promo-edit">
@@ -290,10 +264,7 @@ export function CodeDialog({
                     noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
-                        // What is wrong shows first, without a question.
-                        if (row || problemOf(slots, ServerTime.now()) || clash(slots, codes))
-                            void save();
-                        else ask(true);
+                        void save();
                     }}
                 >
                     {!row && (
@@ -489,9 +460,9 @@ export function CodeDialog({
                             <p>The end has to be after the start.</p>
                         )}
                     </div>
-                    {tester !== null && (
+                    {!testers.length && !stopped && fresh && many === "one" && (
                         <label>
-                            Your player ID
+                            Your player ID, for the test
                             <input
                                 autoComplete="off"
                                 spellCheck={false}
@@ -503,8 +474,8 @@ export function CodeDialog({
                                 }}
                             />
                             <small>
-                                As it stands on the betting website when you are logged in. It is
-                                saved under Settings, Test players.
+                                As it stands on the betting website when you are logged in. The code
+                                shows only to you for an hour. Without it, nobody sees the code yet.
                             </small>
                         </label>
                     )}

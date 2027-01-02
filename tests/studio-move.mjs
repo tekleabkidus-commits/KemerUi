@@ -94,6 +94,7 @@ await run("move", async (passed, picture) => {
         amount: 100,
         design: "ticket",
         rule: "r1",
+        enabled: true,
     });
     await ask(api + "promo/personal/codes", "POST", {
         file: "Players.xlsx",

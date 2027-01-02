@@ -43,7 +43,7 @@ class PromoTest extends BrandCase
 
     private function add(array $slots, array $look = [])
     {
-        return $this->postJson($this->url.'/promo/codes', $look + ['codes' => $slots, 'amount' => 100, 'design' => 'ticket', 'rule' => 'r1', 'own_rule' => null]);
+        return $this->postJson($this->url.'/promo/codes', $look + ['codes' => $slots, 'amount' => 100, 'design' => 'ticket', 'rule' => 'r1', 'own_rule' => null, 'enabled' => true]);
     }
 
     /** Change the settings the way the Studio does. */
@@ -193,9 +193,18 @@ class PromoTest extends BrandCase
         $this->open('state')->assertJsonPath('popups', []);
     }
 
-    private function tried(string $code, int $player, string $result = 'fail', ?string $ip = null, string $step = 'tried')
+    /** One report of a player's phone. */
+    private function says(string $step, int $player, string $code, string $result, ?string $ip = null)
     {
         return $this->withServerVariables(['REMOTE_ADDR' => $ip ?? '10.0.'.intdiv($player, 200).'.'.$player % 200])->post("/embed/promo/$this->brand/$step", ['player' => (string) (40000000 + $player), 'code' => $code, 'result' => $result], ['User-Agent' => "Phone $player"]);
+    }
+
+    /** A player presses our button, and the website answers. */
+    private function tried(string $id, int $player, string $result = 'fail', ?string $ip = null)
+    {
+        $this->says('tried', $player, $id, 'press', $ip)->assertNoContent();
+
+        return $this->says('redeemed', $player, DB::table('promo_codes')->whereId($id)->value('code'), $result, $ip);
     }
 
     public function test_a_code_that_is_over_stays_in_the_widget_for_some_hours(): void
@@ -271,8 +280,20 @@ class PromoTest extends BrandCase
             $this->tried($id, 1)->assertNoContent();
         }
         // What somebody types into the website's own form is another report, and never counts here.
-        $this->tried('BAD1', 20, 'fail', null, 'redeemed')->assertNoContent();
+        $this->says('redeemed', 20, 'BAD1', 'fail')->assertNoContent();
         $this->assertSame(1, $row());
+        // One press is for one answer, and the word of an older frame changes nothing.
+        $this->tried($id, 1)->assertNoContent();
+        $this->says('redeemed', 1, 'BAD1', 'fail')->assertNoContent();
+        $this->says('tried', 21, $id, 'fail')->assertNoContent();
+        $this->assertSame(1, $row());
+        // An answer long after the press is another one.
+        $this->says('tried', 22, $id, 'press')->assertNoContent();
+        $this->travel(11)->minutes();
+        $this->says('redeemed', 22, 'BAD1', 'fail')->assertNoContent();
+        $this->assertSame(1, $row());
+        $this->travel(-11)->minutes();
+        $this->assertSame(1, DB::table('promo_presses')->count());
         // One address counts for a few players only, and is not kept as it is.
         $this->change(fn ($doc) => $doc->settings->finish_after = 20)->assertOk();
         foreach (range(50, 64) as $player) {
@@ -294,6 +315,7 @@ class PromoTest extends BrandCase
         $this->open('popup')->assertStatus(410);
         $this->assertSame(0, $row(), 'nothing stays of a code that is over');
         $code = $this->getJson($this->url.'/promo')->assertJsonPath('codes.0.enabled', false)->assertJsonPath('codes.0.refused', 20)->json('codes.0');
+        $this->getJson($this->url.'/operations?page=1')->assertOk()->assertJsonPath('promo_ended', 1);
         $this->putJson($this->url.'/promo/codes/'.$code['id'], ['enabled' => true] + $code, ['If-Match' => $code['etag']])->assertOk()->assertJsonPath('codes.0.refused', null);
         $this->open('view')->assertJsonPath('view.code', 'BAD1')->assertJsonPath('over', []);
         // 0 never ends one, and nobody else's website can report.
@@ -301,9 +323,40 @@ class PromoTest extends BrandCase
         $this->tried($id, 90)->assertNoContent();
         $this->assertSame(0, $row());
         foreach (['used', 'site', ''] as $other) {
-            $this->tried($id, 91, $other)->assertUnprocessable();
+            $this->says('tried', 91, $id, $other)->assertUnprocessable();
         }
-        $this->post("/embed/promo/$this->brand/tried", ['player' => '40000092', 'code' => $id, 'result' => 'fail'], ['Origin' => self::SITE])->assertForbidden();
+        $this->post("/embed/promo/$this->brand/tried", ['player' => '40000092', 'code' => $id, 'result' => 'press'], ['Origin' => self::SITE])->assertForbidden();
+    }
+
+    public function test_a_new_code_waits_until_a_person_shows_it_to_everybody(): void
+    {
+        $slots = [$this->slot('NEW1', '2027-02-01T09:00:00Z', '2027-02-01T20:00:00Z'), $this->slot('NEW2', '2027-02-03T09:00:00Z', '2027-02-03T20:00:00Z'), $this->slot('NEW3', '2027-02-04T09:00:00Z', '2027-02-04T20:00:00Z')];
+        // Without a word about it, a code is off: no screen can show one by forgetting something.
+        $look = ['codes' => $slots, 'amount' => 100, 'design' => 'ticket'];
+        $made = $this->postJson($this->url.'/promo/codes', $look)->assertOk()->assertJsonPath('codes.0.enabled', false)->assertJsonPath('codes.0.waits', true)->json('codes');
+        $this->open('view')->assertJsonPath('views', [])->assertJsonPath('view.kind', 'feature');
+        $this->open('popup')->assertStatus(410);
+        // Any other change leaves it where it is.
+        $save = fn (array $row, array $next) => $this->putJson($this->url.'/promo/codes/'.$row['id'], $next + array_diff_key($row, ['enabled' => 1]), ['If-Match' => $row['etag']]);
+        $save($made[0], ['amount' => 200])->assertOk()->assertJsonPath('codes.0.enabled', false)->assertJsonPath('codes.0.waits', true);
+        $this->open('view')->assertJsonPath('views', []);
+        // One press for some of them. One that is not there, or is shown already, is no reason to show another.
+        $show = fn (array $ids) => $this->postJson($this->url.'/promo/codes/show', ['ids' => $ids]);
+        $show([])->assertUnprocessable();
+        $show([(string) \Illuminate\Support\Str::uuid()])->assertStatus(409);
+        $show([$made[0]['id'], $made[1]['id']])->assertOk()->assertJsonPath('codes.0.enabled', true)->assertJsonPath('codes.0.waits', false)->assertJsonPath('codes.1.enabled', true)->assertJsonPath('codes.2.enabled', false)->assertJsonPath('codes.2.waits', true);
+        $show([$made[0]['id']])->assertStatus(409);
+        $this->open('view')->assertJsonPath('view.code', 'NEW1')->assertJsonPath('view.amount', 200);
+        // Switched off later, it does not wait as a new one. With another text it is a new one, also while it is live.
+        $row = $this->getJson($this->url.'/promo')->json('codes.0');
+        $row = $this->putJson($this->url.'/promo/codes/'.$row['id'], ['enabled' => false] + $row, ['If-Match' => $row['etag']])->assertOk()->assertJsonPath('codes.0.waits', false)->json('codes.0');
+        $row = $this->putJson($this->url.'/promo/codes/'.$row['id'], ['enabled' => true] + $row, ['If-Match' => $row['etag']])->assertOk()->json('codes.0');
+        $this->tried($row['id'], 1, 'ok')->assertNoContent();
+        $this->assertNotNull($row = $this->getJson($this->url.'/promo')->json('codes.0'));
+        $this->assertNotNull($row['worked_at']);
+        $save($row, ['amount' => 300])->assertOk()->assertJsonPath('codes.0.enabled', true)->assertJsonPath('codes.0.worked_at', $row['worked_at']);
+        $save($this->getJson($this->url.'/promo')->json('codes.0'), ['code' => 'OTHER1'])->assertOk()->assertJsonPath('codes.0.enabled', false)->assertJsonPath('codes.0.waits', true)->assertJsonPath('codes.0.worked_at', null);
+        $this->open('view')->assertJsonPath('views', [])->assertJsonPath('over', []);
     }
 
     public function test_settings_from_before_open_twice_and_again_after_twelve_hours(): void

@@ -86,6 +86,10 @@ Route::prefix('api/v1')->group(function () {
                 Route::get('promo', [Promo::class, 'read']);
                 Route::put('promo', [Promo::class, 'save'])->middleware('throttle:120,1,promo-');
                 Route::post('promo/codes', [Promo::class, 'add'])->middleware('throttle:120,1,promo-');
+                Route::post('promo/codes/show', [Promo::class, 'show'])->middleware('throttle:120,1,promo-');
+                // The button for an emergency has a limit of its own, so that other work never blocks it.
+                Route::post('promo/stop', [Promo::class, 'stop'])->middleware('throttle:60,1,promo-stop-');
+                Route::delete('promo/stop', [Promo::class, 'resume'])->middleware('throttle:60,1,promo-stop-');
                 Route::put('promo/codes/{id}', [Promo::class, 'edit'])->whereUuid('id')->middleware('throttle:120,1,promo-');
                 Route::delete('promo/codes/{id}', [Promo::class, 'remove'])->whereUuid('id')->middleware('throttle:120,1,promo-');
                 Route::get('promo/holidays', [Promo::class, 'holidays']);
