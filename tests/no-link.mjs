@@ -72,6 +72,12 @@ test("a game that was saved with the front page opens its own page", () => {
             const html = live(pointed(node(type), url));
             for (const { link } of defaultGames) assert.ok(html.includes(`href="${website + link}"`), type + url + link);
         }
+    // A picture of its own instead of our drawing: the name says which game it is.
+    const own = pointed(node("icon_navigation"), website);
+    for (const item of own.content.items) item.icon = { source: "asset", key: "information" };
+    for (const { link } of defaultGames) assert.ok(live(own).includes(`href="${website + link}"`), link);
+    own.content.items[2].label = { en: "Something else" };
+    assert.ok(!live(own).includes(defaultGames[2].link));
     // Any other address stays what somebody typed.
     const html = live(pointed(node("game_showcase"), "/en/promotions"));
     assert.ok(!html.includes(website + defaultGames[2].link));
