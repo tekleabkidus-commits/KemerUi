@@ -90,7 +90,7 @@ await run("publish", async (passed, picture) => {
     await saved(page);
     await button(page, "Publish").click();
     await dialog(page)
-        .getByText(/have no link yet/)
+        .getByText(/ha(s|ve) no link yet/)
         .waitFor();
     await dialog(page).getByRole("textbox").fill("https://example.com/play");
     await button(dialog(page), "Use this link and publish").click();
