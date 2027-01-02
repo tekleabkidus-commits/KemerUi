@@ -169,14 +169,19 @@ await run("move", async (passed, picture) => {
                     assert.equal(await href(frame, "full"), full);
                 }
                 const codes = who.player && own ? ["OWN-MOVE", "FOR-ALL"] : ["FOR-ALL"];
-                const shown = async (frame) => {
-                    await frame.getByText(codes[0], { exact: true }).first().waitFor();
+                const shown = async (frame, texts = codes) => {
+                    await frame
+                        .getByText(texts.at(-1), { exact: true })
+                        .first()
+                        .waitFor({ state: "attached" });
                     assert.deepEqual(
                         await frame.locator(".gco, .code, .wcode").allInnerTexts(),
-                        codes,
+                        texts,
                     );
                 };
-                await shown(tab.frameLocator("iframe[title='Promo code']"));
+                // The widget keeps a redeemed code for its player, behind the others. The pop-up doesn't.
+                const had = who.player && !own ? ["OWN-MOVE"] : [];
+                await shown(tab.frameLocator("iframe[title='Promo code']"), [...codes, ...had]);
                 const feature = tab.frameLocator("iframe[title='Features']");
                 const opens = await feature.locator("a[href]").first().getAttribute("href");
                 assert.ok(opens.startsWith(site + "/en/"), opens);
@@ -188,7 +193,9 @@ await run("move", async (passed, picture) => {
                 await tab.click("#game");
                 await shown(tab.frameLocator(overlay + " iframe"));
                 await tab.keyboard.press("Escape");
-                const short = pages(tab)[1].getByRole("link", { name: "short", exact: true }).first();
+                const short = pages(tab)[1]
+                    .getByRole("link", { name: "short", exact: true })
+                    .first();
                 // On a busy machine the first press can land while the page still moves.
                 await short.click();
                 await tab.waitForURL(site + "/en/short", { timeout: 8000 }).catch(async () => {
@@ -205,7 +212,10 @@ await run("move", async (passed, picture) => {
             assert.equal(await tab.locator(overlay).count(), 0);
             assert.equal(await tab.evaluate(() => window.plays), 1);
             for (const frame of tab.frames().slice(1))
-                assert.ok(!/FOR-ALL|short/.test(await frame.locator("body").innerText()), frame.url());
+                assert.ok(
+                    !/FOR-ALL|short/.test(await frame.locator("body").innerText()),
+                    frame.url(),
+                );
         });
     await works(old, links.full);
     passed("before the move: pages, links, widget and pop-up on the old domain");
@@ -273,7 +283,7 @@ await run("move", async (passed, picture) => {
         assert.equal(await tab.evaluate(() => location.origin), fresh);
     });
     await works(old, old + "/en/full", false);
-    passed("a code that was redeemed on one domain is gone on the other");
+    passed("a code that was redeemed on one domain is redeemed on the other");
 
     // The old domain is given up.
     for (const site of [old, named]) {

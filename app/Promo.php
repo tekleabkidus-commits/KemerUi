@@ -468,6 +468,10 @@ final class Promo
             };
             DB::table('promo_codes')->whereId($id)->update($slot + $look + $end + ['version' => $old->version + 1]);
             DB::table('promo_refused')->whereCode($id)->delete();
+            if ($on) {
+                // Everybody sees it now, so it is no test any more.
+                DB::table('promo_tests')->whereBrand($brand)->whereItem($id)->delete();
+            }
             if ($slot['code'] !== $old->code) {
                 // What the website said was about another code.
                 DB::table('promo_redeemed')->whereCode($id)->delete();

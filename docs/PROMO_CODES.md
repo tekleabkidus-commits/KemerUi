@@ -119,6 +119,8 @@ When the website refuses a live code for five different players one after the ot
 
 A test is never needed. **Test** beside a code or an announcement, or **Add as a test** for a new code, shows it for an hour on the real website to the player IDs under **Settings › Test players**, whatever its schedule says. Nobody else sees it. Redeem uses the real code. A test isn't in the results and changes nothing for other players. It ends when the website says that the code worked, after the hour, or with **Stop test**. Switching the code on shows it to everybody, as always.
 
+A code is either a test or on for all players, never both. **Test** on a code that is on asks first and takes it off for everybody. Switching a code on asks too, because all players see it then, and ends its test.
+
 ## The clock and the secret
 
 Only the clock of the server decides which code is live. The frame asks again a moment after the time at which something changes, and once a minute otherwise. A page that nobody looks at asks nothing until somebody comes back to it. When the server doesn't answer after a code has ended, the frame shows the waiting message rather than the old code.

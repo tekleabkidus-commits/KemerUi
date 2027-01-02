@@ -471,6 +471,14 @@ function Schedule({
             });
             if (!answer) return;
             all = !answer.other;
+        } else if (!row.enabled) {
+            const test = testing(promo.tests, row.id);
+            const answer = await ask({
+                title: `Show ${row.code} to all players?`,
+                text: `All players will see this code ${row.start <= now ? "at once" : "from " + day(row.start) + ", " + clock(row.start)}.${test ? " The test ends." : ""} Is it active on your betting website?`,
+                action: "Show to all players",
+            });
+            if (!answer) return;
         }
         await run(async () =>
             took(
@@ -573,21 +581,22 @@ function Schedule({
             <div className="k-promo-list">
                 {shown.map((row) => {
                     const over = row.end <= now;
-                    const state = testing(promo.tests, row.id)
-                        ? "Test"
-                        : over
-                          ? "Ended"
-                          : !row.enabled
-                            ? row.finished_at
-                                ? "Finished"
-                                : "Off"
-                            : row.start <= now
-                              ? doc.enabled
-                                  ? "Live now"
-                                  : "Paused"
-                              : row === next
-                                ? "Next"
-                                : "Scheduled";
+                    const state =
+                        testing(promo.tests, row.id) && !row.enabled
+                            ? "Test"
+                            : over
+                              ? "Ended"
+                              : !row.enabled
+                                ? row.finished_at
+                                    ? "Finished"
+                                    : "Off"
+                                : row.start <= now
+                                  ? doc.enabled
+                                      ? "Live now"
+                                      : "Paused"
+                                  : row === next
+                                    ? "Next"
+                                    : "Scheduled";
                     const date = midnight(row.start);
                     const heading = date !== last;
                     const gap = before && row.start > before && row.start > now ? before : 0;
@@ -643,7 +652,14 @@ function Schedule({
                                             the code there before you turn it on again.
                                         </small>
                                     )}
-                                    {edit && <TestNote item={row.id} promo={promo} code />}
+                                    {edit && (
+                                        <TestNote
+                                            item={row.id}
+                                            promo={promo}
+                                            code
+                                            everybody={row.enabled}
+                                        />
+                                    )}
                                 </div>
                                 {edit && (
                                     <div className="k-form k-promo-acts">
@@ -653,6 +669,13 @@ function Schedule({
                                                     item={row.id}
                                                     name={row.code}
                                                     promo={promo}
+                                                    everybody={
+                                                        !row.enabled
+                                                            ? undefined
+                                                            : live.includes(row)
+                                                              ? "now"
+                                                              : "later"
+                                                    }
                                                 />
                                                 <Toggle
                                                     aria-label={"Show " + row.code}

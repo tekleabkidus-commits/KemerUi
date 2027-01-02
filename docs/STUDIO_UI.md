@@ -35,7 +35,7 @@ For a page of the website itself, every link field takes only what comes after t
 
 Every link opens in the same tab, also a full one, a video and the page for Redeem. What older pages saved about a new tab no longer counts, so they need no publishing. In the Studio a link opens beside it.
 
-A short link opens on the website that the player is on. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed, with one exception: a card with the picture of one of our games that was saved with only the front page opens the page of that game (`link` in `contracts/bundled_icons.json`).
+A short link opens on the website that the player is on. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed, with one exception: a card with the picture or the name of one of our games that was saved with only the front page opens the page of that game (`link` in `contracts/bundled_icons.json`).
 
 The first allowed website is the **main website**. Short links open there only when the browser doesn't say which website shows the page: by the direct link of a page, in a preview, or in an older browser on a website that hides its address. **Make main** chooses another one. It counts at once, without publishing again.
 
