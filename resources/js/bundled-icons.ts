@@ -1,8 +1,8 @@
 import registry from "../../contracts/bundled_icons.json";
 
 /** `round` is the same picture with its whole name inside a circle. The stills are
- * for visitors who asked for less motion. */
-export type IconImage = { name: string; src: string; still?: string; round?: string; round_still?: string;
+ * for visitors who asked for less motion. `link` opens the game on the website. */
+export type IconImage = { name: string; link?: string; src: string; still?: string; round?: string; round_still?: string;
     /** A drawing without a ground of its own, and not a picture of a game. */
     plain?: boolean;
     /** The same drawing with a movement inside it, for a section with animation. */
