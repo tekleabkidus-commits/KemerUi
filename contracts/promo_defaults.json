@@ -849,7 +849,27 @@
           "ውርርድዎ አሸንፏል"
         ],
         "button": "አሁን ይወራረዱ",
-        "url": "/en/sport"
+        "url": "/en/sport",
+        "only": [
+          "Premier League, England",
+          "Bundesliga, Germany",
+          "La Liga, Spain",
+          "Serie A, Italy",
+          "Ligue 1, France",
+          "Brasileirão Série A, Brazil",
+          "Pro League, Belgium",
+          "Liga Portugal, Portugal",
+          "FIFA World Cup qualifiers",
+          "UEFA Champions League qualifying",
+          "UEFA Champions League",
+          "UEFA Europa League",
+          "EFL Championship, England's second division",
+          "La Liga 2, Spain's second division",
+          "Bundesliga, Germany's second division",
+          "Serie B, Italy's second division",
+          "FA Cup, England",
+          "Carabao Cup, England"
+        ]
       },
       {
         "id": "edit",
