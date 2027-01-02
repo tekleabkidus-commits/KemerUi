@@ -338,16 +338,16 @@ await run("promo", async (passed, picture) => {
         await frame.close();
     }
     // Each visit shows another one, and none comes again before all the others.
-    const on = features.list.filter((one) => one.enabled).map((one) => one.title);
+    const all = features.list.filter((one) => one.enabled).map((one) => one.title);
     for (const kind of ["feature", "widget"]) {
         const visitor = watch(await browser.newPage({ viewport: { width: 366, height: 292 } }));
         const shown = [];
-        for (let visit = 0; visit < on.length * 2; visit++) {
+        for (let visit = 0; visit < all.length * 2; visit++) {
             await visitor.goto(origin + "/embed/promo/" + fixture.brand + "/" + kind);
             shown.push(await visitor.locator(".fd h3").innerText());
         }
-        assert.deepEqual([...new Set(shown.slice(0, on.length))].sort(), [...on].sort());
-        assert.deepEqual(shown.slice(on.length), shown.slice(0, on.length));
+        assert.deepEqual([...new Set(shown.slice(0, all.length))].sort(), [...all].sort());
+        assert.deepEqual(shown.slice(all.length), shown.slice(0, all.length));
         await visitor.close();
     }
     watch(page);
