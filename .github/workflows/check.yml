@@ -5,13 +5,14 @@ permissions:
 env:
   DB_PASSWORD: ci-only
 jobs:
-  php:
+  load:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [PageKept]
-    services: &db
+        include:
+          - { code: before, rates: '300 600 1200' }
+    services:
       postgres:
         image: postgres:17-alpine
         env:
@@ -20,40 +21,16 @@ jobs:
           POSTGRES_PASSWORD: ci-only
         ports: ['5432:5432']
     steps:
-      - &get
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with: { fetch-depth: 50 }
-      - &php
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: gd, pgsql, mbstring
-          coverage: none
-      - &node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - &ready
-        run: |
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'gd, pgsql, mbstring, opcache', coverage: none }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: |
           cp .env.example .env
           composer install -n -q & npm ci --silent & wait
           php artisan key:generate && npm run build > /dev/null
-      - run: grep -n -B3 -A25 'function setTrustedProxyIpAddresses(' vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php
-      - run: php vendor/bin/phpunit --filter '${{ matrix.part }}'
-  load:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { code: before, rates: '60 150 300' }
-          - { code: after, rates: '300 5000 25000' }
-    services: *db
-    steps:
-      - *get
-      - *php
-      - *node
-      - *ready
       - if: matrix.code == 'before'
         run: git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- app public/index.php routes config
       - run: bash tests/load-home.sh 40 ${{ matrix.rates }}
