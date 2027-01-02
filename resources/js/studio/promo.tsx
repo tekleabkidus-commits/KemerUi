@@ -25,6 +25,7 @@ import { suggestion } from "../promo/moving";
 import { money, resultNames, shapes, type Result, type View } from "../promo/view";
 import { AddressField } from "./address";
 import { useStudio } from "./context";
+import { NumberField } from "./number-field";
 import { useAction, useQuery } from "./hooks";
 import { Known } from "./personal";
 import { CodeDialog } from "./promo-codes";
@@ -364,7 +365,7 @@ export function PromoPlace({ features }: { features?: boolean }) {
 }
 
 /** The same code, on or off. */
-const switched = (base: string, row: Data) =>
+const switched = (base: string, row: Data, used_up = false) =>
     api(
         base + "promo/codes/" + row.id,
         "PUT",
@@ -373,13 +374,32 @@ const switched = (base: string, row: Data) =>
             starts_at: row.starts_at,
             ends_at: row.ends_at,
             amount: row.amount,
+            places: row.places,
             design: row.design,
             rule: row.rule,
             own_rule: row.own_rule,
             enabled: !row.enabled,
+            used_up,
         },
         row.etag,
     );
+
+const stays: [number, string][] = [
+    [24, "For 24 hours"],
+    [12, "For 12 hours"],
+    [6, "For 6 hours"],
+    [3, "For 3 hours"],
+    [0, "Not at all"],
+];
+const Hours = ({ value, set }: { value: number; set: (hours: number) => void }) => (
+    <select value={value} onChange={(event) => set(Number(event.target.value))}>
+        {stays.map(([hours, name]) => (
+            <option key={hours} value={hours}>
+                {name}
+            </option>
+        ))}
+    </select>
+);
 
 /* ---------- Schedule ---------- */
 
@@ -430,13 +450,25 @@ function Schedule({
     const shown = rows.filter((row) => row.end > now || old);
     const ended = rows.length - rows.filter((row) => row.end > now).length;
 
-    const flip = (row: Data) =>
-        run(async () =>
+    const flip = async (row: Data) => {
+        let all = false;
+        if (row.places && live.includes(row)) {
+            const answer = await ask({
+                title: "End " + row.code + "?",
+                text: `The pop-up stops at once. When the code is used up, the widget says that ${money(row.places)} players used it, if it worked for at least one player.`,
+                action: "It's used up",
+                other: "Stop without a number",
+            });
+            if (!answer) return;
+            all = !answer.other;
+        }
+        await run(async () =>
             took(
-                await switched(base, row),
+                await switched(base, row, all),
                 row.enabled ? row.code + " is off" : row.code + " is on",
             ),
         );
+    };
     const remove = async (row: Data) => {
         const answer = await ask({
             title: "Delete " + row.code + "?",
@@ -536,7 +568,9 @@ function Schedule({
                         : over
                           ? "Ended"
                           : !row.enabled
-                            ? "Off"
+                            ? row.finished_at
+                                ? "Finished"
+                                : "Off"
                             : row.start <= now
                               ? doc.enabled
                                   ? "Live now"
@@ -592,6 +626,13 @@ function Schedule({
                                     </small>
                                     <small lang="am">{ethiopianRange(row.start, row.end)}</small>
                                     {rule && <small lang="am">{rule}</small>}
+                                    {row.refused && !row.enabled && (
+                                        <small>
+                                            Ended by itself: your website refused it for{" "}
+                                            {money(row.refused)} different players in a row. Check
+                                            the code there before you turn it on again.
+                                        </small>
+                                    )}
                                     {edit && <TestNote item={row.id} promo={promo} code />}
                                 </div>
                                 {edit && (
@@ -1300,20 +1341,33 @@ function SettingsTab({ promo }: { promo: Promo }) {
                             value={settings.popup}
                             onChange={(event) => change({ popup: event.target.value })}
                         >
+                            <option value="times">A number of times, then a pause</option>
                             <option value="new_code">Once for each new code</option>
                             <option value="every_visit">Every time the website opens</option>
-                            <option value="three_a_day">
-                                Up to 3 times a day, once in each 8 hours
-                            </option>
-                            <option value="never">Never, only the widget shows the code</option>
+                            <option value="never">Never, only the widget shows codes</option>
                         </select>
                     </label>
-                    {settings.popup === "never" && (
-                        <p>
-                            Codes for everyone and personal codes show in the widget only. An
-                            announcement or a holiday wish still opens when you turn it on.
-                        </p>
+                    {settings.popup === "times" && (
+                        <div className="k-promo-when">
+                            <NumberField
+                                label="Times for each player"
+                                value={settings.popup_times}
+                                most={20}
+                                set={(popup_times) => change({ popup_times })}
+                            />
+                            <NumberField
+                                label="Hours until it opens as often again"
+                                value={settings.popup_hours}
+                                most={168}
+                                set={(popup_hours) => change({ popup_hours })}
+                            />
+                        </div>
                     )}
+                    <p>
+                        {settings.popup === "never"
+                            ? "An announcement still opens when you turn it on."
+                            : "Each player account counts by itself, and every new code starts again. A code that a player has redeemed never opens the pop-up."}
+                    </p>
                     <Toggle
                         checked={settings.show_amount_before}
                         onChange={(event) => change({ show_amount_before: event.target.checked })}
@@ -1329,6 +1383,45 @@ function SettingsTab({ promo }: { promo: Promo }) {
                         Show when the code ends
                     </Toggle>
                     <p>All times are GMT+3, with Ethiopian time beside them.</p>
+                </div>
+            </Card>
+            <Card title="When a code is over">
+                <div className="k-form">
+                    <label>
+                        The widget still shows a finished code
+                        <Hours
+                            value={settings.finished_hours}
+                            set={(finished_hours) => change({ finished_hours })}
+                        />
+                    </label>
+                    <label>
+                        A player still sees a code that they redeemed
+                        <Hours
+                            value={settings.redeemed_hours}
+                            set={(redeemed_hours) => change({ redeemed_hours })}
+                        />
+                    </label>
+                    <NumberField
+                        label="A new code is for this many players"
+                        value={settings.places}
+                        most={9999999}
+                        set={(places) => change({ places })}
+                    />
+                    <p>
+                        You can change it for each code. The widget says it only when the code is
+                        used up.
+                    </p>
+                    <NumberField
+                        label="End a code after this many different players are refused in a row"
+                        value={settings.finish_after}
+                        least={0}
+                        most={100000}
+                        set={(finish_after) => change({ finish_after })}
+                    />
+                    <p>
+                        0 never ends one. It counts presses on your own button, for codes for
+                        everyone. One player who gets the bonus starts the count again.
+                    </p>
                 </div>
             </Card>
             <Card

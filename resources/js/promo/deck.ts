@@ -1,6 +1,7 @@
 /**
  * Two or more bonuses beside each other. The player moves them, by a swipe,
- * the arrows or a drag with the mouse. They never move by themselves.
+ * the arrows or a drag with the mouse. In a pop-up they never move by
+ * themselves. In the widget they do, until somebody touches them.
  */
 const arrow = (path: string) =>
     `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -104,6 +105,36 @@ export function slides(root: HTMLElement | ShadowRoot, moved: (i: number) => voi
     };
     addEventListener("pointerup", drop);
     addEventListener("pointercancel", drop);
+}
+
+/** How long one slide stays, and how long the slides rest after somebody has touched them, in milliseconds. */
+const STAY = 6000;
+const REST = 20000;
+
+/**
+ * Show one slide after the other, and then the first again. `busy` says when
+ * nothing may move: nobody sees it, or the player is in the middle of something.
+ */
+export function glide(root: HTMLElement, busy: () => boolean) {
+    const calm = matchMedia("(prefers-reduced-motion:reduce)");
+    let next = 0;
+    let over = false;
+    const wait = (ms: number) => (next = performance.now() + ms);
+    const rest = () => wait(REST);
+    for (const name of ["pointerdown", "touchstart", "wheel", "keydown"])
+        root.addEventListener(name, rest, { passive: true });
+    root.addEventListener("pointerenter", (event) => (over = event.pointerType === "mouse"));
+    root.addEventListener("pointerleave", () => (over = false));
+    wait(STAY);
+    setInterval(() => {
+        const rail = root.querySelector<HTMLElement>(".rail");
+        if (!rail || calm.matches || over || busy() || root.matches(":focus-within"))
+            return void (next = Math.max(next, performance.now() + STAY / 2));
+        if (performance.now() < next) return;
+        wait(STAY);
+        const i = current(rail);
+        goTo(rail, i < rail.children.length - 1 ? i + 1 : 0);
+    }, 500);
 }
 
 /** The arrow keys of a keyboard. */

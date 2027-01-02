@@ -131,7 +131,18 @@ await run("promo-site", async (passed, picture) => {
         await clear();
         await add([[text, Date.now() - 60000, Date.now() + HOUR]]);
     };
-    kemer.opens = (popup) => change((doc) => (doc.settings.popup = popup));
+    /** One code more, beside what is there. */
+    kemer.more = (text) => add([[text, Date.now() - 60000, Date.now() + HOUR]]);
+    /** Settings of the pop-up and the widget, without another code. */
+    kemer.rules = (next) => change((doc) => Object.assign(doc.settings, next));
+    /** Switch a live code off: it is over. */
+    kemer.stop = async (text) => {
+        const { codes } = await promo();
+        const code = codes.find((one) => one.code === text);
+        const path = api + "promo/codes/" + code.id;
+        const result = await request(page, path, "PUT", { ...code, enabled: false, used_up: true }, code.etag);
+        assert.equal(result.status, 200, JSON.stringify(result.data));
+    };
     kemer.notice = (url) =>
         change((doc) => {
             doc.notices = doc.notices.slice(0, 1);

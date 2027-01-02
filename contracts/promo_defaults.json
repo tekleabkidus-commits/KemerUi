@@ -1096,7 +1096,13 @@
   "settings": {
     "show_end": true,
     "show_amount_before": true,
-    "popup": "new_code",
+    "popup": "times",
+    "popup_times": 2,
+    "popup_hours": 12,
+    "finish_after": 1000,
+    "places": 20000,
+    "finished_hours": 24,
+    "redeemed_hours": 24,
     "warn_days": 7
   },
   "redeem": {

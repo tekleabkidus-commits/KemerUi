@@ -79,6 +79,8 @@ interface Question {
     title: string;
     text?: ReactNode;
     action: string;
+    /** Another way to say yes. */
+    other?: string;
     danger?: boolean;
     /** Ask for a line of text as well. */
     input?: { label: string; value?: string; multiline?: boolean; required?: boolean };
@@ -101,7 +103,7 @@ export interface Studio {
     refreshSession: () => Promise<void>;
     say: (message: string) => void;
     /** Resolves to false, or to the typed text (empty when nothing was asked for). */
-    ask: (question: Question) => Promise<false | { text: string }>;
+    ask: (question: Question) => Promise<false | { text: string; other?: boolean }>;
 }
 
 const Context = createContext<Studio | null>(null);
@@ -119,7 +121,7 @@ export function StudioProvider({
     const [revoked, revoke] = useState(false);
     const [note, say] = useState<{ text: string } | null>(null);
     const [question, setQuestion] = useState<
-        (Question & { answer: (value: false | { text: string }) => void }) | null
+        (Question & { answer: (value: false | { text: string; other?: boolean }) => void }) | null
     >(null);
     const brand: Data | undefined =
         session.brands.find((item: Data) => item.id === place.brand) || session.brands[0];
@@ -253,7 +255,7 @@ export function StudioProvider({
                 </div>
             </main>
         );
-    const answer = (value: false | { text: string }) => {
+    const answer = (value: false | { text: string; other?: boolean }) => {
         question?.answer(value);
         setQuestion(null);
     };
@@ -268,6 +270,11 @@ export function StudioProvider({
                     foot={
                         <>
                             <Button onClick={() => answer(false)}>Cancel</Button>
+                            {question.other && (
+                                <Button onClick={() => answer({ text: "", other: true })}>
+                                    {question.other}
+                                </Button>
+                            )}
                             <Button
                                 kind={question.danger ? "danger" : "primary"}
                                 type="submit"

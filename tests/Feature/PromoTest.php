@@ -170,39 +170,150 @@ class PromoTest extends BrandCase
         $this->open('popup')->assertOk()->assertSee('FIRST1');
         $this->assertStringNotContainsString('SECOND2', $all = $answers());
         $this->assertStringNotContainsString($later['SECOND2'], $all);
-        $this->open('state')->assertJsonPath('code', 'FIRST1')->assertJsonPath('popups', [['id' => $later['FIRST1'], 'once' => true, 'page' => '/popup', 'codes' => [$later['FIRST1']]]])->assertJsonMissingPath('quiet');
-
-        // Up to three times a day: another name in each eight hours, which begin at midnight in Ethiopia.
-        $this->change(fn ($doc) => $doc->settings->popup = 'three_a_day')->assertOk();
-        $this->travelTo('2027-02-01T11:10:00Z');
-        $name = $this->open('state')->assertJsonPath('popups.0.once', true)->assertJsonPath('popups.0.codes', [$later['FIRST1']])->json('popups.0.id');
-        $this->assertSame($later['FIRST1'].'-2702011', $name);
-        $this->travelTo('2027-02-01T11:50:00Z');
-        $this->open('state')->assertJsonPath('popups.0.id', $name);
-        DB::table('promo_codes')->whereId($later['FIRST1'])->update(['ends_at' => '2027-02-01T22:00:00Z']);
-        foreach (['2027-02-01T13:00:00Z' => '-2702012', '2027-02-01T21:00:00Z' => '-2702020'] as $time => $part) {
-            $this->travelTo($time);
-            $this->assertContains($later['FIRST1'].$part, array_column($this->open('state')->json('popups'), 'id'));
-        }
-        DB::table('promo_codes')->whereId($later['FIRST1'])->update(['ends_at' => '2027-02-01T12:00:00Z']);
-        $this->travelTo('2027-02-01T11:55:00Z');
-
+        $this->open('state')->assertJsonPath('code', 'FIRST1')->assertJsonPath('popups', [['id' => $later['FIRST1'], 'once' => false, 'page' => '/popup', 'codes' => [$later['FIRST1']]]]);
         // The pop-up alone can be off. The widget keeps the live code.
         $this->change(fn ($doc) => $doc->settings->popup = 'never')->assertOk();
-        $this->open('state')->assertJsonPath('popups', [])->assertJsonPath('quiet', true)->assertJsonPath('code', 'FIRST1');
+        $this->open('state')->assertJsonPath('popups', [])->assertJsonPath('code', 'FIRST1');
         $this->open('popup')->assertStatus(410);
         $this->open('widget')->assertOk()->assertSee('FIRST1');
-        $this->change(fn ($doc) => $doc->settings->popup = 'new_code')->assertOk();
-        $this->open('popup')->assertOk()->assertSee('FIRST1');
+        $this->assertStringNotContainsString('FIRST1', $this->open('own')->assertOk()->getContent());
+        $this->change(fn ($doc) => $doc->settings->popup = 'times')->assertOk();
+        $this->open('popup')->assertOk()->assertSee('"opens":{"never":false,"times":2,"hours":12}', false);
 
         $this->travelTo('2027-02-01T11:59:59Z');
         $this->open('view')->assertJsonPath('view.code', 'FIRST1');
         $this->travelTo('2027-02-01T12:00:00Z');
-        $this->open('view')->assertJsonPath('view.code', 'SECOND2');
-        $this->assertStringNotContainsString('FIRST1', $answers());
+        // The widget still says that the first one is over. No pop-up does.
+        $this->open('view')->assertJsonPath('view.code', 'SECOND2')->assertJsonCount(1, 'views')->assertJsonPath('over.0.code', 'FIRST1')->assertJsonPath('over.0.kind', 'over')->assertJsonPath('over.0.taken', null);
+        foreach (['state', 'popup', 'own'] as $page) {
+            $this->assertStringNotContainsString('FIRST1', $this->open($page)->assertOk()->getContent());
+        }
         $this->travelTo('2027-02-01T13:00:00Z');
         $this->open('view')->assertJsonPath('view.kind', 'feature')->assertJsonPath('empty.title', 'አጓጊ ቦነሶች በቅርብ ቀን');
         $this->open('state')->assertJsonPath('popups', []);
+    }
+
+    private function tried(string $code, int $player, string $result = 'fail', ?string $ip = null, string $step = 'tried')
+    {
+        return $this->withServerVariables(['REMOTE_ADDR' => $ip ?? '10.0.'.intdiv($player, 200).'.'.$player % 200])->post("/embed/promo/$this->brand/$step", ['player' => (string) (40000000 + $player), 'code' => $code, 'result' => $result], ['User-Agent' => "Phone $player"]);
+    }
+
+    public function test_a_code_that_is_over_stays_in_the_widget_for_some_hours(): void
+    {
+        $this->add([$this->slot('DAY1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z'), $this->slot('TEST1', '2027-02-01T09:00:00Z', '2027-02-01T10:30:00Z')])->assertOk();
+        // One that was off all the time was never in front of players.
+        DB::table('promo_codes')->whereCode('TEST1')->update(['enabled' => false]);
+        $id = DB::table('promo_codes')->whereCode('DAY1')->value('id');
+        DB::table('promo_codes')->update(['places' => 10000]);
+        DB::table('promo_redeemed')->insert(array_map(fn ($i) => ['code' => $id, 'player' => "p0$i", 'result' => $i < 12 ? 'ok' : 'fail'], range(0, 20)));
+        $this->open('view')->assertJsonPath('over', []);
+        $this->travelTo('2027-02-01T11:00:00Z');
+        $this->open('view')->assertJsonCount(1, 'over')->assertJsonPath('over.0.code', 'DAY1')->assertJsonPath('over.0.taken', null)->assertJsonPath('over.0.amount', 100)
+            ->assertJsonPath('view.kind', 'feature')->assertJsonPath('changes_at', '2027-02-02T11:00:00Z');
+        $this->open('feature')->assertSee('"filled":false', false);
+        $this->open('popup')->assertStatus(410);
+        foreach ([[6, 1], [0, 0]] as [$hours, $left]) {
+            $this->change(fn ($doc) => $doc->settings->finished_hours = $hours)->assertOk();
+            $this->open('view')->assertJsonCount($left, 'over');
+        }
+        $this->change(fn ($doc) => $doc->settings->finished_hours = 7)->assertUnprocessable();
+        $this->change(fn ($doc) => $doc->settings->finished_hours = 3)->assertOk();
+        $this->travelTo('2027-02-01T14:00:00Z');
+        $this->open('view')->assertJsonPath('over', []);
+        // What was over before there was this rule never comes back.
+        $this->change(fn ($doc) => $doc->settings->finished_hours = 24)->assertOk();
+        DB::table('promo_codes')->update(['shows_end' => false]);
+        $this->open('view')->assertJsonPath('over', []);
+    }
+
+    public function test_a_code_that_is_switched_off_while_it_is_live_is_over(): void
+    {
+        $this->add([$this->slot('LIVE1', '2027-02-01T09:00:00Z', '2027-02-01T20:00:00Z'), $this->slot('LATER1', '2027-02-05T09:00:00Z', '2027-02-05T20:00:00Z')])->assertOk();
+        $flip = function (string $code, bool $on, array $more = []) {
+            $row = array_column($this->getJson($this->url.'/promo')->json('codes'), null, 'code')[$code];
+
+            return $this->putJson($this->url.'/promo/codes/'.$row['id'], $more + ['enabled' => $on] + $row, ['If-Match' => $row['etag']])->assertOk();
+        };
+        $flip('LATER1', false);
+        $flip('LIVE1', false);
+        $this->open('view')->assertJsonPath('views', [])->assertJsonCount(1, 'over')->assertJsonPath('over.0.code', 'LIVE1')->assertJsonPath('changes_at', '2027-02-02T10:00:00Z');
+        $flip('LIVE1', true);
+        $this->open('view')->assertJsonPath('over', [])->assertJsonPath('view.code', 'LIVE1');
+        // Used up, says the person who ends it. The number shows when the code had worked.
+        $flip('LIVE1', false, ['used_up' => true, 'places' => 20000]);
+        $this->open('view')->assertJsonPath('over.0.code', 'LIVE1')->assertJsonPath('over.0.taken', null);
+        DB::table('promo_redeemed')->insert(['code' => DB::table('promo_codes')->whereCode('LIVE1')->value('id'), 'player' => '40000200', 'result' => 'ok']);
+        \App\PromoKept::forget($this->brand);
+        $this->open('view')->assertJsonPath('over.0.taken', 20000);
+        $flip('LIVE1', true);
+        $flip('LIVE1', false);
+        $this->open('view')->assertJsonPath('over.0.taken', null);
+    }
+
+    public function test_a_code_ends_when_it_is_refused_for_many_different_players_in_a_row(): void
+    {
+        $this->add([$this->slot('BAD1', '2027-02-01T09:00:00Z', '2027-02-01T20:00:00Z')])->assertOk();
+        $id = DB::table('promo_codes')->value('id');
+        $this->change(fn ($doc) => $doc->settings->finish_after = 5)->assertOk();
+        $row = fn () => DB::table('promo_refused')->count();
+        foreach ([1, 1, 2, 3] as $player) {
+            $this->tried($id, $player)->assertNoContent();
+        }
+        $this->assertSame(3, $row(), 'a player counts once');
+        // For one player it works, so the code is good. The count starts again, also when a deposit is asked for.
+        foreach (['ok', 'deposit'] as $good) {
+            $this->tried($id, 4, $good)->assertNoContent();
+            $this->assertSame(0, $row());
+            $this->tried($id, 1)->assertNoContent();
+        }
+        // What somebody types into the website's own form is another report, and never counts here.
+        $this->tried('BAD1', 20, 'fail', null, 'redeemed')->assertNoContent();
+        $this->assertSame(1, $row());
+        // One address counts for a few players only, and is not kept as it is.
+        $this->change(fn ($doc) => $doc->settings->finish_after = 20)->assertOk();
+        foreach (range(50, 64) as $player) {
+            $this->tried($id, $player, 'fail', '10.9.9.9')->assertNoContent();
+        }
+        $this->assertSame(11, $row());
+        $this->assertSame(0, DB::table('promo_refused')->where('place', 'like', '%10.9%')->count());
+        $this->open('view')->assertJsonPath('view.code', 'BAD1');
+        foreach (range(70, 78) as $player) {
+            $this->tried($id, $player)->assertNoContent();
+        }
+        // It never worked for anybody, so nothing says that all are taken.
+        DB::table('promo_redeemed')->delete();
+        DB::table('promo_codes')->update(['places' => 10000]);
+        $this->open('view')->assertJsonPath('views', [])->assertJsonPath('over.0.code', 'BAD1')->assertJsonPath('over.0.taken', null);
+        DB::table('promo_redeemed')->insert(['code' => $id, 'player' => '40000200', 'result' => 'ok']);
+        \App\PromoKept::forget($this->brand);
+        $this->open('view')->assertJsonPath('over.0.taken', 10000);
+        $this->open('popup')->assertStatus(410);
+        $this->assertSame(0, $row(), 'nothing stays of a code that is over');
+        $code = $this->getJson($this->url.'/promo')->assertJsonPath('codes.0.enabled', false)->assertJsonPath('codes.0.refused', 20)->json('codes.0');
+        $this->putJson($this->url.'/promo/codes/'.$code['id'], ['enabled' => true] + $code, ['If-Match' => $code['etag']])->assertOk()->assertJsonPath('codes.0.refused', null);
+        $this->open('view')->assertJsonPath('view.code', 'BAD1')->assertJsonPath('over', []);
+        // 0 never ends one, and nobody else's website can report.
+        $this->change(fn ($doc) => $doc->settings->finish_after = 0)->assertOk();
+        $this->tried($id, 90)->assertNoContent();
+        $this->assertSame(0, $row());
+        foreach (['used', 'site', ''] as $other) {
+            $this->tried($id, 91, $other)->assertUnprocessable();
+        }
+        $this->post("/embed/promo/$this->brand/tried", ['player' => '40000092', 'code' => $id, 'result' => 'fail'], ['Origin' => self::SITE])->assertForbidden();
+    }
+
+    public function test_settings_from_before_open_twice_and_again_after_twelve_hours(): void
+    {
+        $this->change(fn ($doc) => $doc->settings->popup = 'new_code')->assertOk();
+        $this->assertSame('new_code', \App\Promo::of($this->brand)->document->settings->popup, 'a choice of now stays');
+        foreach (['new_code' => 'times', 'every_visit' => 'every_visit'] as $was => $is) {
+            $old = json_decode(DB::table('promos')->value('document'));
+            $old->settings->popup = $was;
+            unset($old->settings->popup_times, $old->settings->popup_hours, $old->settings->finish_after, $old->settings->finished_hours, $old->settings->redeemed_hours, $old->settings->places);
+            DB::table('promos')->update(['document' => json_encode($old)]);
+            $new = \App\Promo::of($this->brand)->document->settings;
+            $this->assertSame([$is, 2, 12, 1000, 24, 24, 20000], [$new->popup, $new->popup_times, $new->popup_hours, $new->finish_after, $new->finished_hours, $new->redeemed_hours, $new->places]);
+        }
     }
 
     public function test_without_a_code_both_widgets_get_every_feature_that_is_on(): void

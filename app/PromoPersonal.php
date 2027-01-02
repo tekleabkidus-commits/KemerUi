@@ -184,7 +184,7 @@ final class PromoPersonal
             if ($r->isMethod('delete')) {
                 $row->delete();
             } else {
-                $row->update(['state' => 'wait']);
+                $row->update(['state' => 'wait', 'redeemed_at' => null]);
             }
             Scope::audit($brand, $r->isMethod('delete') ? 'promo.personal_removed' : 'promo.personal_again', $id);
         });

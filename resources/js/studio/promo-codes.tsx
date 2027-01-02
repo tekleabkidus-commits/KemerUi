@@ -119,6 +119,7 @@ export function CodeDialog({
             list: "",
             each: 1,
             amount: row ? String(row.amount || "") : "100",
+            places: String(row ? row.places || "" : doc.settings.places),
             rule: row ? row.rule || (row.own_rule ? "own" : "") : doc.rules[0]?.id || "",
             own: row?.own_rule || "",
             design: row?.design || holiday?.design || doc.designs[0].id,
@@ -131,6 +132,8 @@ export function CodeDialog({
         };
     });
     const [blocked, block] = useState<Slot | null>(null);
+    /** A new code is for all players or only a test. The person says which before it is saved. */
+    const [asked, ask] = useState(false);
     const [at, look] = useState(everything);
     /** The ID of the first test player, when none is saved yet. */
     const [tester, setTester] = useState<string | null>(null);
@@ -138,6 +141,7 @@ export function CodeDialog({
         set((old) => ({ ...old, ...next }));
         setError("");
         block(null);
+        ask(false);
     };
     const slots: Slot[] =
         many === "many"
@@ -182,6 +186,7 @@ export function CodeDialog({
             }
             const look = {
                 amount,
+                places: Number(form.places) || null,
                 design: form.design,
                 rule: form.rule === "own" ? null : form.rule || null,
                 own_rule: form.rule === "own" ? form.own.trim() || null : null,
@@ -236,17 +241,46 @@ export function CodeDialog({
             size="full"
             close={close}
             foot={
-                <>
-                    <Button onClick={close}>Cancel</Button>
-                    {!row && many === "one" && (
-                        <Button icon={FlaskConical} disabled={busy} onClick={() => void save(true)}>
-                            Add as a test
+                asked ? (
+                    <>
+                        <p className="k-promo-all" role="alert">
+                            <strong>
+                                All players will see {many === "many" ? "these codes" : "this code"}
+                                .
+                            </strong>{" "}
+                            Is it active on your betting website?
+                        </p>
+                        <Button onClick={() => ask(false)}>Back</Button>
+                        {many === "one" && (
+                            <Button
+                                icon={FlaskConical}
+                                disabled={busy}
+                                onClick={() => void save(true)}
+                            >
+                                Only test players
+                            </Button>
+                        )}
+                        <Button kind="go" busy={busy} onClick={() => void save()}>
+                            Show to all players
                         </Button>
-                    )}
-                    <Button kind="go" busy={busy} type="submit" form="k-promo-code">
-                        {row ? "Save changes" : many === "many" ? "Add all" : "Add code"}
-                    </Button>
-                </>
+                    </>
+                ) : (
+                    <>
+                        <Button onClick={close}>Cancel</Button>
+                        {!row && many === "one" && (
+                            <Button
+                                icon={FlaskConical}
+                                disabled={busy}
+                                onClick={() => void save(true)}
+                            >
+                                Add as a test
+                            </Button>
+                        )}
+                        <Button kind="go" busy={busy} type="submit" form="k-promo-code">
+                            {row ? "Save changes" : many === "many" ? "Add all" : "Add code"}
+                        </Button>
+                    </>
+                )
             }
         >
             <div className="k-promo-edit">
@@ -256,7 +290,10 @@ export function CodeDialog({
                     noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
-                        void save();
+                        // What is wrong shows first, without a question.
+                        if (row || problemOf(slots, ServerTime.now()) || clash(slots, codes))
+                            void save();
+                        else ask(true);
                     }}
                 >
                     {!row && (
@@ -312,6 +349,22 @@ export function CodeDialog({
                             }
                         />
                         <small>Shown big on both. Leave it empty to show no money.</small>
+                    </label>
+                    <label>
+                        For how many players
+                        <input
+                            inputMode="numeric"
+                            maxLength={7}
+                            autoComplete="off"
+                            value={form.places}
+                            onChange={(event) =>
+                                change({ places: event.target.value.replace(/\D/g, "") })
+                            }
+                        />
+                        <small>
+                            The widget says it when the code is used up. Leave it empty to show no
+                            number.
+                        </small>
                     </label>
                     <label>
                         Rule for players

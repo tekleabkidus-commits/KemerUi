@@ -195,11 +195,43 @@
         },
         "popup": {
           "enum": [
+            "times",
             "new_code",
             "every_visit",
-            "three_a_day",
             "never"
           ]
+        },
+        "popup_times": {
+          "description": "With `times`: how often the pop-up opens for one player and one code, before it waits.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "popup_hours": {
+          "description": "With `times`: so many hours after the first of those times it may open as often again.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 168
+        },
+        "finish_after": {
+          "description": "A code for everyone is over when the website refuses it for so many different players one after the other. 0 is never.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "places": {
+          "description": "For so many players a new code for everyone is, until the person types another number.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999999
+        },
+        "finished_hours": {
+          "description": "So long the widget still shows a code for everyone that is over. 0 is not at all.",
+          "enum": [0, 3, 6, 12, 24]
+        },
+        "redeemed_hours": {
+          "description": "So long the widget still shows a player the codes that this player has redeemed. 0 is not at all.",
+          "enum": [0, 3, 6, 12, 24]
         },
         "warn_days": {
           "description": "The Studio says so many days before a holiday that it is coming. 0 is never.",
@@ -360,6 +392,18 @@
           "maxLength": 80
         },
         "close": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "over": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "over_all": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "had": {
           "type": "string",
           "maxLength": 80
         }
@@ -742,8 +786,21 @@
         "popup": {
           "enum": [
             "once",
-            "every_visit"
+            "every_visit",
+            "times"
           ]
+        },
+        "times": {
+          "description": "With `times`: how often it opens for one visitor, before it waits.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "hours": {
+          "description": "With `times`: so many hours later it may open as often again.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 168
         },
         "from": {
           "type": [

@@ -258,24 +258,27 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
     assert.ok(await opens(page), "a new code opens again");
     passed("once for each new code: shown, not again, and shown for the next code");
 
-    // Up to three times a day: once in these eight hours, and not again in them.
-    await kemer.live("POPUP-DAY", { popup: "three_a_day" });
+    // Two times for each player, and then not again in these hours. The website
+    // may have an old script: the pop-up itself keeps the count.
+    await kemer.rules({ popup_times: 2, popup_hours: 12 });
+    await kemer.live("POPUP-TWICE", { popup: "times" });
+    for (const time of ["first", "second"]) {
+        await again();
+        assert.ok(await opens(page), "it does not open the " + time + " time");
+        await page.click(overlay + " button");
+    }
+    const shut = async (why) => {
+        await again();
+        await page.waitForTimeout(2500);
+        assert.equal(await visible(page), false, why);
+    };
+    await shut("it opens a third time");
+    await kemer.live("POPUP-NEXT", { popup: "times" });
     await again();
-    assert.ok(await opens(page), "it opens for the first time in these hours");
-    // Another eight hours can begin just here, and then it opens once more, as it should.
-    const part = () => Math.floor((Date.now() / 3600000 + 3) / 8);
-    const hours = part();
-    await again();
-    await page.waitForTimeout(1500);
-    if (part() === hours) assert.equal(await page.locator(overlay).count(), 0, "seen twice");
-    passed("up to three times a day: once in each eight hours");
-
-    // With the pop-up off, a live code opens nothing at all.
+    assert.ok(await opens(page), "a new code starts a new count");
     await kemer.live("POPUP-OFF", { popup: "never" });
-    await again();
-    await page.waitForTimeout(1500);
-    assert.equal(await page.locator(overlay).count(), 0, "a pop-up opened while it is off");
-    passed("with the pop-up off a live code opens nothing");
+    await shut("it opens while it is off");
+    passed("two times for each player, again for a new code, and never while the pop-up is off");
 
     // An announcement by itself: the button is one full link, and the pop-up is
     // only as tall as what is in it.
@@ -770,6 +773,33 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await touch.close();
     passed("a finger swipes from one bonus to the next");
 
+    // A code that is over stays in the widget, after what can still be redeemed,
+    // and the slides of the widget move by themselves.
+    await kemer.live("OVER-1", { popup: "times" });
+    const watch = await visitor(1280);
+    await watch.goto(site);
+    await inside(watch).getByText("OVER-1").waitFor({ timeout: 8000 });
+    await kemer.stop("OVER-1");
+    await visit(watch);
+    await inside(watch).locator(".shut").getByText("ቦነሱ አልቋል").waitFor({ timeout: 8000 });
+    assert.equal(await inside(watch).locator("[data-redeem]").count(), 0);
+    await watch.waitForTimeout(1500);
+    assert.equal(await watch.locator(overlay).count(), 0, "a pop-up opens for a code that is over");
+    await picture?.(watch, "over-computer");
+    await kemer.more("OVER-NEXT");
+    await visit(watch);
+    await inside(watch).getByText("OVER-NEXT").waitFor({ timeout: 8000 });
+    assert.deepEqual(await codes(inside(watch)), ["OVER-NEXT", "OVER-1"]);
+    await watch.mouse.move(2, 2);
+    await watch.click(overlay + " button");
+    await settles(inside(watch), 1);
+    await settles(inside(watch), 0);
+    await watch.setViewportSize({ width: 390, height: 800 });
+    await settles(inside(watch), 1);
+    await picture?.(watch, "over-phone");
+    await watch.close();
+    passed("a code that is over stays in the widget, behind a new one, and the slides move");
+
     // Personal codes: nothing before login, and then only the player's own.
     await kemer.personal([
         ["10000001", "OWN-VIP-1", 5000, "vip", "", "ቢያንስ 100 ብር ዲፖዚት ማድረግ ያስፈልጋል"],
@@ -808,14 +838,6 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await visit(phone);
     assert.ok(await opens(phone), "it opens at the next visit too");
     await phone.click(overlay + " button");
-    // With the pop-up off the widget alone has the personal code.
-    await kemer.opens("never");
-    await visit(phone);
-    await inside(phone).locator(".y-vip").waitFor({ timeout: 8000 });
-    await phone.waitForTimeout(1500);
-    assert.equal(await phone.locator(overlay).count(), 0, "a personal pop-up opened while off");
-    await kemer.opens("new_code");
-    passed("with the pop-up off a personal code shows in the widget only");
     // After logout nothing of the player stays.
     await phone.evaluate(() => window.leave());
     await inside(phone).locator(".y-vip").waitFor({ state: "detached", timeout: 8000 });

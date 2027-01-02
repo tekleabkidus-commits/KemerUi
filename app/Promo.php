@@ -92,6 +92,14 @@ final class Promo
         unset($doc->notice);
         $doc->redeem->dialog ??= $ready->redeem->dialog;
         $doc->settings->warn_days ??= $ready->settings->warn_days;
+        if (! isset($doc->settings->popup_times)) {
+            // Once for each code was the rule before there were these. It is now a number of times, and again after some hours.
+            $doc->settings->popup = $doc->settings->popup === 'new_code' ? 'times' : $doc->settings->popup;
+            foreach (['popup_times', 'popup_hours', 'finish_after', 'finished_hours', 'redeemed_hours'] as $field) {
+                $doc->settings->$field = $ready->settings->$field;
+            }
+        }
+        $doc->settings->places ??= $ready->settings->places;
         $today = CarbonImmutable::now('+03:00')->format('Y-m-d');
         $known = self::known()->days;
         foreach ($doc->holidays as $day) {
@@ -201,7 +209,7 @@ final class Promo
     {
         return ['id' => $c->id, 'code' => $full || now()->gte($c->starts_at) ? $c->code : null, 'amount' => $c->amount,
             'design' => $c->design, 'rule' => $c->rule, 'own_rule' => $c->own_rule, 'starts_at' => self::time($c->starts_at),
-            'ends_at' => self::time($c->ends_at), 'enabled' => $c->enabled, 'version' => $c->version, 'etag' => self::etag($c)];
+            'ends_at' => self::time($c->ends_at), 'enabled' => $c->enabled, 'places' => $c->places, 'refused' => $c->refused, 'used_up' => $c->used_up, 'finished_at' => $c->finished_at ? self::time($c->finished_at) : null, 'version' => $c->version, 'etag' => self::etag($c)];
     }
 
     private static function may(string $brand): bool
@@ -377,7 +385,7 @@ final class Promo
             $at.'code' => ['required', 'string', 'max:24', 'regex:/^\S+$/u'],
             $at.'starts_at' => 'required|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.v\Z',
             $at.'ends_at' => 'required|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.v\Z',
-            'amount' => 'nullable|integer|min:1|max:9999999', 'design' => 'required|string|max:40',
+            'amount' => 'nullable|integer|min:1|max:9999999', 'places' => 'nullable|integer|min:1|max:9999999', 'design' => 'required|string|max:40',
             'rule' => 'nullable|string|max:40', 'own_rule' => 'nullable|string|max:90', 'enabled' => 'sometimes|boolean',
         ], [$at.'code.required' => 'Type a promo code first.', $at.'code.max' => 'A promo code can have up to 24 characters.', $at.'code.regex' => 'A promo code cannot have a space in it.']);
         $doc = self::of($brand)->document;
@@ -385,7 +393,7 @@ final class Promo
         $rule = $data['rule'] ?? null;
         abort_unless($rule === null || in_array($rule, array_column($doc->rules, 'id'), true), 422, 'Choose a rule from the list.');
         $own = trim($data['own_rule'] ?? '');
-        $look = ['amount' => $data['amount'] ?? null, 'design' => $data['design'], 'rule' => $rule, 'own_rule' => $rule === null && $own !== '' ? $own : null];
+        $look = ['amount' => $data['amount'] ?? null, 'places' => $data['places'] ?? null, 'design' => $data['design'], 'rule' => $rule, 'own_rule' => $rule === null && $own !== '' ? $own : null];
         $slots = array_map(fn ($c) => ['code' => $c['code'], 'starts_at' => CarbonImmutable::parse($c['starts_at'])->utc()->startOfSecond(),
             'ends_at' => CarbonImmutable::parse($c['ends_at'])->utc()->startOfSecond()], $many ? $data['codes'] : [$data]);
         foreach ($slots as $slot) {
@@ -450,7 +458,16 @@ final class Promo
             abort_if(now()->gte($old->ends_at), 409, 'This code has ended. Add a new one.');
             [$look, [$slot]] = self::input($r, $brand, false);
             self::free($brand, [$slot], $id);
-            DB::table('promo_codes')->whereId($id)->update($slot + $look + ['version' => $old->version + 1]);
+            $on = $look['enabled'] ?? $old->enabled;
+            $was = $old->enabled && now()->gte($old->starts_at);
+            // Somebody ends a live code: the widget says so for some hours. A code that is on again starts anew.
+            $end = match (true) {
+                $on => ['finished_at' => null, 'refused' => null, 'used_up' => false, 'shows_end' => true],
+                $was => ['finished_at' => now(), 'refused' => null, 'used_up' => $r->boolean('used_up')],
+                default => [],
+            };
+            DB::table('promo_codes')->whereId($id)->update($slot + $look + $end + ['version' => $old->version + 1]);
+            DB::table('promo_refused')->whereCode($id)->delete();
             if ($slot['code'] !== $old->code) {
                 // What the website said was about another code.
                 DB::table('promo_redeemed')->whereCode($id)->delete();

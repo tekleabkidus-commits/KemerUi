@@ -146,15 +146,15 @@ export const statuses: Record<string, [string, string]> = {
 };
 export const endings: Record<string, [string, string]> = {
     wait: [
-        "Opens after login, at every visit, until the code is redeemed or its time ends.",
+        "Opens after login, as often as your settings say, until the code is redeemed or its time ends.",
         "Under the bonus the player sees their own ID, so they know it is theirs.",
     ],
     two: [
         "The player swipes, or uses the arrows, in the pop-up and the widget.",
-        "The slides don’t move by themselves, so nothing changes while the player presses Redeem. The personal code comes first.",
+        "The slides of the widget also move by themselves, and rest while the player touches them. The personal code comes first.",
     ],
     ok: [
-        "The pop-up says thank you once and then stops opening.",
+        "The pop-up says thank you once and never opens for this code again. The widget keeps the card for some hours.",
         "If a promo for everyone is live too, the button opens it next.",
     ],
     fail: [
@@ -163,7 +163,7 @@ export const endings: Record<string, [string, string]> = {
     ],
     deposit: [
         "Your site asks for a deposit first. The player sees how much, in the pop-up and the widget.",
-        "The code stays for them, and the pop-up opens again at each visit until they take the bonus.",
+        "The code stays for them, and the pop-up opens again as often as your settings say.",
     ],
     expired: [
         "The time ran out while the pop-up was open.",
@@ -391,7 +391,7 @@ export function PlayerStage({
             : kept
               ? endings[kept][0]
               : own.length
-                ? `${own.length > 1 ? own.length + " personal bonuses are" : "A personal bonus is"} waiting${live.length ? `, and ${live.length > 1 ? "two codes for everyone are" : "the code for everyone is"} in the slides too` : ""}. The pop-up opens at every visit until ${own.length > 1 ? "each code" : "the code"} is redeemed or its time ends.`
+                ? `${own.length > 1 ? own.length + " personal bonuses are" : "A personal bonus is"} waiting${live.length ? `, and ${live.length > 1 ? "two codes for everyone are" : "the code for everyone is"} in the slides too` : ""}. The pop-up opens as often as your settings say, until ${own.length > 1 ? "each code" : "the code"} is redeemed or its time ends.`
                 : {
                       ok: "Already redeemed. The personal pop-up no longer opens, and the promo for everyone is back.",
                       fail: "Your site did not accept this code. The personal pop-up no longer opens, but the widget keeps the code until its days end.",

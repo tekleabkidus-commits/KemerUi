@@ -17,6 +17,7 @@ import { check, columns } from "../resources/js/promo/excel.ts";
 import { feature, pictureNames } from "../resources/js/promo/feature.ts";
 import { pictures, tones } from "../resources/js/promo/feature-art.ts";
 import { featureOfVisit, following } from "../resources/js/promo/visit.ts";
+import { may, opened } from "../resources/js/promo/opens.ts";
 import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
 import { giftBox } from "../resources/js/promo/gift.ts";
 import { backdrops } from "../resources/js/backdrop.ts";
@@ -514,4 +515,60 @@ test("the website script passes on only what the widget shows", () => {
     assert.ok(!/documentId/.test(code));
     // Some website editors break other letters.
     assert.match(code, /^[\x00-\x7f]*$/);
+});
+
+test("a pop-up opens so many times for each account and code, and again after some hours", () => {
+    const store = new Map();
+    const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        value: { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) },
+    });
+    try {
+        const hour = 3600000;
+        const rule = { times: 2, hours: 12 };
+        const t = 1800000000000;
+        const open = (who, what, now) => {
+            const free = may(who, what, rule, now);
+            if (free) opened(who, what, rule, now);
+            return free;
+        };
+        // Before the login, and then as the player who logs in: two times together.
+        assert.ok(open(null, "a", t));
+        assert.ok(open("10000001", "a", t + 1));
+        assert.ok(!open("10000001", "a", t + 2));
+        assert.ok(!open(null, "a", t + 3), "logged out it is still the same person");
+        // Another account, and another code, have their own count.
+        assert.ok(open("10000002", "a", t + 4));
+        assert.ok(open("10000002", "a", t + 5));
+        assert.ok(!open("10000002", "a", t + 6));
+        assert.ok(!open("10000001", "a", t + 7));
+        assert.ok(open("10000001", "b", t + 8));
+        // Twelve hours after the first time it is two times again.
+        assert.ok(!open("10000001", "a", t + 12 * hour - 1));
+        assert.ok(open("10000001", "a", t + 12 * hour));
+        assert.ok(open("10000001", "a", t + 13 * hour));
+        assert.ok(!open("10000001", "a", t + 14 * hour));
+        // Once and never again, and without a limit.
+        opened("10000001", "c", { times: 1, hours: null }, t);
+        assert.ok(!may("10000001", "c", { times: 1, hours: null }, t + 999 * hour));
+        assert.ok(may("10000001", "c", {}, t));
+        store.set("kemerPromoOpens", "broken");
+        assert.ok(may("10000001", "a", rule, t));
+    } finally {
+        if (before) Object.defineProperty(globalThis, "localStorage", before);
+        else delete globalThis.localStorage;
+    }
+});
+
+test("a code that is over, or that the player has had, cannot be pressed", () => {
+    const view = { kind: "over", id: "1", code: "<b>X", amount: 500, rule: "R", ends_at: new Date().toISOString(), design: defaults.designs[0], taken: 10000 };
+    const show = { now: Date.now(), show_end: true };
+    const html = widget(view, show);
+    assert.match(html, /ቦነሱ አልቋል<small>10,000 ተጫዋቾች ተጠቅመውበታል</);
+    assert.ok(!/data-redeem|data-until|<b>X/.test(html));
+    assert.ok(!/<small>/.test(widget({ ...view, taken: null }, show)));
+    const had = widget({ ...view, kind: "live", had: true }, show);
+    assert.match(had, /ይህን ቦነስ ወስደዋል/);
+    assert.ok(!/data-redeem/.test(had));
 });

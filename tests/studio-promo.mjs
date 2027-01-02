@@ -76,12 +76,18 @@ await run("promo", async (passed, picture) => {
             .evaluate((form) => form.scrollWidth - form.clientWidth);
     assert.equal(await under(), 0, "the form lies under its preview");
     await picture(page, "add-code");
+    // A real code for all players is a choice, and not a slip.
     await button(dialog(page), "Add code").click();
+    await dialog(page).getByText("All players will see this code.").waitFor();
+    await picture(page, "add-code-all");
+    await button(dialog(page), "Only test players").waitFor();
+    assert.equal((await promo()).codes.length, 0);
+    await button(dialog(page), "Show to all players").click();
     await row("STUDIO1").waitFor();
     const [first] = (await promo()).codes;
     assert.deepEqual(
-        [first.code, first.amount, first.design, first.rule, first.own_rule],
-        ["STUDIO1", 250, "match", null, "ለዚህ ኮድ ብቻ"],
+        [first.code, first.amount, first.places, first.design, first.rule, first.own_rule],
+        ["STUDIO1", 250, 20000, "match", null, "ለዚህ ኮድ ብቻ"],
     );
     assert.equal(Date.parse(first.ends_at) - Date.parse(first.starts_at), 2 * HOUR);
     assert.equal(Date.parse(first.starts_at) % HOUR, 0);
@@ -89,6 +95,7 @@ await run("promo", async (passed, picture) => {
     await tab(page, "Several in a row");
     await dialog(page).getByLabel("Codes, one on each line").fill("ROW1\nROW2\nROW3");
     await button(dialog(page), "Add all").click();
+    await button(dialog(page), "Show to all players").click();
     await row("ROW3").waitFor();
     const list = (await promo()).codes;
     assert.deepEqual(
@@ -414,6 +421,7 @@ await run("promo", async (passed, picture) => {
     await picture(page, "holiday-code");
     assert.equal((await promo()).codes.filter((item) => item.code === "LOVE1").length, 0);
     await button(dialog(page), "Add code").click();
+    await button(dialog(page), "Show to all players").click();
     await row("LOVE1").waitFor();
     const love = (await promo()).codes.find((item) => item.code === "LOVE1");
     assert.equal(love.design, "love");
@@ -630,6 +638,13 @@ await run("promo", async (passed, picture) => {
     await button(page, "Add an answer").click();
     await page.getByLabel("Words of the website 3").fill("already been used");
     await page.getByLabel("Meaning 3").selectOption("used");
+    assert.equal(await page.getByLabel("The pop-up opens").inputValue(), "times");
+    await page.getByLabel("Times for each player").fill("3");
+    await page.getByLabel("Hours until it opens as often again").fill("");
+    await page.getByLabel("Hours until it opens as often again").fill("6");
+    await page.getByLabel("The widget still shows a finished code").selectOption("12");
+    await page.getByLabel("A player still sees a code that they redeemed").selectOption("0");
+    await page.getByLabel(/End a code after this many/).fill("2000");
     await page.getByLabel("The pop-up opens").selectOption("every_visit");
     assert.equal(
         await page
@@ -645,6 +660,11 @@ await run("promo", async (passed, picture) => {
     assert.deepEqual(words, { ends: "ያበቃል በ", ok: "ገብቷል!" });
     assert.deepEqual(redeem.answers[2], { text: "already been used", result: "used" });
     assert.equal(settings.popup, "every_visit");
+    assert.deepEqual(
+        [settings.popup_times, settings.popup_hours, settings.finish_after],
+        [3, 6, 2000],
+    );
+    assert.deepEqual([settings.finished_hours, settings.redeemed_hours], [12, 0]);
     await picture(page, "settings");
     // An empty field goes back to the standard line, which the checks of the website read.
     await page.getByLabel("Before the time left").fill("");

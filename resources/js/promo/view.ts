@@ -48,6 +48,20 @@ export type View =
           rule: string | null;
           ends_at: string;
           design: Look;
+          /** This player has redeemed it. The card stays for some hours, and says so. */
+          had?: true;
+      }
+    | {
+          /** A code for everyone that is over. Its card stays for some hours. */
+          kind: "over";
+          id: string;
+          code: string;
+          amount: number | null;
+          rule: string | null;
+          ends_at: string;
+          design: Look;
+          /** For so many players it was, and it is used up. Null: nothing says so. */
+          taken: number | null;
       }
     | {
           kind: "soon";
@@ -147,7 +161,12 @@ function counted(until: number, now: number, form: string): string {
     const [d, h, m, s] = left(until, now);
     if (form === "line") return `<b>${d ? `${d} ${say("days")} ` : ""}${h}:${m}:${s}</b>`;
     const tile = (n: number | string, name: string) => `<span><b>${n}</b>${name}</span>`;
-    return (d ? tile(d, say("days")) : "") + tile(h, say("hours")) + tile(m, say("minutes")) + tile(s, say("seconds"));
+    return (
+        (d ? tile(d, say("days")) : "") +
+        tile(h, say("hours")) +
+        tile(m, say("minutes")) +
+        tile(s, say("seconds"))
+    );
 }
 export const countdown = (tag: string, name: string, until: string, now: number, form: string) =>
     `<${tag} class="${name}" data-until="${Date.parse(until)}" data-form="${form}">${counted(Date.parse(until), now, form)}</${tag}>`;
@@ -238,6 +257,12 @@ function claim(view: Extract<View, { kind: "live" }>, show: Show, code: string):
     return show.result ? resultBox(show.result, show.said) : code + actions(view, show);
 }
 
+/** In place of the button: the code is over, or this player has had it. Nothing here can be pressed. */
+export function closedBox(view: View): string {
+    const all = view.kind === "over" ? money(view.taken) : "";
+    return `<div class="acts"><p class="shut">${say(view.kind === "over" ? "over" : "had")}${all ? `<small>${say("over_all").replace("{count}", all)}</small>` : ""}</p></div>`;
+}
+
 /** The answers after which there is no bonus left to promise. */
 const lost: (Result | undefined)[] = ["used", "expired", "fail"];
 /** The gift box of a bonus that can still be had, or that has just been won. */
@@ -246,7 +271,8 @@ export const bonusBox = (art: string, show: Show, backdrop?: string | null) =>
 
 export function widget(view: View, show: Show): string {
     const { design, kind } = view;
-    const live = kind === "live";
+    const live = kind === "live" || kind === "over";
+    const closed = kind === "over" || (kind === "live" && view.had);
     const next = !live && "starts_at" in view ? view.starts_at : null;
     const alone = !live && !next;
     const amount = live || kind === "soon" ? view.amount : null;
@@ -256,17 +282,18 @@ export function widget(view: View, show: Show): string {
         : kind === "soon"
           ? soon(Date.parse(view.starts_at), show.now) + " "
           : view.line;
-    const rule = live ? view.rule : null;
-    const inside = live
-        ? claim(
-              view,
-              show,
-              `<div class="wcode" style="--cl:${Math.max(9, view.code.length + 1)}">${esc(view.code)}</div>`,
-          )
-        : next
-          ? countdown("div", "til", next, show.now, "tiles")
-          : "";
-    const box = live ? bonusBox(design.art, show, design.backdrop) : "";
+    const rule = live && !closed ? view.rule : null;
+    const code = live
+        ? `<div class="wcode" style="--cl:${Math.max(9, view.code.length + 1)}">${esc(view.code)}</div>`
+        : "";
+    const inside = closed
+        ? code + closedBox(view)
+        : kind === "live"
+          ? claim(view, show, code)
+          : next
+            ? countdown("div", "til", next, show.now, "tiles")
+            : "";
+    const box = live && !closed ? bonusBox(design.art, show, design.backdrop) : "";
     const edge = { genna: '<div class="tib"></div>', timket: '<div class="frn"></div>' }[
         design.shape
     ];
@@ -278,9 +305,10 @@ export function widget(view: View, show: Show): string {
         amount && "has",
         rule && "rl",
         box && "bx",
+        closed && "shutw",
     ];
     return `<div class="wf" lang="am"><section class="${names.filter(Boolean).join(" ")}" style="${paint(design)}"><div class="wart">${crop(design, show.now, alone)}</div>${edge || ""}${moving(design.art, design.backdrop)}<div class="wt" style="--n:${title.length}"><h3>${esc(title)}</h3>${sum(amount)}${line ? `<p>${esc(line)}${kind === "soon" ? say("starts") : ""}</p>` : ""}${
-        live && show.show_end
+        live && !closed && show.show_end
             ? `<div class="cd">${say("ends")} ${countdown("span", "", view.ends_at, show.now, "line")}</div>`
             : ""
     }</div>${inside ? `<div class="wc">${inside}${box}</div>` : ""}${ruleLine(rule)}</section></div>`;

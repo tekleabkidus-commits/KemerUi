@@ -232,6 +232,9 @@ class PromoPersonalTest extends BrandCase
         $this->report('10000001', 'ALL1')->assertNoContent();
         $done = $this->player('10000001')->json('done');
         $this->assertSame([DB::table('promo_codes')->whereCode('ALL1')->value('id')], $done);
+        // The widget of this player, and of nobody else, keeps both for a day. They open no pop-up.
+        $this->player('10000001')->assertJsonPath('had', $done)->assertJsonPath('past.0.code', 'MINE1')->assertJsonPath('past.0.result', 'ok')->assertJsonPath('past.0.amount', 500)->assertJsonPath('keeps', true);
+        $this->player('10000009')->assertJsonPath('had', [])->assertJsonPath('past', []);
         $this->player('10000002')->assertJsonPath('done', [])->assertJsonPath('mine.0.code', 'YOURS1');
         $this->get('/embed/promo/'.$this->brand.'/view')->assertJsonCount(2, 'views');
         // Player 1 has given the code of player 2 away: whoever redeems it first gets it.
@@ -248,6 +251,13 @@ class PromoPersonalTest extends BrandCase
         // The same code in a new file does not come back to life by itself.
         $this->upload([$this->row('10000002', 'YOURS1')])->assertOk();
         $this->player('10000002')->assertJsonPath('mine', []);
+        // How long the widget keeps them is a setting.
+        $now = $this->getJson($this->url.'/promo');
+        $doc = json_decode($now->getContent())->document;
+        $doc->settings->redeemed_hours = 0;
+        $this->putJson($this->url.'/promo', ['document' => $doc], ['If-Match' => $now->json('etag')])->assertOk();
+        $this->player('10000001')->assertJsonPath('had', [])->assertJsonPath('past', [])->assertJsonPath('done', $done);
+        $this->player('10000002')->assertJsonPath('past', []);
     }
 
     public function test_false_reports_do_little_and_tell_nothing(): void
