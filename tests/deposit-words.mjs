@@ -8,9 +8,10 @@ import { ownPopup, ownWidget, premium } from "../resources/js/promo/premium.ts";
 import { popup, widget } from "../resources/js/promo/view.ts";
 
 const folder = "resources/js/promo/";
-const css = ["fonts.css", "promo.css"]
+const css = ["fonts.css", "../backdrop.css", "promo.css"]
     .map((name) => fs.readFileSync(folder + name, "utf8"))
     .join("")
+    .replace(/@import [^;]+;/g, "")
     .replace(/url\("\.\/(fonts\/[^"]+)"\)/g, (_, file) => `url(data:font/woff2;base64,${fs.readFileSync(folder + file, "base64")})`);
 const defaults = JSON.parse(fs.readFileSync("contracts/promo_defaults.json", "utf8"));
 const output = process.env.KEMER_UI_OUTPUT;
@@ -66,6 +67,7 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
                 if (output && go && [320, 390, 700, 1248].includes(width)) await page.screenshot({ path: `${output}/deposit-words-${engine}-${big ? "popup" : "widget"}-${width}.png`, fullPage: true });
             }
     await browser.close();
+    { const sums = {}; for (const one of found) { const [a, , c] = one.split(': '); const k = a + ' | ' + c.replace(/[\d.]+ high.*/, 'high'); (sums[k] ||= []).push(one.split(': ')[1] + (/high/.test(c) ? c.replace(/[^\d. ]+/g, '') : '')); } for (const [k, v] of Object.entries(sums)) console.log('SUM ' + k + ' = ' + v.length + ' ' + v.slice(0, 6).join(',')); }
     assert.deepEqual(found.slice(0, 60), [], found.length + " cards can't be read");
 }
 console.log("Passed: the words for a deposit first fit in every design.");

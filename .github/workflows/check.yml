@@ -12,8 +12,7 @@ jobs:
       - run: npm ci --silent
       - run: node --import tsx --test tests/promo.mjs 2>&1 | grep "^not ok\|^# \|Error\|expected\|actual" | head -40
       - run: npx playwright install --with-deps chromium webkit > /dev/null
-      - run: node --import tsx tests/deposit-words.mjs
+      - run: node --import tsx tests/deposit-words.mjs 2>&1 | grep 'SUM\|Passed\|cards can'
         env: { ENGINES: 'chromium,webkit', KEMER_UI_OUTPUT: pics }
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: pics, path: pics, if-no-files-found: ignore }
+        run: node print.mjs

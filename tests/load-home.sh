@@ -61,7 +61,6 @@ for one in php8.4-fpm nginx; do sudo mkdir -p /etc/systemd/system/$one.service.d
 sudo systemctl daemon-reload
 sudo systemctl restart php8.4-fpm nginx
 ulimit -n 65536 2> /dev/null || true
-php-fpm8.4 -m | grep -i 'opcache\|xdebug\|pcov' || echo 'no opcache'; php-fpm8.4 -i | grep '^opcache.enable \|^Loaded Conf\|99-load'; ls /etc/php/8.4/fpm/conf.d | grep -i opc || true
 number=20 bad=0
 for rate in "$@"; do
   # As after a deployment: nothing is kept yet when the visitors come.
