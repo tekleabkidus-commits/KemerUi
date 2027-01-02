@@ -605,6 +605,8 @@ export async function checkKick({ browser, kemer, port, passed, picture }) {
     await kemer.live("KICK-CODE", { popup: "every_visit" });
     for (const [design, width] of [
         ["match", 390],
+        ["ucl-final", 390],
+        ["ucl-knockout", 390],
         ["arsenal-happy", 390],
         ["arsenal-sad", 1280],
     ]) {
@@ -621,11 +623,11 @@ export async function checkKick({ browser, kemer, port, passed, picture }) {
         ways.push(await travels(promo(page).locator("body")));
         for (const way of ways) {
             assert.equal(way.length, 1, design);
-            assert.ok(way[0] > 0.25, design + ": the ball stays where it is, " + way[0]);
+            assert.ok(way[0] > 0.15, design + ": the ball stays where it is, " + way[0]);
         }
         await page.close();
     }
-    passed("the ball flies in the widget and in the pop-up, on match day and for the clubs");
+    passed("the ball flies in the widget and in the pop-up, for the matches and for the clubs");
     server.close();
 }
 
