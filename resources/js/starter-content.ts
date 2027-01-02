@@ -27,6 +27,7 @@ import m26 from "../../contracts/examples/modules/M26_form.json";
 import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
+import lineData from "../../contracts/promotion_lines.json";
 import { defaultGames, menuIcons } from "./bundled-icons";
 import catalogue from "../../contracts/module_catalogue.json";
 import { designGroup as lean } from "./design-options";
@@ -73,6 +74,17 @@ export function promotionItem(preset: Data) {
         ...(preset.prefix ? { highlight_prefix: localized(preset.prefix) } : {}),
         action: UNLINKED,
     };
+}
+
+const lines: Data = lineData;
+/** The ready short description of a bonus. */
+export const readyLine = (id: string, lang: "en" | "am" = "en"): string =>
+    lang === "am" ? lines.am[id] || "" : promotionPresets.find((p) => p.id === id)?.support || "";
+/** True for no description and for one of ours: nobody wrote it for this card. */
+export function readyLanguage(item: Data): "en" | "am" | undefined {
+    const text = item.summary?.en, id = item.artwork_preset;
+    if (!text || text === readyLine(id) || text === lines.before[id]) return "en";
+    return text === readyLine(id, "am") ? "am" : undefined;
 }
 
 /** Each new module receives independent content and fresh nested identifiers. */
