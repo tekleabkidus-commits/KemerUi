@@ -17,7 +17,7 @@ const kinds = {
         make: quickAccess,
         words: accessWords,
         about: `A ticket each for Deposit, Withdraw and Support. The end of the first two opens the
-            video of how it is done, in a new tab. The links are those of KemerBet, and after adding
+            video of how it is done. The links are those of KemerBet, and after adding
             it you can choose a ticket to change its words, icon, link or video.`,
     },
 };

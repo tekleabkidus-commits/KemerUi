@@ -549,6 +549,8 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await picture?.(phone, "features-hidden");
     // A refresh brings another one each time, and none again before all the others.
     const visits = [];
+    // The visits so far have begun a round already, each window for itself.
+    await inside(phone).locator("body").evaluate(() => localStorage.clear());
     while (visits.length < 7) {
         await phone.reload();
         await inside(phone).locator(".fd section").waitFor();
@@ -808,6 +810,9 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await phone.locator(overlay).waitFor({ state: "visible", timeout: 10000 });
     await own.getByText("እንኳን ደስ አለዎት!").waitFor();
     assert.equal(await phone.evaluate(() => location.pathname), "/");
+    // The count leaves a few seconds after the press. A new page before that would lose it.
+    for (let i = 0; i < 24 && !sent.some((one) => one.includes("step=pressed")); i++)
+        await phone.waitForTimeout(250);
     await picture?.(phone, "personal-redeemed");
     await own.locator("[data-next]").click();
     await settles(own, 1);

@@ -466,7 +466,7 @@ test("every feature has its words and three drawings, and words never become mar
     const [first] = defaults.features.list;
     assert.ok(!/class="go"/.test(feature({ ...first, url: "" })));
     const away = feature({ ...first, url: "https://t.me/x" }, { website: "https://a.example", target: "_top" });
-    assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_blank"/);
+    assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_top"/);
     assert.ok(!/class="go"/.test(feature({ ...first, url: "//evil.example" }, { website: "https://a.example", target: "_top" })));
 });
 

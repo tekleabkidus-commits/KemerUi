@@ -27,7 +27,7 @@ export const accessWords: Record<string, { name: string; how: string; words: [st
     },
 };
 /** Seen on KemerBet on 2 January 2027, without signing in. The videos are on
- * another website, so they have full addresses and open in a new tab. */
+ * another website, so they have full addresses. */
 const videos = "https://player.mediadelivery.net/play/736250/";
 const places = [
     { key: "deposit", url: "/en/pages/3864/1", video: videos + "79ba47a1-42d0-4e0a-a9c3-a6f8a30d4698" },

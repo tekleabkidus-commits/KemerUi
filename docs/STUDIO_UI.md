@@ -27,13 +27,15 @@ On another website a page or a shared section fills the space it gets, and the w
 
 Saving waits for a short pause in typing. **Ctrl/⌘ S** saves at once. When two people change the same page, the second one chooses between both versions or keeps their own as a copy. Leaving with unsaved work asks first. The work can stay in the browser tab and is offered again later.
 
-A button without a link is shown, but cannot be pressed. Publish says how many there are and offers to fill them in.
+A button, card, picture or slide without a link looks the same, but it is no link: a press does nothing, and the page stays where it is. The same holds for an empty address and for `#`. Publish says how many there are and offers to fill them in.
 
 ## Links that follow the website
 
 For a page of the website itself, every link field takes only what comes after the domain, such as `/en/promotions`. A link to any other website is a full address that starts with `https://`. An address of an allowed website that is pasted or typed there loses its domain by itself, and keeps the rest, also the language. A full link that was saved before stays until somebody writes in its field. The line under the field says where the link goes, and what is wrong with an address that is not accepted.
 
-A short link opens on the website that the player is on, in the same tab. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed.
+Every link opens in the same tab, also a full one, a video and the page for Redeem. What older pages saved about a new tab no longer counts, so they need no publishing. In the Studio a link opens beside it.
+
+A short link opens on the website that the player is on. When the same page shows on two websites, each of them gets links to itself, and a new domain needs no changed link. It has to be added once under **Allowed websites**, as nothing shows on a website that is not there. Full links stay exactly as they were typed, with one exception: a card with the picture of one of our games that was saved with only the front page opens the page of that game (`link` in `contracts/bundled_icons.json`).
 
 The first allowed website is the **main website**. Short links open there only when the browser doesn't say which website shows the page: by the direct link of a page, in a preview, or in an older browser on a website that hides its address. **Make main** chooses another one. It counts at once, without publishing again.
 

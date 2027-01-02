@@ -16,6 +16,7 @@ const server = await createServer({
 });
 await server.listen();
 const origin = server.resolvedUrls.local[0].replace(/\/$/, "");
+const here = (at, name) => at + " " + name;
 const engines = (process.env.ENGINES || "chromium").split(",");
 
 function measure(root) {
@@ -123,12 +124,12 @@ try {
                     [
                         [origin + "/en/pages/3864/1", "_top"],
                         [origin + "/en/pages/3864/1#withdraw", "_top"],
-                        ["https://t.me/Kemerbetsupportnew", "_blank"],
+                        ["https://t.me/Kemerbetsupportnew", "_top"],
                     ],
                 );
                 assert.deepEqual(
                     english.map(({ how }) => how && [how.says, how.target]),
-                    [["How to: Deposit", "_blank"], ["How to: Withdraw", "_blank"], null],
+                    [["How to: Deposit", "_top"], ["How to: Withdraw", "_top"], null],
                 );
                 const colors = ["rgb(255, 224, 92)", "rgb(27, 43, 74)", "rgb(0, 132, 61)"];
                 assert.deepEqual(english.map(({ background }) => background), colors, at);
@@ -155,6 +156,30 @@ try {
                     }),
                 );
                 assert.deepEqual(spot, [true, true], at);
+                // Without a link a press does nothing, and no hand offers one.
+                const before = page.url();
+                for (const [name, parts] of [["nolink", 5], ["cards", 2]]) {
+                    const empty = page.locator(`[data-case=${name}]`);
+                    assert.equal(await empty.getByRole("link").count(), 0, here(at, name));
+                    const spots = await empty.locator("a").all();
+                    assert.equal(spots.length, parts, here(at, name));
+                    for (const spot of spots) {
+                        await spot.scrollIntoViewIfNeeded();
+                        const { x, y, width: wide, height } = await spot.boundingBox();
+                        const [left, top] = [x + wide / 2, y + height / 2];
+                        const hand = await page.evaluate(
+                            ([left, top]) => getComputedStyle(document.elementFromPoint(left, top)).cursor,
+                            [left, top],
+                        );
+                        assert.notEqual(hand, "pointer", here(at, name));
+                        await page.evaluate(() => (window.same = true));
+                        await page.mouse.click(left, top);
+                        await page.waitForTimeout(50);
+                        assert.equal(await page.evaluate(() => window.same), true, "the page loaded again");
+                    }
+                }
+                assert.equal(page.url(), before);
+                assert.equal(page.context().pages().length, 1);
                 assert.deepEqual(errors, []);
                 await page.close();
             }

@@ -683,6 +683,8 @@ test("the games showcase has the same fifteen games, and an uploaded picture com
 
 test("editor samples retain labels without creating destinations and colors remain available", () => {
     const draft = node("payment_actions", "compact_strip", "card_fan", "depth");
+    draft.actions = [];
+    for (const button of draft.content.actions_list) button.action = "choose_destination";
     draft.style = {
         background_color: "#204030",
         text_color: "#fffccc",

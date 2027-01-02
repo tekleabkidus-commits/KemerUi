@@ -121,7 +121,7 @@ await run("publish", async (passed, picture) => {
         "The page appears where the script is",
     );
     const link = site.frameLocator("iframe").locator('a[href="https://example.com/play"]').first();
-    assert.equal(await link.getAttribute("target"), "_blank");
+    assert.equal(await link.getAttribute("target"), "_top");
     // Each game opens its own page on this website.
     const games = site.frameLocator("iframe").locator(".icon_navigation a[href]");
     const opens = await games.evaluateAll((all) => [...new Set(all.map((a) => a.href))]);

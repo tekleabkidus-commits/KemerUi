@@ -25,6 +25,7 @@ const render = (document, websites) =>
         React.createElement(Page, {
             lang: "en",
             snapshot: { document: { nodes: [document] }, websites },
+            place: { website: websites?.[0] || null, target: "_top" },
         }),
     );
 
@@ -51,7 +52,7 @@ test("the quick access starts complete in both languages, with and without anima
     assert.equal(describe(quickAccess()).name, "Quick access");
 });
 
-test("its own places follow the domain of the player, and the videos and the chat open in a new tab", () => {
+test("its own places follow the domain of the player, and every link opens in the same tab", () => {
     const access = quickAccess();
     assert.deepEqual(
         access.actions.map((link) => isShort(link.payload.url)),
@@ -67,8 +68,7 @@ test("its own places follow the domain of the player, and the videos and the cha
             found.map(([, url]) => url).filter((url) => url.startsWith(website)),
             [website + "/en/pages/3864/1", website + "/en/pages/3864/1#withdraw"],
         );
-        for (const [, url, target] of found)
-            if (!url.startsWith(website)) assert.equal(target, "_blank", url);
+        for (const [, url, target] of found) assert.equal(target, "_top", url);
         assert.match(found[1][1], /^https:\/\/player\.mediadelivery\.net\/play\//);
         assert.notEqual(found[1][1], found[3][1]);
     }

@@ -64,12 +64,15 @@ test("every registered layout creates a populated, schema-valid draft", () => {
 });
 
 const gameSections = ["icon_navigation", "game_showcase"];
+const ownLinks = ["slim_bar", "tickets"];
 
 test("every game of a new section opens its own page, whatever the domain is", () => {
     assert.equal(defaultGames.length, 15);
     assert.equal(new Set(defaultGames.map((game) => game.link)).size, 15);
     for (const game of defaultGames) assert.ok(isShort(game.link), game.name);
-    const sections = records.filter(({ module }) => gameSections.includes(module.type_key));
+    const sections = records.filter(
+        ({ module, variant }) => gameSections.includes(module.type_key) && !ownLinks.includes(variant),
+    );
     assert.equal(sections.length, 6);
     for (const { draft, variant } of sections) {
         const { items } = draft.content;
@@ -87,6 +90,32 @@ test("every game of a new section opens its own page, whatever the domain is", (
     }
 });
 
+// The other ready-made buttons whose page is known, in the order they stand.
+const ready = {
+    promotion_collection: [
+        "/en/promotions", "/en/promotions", "/en/sport", "/en/sport", "/en/sport/bet-history",
+        "/en/sport/bet-history", "/en/sport", "/en/promotions", "/en/sport/bet-history", "/en/sport",
+        "/en/sport", "/en/sport", "/en/sport", "/en/sport/bet-history",
+    ],
+    payment_actions: ["/en/pages/3864/1", "/en/pages/3864/1#withdraw"],
+    support_panel: ["https://t.me/Kemerbetsupportnew"],
+    sticky_actions: ["https://t.me/Kemerbetsupportnew"],
+};
+
+test("a ready-made button opens the page that it speaks of", () => {
+    for (const { module, variant, draft } of records) {
+        const links = ready[module.type_key];
+        if (!links) continue;
+        const { items, actions_list, channels } = draft.content;
+        const found = (items || actions_list || channels)
+            .map(({ action }) => draft.actions.find(({ id }) => id === action)?.payload.url)
+            .filter(Boolean);
+        assert.deepEqual(found, links, module.type_key + " " + variant);
+        assert.equal(draft.actions.length, links.length);
+        assertDraft(draft, variant);
+    }
+});
+
 test("persisted samples contain no fabricated media, provider or destination records", () => {
     const referenceKeys = [
         "asset_id",
@@ -100,8 +129,8 @@ test("persisted samples contain no fabricated media, provider or destination rec
     ];
     const actionKeys = ["action", "download_action", "privacy_action", "action_ref", "action_id"];
     for (const { module, variant, draft } of records) {
-        // The games open their own pages, see the test before this one.
-        if (gameSections.includes(module.type_key)) continue;
+        // These open their own pages, see the tests before this one.
+        if (gameSections.includes(module.type_key) || ready[module.type_key]) continue;
         walk(draft, (object, path) => {
             const context = `${module.id} ${variant} ${path}`;
             for (const key of referenceKeys) {

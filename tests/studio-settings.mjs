@@ -55,7 +55,6 @@ await run("settings", async (passed, picture) => {
     await button(page, "New link").first().click();
     await dialog(page).getByLabel("Name", { exact: true }).fill("Promotions");
     const address = dialog(page).getByLabel("Address", { exact: true });
-    await dialog(page).getByLabel("Open in").waitFor();
     for (const [typed, answer] of [
         ["en/promotions", /Start with a slash for your own website/],
         ["//evil.example", /Start with one slash/],

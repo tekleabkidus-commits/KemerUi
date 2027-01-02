@@ -55,11 +55,11 @@ One button stands out. Turn **Highlight** on or off for a button under **More**.
 
 ### The quick access
 
-**Add section > Quick access** adds a ticket each for Deposit, Withdraw and Support. It is the layout **Tickets** of the icon navigation. The large part of a ticket leads to the place. The torn end of Deposit and of Withdraw opens the video of how it is done, in a new tab. It starts with English or Amharic words, and with or without animation (**Motion > Animation** changes that later). With animation a note goes into the wallet and then another one comes out.
+**Add section > Quick access** adds a ticket each for Deposit, Withdraw and Support. It is the layout **Tickets** of the icon navigation. The large part of a ticket leads to the place. The torn end of Deposit and of Withdraw opens the video of how it is done. It starts with English or Amharic words, and with or without animation (**Motion > Animation** changes that later). With animation a note goes into the wallet and then another one comes out.
 
 Choose a ticket to change its name, the **Line under the name**, its icon and its link, and the **Words on the video button** and **Link of the video**. A ticket without those words or that link has no torn end. The ends show in this layout only. The accent color is the color of the video sign, and the tickets keep their three colors in the order they stand.
 
-The links of Deposit and Withdraw are short, so they follow the domain of the player. They were seen on KemerBet, where `#withdraw` opens the part for withdrawing on the page of the agents. The videos and Telegram are other websites, so they have full addresses. `resources/js/quick-access.ts` holds the words and links, `resources/js/quick-access.css` the look, and `tests/quick-access.mjs` and `tests/quick-access-browser.mjs` check them.
+The links of Deposit and Withdraw are short, so they follow the domain of the player. They were seen on KemerBet, where `#withdraw` opens the part for withdrawing on the page of the agents. The videos and Telegram are other websites, so they have full addresses. Every link opens in the same tab. `resources/js/quick-access.ts` holds the words and links, `resources/js/quick-access.css` the look, and `tests/quick-access.mjs` and `tests/quick-access-browser.mjs` check them.
 
 ### 2. Payment Banners
 

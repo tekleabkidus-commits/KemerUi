@@ -12,7 +12,7 @@ export const isShort = (url: unknown): boolean => typeof url === "string" && sho
 export interface Place {
     /** The website of the player, or the main one when that is not known. */
     website: string | null;
-    /** The tab of the website itself, and not only our frame in it. */
+    /** The tab of the website itself, and not only our frame in it. Every link opens there. */
     target: "_top" | "_blank";
 }
 
@@ -60,6 +60,19 @@ export const fullAddress = (url: unknown, website: string | null | undefined): s
           : website && isShort(url)
             ? website + url
             : null;
+
+/** An address that leads nowhere: none at all, or only the sign of a place in the page. */
+export const isNothing = (url: unknown): boolean =>
+    typeof url !== "string" || /^\/?#?$/.test(url.trim().replace(/^https?:\/\/$/i, "")) && url.trim() !== "/";
+
+/** True for the front page of one of these websites, with or without a language. */
+export function isFront(url: unknown, websites: string[] = []): boolean {
+    if (typeof url !== "string") return false;
+    const website = websites.find((one) => url.toLowerCase().startsWith(one.toLowerCase()));
+    return website || isShort(url)
+        ? /^(\/([a-z]{2}\/?)?)?$/i.test(website ? url.slice(website.length) : url)
+        : false;
+}
 
 /* ---------- for the fields of the Studio ---------- */
 
