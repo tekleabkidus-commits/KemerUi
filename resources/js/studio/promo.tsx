@@ -1302,6 +1302,9 @@ function SettingsTab({ promo }: { promo: Promo }) {
                         >
                             <option value="new_code">Once for each new code</option>
                             <option value="every_visit">Every time the website opens</option>
+                            <option value="three_a_day">
+                                Up to 3 times a day, once in each 8 hours
+                            </option>
                             <option value="never">Never, only the widget shows the code</option>
                         </select>
                     </label>

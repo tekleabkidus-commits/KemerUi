@@ -172,6 +172,21 @@ class PromoTest extends BrandCase
         $this->assertStringNotContainsString($later['SECOND2'], $all);
         $this->open('state')->assertJsonPath('code', 'FIRST1')->assertJsonPath('popups', [['id' => $later['FIRST1'], 'once' => true, 'page' => '/popup', 'codes' => [$later['FIRST1']]]])->assertJsonMissingPath('quiet');
 
+        // Up to three times a day: another name in each eight hours, which begin at midnight in Ethiopia.
+        $this->change(fn ($doc) => $doc->settings->popup = 'three_a_day')->assertOk();
+        $this->travelTo('2027-02-01T11:10:00Z');
+        $name = $this->open('state')->assertJsonPath('popups.0.once', true)->assertJsonPath('popups.0.codes', [$later['FIRST1']])->json('popups.0.id');
+        $this->assertSame($later['FIRST1'].'-2702011', $name);
+        $this->travelTo('2027-02-01T11:50:00Z');
+        $this->open('state')->assertJsonPath('popups.0.id', $name);
+        DB::table('promo_codes')->whereId($later['FIRST1'])->update(['ends_at' => '2027-02-01T22:00:00Z']);
+        foreach (['2027-02-01T13:00:00Z' => '-2702012', '2027-02-01T21:00:00Z' => '-2702020'] as $time => $part) {
+            $this->travelTo($time);
+            $this->assertContains($later['FIRST1'].$part, array_column($this->open('state')->json('popups'), 'id'));
+        }
+        DB::table('promo_codes')->whereId($later['FIRST1'])->update(['ends_at' => '2027-02-01T12:00:00Z']);
+        $this->travelTo('2027-02-01T11:55:00Z');
+
         // The pop-up alone can be off. The widget keeps the live code.
         $this->change(fn ($doc) => $doc->settings->popup = 'never')->assertOk();
         $this->open('state')->assertJsonPath('popups', [])->assertJsonPath('quiet', true)->assertJsonPath('code', 'FIRST1');
