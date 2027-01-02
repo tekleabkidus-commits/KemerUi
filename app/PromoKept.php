@@ -23,7 +23,7 @@ use Throwable;
  */
 final class PromoKept
 {
-    private const PAGE = '~^/embed/promo/([0-9a-f-]{36})/(state|view|widget|popup|own|notice|notice/[A-Za-z0-9_-]{1,60})(?:\?info=([A-Za-z0-9_,-]{1,400}))?$~D';
+    private const PAGE = '~^/embed/promo/([0-9a-f-]{36})/(state|view|widget|feature|winners|popup|own|notice|notice/[A-Za-z0-9_-]{1,60})(?:\?info=([A-Za-z0-9_,-]{1,400}))?$~D';
 
     /** How long the last answer may still be given while a new one is made, in milliseconds. */
     private const LATE = 60000;

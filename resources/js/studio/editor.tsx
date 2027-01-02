@@ -31,7 +31,8 @@ import { DraftBar } from "./draft-bar";
 import { useQuery } from "./hooks";
 import { cardsOf, PageSettings, SectionSettings, useLocate } from "./inspector";
 import { ItemMenu, visual } from "./item-menu";
-import { PromoSection } from "./promo";
+import { PromoSection, WinnersSection } from "./promo";
+import { FeatureSection } from "./promo-features";
 import { PublishButton, standing, usePublish } from "./publish";
 import { Share } from "./share";
 import { SizeHandles } from "./size-menu";
@@ -108,7 +109,7 @@ function useContextOf(document: Data, wants: Record<string, boolean>) {
         settings: settings!,
         zone: studio.zone,
         open: studio.open,
-        promo: () => studio.go("promo"),
+        promo: (place = "promo") => studio.go(place),
         brand: studio.brand!.id,
         lang: "en",
         pages: merge(pages.list.items, refs.pages),
@@ -143,7 +144,9 @@ function AddSection({
     close: () => void;
 }) {
     const { base } = useStudio();
-    const [tab, setTab] = useState<"sections" | "designs" | "shared" | "promo" | "blocks">("sections");
+    const [tab, setTab] = useState<
+        "sections" | "designs" | "shared" | "promo" | "features" | "winners" | "blocks"
+    >("sections");
     const [term, setTerm] = useState("");
     const mine = useChoices(tab === "shared" ? base + "modules?picker=1" : "", "shared sections");
     return (
@@ -162,6 +165,8 @@ function AddSection({
                         ["designs", "Ready designs"],
                         ["shared", "Shared sections"],
                         ["promo", "Promo code"],
+                        ["features", "Features"],
+                        ["winners", "Winners"],
                         ["blocks", "Layout"],
                     ]}
                 />
@@ -178,6 +183,14 @@ function AddSection({
                 <ModulePicker filter={term} view={tab} onAdd={add} />
             ) : tab === "promo" ? (
                 <PromoSection add={() => add({ id: crypto.randomUUID(), kind: "promo_widget" })} />
+            ) : tab === "features" ? (
+                <FeatureSection
+                    add={() => add({ id: crypto.randomUUID(), kind: "feature_widget" })}
+                />
+            ) : tab === "winners" ? (
+                <WinnersSection
+                    add={() => add({ id: crypto.randomUUID(), kind: "winners_widget" })}
+                />
             ) : tab === "blocks" ? (
                 <div className="k-tiles">
                     {blocks.map(([type, name, note]) => (
@@ -507,6 +520,20 @@ function VisualEditor({ initial }: { initial: Data }) {
                 ?.scrollIntoView({ block: "center", behavior: "smooth" }),
         );
     };
+    // On a phone the sizes lie over the lower half of the screen, so the section
+    // moves to the top, where every change shows.
+    useEffect(() => {
+        if (panel !== "settings" || tab !== "size" || !selected) return;
+        if (!matchMedia("(max-width: 860px)").matches) return;
+        const frame = requestAnimationFrame(() => {
+            const section = document.querySelector(
+                '.k-canvas section[id="' + CSS.escape(selected) + '"]',
+            );
+            const open = section?.querySelector(":scope > dialog[open]");
+            (open || section)?.scrollIntoView({ block: "start" });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [panel, tab, selected]);
     const act: Actions = {
         move: (at, to) => setNodes(move(nodes, at, to)),
         duplicate: (at) => {
@@ -614,7 +641,7 @@ function VisualEditor({ initial }: { initial: Data }) {
     const container = adding?.inside && rows.find((item) => item.n.id === adding.inside)?.n;
 
     return (
-        <div className="k-editor" data-panel={panel || undefined}>
+        <div className="k-editor" data-panel={panel || undefined} data-tab={tab}>
             <DraftBar draft={draft} back={back} locate={locate}>
                 <DeviceSwitch width={width} set={setWidth} />
                 <Button icon={Eye} onClick={() => show("view")} title="See the finished page">

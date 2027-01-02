@@ -1,7 +1,7 @@
 // The artwork of the promo designs, drawn in code so that it needs no request.
 // Each picture is 475 by 322. `id` keeps the gradients of two pictures apart.
 import type { Look } from "./view";
-import { clockHands, grad, inside, petal, poly, rnd, svg, yearAt } from "./art-kit";
+import { clockHands, grad, inside, leather, leatherDefs, petal, poly, rnd, svg, yearAt } from "./art-kit";
 import { ACT, lively } from "./acts";
 import { CROPS, MORE } from "./art-more";
 
@@ -23,14 +23,14 @@ ${(r=>Array.from({length:34},()=>{const x=r()*475,y=228+r()*34;return `<circle c
 <g stroke="#1b5423" stroke-width="7" fill="none" stroke-linecap="round"><path d="M96 222Q104 280 92 330"/><path d="M226 184Q218 260 236 330"/><path d="M352 214Q362 270 350 330"/><path d="M432 268V330"/><path d="M164 278V330"/><path d="M294 280V330"/></g>
 <g fill="#1f6128"><path d="M99 262Q134 236 150 252Q130 276 99 270Z"/><path d="M224 246Q188 226 178 244Q196 264 225 256Z"/><path d="M357 262Q390 240 402 254Q386 276 358 270Z"/></g>
 ${petal(164,276,34,10)}${petal(294,282,32,24)}${petal(432,266,38,5)}${petal(96,212,64,12)}${petal(352,206,58,30)}${petal(226,172,72,0)}${petal(20,292,48,20)}`),
-match:u=>svg(`<defs>${grad(u+'a',[[0,'#041a2c'],[1,'#0f6a55']])}<radialGradient id="${u}b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef2f0"/><stop offset="1" stop-color="#93a8a0"/></radialGradient><clipPath id="${u}c"><circle r="62"/></clipPath></defs>
+match:u=>svg(`<defs>${grad(u+'a',[[0,'#041a2c'],[1,'#0f6a55']])}${leatherDefs(u)}</defs>
 <rect width="475" height="322" fill="url(#${u}a)"/><g fill="#eafff4" opacity=".14"><path d="M52 46L0 250H250Z"/><path d="M428 46L230 250H475V200Z"/></g>
 <path d="M0 142Q237 112 475 142V206H0Z" fill="#082a33"/>${(r=>Array.from({length:190},()=>{const x=r()*475,y=138+r()*58;return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.6" fill="${['#ffd75e','#d9ff5a','#f2fff6','#e0475b','#3fa06b'][Math.floor(r()*5)]}" opacity=".8"/>`}).join(''))(rnd(31))}
 <rect y="200" width="475" height="122" fill="#139a4e"/>${[0,1,2,3,4].map(i=>`<path d="M${i*110-40} 322L${i*70+75} 200H${i*70+110}L${i*110+15} 322Z" fill="#0d8442"/>`).join('')}<path d="M0 206H475" stroke="#eafff4" stroke-width="3"/>
 ${[[52,46],[428,46]].map(([x,y])=>`<path d="M${x-3} ${y}H${x+3}L${x+6} 170H${x-6}Z" fill="#8aa39c"/><rect x="${x-34}" y="${y-28}" width="68" height="36" rx="4" fill="#23404a"/>${[0,1,2,3].map(i=>[0,1].map(j=>`<circle cx="${x-24+i*16}" cy="${y-18+j*16}" r="6" fill="#fdffe2"/>`).join('')).join('')}`).join('')}
 <g stroke="#dff5ea" stroke-width="1.3" opacity=".75" fill="none">${Array.from({length:14},(_,i)=>`<path d="M${192+i*17} 108L${202+i*15.6} 226"/>`).join('')}${Array.from({length:8},(_,i)=>`<path d="M192 ${108+i*16}H422"/>`).join('')}</g>
 <path d="M189 242V104H425V242" stroke="#fff" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="M193 242V108H421" stroke="#a9c2b8" stroke-width="2" fill="none"/>
-${ACT}<ellipse cx="142" cy="294" rx="70" ry="11" fill="#06361d" opacity=".6"/><g transform="translate(130 230) rotate(-12)"><circle r="62" fill="url(#${u}b)"/><g clip-path="url(#${u}c)" fill="#13201b"><polygon points="${Array.from({length:5},(_,i)=>{const a=i*1.2566-1.5708;return (22*Math.cos(a)).toFixed(1)+','+(22*Math.sin(a)).toFixed(1)}).join(' ')}"/>${Array.from({length:5},(_,i)=>`<g transform="rotate(${i*72})"><path d="M0-22V-44" stroke="#13201b" stroke-width="3"/><path d="M-19-64L-13-46L0-42L13-46L19-64Z"/><path d="M13-46L30-37M-13-46L-30-37" stroke="#13201b" stroke-width="3"/></g>`).join('')}</g></g>`),
+${ACT}<ellipse cx="142" cy="294" rx="70" ry="11" fill="#06361d" opacity=".6"/><g transform="translate(130 230) rotate(-12)">${leather(u)}</g>`),
 clock:u=>svg(`<rect width="475" height="322" fill="#ff8a3c"/>${Array.from({length:12},(_,i)=>`<path d="M237 176L${237+420*Math.cos(i*.5236)} ${176+420*Math.sin(i*.5236)}L${237+420*Math.cos(i*.5236+.26)} ${176+420*Math.sin(i*.5236+.26)}Z" fill="#ffa14f"/>`).join('')}
 <ellipse cx="240" cy="304" rx="128" ry="12" fill="#b5470c"/><path d="M150 262L126 304H152L178 280Z" fill="#083a40"/><path d="M324 262L348 304H322L296 280Z" fill="#083a40"/>
 <path d="M190 48Q237 2 284 48" stroke="#083a40" stroke-width="11" fill="none"/><g transform="rotate(-34 237 176)"><path d="M190 58A47 40 0 0 1 284 58Z" fill="#ffd257"/><path d="M237 18A47 40 0 0 1 284 58H237Z" fill="#dd9d1f"/></g><g transform="rotate(34 237 176)"><path d="M190 58A47 40 0 0 1 284 58Z" fill="#ffd257"/><path d="M237 18A47 40 0 0 1 284 58H237Z" fill="#dd9d1f"/></g>

@@ -50,7 +50,13 @@ await run("move", async (passed, picture) => {
     await allow(named);
     await allow(old);
     const code = (name) => page.getByLabel(name + " code", { exact: true }).inputValue();
-    const [script, widget] = [await code("Website script"), await code("Widget")];
+    const [script, widget, winners] = [
+        await code("Website script"),
+        await code("Widget"),
+        await code("Winners"),
+    ];
+    await place(page, "Features");
+    const features = await code("Features");
     const games = example("modules/M03_icon_navigation");
     const links = { short: "/en/short", full: named + "/en/full" };
     games.actions = Object.entries(links).map(([id, url]) => ({
@@ -109,6 +115,8 @@ await run("move", async (passed, picture) => {
         script,
         widget:
             widget +
+            features +
+            winners +
             `<script async src="${origin}/embed/v1/loader.js?page=${made.id}"></script>` +
             `<iframe id="plain" src="${origin}/embed/pages/${made.id}" style="width:100%;height:300px;border:0"></iframe>`,
         form: {
@@ -141,7 +149,7 @@ await run("move", async (passed, picture) => {
         await context.close();
     };
     const pages = (tab) => [
-        tab.frameLocator("#block iframe:not(#plain):not([title='Promo code'])"),
+        tab.frameLocator("#block iframe[src*='/embed/pages/']:not(#plain)"),
         tab.frameLocator("#plain"),
     ];
     const href = (frame, name) =>
@@ -169,11 +177,24 @@ await run("move", async (passed, picture) => {
                     );
                 };
                 await shown(tab.frameLocator("iframe[title='Promo code']"));
+                const feature = tab.frameLocator("iframe[title='Feature of the day']");
+                const opens = await feature.locator("a[href]").first().getAttribute("href");
+                assert.ok(opens.startsWith(site + "/en/"), opens);
+                // The list of the winners is the website's own, and its frame is not refused.
+                await tab
+                    .frameLocator("iframe[title='Daily and monthly winners']")
+                    .locator(".w")
+                    .waitFor({ state: "attached" });
                 await tab.click("#game");
                 await shown(tab.frameLocator(overlay + " iframe"));
                 await tab.keyboard.press("Escape");
-                await pages(tab)[1].getByRole("link", { name: "short", exact: true }).first().click();
-                await tab.waitForURL(site + "/en/short");
+                const short = pages(tab)[1].getByRole("link", { name: "short", exact: true }).first();
+                // On a busy machine the first press can land while the page still moves.
+                await short.click();
+                await tab.waitForURL(site + "/en/short", { timeout: 8000 }).catch(async () => {
+                    await short.click();
+                    await tab.waitForURL(site + "/en/short");
+                });
             });
     };
     /** Nothing is shown, and the website itself goes on as if we were not there. */

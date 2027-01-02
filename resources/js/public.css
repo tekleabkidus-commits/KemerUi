@@ -31,12 +31,12 @@ html[data-embedded]::-webkit-scrollbar {
     padding: var(--space);
     margin-inline: auto;
 }
-/* The frame of the promo widget has one height on phones and one from 700
-   pixels on, in every design and state. See resources/js/promo/promo.css. */
-.cms section.promo_widget {
+/* The frames of the promo widget and of the features have one height on phones and
+   one from 700 pixels on, in every design and state. See resources/js/promo. */
+.cms section:is(.promo_widget, .feature_widget) {
     container-type: inline-size;
 }
-.cms section.promo_widget > iframe {
+.cms section:is(.promo_widget, .feature_widget) > iframe {
     display: block;
     width: 100%;
     height: 292px;
@@ -44,9 +44,27 @@ html[data-embedded]::-webkit-scrollbar {
     color-scheme: light;
 }
 @container (min-width: 700px) {
-    .cms section.promo_widget > iframe {
+    .cms section:is(.promo_widget, .feature_widget) > iframe {
         height: 224px;
     }
+}
+/* The winners say how high they are, and take no room without a list. */
+.cms section.winners_widget > iframe {
+    display: block;
+    width: 100%;
+    height: 0;
+    border: 0;
+    color-scheme: light;
+}
+.cms section.winners_widget[data-away] {
+    height: 0;
+    min-height: 0;
+    padding-block: 0;
+    overflow: hidden;
+}
+/* The promo widget explains a feature itself now. */
+.cms section.feature_widget[data-away] {
+    display: none;
 }
 .cms .chosen {
     outline: 3px solid #376dff;
@@ -686,6 +704,13 @@ html[data-embedded]::-webkit-scrollbar {
     aspect-ratio: 1;
     object-fit: contain;
 }
+/* A bundled picture in the games showcase takes the place of an uploaded one. */
+.cms .game-art {
+    display: contents;
+}
+.cms .game-art source {
+    display: none;
+}
 /* Fast Games uses both square and landscape source images. */
 .cms .game-icon {
     display: block;
@@ -703,6 +728,13 @@ html[data-embedded]::-webkit-scrollbar {
 }
 .cms .icon_navigation.grid .tile:has(.game-icon) :is(a, button) {
     justify-content: flex-start;
+}
+/* A long name stays below its picture, as the short ones do. */
+.cms .icon_navigation.pill .tile:has(.game-icon) :is(a, button) {
+    flex-flow: column;
+}
+.cms .icon_navigation.pill .tile:has(.game-icon) :is(a, button) > span:nth-child(2) {
+    flex: none;
 }
 .cms .icon_navigation .tile:has(.game-icon) [aria-hidden="true"] {
     max-width: 100%;
@@ -801,6 +833,7 @@ html[data-embedded]::-webkit-scrollbar {
     width: 100%;
     margin-block-start: auto;
     padding-inline: 6px;
+    text-align: center;
 }
 .cms .game_showcase small {
     padding: 0.2em 0.65em;

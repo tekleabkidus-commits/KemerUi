@@ -6449,18 +6449,44 @@ components:
       required:
       - id
       - kind
+    FeatureWidgetNode:
+      type: object
+      description: The place of the widget that explains one feature of the website a day. The features are edited in Features only.
+      properties:
+        id: *id002
+        kind:
+          const: feature_widget
+      additionalProperties: false
+      required:
+      - id
+      - kind
+    WinnersWidgetNode:
+      type: object
+      description: The place of the widget that shows the daily and the monthly winners of the website's own list.
+      properties:
+        id: *id002
+        kind:
+          const: winners_widget
+      additionalProperties: false
+      required:
+      - id
+      - kind
     Node:
       oneOf:
       - $ref: '#/components/schemas/ModuleNode'
       - $ref: '#/components/schemas/StructuralNode'
       - $ref: '#/components/schemas/SharedModuleNode'
       - $ref: '#/components/schemas/PromoWidgetNode'
+      - $ref: '#/components/schemas/FeatureWidgetNode'
+      - $ref: '#/components/schemas/WinnersWidgetNode'
       discriminator:
         propertyName: kind
         mapping:
           module: '#/components/schemas/ModuleNode'
           shared_module: '#/components/schemas/SharedModuleNode'
           promo_widget: '#/components/schemas/PromoWidgetNode'
+          feature_widget: '#/components/schemas/FeatureWidgetNode'
+          winners_widget: '#/components/schemas/WinnersWidgetNode'
           section: '#/components/schemas/StructuralNode'
           row: '#/components/schemas/StructuralNode'
           columns: '#/components/schemas/StructuralNode'

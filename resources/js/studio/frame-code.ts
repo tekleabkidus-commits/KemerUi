@@ -86,6 +86,8 @@ export async function measure(address: string, place: HTMLElement): Promise<Samp
     // In view for the browser, so that pictures load, but not for people.
     frame.style.cssText =
         "position:fixed;inset:0 auto auto 0;width:1440px;max-width:none;height:900px;border:0;opacity:0;pointer-events:none;z-index:-1";
+    // The winners leave their room out of the height: the website's script adds it while they show.
+    frame.name = "kemer-measure";
     frame.tabIndex = -1;
     frame.setAttribute("aria-hidden", "true");
     frame.src = address;

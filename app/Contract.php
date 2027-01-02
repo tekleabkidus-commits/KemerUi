@@ -42,12 +42,18 @@ class Contract
         }
     }
 
+    private static function bundled(string $key): bool
+    {
+        static $icons;
+        $icons ??= json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true);
+
+        return isset($icons[$key]);
+    }
+
     private static function icon(object $icon, string $brand): void
     {
         if ($icon->source === 'bundled') {
-            static $icons;
-            $icons ??= json_decode(file_get_contents(base_path('contracts/bundled_icons.json')), true);
-            abort_unless(isset($icons[$icon->key]), 422, 'Select a bundled icon.');
+            abort_unless(self::bundled($icon->key), 422, 'Select a bundled icon.');
 
             return;
         }
@@ -96,17 +102,21 @@ class Contract
         $art = (object) ['asset_id' => '00000000-0000-4000-8000-000000000000', 'kind' => 'image', 'decorative' => true];
         self::visit($doc, function ($node) use ($art, &$filled) {
             $c = $node->content ?? null;
-            if (! is_object($c) || ($c->sample_artwork ?? null) !== 'stadium') {
+            if (! is_object($c)) {
                 return;
             }
-            $places = match ($node->type_key ?? '') {
+            $places = ($c->sample_artwork ?? null) !== 'stadium' ? [] : match ($node->type_key ?? '') {
                 'hero' => ($node->variant ?? '') === 'text_only' ? [] : [$c],
                 'video' => [$c],
                 'banner_slider' => $c->slides ?? [],
                 'game_showcase', 'image_gallery' => $c->items ?? [],
                 default => [],
             };
-            $field = $node->type_key === 'video' ? 'poster' : 'image';
+            // A game with a bundled picture needs no upload.
+            if (($node->type_key ?? '') === 'game_showcase' && ! $places && is_array($c->items ?? null)) {
+                $places = array_filter($c->items, fn ($item) => is_object($item) && isset($item->game_picture));
+            }
+            $field = ($node->type_key ?? '') === 'video' ? 'poster' : 'image';
             foreach ($places as $place) {
                 if (is_object($place) && ! isset($place->$field)) {
                     $place->$field = $art;
@@ -167,7 +177,7 @@ class Contract
                         Resolver::pinnedRelease($brand, $n->shared_module_id, $n->revision_id ?? null);
                     }
                 }
-                if (in_array($n->kind, ['module', 'shared_module', 'promo_widget'])) {
+                if (in_array($n->kind, ['module', 'shared_module', 'promo_widget', 'feature_widget', 'winners_widget'])) {
                     abort_if(++$count > 100, 422, 'Maximum of 100 modules.');
                 }
                 $type = $n->type_key ?? '';
@@ -256,6 +266,7 @@ class Contract
                             foreach ($row->title ?? [] as $title) {
                                 abort_if(trim($title) === '', 422, 'Provide a visible showcase title.');
                             }
+                            abort_unless(! isset($row->game_picture) || self::bundled($row->game_picture), 422, 'Select a game picture from the list.');
                             if (isset($row->image)) {
                                 $image = $row->image;
                                 abort_unless($image->kind === 'image' && Str::isUuid($image->asset_id), 422, 'Select showcase artwork.');

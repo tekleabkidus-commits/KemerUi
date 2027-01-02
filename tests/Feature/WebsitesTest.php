@@ -89,6 +89,11 @@ class WebsitesTest extends BrandCase
         // The script of the website, a frame, and a page through the loader.
         $this->get($promo.'state', ['Origin' => self::NEW])->assertOk()->assertHeaderMissing('Access-Control-Allow-Origin');
         $this->get($promo.'widget', ['Sec-Fetch-Dest' => 'iframe', 'Referer' => 'https://www.new.example/en'])->assertOk();
+        foreach (['feature', 'winners'] as $part) {
+            $this->get($promo.$part, ['Sec-Fetch-Dest' => 'iframe', 'Referer' => "https://$part.new.example/en"])->assertOk();
+            $this->postJson($this->url.'/origins/ignored', ['origin' => "https://$part.new.example"])->assertNoContent();
+            $this->assertArrayHasKey("https://$part.new.example", \Illuminate\Support\Facades\Cache::get("unlisted:$this->brand"));
+        }
         $this->get('/embed/pages/'.basename($path).'?parent=https://m.new.example', ['Sec-Fetch-Dest' => 'iframe', 'Referer' => 'https://m.new.example/'])->assertOk();
         $this->assertEqualsCanonicalizing([self::NEW, 'https://www.new.example', 'https://m.new.example'], $this->unlisted());
 
@@ -189,6 +194,7 @@ class WebsitesTest extends BrandCase
         $promo = $this->getJson($this->url.'/promo')->assertOk();
         $doc = json_decode($promo->getContent())->document;
         $doc->redeem->url = self::OLD.'/en/casino/popup/promocodes?code={code}';
+        $doc->features->list[0]->url = self::OLD.'/en/feature';
         $doc->notices[0]->url = self::OLD.'/en/help';
         $doc->notices[0]->note = [(object) ['runs' => [(object) ['t' => 'Read ', 'a' => self::OLD.'/en/rules'], (object) ['t' => 'this', 'a' => 'https://t.me/x']]]];
         $this->putJson($this->url.'/promo', ['document' => $doc], ['If-Match' => $promo->json('etag')])->assertOk();
@@ -198,7 +204,7 @@ class WebsitesTest extends BrandCase
         $this->assertSame(['/en/promotions', '/'], array_column($items[basename($live)]['links'], 'short'));
         $this->assertSame([true, true], [$items[basename($live)]['live'], $items[basename($live)]['clean']]);
         $this->assertSame([true, false], [$items[basename($edited)]['live'], $items[basename($edited)]['clean']]);
-        $this->assertCount(3, $items['promo']['links']);
+        $this->assertCount(4, $items['promo']['links']);
         // Looking changes nothing.
         $this->assertSame(1, $this->getJson($live.'/draft')->json('version'));
 
@@ -213,6 +219,7 @@ class WebsitesTest extends BrandCase
         $this->publish($live, 2);
         $this->assertStringNotContainsString('old.example\/en\/promotions', $this->get($page)->getContent());
         $doc = Promo::of($this->brand)->document;
+        $this->assertSame('/en/feature', $doc->features->list[0]->url);
         $this->assertSame(['/en/casino/popup/promocodes?code={code}', '/en/help', '/en/rules', 'https://t.me/x'],
             [$doc->redeem->url, $doc->notices[0]->url, $doc->notices[0]->note[0]->runs[0]->a, $doc->notices[0]->note[0]->runs[1]->a]);
         $this->assertSame([basename($edited)], array_column($this->getJson($this->url.'/full-links')->json('items'), 'id'));

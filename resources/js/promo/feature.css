@@ -1,0 +1,81 @@
+/* The widget on a day without a code: one feature in three pictures. It measures itself, so the same HTML fits a phone and a computer. */
+.fd{container-type:inline-size;position:relative;font-family:"Noto Sans Ethiopic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.fd *{box-sizing:border-box;margin:0;min-width:0}
+.fd section{position:relative;isolation:isolate;overflow:hidden;height:292px;border-radius:16px;color:#fff;background:var(--b);padding:13px 14px 12px;display:grid;grid-template:auto auto 1fr auto/minmax(0,1fr);gap:5px}
+/* light from the top right, and a darker floor: flat shapes, nothing blurred */
+.fd section::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(120% 130% at 88% -10%,var(--l),transparent 58%),linear-gradient(168deg,var(--b) 30%,var(--d))}
+.fd section::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 56%,#ffffff12 56% 64%,transparent 64% 67%,#ffffff0b 67% 82%,transparent 82%);pointer-events:none}
+.fd .tag{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:18px;color:var(--a)}
+.fd .tag svg{width:16px;height:16px;flex:none}
+.fd .tag i{margin-left:auto;font:700 11px/18px Sora,sans-serif;color:#fff;border:1.5px solid #ffffff8c;border-radius:20px;padding:0 6px;font-style:normal}
+.fd h3{font:800 25px/1.12 Sora,"Noto Sans Ethiopic",sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.fd .say{font-size:14.5px;line-height:1.4;font-weight:500;color:#ffffffe6;margin-top:3px;text-wrap:pretty}
+.fd .show{position:relative;align-self:end;height:114px;display:grid}
+.fd ol{list-style:none;padding:0;display:grid}
+.fd li{grid-area:1/1;display:grid;grid-template-columns:152px minmax(0,1fr);gap:14px;align-items:center;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.fd [data-s="1"] li:nth-child(1),.fd [data-s="2"] li:nth-child(2),.fd [data-s="3"] li:nth-child(3){opacity:1;visibility:visible}
+.fd .pic{position:relative;height:112px;border-radius:13px;overflow:hidden;background:linear-gradient(180deg,#ffffff2b,#ffffff10);box-shadow:inset 0 1px 0 #ffffff4d,inset 0 0 0 1px #ffffff1f}
+.fd .pic svg{overflow:visible;position:absolute;inset:0;width:100%;height:100%;display:block}
+.fd .cap{font-size:16px;line-height:1.35;font-weight:700;padding-bottom:20px;text-wrap:balance}
+.fd .bars{position:absolute;left:166px;right:0;bottom:3px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.fd .bars button{height:24px;border:0;background:none;padding:10px 0;cursor:pointer}
+.fd .bars b{display:block;height:4px;border-radius:4px;background:#ffffff40;overflow:hidden}
+.fd .bars b::after{content:"";display:block;height:100%;border-radius:4px;background:var(--a);transform:scaleX(0);transform-origin:0 0}
+.fd [data-s="2"] .bars button:nth-child(1) b::after,.fd [data-s="3"] .bars button:nth-child(-n+2) b::after{transform:none}
+.fd [data-s="1"] .bars button:nth-child(1) b::after,.fd [data-s="2"] .bars button:nth-child(2) b::after,.fd [data-s="3"] .bars button:nth-child(3) b::after{animation:fd-bar var(--t,3.4s) linear both}
+@keyframes fd-bar{to{transform:none}}
+.fd .go{display:grid;place-items:center;height:42px;border-radius:11px;background:linear-gradient(180deg,#ffe476,#ffcb1f);color:#2b1c00;font-size:16px;font-weight:800;text-decoration:none;box-shadow:inset 0 1px 0 #fff9,0 2px 0 #b98500}
+.fd .go:active{transform:translateY(1px)}
+.fd :focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* more words than usual */
+.fd .long{gap:3px;padding-bottom:10px}.fd .long h3{font-size:21px}.fd .long .say{font-size:13px;line-height:1.3;margin-top:1px}.fd .long .go{height:38px}
+/* a computer shows the three pictures beside each other, and lights the one it speaks of */
+@container (min-width:700px){
+.fd section{height:224px;border-radius:18px;padding:20px 24px;grid-template:minmax(18px,1fr) auto auto minmax(0,.7fr)/minmax(230px,29cqw) minmax(0,1fr);gap:0 30px}.fd .tag{align-self:end;margin-bottom:5px}
+.fd .show{grid-area:1/2/-1/3;height:auto;align-self:stretch;grid-template-rows:minmax(0,1fr)}.fd .tag i{margin-left:3px}
+.fd h3{font-size:clamp(23px,2.5cqw,35px)}.fd .say{font-size:clamp(14px,1.18cqw,16.5px)}
+.fd .go{width:max-content;height:42px;padding:0 24px;margin-top:13px}
+.fd .long{gap:0 30px;padding-bottom:20px}.fd .long h3{font-size:22px}.fd .long .say{font-size:14px}.fd .long .go{margin-top:9px}
+.fd ol{grid-template:minmax(0,1fr)/repeat(3,minmax(0,1fr));gap:26px}
+.fd li{grid-area:auto;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:8px;align-items:stretch;opacity:1;visibility:visible;position:relative}
+.fd li:not(:last-child)::after{content:"";position:absolute;right:-18px;top:calc(50% - 20px);width:10px;height:10px;border:solid #ffffffb3;border-width:3px 3px 0 0;border-radius:2px;transform:rotate(45deg)}
+.fd .pic{height:auto;min-height:0}.fd .cap{font-size:clamp(13.5px,1.12cqw,15.5px);line-height:20px;padding:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd .bars{display:none}.fd .cap{color:#ffffffc9;transition:color .3s}.fd .pic{transition:box-shadow .3s}
+.fd [data-s="1"] li:nth-child(1),.fd [data-s="2"] li:nth-child(2),.fd [data-s="3"] li:nth-child(3){& .cap{color:var(--a)}& .pic{box-shadow:0 0 0 2.5px var(--a)}}}
+@container (min-width:700px) and (max-width:1000px){.fd section{gap:0 20px;padding:16px 18px}.fd ol{gap:16px}.fd li:not(:last-child)::after{right:-12px;width:7px;height:7px}.fd .cap{font-size:13px;white-space:normal;line-height:17px;min-height:34px}}
+
+/* ---------- the drawings ---------- */
+.fd text{font-family:Sora,"Noto Sans Ethiopic",sans-serif;font-weight:800}
+.fd .pic :is(.pop,.grow,.spin,.tap){transform-box:fill-box}
+.fd .up,.fd .pop,.fd .drop,.fd .swing,.fd .in,.fd .out,.fd .fly{animation:0s both}
+.fd [data-s="1"] li:nth-child(1),.fd [data-s="2"] li:nth-child(2),.fd [data-s="3"] li:nth-child(3){
+& .pop{transform-origin:50% 50%;animation:fd-pop .5s cubic-bezier(.2,1.5,.4,1) var(--w,0s) both}
+& .up{animation:fd-up .6s cubic-bezier(.2,.9,.3,1) var(--w,0s) both}
+& .drop{animation:fd-drop .6s cubic-bezier(.3,1.3,.5,1) var(--w,0s) both}
+& .left{animation:fd-left .7s cubic-bezier(.3,1.2,.5,1) var(--w,0s) both}
+& .right{animation:fd-right .7s cubic-bezier(.3,1.2,.5,1) var(--w,0s) both}
+& .draw{stroke-dasharray:1;animation:fd-draw 1.5s ease-in-out var(--w,0s) both}
+& .ride{transform-box:view-box;animation:fd-ride 1.5s ease-in-out var(--w,0s) both}
+& .tap{animation:fd-tap 1.1s ease-in-out var(--w,0s) both}
+& .snip{transform-box:view-box;animation:fd-snip 1s ease-in-out var(--w,0s) both}
+& .bye{animation:fd-bye .6s ease-in var(--w,0s) both}
+& .grow{transform-origin:50% 100%;animation:fd-grow .8s cubic-bezier(.2,1.2,.4,1) var(--w,0s) both}
+& .spin{transform-origin:50% 50%;animation:fd-spin 2.6s linear both}
+& .blink{animation:fd-blink 1.1s ease-in-out infinite}}
+@keyframes fd-pop{from{transform:scale(.2);opacity:0}}
+@keyframes fd-up{from{transform:translateY(24px);opacity:0}}
+@keyframes fd-drop{from{transform:translateY(-46px);opacity:0}}
+@keyframes fd-left{from{transform:translateX(22px)}}
+@keyframes fd-right{from{transform:translateX(-22px)}}
+@keyframes fd-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fd-ride{0%{transform:translate(-128px,60px)}30%{transform:translate(-88px,46px)}45%{transform:translate(-66px,50px)}75%{transform:translate(-30px,22px)}100%{transform:none}}
+@keyframes fd-tap{0%{transform:translate(16px,22px);opacity:0}45%{transform:none;opacity:1}60%{transform:scale(.9)}75%,100%{transform:none}}
+@keyframes fd-snip{from{transform:translateY(54px)}to{transform:none}}
+@keyframes fd-bye{to{transform:translateX(-60px);opacity:0}}
+@keyframes fd-grow{from{transform:scaleY(.15)}}
+@keyframes fd-spin{to{transform:rotate(1turn)}}
+@keyframes fd-blink{50%{opacity:.25}}
+[data-rest] .fd *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.fd .pic *,.fd .bars b::after{animation:none!important}.fd [data-s] .bars b::after{transform:none}.fd li{transition:none}}
+/* The hidden pictures of one drawing must not hide the cut-outs inside them. */
+.fd clipPath *{visibility:visible}

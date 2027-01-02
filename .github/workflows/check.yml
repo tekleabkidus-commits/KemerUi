@@ -75,7 +75,7 @@ jobs:
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check the Studio against Laravel
         if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 30
+        timeout-minutes: 45
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'

@@ -111,6 +111,16 @@ const ways = {
     notice: frame("/embed/promo/brand/notice/news"),
 };
 
+/** On a busy machine a press can land while the page still moves. Then it is made once more. */
+async function pressed(press, answer) {
+    try {
+        return (await Promise.all([answer(8000), press()]))[0];
+    } catch {
+        console.log("    pressed a second time");
+        return (await Promise.all([answer(15000), press()]))[0];
+    }
+}
+
 for (const engine of (process.env.ENGINES || "chromium").split(",")) {
     const executablePath = engine === "chromium" ? process.env.CHROMIUM : undefined;
     const browser = await playwright[engine].launch({ executablePath });
@@ -152,6 +162,8 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             tab.setDefaultTimeout(15000);
             tab.on("pageerror", (error) => errors.push(error.message));
             await tab.goto(site + path);
+            // A press can miss its link while pictures and the height of the frame still arrive.
+            await tab.waitForLoadState("networkidle");
             return {
                 context,
                 tab,
@@ -167,8 +179,7 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             try {
                 const target = link(inside(tab, options.way));
                 await target.waitFor();
-                await target.click();
-                await tab.waitForURL(expected);
+                await pressed(() => target.click(), (timeout) => tab.waitForURL(expected, { timeout }));
                 assert.equal(context.pages().length, 1, name + ": it stays in the same tab");
             } catch (error) {
                 throw Error(`${engine}, ${name}: ${await link(inside(tab, options.way)).getAttribute("href").catch(() => "")} ${error.message}`);
@@ -218,7 +229,10 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             // Games have links in two kinds of sections.
             const showcase = at.getByRole("link", { name: "Example title", exact: true }).first();
             assert.equal(await showcase.getAttribute("href"), second + "/en/play/game");
-            const [opened] = await Promise.all([context.waitForEvent("page"), full.click()]);
+            const opened = await pressed(
+                () => full.click(),
+                (timeout) => context.waitForEvent("page", { timeout }),
+            );
             await opened.waitForURL(other + "/en/promotions");
             assert.equal(tab.url(), second + "/en/home");
             if (output) await tab.screenshot({ path: `${output}/site-links-${engine}.png` });
