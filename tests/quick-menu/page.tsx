@@ -7,7 +7,7 @@ import { node, type Data } from "../../resources/js/model";
 import { quickMenu } from "../../resources/js/quick-menu";
 
 const change = (menu: Data, edit: (menu: Data) => void) => (edit(menu), menu);
-const games = node("icon_navigation", "rail").content.items;
+const games = node("icon_navigation", "rail");
 const cases: Record<string, Data> = {
     english: quickMenu(),
     amharic: quickMenu("am"),
@@ -25,7 +25,10 @@ const cases: Record<string, Data> = {
         quickMenu(),
         (n) => (n.content.items[3].label = { en: "Deposit with an agent near you" }),
     ),
-    games: change(quickMenu(), (n) => (n.content.items = games)),
+    games: change(quickMenu(), (n) => {
+        n.content.items = games.content.items;
+        n.actions = games.actions;
+    }),
 };
 createRoot(document.getElementById("root")!).render(
     Object.entries(cases).map(([name, document]) => (
