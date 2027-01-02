@@ -43,7 +43,7 @@ The ready-made versions of Payment, Countdown, Social and Floating Sticky Banner
 
 The two columns are independent choices; an animation can be used with any design in this group.
 
-**The games of every new section.** A new games row and a new games showcase start with the same fifteen games, with the same pictures and names: Sport, Live Sport, Aviator, Fast Keno, JetX, Chicken Road, Zeppelin, Maestro, 777 Coins, Bingo Star, Multi Hot 5, Egyptian Legends, Habesha Fortune 5, 3 Roaring Bells and Fruity Wilds. They are the first fifteen games in `contracts/bundled_icons.json`, so changing that order changes the start of every new section. Sections that were saved before keep their own cards. In a circle, a game whose name would be cut off uses its `round` picture. In the showcase each game has a **Game picture** in the Image tab, and an uploaded image takes its place.
+**The games of every new section.** A new games row and a new games showcase start with the same fifteen games, with the same pictures and names: Sport, Live Sport, Aviator, Fast Keno, JetX, Chicken Road, Zeppelin, Maestro, 777 Coins, Bingo Star, Multi Hot 5, Egyptian Legends, Habesha Fortune 5, 3 Roaring Bells and Fruity Wilds. They are the first fifteen games in `contracts/bundled_icons.json`, so changing that order changes the start of every new section. Each of them has its `link` there, a [short link](STUDIO_UI.md#links-that-follow-the-website) to its own page on the website, and a new section has these links from the start. Sections that were saved before keep their own cards. In a circle, a game whose name would be cut off uses its `round` picture. In the showcase each game has a **Game picture** in the Image tab, and an uploaded image takes its place.
 
 ### The quick menu
 
