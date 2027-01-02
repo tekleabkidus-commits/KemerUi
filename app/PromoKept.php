@@ -97,7 +97,8 @@ final class PromoKept
                 return null;
             }
         }
-        if (self::stranger(dirname($file), $server, $kept['origins'], $now)) {
+        $site = $server['HTTP_ORIGIN'] ?? (($server['HTTP_SEC_FETCH_DEST'] ?? '') === 'iframe' && preg_match('~^https?://[^/?#]+~', $server['HTTP_REFERER'] ?? '', $found) ? $found[0] : '');
+        if (self::stranger(basename(dirname($file)), $site, $server, $kept['origins'], $now)) {
             return null;
         }
         $headers = $kept['headers'];
@@ -113,13 +114,12 @@ final class PromoKept
      * somebody forgot to add. The application notes it, so it gets one of these
      * requests in ten minutes. A file without anything in it says when that was.
      */
-    private static function stranger(string $folder, array $server, array $websites, int $now): bool
+    public static function stranger(string $brand, string $site, array $server, array $websites, int $now): bool
     {
-        $site = $server['HTTP_ORIGIN'] ?? (($server['HTTP_SEC_FETCH_DEST'] ?? '') === 'iframe' && preg_match('~^https?://[^/?#]+~', $server['HTTP_REFERER'] ?? '', $found) ? $found[0] : '');
         if (! str_starts_with($site, 'http') || in_array($site, $websites, true) || self::ours(['HTTP_ORIGIN' => $site] + $server)) {
             return false;
         }
-        $mark = self::folder('promo-asks/'.basename($folder).'.sites/').md5($site);
+        $mark = self::folder("promo-asks/$brand.sites/").md5($site);
         if ((int) @filemtime($mark) > intdiv($now, 1000) - 600) {
             return false;
         }

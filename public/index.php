@@ -10,9 +10,10 @@ if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php'))
     require $maintenance;
 }
 
-// What every visitor of a promo code gets is given without starting the application...
+// What every visitor gets, of a promo code or a published page, is given without starting the application...
 require __DIR__.'/../app/PromoKept.php';
-if ($kept = App\PromoKept::answer($_SERVER, null, $_POST)) {
+require __DIR__.'/../app/PageKept.php';
+if ($kept = App\PromoKept::answer($_SERVER, null, $_POST) ?? App\PageKept::answer($_SERVER, $_GET)) {
     http_response_code($kept[2] ?? 200);
     foreach ($kept[0] as $header) {
         header($header);

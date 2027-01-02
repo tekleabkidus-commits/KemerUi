@@ -138,6 +138,8 @@ class Activate implements ShouldQueue
                 }
                 DB::table('releases')->insert(['id' => $release, 'brand' => $brand, 'actor' => $op->actor, 'manifest' => json_encode((object) $entries, JSON_THROW_ON_ERROR), 'target' => $entry->id ?? 'brand']);
                 DB::table('brands')->whereId($brand)->update(['live' => $release]);
+                // On another server the last page goes within its few seconds.
+                PageKept::forget();
                 DB::table('operations')->whereId($this->id)->update(['status' => 'published', 'release' => $release]);
                 DB::table('outbox')->insert(['release' => $release, 'purge_required' => (bool) config('cms.purge_url')]);
                 Scope::audit($brand, $c->action.' base='.($b->live ?? 'initial').' source='.($c->source ?? 'draft').' release='.$release, $entry->id ?? $release, $entry->version ?? null, $op->actor);

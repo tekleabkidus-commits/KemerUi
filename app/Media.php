@@ -84,6 +84,7 @@ class Media
             abort_if(DB::table('previews')->whereBrand($brand)->where('expires', '>', now())->whereRaw('snapshot::text like ?', ["%$id%"])->exists() || DB::table('documents')->whereBrand($brand)->whereRaw('document::text like ?', ["%$id%"])->exists() || DB::table('releases')->whereBrand($brand)->whereRaw('manifest::text like ?', ["%$id%"])->exists(), 409, 'Still referenced by drafts or releases.');
             abort_if(self::promoted($brand, $id), 409, 'Still used in Promo codes.');
             abort_unless($q->whereIn('state', ['failed', 'ready'])->update(['state' => 'archived']), 409);
+            PageKept::forget();
         }
         Scope::audit($brand, 'media state', $id);
 
@@ -311,6 +312,11 @@ class Media
             Scope::check($m->brand);
         }
 
-        return Storage::response("variants/$id/$file", null, ['Content-Type' => $v->type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => $published ? 'public, max-age=31536000, immutable' : 'private, no-store']);
+        $headers = ['Content-Type' => $v->type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => $published ? 'public, max-age=31536000, immutable' : 'private, no-store'];
+        if ($published && ($bytes = PageKept::picture(request(), $id, $file, $v)) !== null) {
+            return response($bytes, 200, $headers + ['Content-Length' => strlen($bytes), 'Content-Disposition' => 'inline; filename='.$file]);
+        }
+
+        return Storage::response("variants/$id/$file", null, $headers);
     }
 }

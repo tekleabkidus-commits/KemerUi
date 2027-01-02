@@ -82,6 +82,7 @@ class BrandLifecycle
             // Retain immutable manifests. Their previous public media grants must not revive on restoration.
             DB::table('releases')->whereBrand($brand)->whereNull('withdrawn_at')->update(['withdrawn_at' => $now]);
             DB::table('brands')->whereId($brand)->update(['archived_at' => $now, 'live' => null, 'origins' => '[]', 'version' => $current->version + 1]);
+            PageKept::forget();
             Scope::audit($brand, 'brand.archive.unavailable base='.($current->live ?? 'initial').' review='.$plan['review_token'], $brand, $current->version + 1);
 
             return response()->noContent();

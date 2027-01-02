@@ -279,6 +279,7 @@ final class GoLive
             abort_if($page->archived, 409, 'This page is in the trash.');
             abort_if((bool) $page->disabled === $offline, 409, "This page is already $state.");
             DB::table('documents')->whereId($id)->update(['disabled' => $offline]);
+            PageKept::forget();
             Scope::audit($brand, $offline ? 'page.disabled' : 'page.enabled', $id, $page->version);
 
             return (new Documents)->read($brand, 'pages', $id);

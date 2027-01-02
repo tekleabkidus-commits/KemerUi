@@ -4,6 +4,7 @@ namespace App\Api;
 
 use App\English;
 use App\Activate;
+use App\PageKept;
 use App\Publishing;
 use App\Resolver;
 use App\Scope;
@@ -116,6 +117,7 @@ class Releases
         if ($op === 'disablePage') {
             abort_unless($r->fallback === 'unavailable', 422, 'Only unavailable fallback is configured.');
             abort_unless(DB::table('documents')->whereBrand($b)->whereId($id)->whereVersion($d->version)->update(['disabled' => true, 'version' => $d->version + 1]), 409);
+            PageKept::forget();
             Scope::audit($b, 'page.disabled', $id, $d->version + 1);
 
             return (new Content)->handle('getPage', Request::create("/api/v1/brands/$b/pages/$id"), $b);

@@ -52,6 +52,7 @@ class PublicApi
             if ($r->query('placement_id')) {
                 self::placement($r->query('placement_id'), $id);
             }
+            PageKept::page($r, $b->id, [], $snapshot->document->settings->visibility->ends_at ?? null);
             $state = 'active';
         } catch (HttpException $e) {
             if (! in_array($e->getStatusCode(), [404, 410])) {

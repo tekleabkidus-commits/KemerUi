@@ -45,6 +45,7 @@ class Delivery
 
             return $this->view($snapshot, $placement->exact_origin);
         }
+        PageKept::page($r, $b->id, $snapshot->websites, $snapshot->document->settings->visibility->ends_at ?? null);
 
         return $this->view($snapshot, $frame ? "'self' ".implode(' ', json_decode($b->origins)) : "'none'", ! $frame);
     }

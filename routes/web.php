@@ -16,6 +16,7 @@ use App\Media;
 use App\Once;
 use App\Ownership;
 use App\PageCopies;
+use App\PageKept;
 use App\Promo;
 use App\PromoDelivery;
 use App\PromoKept;
@@ -161,12 +162,12 @@ Route::middleware(['auth', SecondFactor::class, AuditDenials::class])->group(fun
         }
     }
 });
-Route::get('media/{id}/{file}', [Media::class, 'file'])->whereUuid('id')->whereNumber('file');
+Route::get('media/{id}/{file}', [Media::class, 'file'])->whereUuid('id')->whereNumber('file')->middleware(PageKept::class);
 Route::get('preview/{grant}', [Delivery::class, 'preview'])->whereUuid('grant')->middleware(['auth', SecondFactor::class]);
 // Has a browser drop its copies of our files, among them an old embed loader.
 Route::get('embed/v1/refresh', fn () => response()->noContent()->withHeaders(['Clear-Site-Data' => '"cache"', 'Cache-Control' => 'no-store']))->withoutMiddleware('web');
 foreach (['p', 'embed/pages', 'embed/modules'] as $prefix) {
-    Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web');
+    Route::get($prefix.'/{id}', [Delivery::class, 'show'])->whereUuid('id')->withoutMiddleware('web')->middleware(PageKept::class);
 }
 Route::withoutMiddleware('web')->prefix('embed/promo/{id}')->whereUuid('id')->group(function () {
     Route::middleware(PromoKept::class)->group(function () {
@@ -186,7 +187,7 @@ Route::post('public/v1/forms/{id}/submissions', [Inbox::class, 'submit'])->where
 
 Route::withoutMiddleware('web')->prefix('public/v1')->group(function () {
     Route::get('brands/{id}/manifest', [PublicApi::class, 'manifest'])->whereUuid('id');
-    Route::get('status/{id}', [PublicApi::class, 'status'])->whereUuid('id');
+    Route::get('status/{id}', [PublicApi::class, 'status'])->whereUuid('id')->middleware(PageKept::class);
     Route::get('placements/{id}/actions', [PublicApi::class, 'actions'])->whereUuid('id');
     Route::post('events', [PublicApi::class, 'event'])->middleware('throttle:60,1,public-events-');
 });

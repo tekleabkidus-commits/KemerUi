@@ -217,6 +217,7 @@ class Studio
         });
         // A new website works at once, also for what this server keeps.
         PromoKept::forget($brand);
+        PageKept::forget();
 
         return response()->noContent();
     }
