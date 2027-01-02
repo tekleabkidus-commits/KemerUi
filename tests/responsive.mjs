@@ -78,7 +78,7 @@ try {
                     document.documentElement.scrollWidth,
                     document.querySelectorAll(".cms>section").length,
                 ]);
-                assert.deepEqual(result, [width, 87], lang + " " + width + ": " + result);
+                assert.deepEqual(result, [width, 88], lang + " " + width + ": " + result);
                 const report = await page.evaluate(() => {
                     function luminance(channels) {
                         const [r, g, b] = channels.map((n) =>
@@ -149,7 +149,7 @@ try {
         await page.waitForSelector("dialog[open]", { state: "detached" });
         assert.ok(await trigger.evaluate((el) => el === document.activeElement));
         assert.deepEqual(errors, []);
-        console.log(lang, "87 fixture sections, seven widths and Escape/focus PASS");
+        console.log(lang, "88 fixture sections, seven widths and Escape/focus PASS");
     }
 } finally {
     await browser.close();

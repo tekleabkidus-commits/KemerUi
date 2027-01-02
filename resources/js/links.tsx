@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, label, UNLINKED, type Data } from "./model";
-import { isShort } from "./site-links";
 import { AddressField } from "./studio/address";
 import { Button, Dialog, Pill, Problem } from "./studio/ui";
 
@@ -216,20 +215,6 @@ function LinkForm({ link, set, ctx }: { link: Data; set: (next: Data) => void; c
                     )}
                     {field("filename", "File name for the visitor (optional)")}
                 </>
-            )}
-            {/* A short link always stays in the tab of the website. */}
-            {known && !local.includes(link.type) && !isShort(p.url) && (
-                <label data-field="target">
-                    Open in
-                    <select
-                        value={link.target || "new_tab"}
-                        onChange={(event) => set({ ...link, target: event.target.value })}
-                    >
-                        <option value="new_tab">A new tab</option>
-                        <option value="embed">The same place</option>
-                        {link.target === "host" && <option value="host">The host website</option>}
-                    </select>
-                </label>
             )}
             <div className="k-inline">
                 <Button

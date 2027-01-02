@@ -42,7 +42,7 @@ MOD-C05. The tables below specify exact content-field names. Required means requ
 |---|---|---|---|
 | M01 | Hero banner | Core | Image Overlay, Image Left, Image Right, Image Only, Text Only |
 | M02 | Banner slider | Core | Full Bleed, Rounded, Split |
-| M03 | Product and icon navigation | Core | Rail, Grid, Pill, Slim bar |
+| M03 | Product and icon navigation | Core | Rail, Grid, Pill, Slim bar, Tickets |
 | M04 | Promotion collection | Core | Cards Grid, Cards Carousel, Compact List |
 | M05 | Tournament showcase | Core | Prize Hero, Compact Card, Tier List |
 | M06 | Game or provider showcase | Core | Art Grid, Horizontal Rail, Provider Logos |

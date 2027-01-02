@@ -1,0 +1,195 @@
+/* The quick access: tickets for Deposit, Withdraw and Support, layout "Tickets"
+   of the icon navigation. The torn end of a ticket opens its video. The fonts
+   are those of quick-menu.css, and the lines need a lighter one. */
+@font-face {
+    font-family: Sora;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url("./promo/fonts/sora-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+2000-206F;
+}
+.cms .icon_navigation.tickets > nav {
+    container-type: inline-size;
+}
+/* One below the other on a phone, and beside each other where there is room. */
+.cms .icon_navigation.tickets .collection {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    max-inline-size: none;
+}
+.cms .icon_navigation.tickets .collection .tile {
+    --ticket: #ffe05c;
+    --ticket-ink: #1b2b4a;
+    --end: #fff;
+    display: flex;
+    flex: 7 1 320px;
+    width: auto;
+    min-width: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+}
+.cms .icon_navigation.tickets .collection .tile:not(:has(.how)) {
+    flex: 5 1 230px;
+}
+.cms .icon_navigation.tickets .collection .tile:nth-child(3n + 2) {
+    --ticket: #1b2b4a;
+    --ticket-ink: #fff;
+    --end: #dfe7f6;
+}
+.cms .icon_navigation.tickets .collection .tile:nth-child(3n) {
+    --ticket: #00843d;
+    --ticket-ink: #fff;
+}
+.cms .icon_navigation.tickets .collection .tile a {
+    position: relative;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    max-width: none;
+    border-radius: 0;
+    font-family: Sora, "Noto Sans Ethiopic", system-ui, sans-serif;
+    font-weight: 700;
+    line-height: 1.25;
+}
+.cms .icon_navigation.tickets .collection .tile a:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -7px;
+}
+.cms .icon_navigation.tickets .collection .tile a.go {
+    flex: 1 1 0;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 13px;
+    min-height: 92px;
+    padding: 10px 14px 10px 16px;
+    color: var(--ticket-ink);
+    background: var(--ticket);
+    text-align: start;
+}
+.cms .icon_navigation.tickets .collection .tile a.go:last-child {
+    min-height: 66px;
+}
+.cms .icon_navigation.tickets .collection .tile a.how {
+    flex: none;
+    justify-content: center;
+    gap: 7px;
+    width: clamp(78px, 25cqi, 92px);
+    padding: 8px 4px;
+    color: #1b2b4a;
+    background: var(--end);
+    font-size: 0.875rem;
+    text-align: center;
+}
+/* A bite above and below the line where the end is torn off. What is behind the ticket shows through. */
+.cms .icon_navigation.tickets .tile a.go:not(:last-child),
+.cms .icon_navigation.tickets .tile a.how {
+    --side: right;
+    -webkit-mask:
+        radial-gradient(circle 11px at top var(--side), #0000 96%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle 11px at bottom var(--side), #0000 96%, #000) bottom / 100% 51% no-repeat;
+    mask:
+        radial-gradient(circle 11px at top var(--side), #0000 96%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle 11px at bottom var(--side), #0000 96%, #000) bottom / 100% 51% no-repeat;
+}
+.cms .icon_navigation.tickets .tile a.how {
+    --side: left;
+}
+.cms .icon_navigation.tickets .tile a.go:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset: 16px 0 16px auto;
+    width: 3px;
+    background: repeating-linear-gradient(#fff 0 8px, #0000 8px 15px);
+}
+.cms .icon_navigation.tickets .words {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.cms .icon_navigation.tickets .words > span {
+    display: block;
+}
+.cms .icon_navigation.tickets .words > :first-child {
+    font-size: clamp(1.05rem, 6cqi, 1.375rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+.cms .icon_navigation.tickets .words > .line {
+    margin-top: 3px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+.cms .icon_navigation.tickets .tile .symbol,
+.cms .icon_navigation.tickets .tile .symbol:has(.game-icon) {
+    display: block;
+    width: 1em;
+    font-size: clamp(44px, 16cqi, 58px);
+    line-height: 1;
+}
+.cms .icon_navigation.tickets .tile .symbol:has(.game-icon) {
+    width: 1.3em;
+}
+.cms .icon_navigation.tickets .tile a.go:last-child .symbol {
+    font-size: 44px;
+}
+.cms .icon_navigation.tickets .plain-icon {
+    display: block;
+}
+.cms .icon_navigation.tickets .tile a > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+.cms .icon_navigation.tickets .tile a.how > svg {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    color: var(--bar-on, #fff);
+    background: var(--kd-accent, #00843d);
+    border-radius: 50%;
+}
+.cms .icon_navigation.tickets .tile a > small {
+    position: absolute;
+    inset: 5px 14px auto auto;
+    max-width: 40%;
+    padding: 2px 7px;
+    overflow: hidden;
+    color: #fff;
+    background: #c8231f;
+    border-radius: 9px;
+    font-size: 0.7rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cms .icon_navigation.tickets .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+/* Where all three stand beside each other they are as high as the two with an end. */
+@container (min-width: 888px) {
+    .cms .icon_navigation.tickets .collection {
+        gap: 12px;
+    }
+    .cms .icon_navigation.tickets .collection .tile a.go {
+        min-height: 112px;
+    }
+    .cms .icon_navigation.tickets .tile a.go:last-child .symbol {
+        font-size: 54px;
+    }
+}
+@media (hover: hover) {
+    .cms .icon_navigation.tickets .collection .tile a:hover {
+        filter: brightness(0.95);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    /* The drawings of the quick access move inside their own picture. */
+    .cms .icon_navigation.tickets[data-menu-motion] :is(.ticket_deposit, .ticket_withdraw) img {
+        animation: none;
+    }
+}

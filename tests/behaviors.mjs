@@ -764,7 +764,7 @@ try {
         await render(backgrounds, { settings: { theme: { colors: { background: "#f0f1f2" } } } });
         assert.equal(await fill(".cms"), "rgb(240, 241, 242)");
         const sections = loc(".cms > section");
-        assert.equal(await sections.count(), 87);
+        assert.equal(await sections.count(), 88);
         assert.deepEqual(
             await sections.evaluateAll(
                 (elements, expected) =>
@@ -799,7 +799,7 @@ try {
         assert.equal(await fill(".tabs .payment_actions .kd-action"), "rgb(49, 138, 204)");
     }
     assert.deepEqual(errors, []);
-    console.log("Module backgrounds: all 87 layouts, dialogs and nested modules PASS");
+    console.log("Module backgrounds: all 88 layouts, dialogs and nested modules PASS");
     const promo = module(4, "cards_grid");
     promo.content.items = repeat(promo.content.items[0], 4);
     promo.content.design_preset = "pocket";

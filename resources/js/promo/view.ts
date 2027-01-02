@@ -8,7 +8,7 @@ import { say, type Fixed } from "./fixed";
 import { giftBox } from "./gift";
 import { moving } from "./moving";
 import { hands, left, soon } from "./time";
-import { fullAddress, isShort, type Place } from "../site-links";
+import { fullAddress, isNothing, isShort, type Place } from "../site-links";
 
 export const shapes = [
     "ticket",
@@ -121,7 +121,7 @@ export interface Show {
     /** The website's own words, when it gave any. */
     said?: string;
     /** Where Redeem leads when the website's own form cannot be filled in. */
-    link?: { url: string; open: string };
+    link?: { url: string };
     /** The player copies the code and uses it by hand. */
     copy?: boolean;
 }
@@ -244,7 +244,7 @@ export const depositGo = (look: string, { deposit }: Show) =>
 /** The big button. With a link it works even when nothing else on the website does. */
 export const action = (look: string, text: string, code: string, show: Show) =>
     show.link?.url
-        ? `<a class="${look}" data-redeem href="${esc(address(show.link.url, code))}" target="${show.link.open === "new" ? "_blank" : "_top"}" rel="noopener">${text}</a>`
+        ? `<a class="${look}" data-redeem href="${esc(address(show.link.url, code))}" target="_top" rel="noopener">${text}</a>`
         : `<button type="button" class="${look}" data-redeem>${text}</button>`;
 function actions(view: Extract<View, { kind: "live" }>, show: Show): string {
     const text = show.copy ? say("enter") : esc(buttonText(view.design.button, view.amount));
@@ -342,11 +342,11 @@ export function message(view: Message, now: number): string {
 /** Where short links open. Only the frames on a website know it: the Studio draws them as they are. */
 let place: Place | null = null;
 export const setPlace = (next: Place) => void (place = next);
-/** What a link needs, or nothing when it leads nowhere. */
+/** What a link needs, or nothing when it leads nowhere. It opens in the tab of the website. */
 function leads(url = ""): string {
-    const full = place ? fullAddress(url, place.website) : url;
+    const full = isNothing(url) ? null : place ? fullAddress(url, place.website) : url;
     return full
-        ? `href="${esc(full)}" target="${place && isShort(url) ? place.target : "_blank"}" rel="noopener"`
+        ? `href="${esc(full)}" target="${place ? place.target : "_blank"}" rel="noopener"`
         : "";
 }
 /** A note as HTML. A link that is not safe to open stays words. */
@@ -377,7 +377,7 @@ export function notice(view: Notice, now: number): string {
           : "";
     const to = leads(button?.url);
     const press = button
-        ? `<div class="anb">${to ? `<a ${to}>${esc(button.text)}</a>` : `<button type="button">${esc(button.text)}</button>`}</div>`
+        ? `<div class="anb">${to ? `<a ${to}>${esc(button.text)}</a>` : `<span>${esc(button.text)}</span>`}</div>`
         : "";
     return `<section class="an an-${view.background === "dark" ? "dark" : "light"}" lang="am">${art}${hasWords(note) ? `<div class="ant">${noteHtml(note)}</div>` : ""}${press}</section>`;
 }

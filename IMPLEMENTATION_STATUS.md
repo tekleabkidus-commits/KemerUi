@@ -13,7 +13,7 @@
 
 **Since 2026-12-26 the system is in English only and has a new [Studio](docs/STUDIO_UI.md) with one-step publishing and one script per page.** The records below describe the work before that. Where they name old screens, two languages or removed browser scripts, the Studio guide and the checks in the [README](README.md) are current.
 
-**158 PASS, 4 BLOCKED and 13 NOT RUN** across 175 cases. **68 of 87 variants** qualify locally across 22 families. **45 IMPLEMENTED, 184 IN PROGRESS, 1 NOT STARTED and 2 BLOCKED** across 232 requirements. These measures have different scopes. See the [release evidence review](validation/RELEASE_REVIEW.md) for gaps and owners. No production approval.
+**158 PASS, 4 BLOCKED and 13 NOT RUN** across 175 cases. **68 of 88 variants** qualify locally across 22 families. **45 IMPLEMENTED, 184 IN PROGRESS, 1 NOT STARTED and 2 BLOCKED** across 232 requirements. These measures have different scopes. See the [release evidence review](validation/RELEASE_REVIEW.md) for gaps and owners. No production approval.
 
 The [packet checks](validation/PACKETS.md) cover paged dependency, invitation and revision choices with separate selection hydration, exact nested action and rich text focus, opt-in offline copies after demotion, scheduled activation versus private restoration, rejoin during media replacement, hard conversion interruption, concurrent M26 retries and slow storage. Fixes include strict comparison of numeric-looking answers, visibility at final acceptance and bilingual guidance after a stale form response. Successful management operations remain 95/96. Live refreshConnector has no authorized transport.
 
@@ -48,7 +48,7 @@ Commits identify the start of each implementation. Later commits extend the earl
 
 ## 6. Complete module coverage
 
-The [variant register](validation/VARIANTS.csv) covers all 28 families and 87 layouts. **68 variants across 22 families** meet local QA-003. M11, M12, M14, M25, M26 and M28 account for 18 of the other layouts, and the later Slim bar of M03 for one. Shared rendering, detailed local checks, device acceptance and service approvals are tracked separately.
+The [variant register](validation/VARIANTS.csv) covers all 28 families and 88 layouts. **68 variants across 22 families** meet local QA-003. M11, M12, M14, M25, M26 and M28 account for 18 of the other layouts, and the later Slim bar and Tickets of M03 for two. Shared rendering, detailed local checks, device acceptance and service approvals are tracked separately.
 
 | Module | Milestone | Implementation | Outstanding evidence or limitation |
 |---|---|---|---|

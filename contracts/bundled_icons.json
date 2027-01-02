@@ -12,26 +12,31 @@
   "check": "✓",
   "game_sport": {
     "name": "Sport",
+    "link": "/en/sport",
     "src": "/design-presets/fast-games/sport-ball-wide.webp",
     "round": "/design-presets/fast-games/sport-ball.jpg"
   },
   "game_live_sport": {
     "name": "Live Sport",
+    "link": "/en/sport/live",
     "src": "/design-presets/fast-games/live-sport-ball-wide.webp",
     "round": "/design-presets/fast-games/live-sport-ball.jpg"
   },
   "game_aviator": {
     "name": "Aviator",
+    "link": "/en/play/real/aviator-spribe-fastgames",
     "src": "/design-presets/fast-games/aviator.gif",
     "still": "/design-presets/fast-games/aviator-name-still.webp"
   },
   "game_fast_keno": {
     "name": "Fast Keno",
+    "link": "/en/play/real/keno-atlas-v-fastgames",
     "src": "/design-presets/fast-games/fast-keno.webp",
     "round": "/design-presets/fast-games/fast-keno-round.webp"
   },
   "game_jetx": {
     "name": "JetX",
+    "link": "/en/play/real/jetx-smart-soft-fastgames",
     "src": "/design-presets/fast-games/jetx-motion.webp",
     "still": "/design-presets/fast-games/jetx-motion-still.webp",
     "round": "/design-presets/fast-games/jetx-round.webp",
@@ -39,25 +44,30 @@
   },
   "game_chicken_road": {
     "name": "Chicken Road",
+    "link": "/en/play/real/chicken-road-inout-fastgames",
     "src": "/design-presets/fast-games/chicken-road.webp"
   },
   "game_zeppelin": {
     "name": "Zeppelin",
+    "link": "/en/play/real/zeppelin-betsolutions-fastgames",
     "src": "/design-presets/fast-games/zeppelin-wide.webp",
     "still": "/design-presets/fast-games/zeppelin-wide-still.webp"
   },
   "game_maestro": {
     "name": "Maestro",
+    "link": "/en/play/real/maestro-fastgames",
     "src": "/design-presets/fast-games/maestro.webp",
     "round": "/design-presets/fast-games/maestro-round.webp"
   },
   "game_777_coins": {
     "name": "777 Coins",
+    "link": "/en/play/real/777-coins-3oaks-fastgames",
     "src": "/design-presets/fast-games/777-coins.webp",
     "round": "/design-presets/fast-games/777-coins-round.webp"
   },
   "game_bingo_star": {
     "name": "Bingo Star",
+    "link": "/en/play/real/bingostar-fastgames",
     "src": "/design-presets/fast-games/bingo-star.webp",
     "still": "/design-presets/fast-games/bingo-star-still.webp",
     "round": "/design-presets/fast-games/bingo-star-round.webp",
@@ -65,25 +75,30 @@
   },
   "game_multi_hot_5": {
     "name": "Multi Hot 5",
+    "link": "/en/play/real/multi-hot-5-smart-soft-fastgames",
     "src": "/design-presets/fast-games/multi-hot-5.webp",
     "round": "/design-presets/fast-games/multi-hot-5-round.webp"
   },
   "game_egyptian_legends": {
     "name": "Egyptian Legends",
+    "link": "/en/play/real/egyptian-legends-galaxsys-fastgames",
     "src": "/design-presets/fast-games/egyptian-legends.webp"
   },
   "game_habesha_fortune_5": {
     "name": "Habesha Fortune 5",
+    "link": "/en/play/real/habesha-fortune-5-smartsoft-fastgames",
     "src": "/design-presets/fast-games/habesha-fortune-5.webp",
     "round": "/design-presets/fast-games/habesha-fortune-5-round.webp"
   },
   "game_3_roaring_bells": {
     "name": "3 Roaring Bells",
+    "link": "/en/play/real/3-roaring-bells-hold-and-win-playson-fastgames",
     "src": "/design-presets/fast-games/3-roaring-bells.webp",
     "round": "/design-presets/fast-games/3-roaring-bells-round.webp"
   },
   "game_fruity_wilds": {
     "name": "Fruity Wilds",
+    "link": "/en/play/real/fruity-wilds-jackpot-777-galaxsys-fastgames",
     "src": "/design-presets/fast-games/fruity-wilds.webp",
     "round": "/design-presets/fast-games/fruity-wilds-round.webp"
   },
@@ -180,6 +195,23 @@
   "menu_deposit": {
     "name": "Deposit",
     "src": "/design-presets/quick-menu/deposit.svg",
+    "plain": true
+  },
+  "ticket_deposit": {
+    "name": "Deposit",
+    "src": "/design-presets/quick-menu/deposit.svg",
+    "moving": "/design-presets/quick-access/deposit-moving.svg",
+    "plain": true
+  },
+  "ticket_withdraw": {
+    "name": "Withdraw",
+    "src": "/design-presets/quick-access/withdraw.svg",
+    "moving": "/design-presets/quick-access/withdraw-moving.svg",
+    "plain": true
+  },
+  "ticket_support": {
+    "name": "Support",
+    "src": "/design-presets/quick-access/support.svg",
     "plain": true
   }
 }

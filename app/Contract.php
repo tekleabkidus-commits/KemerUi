@@ -207,6 +207,12 @@ class Contract
                         foreach ($item->badge ?? [] as $badge) {
                             abort_if(trim($badge) === '' || mb_strlen($badge) > 16, 422, 'Use up to 16 characters for the navigation badge.');
                         }
+                        foreach ($item->line ?? [] as $line) {
+                            abort_if(trim($line) === '' || mb_strlen($line) > 60, 422, 'Use up to 60 characters for the line under the name.');
+                        }
+                        foreach ($item->how_label ?? [] as $word) {
+                            abort_if(trim($word) === '' || mb_strlen($word) > 16, 422, 'Use up to 16 characters for the video button.');
+                        }
                     }
                 }
                 if ($type === 'faq') {

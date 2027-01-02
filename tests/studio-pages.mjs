@@ -106,6 +106,39 @@ await run("pages", async (passed, picture) => {
     assert.deepEqual(await types(), start);
     passed("the quick menu is added with its links, and its animation is turned on and off");
 
+    // The quick access comes with its links and videos, and a ticket has fields for them
+    await button(page, "Add section").first().click();
+    await dialog(page).getByRole("tab", { name: "Quick access" }).click();
+    await dialog(page).getByLabel("Words to start with").selectOption("am");
+    await dialog(page).getByText("ማውጣት").first().waitFor();
+    await button(dialog(page), "Use it").click();
+    await saved(page);
+    const access = async () => (await draft(id)).document.nodes.find((n) => n.variant === "tickets");
+    assert.deepEqual(
+        (await access()).actions.map((link) => link.payload.url.replace(/^(https:..[^/]+).*/, "$1")),
+        [
+            "/en/pages/3864/1",
+            "https://player.mediadelivery.net",
+            "/en/pages/3864/1#withdraw",
+            "https://player.mediadelivery.net",
+            "https://t.me",
+        ],
+    );
+    await view.locator(".tickets[data-menu-motion] .how").first().waitFor();
+    const settings = page.locator(".k-inspector");
+    await settings.getByRole("tab", { name: "Content" }).click();
+    await settings.locator(".k-entry > summary").first().click();
+    await settings.locator('[data-field="items.0.how_action"]').waitFor();
+    await settings.locator('[data-field="items.0.how_label"] textarea').fill("ቪዲዮ");
+    await view.locator(".tickets .how").filter({ hasText: "ቪዲዮ" }).waitFor();
+    await saved(page);
+    assert.equal((await access()).content.items[0].how_label.en, "ቪዲዮ");
+    assert.equal(await settings.locator('[data-field="items.0.highlight"]').count(), 0);
+    await picture(page, "quick-access");
+    await more("Remove");
+    assert.deepEqual(await types(), start);
+    passed("the quick access is added with its links and videos, and the words of its button change");
+
     // Every setting is reachable, and a design change shows at once
     await rows.nth(start.indexOf("promotion_collection")).getByRole("button").first().click();
     const inspector = page.locator(".k-inspector");
