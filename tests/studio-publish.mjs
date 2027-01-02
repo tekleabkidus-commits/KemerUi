@@ -1,5 +1,6 @@
 // From the eye and one press on Publish to the script on another website.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import http from "node:http";
 import {
     browser,
@@ -20,6 +21,9 @@ import {
 } from "./studio-browser.mjs";
 
 const api = "/api/v1/studio/brands/" + fixture.brand + "/";
+const links = Object.values(JSON.parse(fs.readFileSync("contracts/bundled_icons.json", "utf8")))
+    .map((icon) => icon.link)
+    .filter(Boolean);
 await run("publish", async (passed, picture) => {
     const context = await browser.newContext({
         viewport: { width: 1440, height: 900 },
@@ -53,15 +57,12 @@ await run("publish", async (passed, picture) => {
     await button(dialog(page), "Close").click();
     passed("the eye shows the finished page on a phone and a desktop");
 
-    // Publish: only the open links are asked about
+    // The games open pages of the website, so it has to be known first
     await button(page, "Publish").click();
-    await dialog(page)
-        .getByText(/have no link yet/)
-        .waitFor();
-    await dialog(page).getByRole("textbox").fill("https://example.com/play");
-    await button(dialog(page), "Use this link and publish").click();
-    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
-    await picture(page, "live");
+    await dialog(page).getByText(/needs your website/).waitFor();
+    await picture(page, "website-first");
+    await button(dialog(page), "Close").click();
+    await button(page, "Share").click();
     const website = dialog(page).getByLabel("Website address");
     const allow = button(dialog(page), "Allow website");
     await website.fill("not a site");
@@ -77,7 +78,18 @@ await run("publish", async (passed, picture) => {
     }
     await button(dialog(page), "Remove https://shop.example.com").click();
     await button(dialog(page), "Remove https://shop.example.com").waitFor({ state: "detached" });
-    passed("a website is allowed right where the script is copied");
+    passed("a website is allowed under Share before the first publishing");
+    await button(dialog(page), "Close").click();
+
+    // Publish: only the open links are asked about
+    await button(page, "Publish").click();
+    await dialog(page)
+        .getByText(/have no link yet/)
+        .waitFor();
+    await dialog(page).getByRole("textbox").fill("https://example.com/play");
+    await button(dialog(page), "Use this link and publish").click();
+    await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
+    await picture(page, "live");
     await button(dialog(page), "Copy script").click();
     const script = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(
@@ -110,6 +122,10 @@ await run("publish", async (passed, picture) => {
     );
     const link = site.frameLocator("iframe").locator('a[href="https://example.com/play"]').first();
     assert.equal(await link.getAttribute("target"), "_blank");
+    // Each game opens its own page on this website.
+    const games = site.frameLocator("iframe").locator(".icon_navigation a[href]");
+    const opens = await games.evaluateAll((all) => [...new Set(all.map((a) => a.href))]);
+    assert.deepEqual(opens.sort(), links.map((link) => "http://localhost:8599" + link).sort());
     await picture(site, "on-a-website");
     // The same script on a website that is not allowed.
     await site.goto("http://127.0.0.1:8599/");

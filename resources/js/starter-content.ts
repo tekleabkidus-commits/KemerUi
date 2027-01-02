@@ -28,7 +28,7 @@ import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
 import lineData from "../../contracts/promotion_lines.json";
-import { defaultGames } from "./bundled-icons";
+import { defaultGames, menuIcons } from "./bundled-icons";
 import catalogue from "../../contracts/module_catalogue.json";
 import { designGroup as lean } from "./design-options";
 export { designGroups, designFamilies, moduleAnimations } from "./design-options";
@@ -87,6 +87,20 @@ export function readyLanguage(item: Data): "en" | "am" | undefined {
     return text === readyLine(id, "am") ? "am" : undefined;
 }
 
+/** The cards of a new games section, and the link that opens each game. */
+function games(card: (game: (typeof defaultGames)[number]) => Data) {
+    const actions: Data[] = [];
+    const items = defaultGames.map((game) => {
+        const made = { id: crypto.randomUUID(), ...card(game), action: UNLINKED };
+        if (!game.link) return made;
+        const action = { id: crypto.randomUUID(), type: "open_url", label: localized(game.name),
+            payload: { url: game.link }, target: "new_tab" };
+        actions.push(action);
+        return { ...made, action: action.id };
+    });
+    return { items, actions };
+}
+
 /** Each new module receives independent content and fresh nested identifiers. */
 export function seedNode(base: Data, now = Date.now()): Data {
     const source = examples.find((example) => example.type_key === base.type_key);
@@ -133,10 +147,19 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
-            c.items = defaultGames.map(({ name, key }) => ({
-                ...item(localized(name), key),
+            if (n.variant === "slim_bar") {
+                // The quick menu. Its first button stands out, and quick-menu.ts adds the links.
+                c.items = menuIcons.map(({ name, key }, i) => ({
+                    ...item(localized(name), key),
+                    highlight: !i,
+                }));
+                break;
+            }
+            ({ items: c.items, actions: n.actions } = games(({ name, key }) => ({
+                label: localized(name),
+                icon: { source: "bundled", key },
                 highlight: false,
-            }));
+            })));
             break;
         case "promotion_collection":
             c.heading = localized("Promotions");
@@ -151,7 +174,10 @@ export function seedNode(base: Data, now = Date.now()): Data {
             break;
         case "game_showcase":
             c.heading = localized("Explore the games");
-            c.items = defaultGames.map(({ name, key }) => ({ id: crypto.randomUUID(), title: localized(name), game_picture: key, action: UNLINKED }));
+            ({ items: c.items, actions: n.actions } = games(({ name, key }) => ({
+                title: localized(name),
+                game_picture: key,
+            })));
             break;
         case "payment_actions":
             c.heading = localized("Your balance. Your control.");

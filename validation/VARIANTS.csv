@@ -10,6 +10,7 @@ M02,banner_slider,split,IMPLEMENTED,PASS,dc6bd5e,"validation/evidence/dc6bd5e/sl
 M03,icon_navigation,rail,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M03-01; AT-M03-02; AT-M03-03; T-M03,,253ffbb
 M03,icon_navigation,grid,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M03-01; AT-M03-02; AT-M03-03; T-M03,,253ffbb
 M03,icon_navigation,pill,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M03-01; AT-M03-02; AT-M03-03; T-M03,,253ffbb
+M03,icon_navigation,slim_bar,IN PROGRESS,NOT RUN,2519d7c,"Added after the local QA-003 runs: tests/quick-menu.mjs and tests/quick-menu-browser.mjs check it in Verify",AT-M03-01; AT-M03-02; AT-M03-03; T-M03,,2519d7c
 M04,promotion_collection,cards_grid,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M04-01; AT-M04-02; AT-M04-03; T-M04,,253ffbb
 M04,promotion_collection,cards_carousel,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M04-01; AT-M04-02; AT-M04-03; T-M04,,253ffbb
 M04,promotion_collection,compact_list,IMPLEMENTED,PASS,253ffbb,"validation/evidence/253ffbb/collections.txt and family acceptance rows, local QA-003",AT-M04-01; AT-M04-02; AT-M04-03; T-M04,,253ffbb

@@ -170,7 +170,8 @@ export function shapeOf(item: Data, media: Data = {}): number | undefined {
     const upload = item.icon?.media?.asset_id;
     const file = upload && media[upload]?.[0];
     if (upload) return file?.width && file?.height ? file.height / file.width : undefined;
-    return typeof bundledIcon(item.icon?.key) === "object" ? gameShape : undefined;
+    const preset = bundledIcon(item.icon?.key);
+    return typeof preset !== "object" ? undefined : preset.plain ? 1 : gameShape;
 }
 
 /** The colored box of a section: the section itself, or a banner or window inside it. */
@@ -252,6 +253,8 @@ export const sizeParts = {
 };
 /** Lists and tables have one card below the other, as wide as the section. */
 const lists = ["stacked", "compact_list", "tier_list", "list", "table", "vertical", "compact", "strip"];
+/** The buttons of a slim bar share its width, so they have none of their own. */
+const shared = ["slim_bar"];
 
 export interface Part {
     key: string;
@@ -313,7 +316,7 @@ export function measureSizes(section: HTMLElement, n: Data, band: string): Recor
     }
     const cards = inside(section, sizeParts.card)[0];
     const first = cards?.firstElementChild as HTMLElement | null;
-    if (cards && first && !lists.includes(n.variant))
+    if (cards && first && ![...lists, ...shared].includes(n.variant))
         // Cards with sentences keep room for whole words.
         add(
             "card_width",

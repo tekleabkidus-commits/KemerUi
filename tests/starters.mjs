@@ -4,6 +4,8 @@ import fs from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { modules, node } from "../resources/js/model.ts";
+import { defaultGames } from "../resources/js/bundled-icons.ts";
+import { isShort } from "../resources/js/site-links.ts";
 import {
     designGroups,
     designGroup,
@@ -51,13 +53,40 @@ const records = modules.flatMap((module) =>
 
 test("every registered layout creates a populated, schema-valid draft", () => {
     assert.equal(modules.length, 28);
-    assert.equal(records.length, 86);
+    assert.equal(records.length, 87);
     for (const { module, variant, draft } of records) {
         assertDraft(draft, `${module.id} ${variant}`);
         assert.equal(draft.variant, variant);
         assert.equal(draft.type_key, module.type_key);
         assert.equal(draft.content.sample_artwork, "stadium");
         assert.ok(Object.keys(draft.content).length > 1, module.id);
+    }
+});
+
+const gameSections = ["icon_navigation", "game_showcase"];
+
+test("every game of a new section opens its own page, whatever the domain is", () => {
+    assert.equal(defaultGames.length, 15);
+    assert.equal(new Set(defaultGames.map((game) => game.link)).size, 15);
+    for (const game of defaultGames) assert.ok(isShort(game.link), game.name);
+    const sections = records.filter(
+        ({ module, variant }) =>
+            gameSections.includes(module.type_key) && variant !== "slim_bar",
+    );
+    assert.equal(sections.length, 6);
+    for (const { draft, variant } of sections) {
+        const { items } = draft.content;
+        assert.equal(draft.actions.length, 15, variant);
+        assert.deepEqual(
+            items.map((item) => {
+                const { type, label, payload } = draft.actions.find(({ id }) => id === item.action);
+                return [(item.label || item.title).en, label.en, type, payload.url];
+            }),
+            defaultGames.map(({ name, link }) => [name, name, "open_url", link]),
+            variant,
+        );
+        assertDraft(draft, variant);
+        assert.ok(items.every((item) => Object.hasOwn(icons, item.icon?.key || item.game_picture)));
     }
 });
 
@@ -74,6 +103,8 @@ test("persisted samples contain no fabricated media, provider or destination rec
     ];
     const actionKeys = ["action", "download_action", "privacy_action", "action_ref", "action_id"];
     for (const { module, variant, draft } of records) {
+        // The games open their own pages, see the test before this one.
+        if (gameSections.includes(module.type_key)) continue;
         walk(draft, (object, path) => {
             const context = `${module.id} ${variant} ${path}`;
             for (const key of referenceKeys) {

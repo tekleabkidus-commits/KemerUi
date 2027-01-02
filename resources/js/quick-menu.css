@@ -1,0 +1,244 @@
+/* The quick menu: one slim row of buttons, layout "Slim bar" of the icon
+   navigation. The button that stands out has the accent color. */
+/* The same files as in promo/fonts.css. A browser loads one only for a page that has this bar. */
+@font-face {
+    font-family: Sora;
+    font-weight: 700 800;
+    font-display: swap;
+    src: url("./promo/fonts/sora-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+    font-family: "Noto Sans Ethiopic";
+    font-weight: 500 800;
+    font-display: swap;
+    src: url("./promo/fonts/noto-sans-ethiopic-amharic.woff2") format("woff2");
+    unicode-range:
+        U+1200-1206, U+1208-1246, U+1248, U+124A-124D, U+1260-1288, U+128A-128D, U+1290-12AE,
+        U+12B0, U+12B2-12B5, U+12C8-12D6, U+12D8-12EE, U+12F0-12F7, U+1300-130E, U+1310,
+        U+1312-1315, U+1320-1357, U+1361-1368;
+}
+.cms .icon_navigation.slim_bar > nav {
+    container-type: inline-size;
+}
+.cms .icon_navigation.slim_bar .collection {
+    display: flex;
+    gap: 4px;
+    max-inline-size: none;
+    padding: 5px;
+    /* More buttons than fit can be swiped. */
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow:
+        inset 0 0 0 1px #1b2b4a14,
+        0 3px 10px #1b2b4a14;
+}
+.cms .icon_navigation.slim_bar .collection::-webkit-scrollbar {
+    display: none;
+}
+/* All the same width, and never narrower than the longest word. */
+.cms .icon_navigation.slim_bar .collection .tile {
+    flex: 1 1 0;
+    width: auto;
+    min-width: min-content;
+}
+.cms .icon_navigation.slim_bar .collection .tile a {
+    position: relative;
+    justify-content: center;
+    gap: 5px;
+    min-height: 70px;
+    padding: 8px 3px;
+    color: var(--kd-ink, #1b2b4a);
+    background: transparent;
+    border-radius: 15px;
+    font-family: Sora, "Noto Sans Ethiopic", system-ui, sans-serif;
+    font-size: clamp(0.66rem, 3.5cqi, 0.79rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    overflow-wrap: normal;
+}
+.cms .icon_navigation.slim_bar .collection .tile a.primary {
+    color: var(--bar-on, #fff);
+    background: var(--kd-accent, #00843d);
+}
+.cms .icon_navigation.slim_bar .collection .tile a:focus-visible {
+    outline-offset: -4px;
+}
+.cms .icon_navigation.slim_bar .tile .symbol,
+.cms .icon_navigation.slim_bar .tile .symbol:has(.game-icon) {
+    display: block;
+    width: 1em;
+    font-size: 34px;
+    line-height: 1;
+}
+.cms .icon_navigation.slim_bar .tile .symbol:has(.game-icon) {
+    width: 1.5em;
+}
+.cms .icon_navigation.slim_bar .tile a > small {
+    position: absolute;
+    inset: 3px 3px auto auto;
+    max-width: calc(100% - 6px);
+    padding: 1px 5px;
+    overflow: hidden;
+    color: #fff;
+    background: #c8231f;
+    border-radius: 9px;
+    font-size: 0.6rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* On a color of its own the section is the bar. */
+.cms .icon_navigation.slim_bar[data-module-background="solid"] .collection {
+    background: transparent;
+    box-shadow: none;
+}
+@media (hover: hover) {
+    .cms .icon_navigation.slim_bar .collection .tile a:not(.primary):hover {
+        background: #1b2b4a12;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cms .icon_navigation.slim_bar .collection .tile a {
+        transition: transform 0.12s;
+    }
+    .cms .icon_navigation.slim_bar .collection .tile a:active {
+        transform: scale(0.97);
+    }
+}
+@container (min-width: 620px) {
+    .cms .icon_navigation.slim_bar .collection .tile a {
+        flex-direction: row;
+        gap: 12px;
+        min-height: 64px;
+        padding: 8px 12px;
+        font-size: 1.1rem;
+    }
+    .cms .icon_navigation.slim_bar .tile .symbol,
+    .cms .icon_navigation.slim_bar .tile .symbol:has(.game-icon) {
+        font-size: 42px;
+    }
+}
+/* With animation: every icon has a movement of its own, and they move one after
+   the other, so that only one thing moves at a time. */
+.cms .icon_navigation[data-menu-motion] .tile {
+    --turn: 0s;
+}
+.cms .icon_navigation[data-menu-motion] .tile:nth-child(4n + 2) {
+    --turn: 1.5s;
+}
+.cms .icon_navigation[data-menu-motion] .tile:nth-child(4n + 3) {
+    --turn: 3s;
+}
+.cms .icon_navigation[data-menu-motion] .tile:nth-child(4n) {
+    --turn: 4.5s;
+}
+.cms .icon_navigation.slim_bar .plain-icon {
+    display: block;
+    position: relative;
+}
+/* A ring goes out from the red sign of the live matches. */
+.cms .icon_navigation[data-menu-motion] .menu_live::after {
+    content: "";
+    box-sizing: border-box;
+    position: absolute;
+    left: 63%;
+    top: 6%;
+    width: 34%;
+    height: 34%;
+    border: 2px solid #e5342f;
+    border-radius: 50%;
+    opacity: 0;
+    animation: menu-ring 1.5s ease-out infinite;
+}
+@keyframes menu-ring {
+    0% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+    80%,
+    100% {
+        opacity: 0;
+        transform: scale(1.9);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cms .icon_navigation[data-menu-motion] .symbol img {
+        animation: menu-hop 6s ease-in-out var(--turn) infinite;
+    }
+    .cms .icon_navigation[data-menu-motion] .menu_sport img {
+        animation-name: menu-ball;
+    }
+    .cms .icon_navigation[data-menu-motion] .menu_games img {
+        animation-name: menu-rocket;
+    }
+    .cms .icon_navigation[data-menu-motion] .menu_deposit img {
+        animation-name: menu-wallet;
+    }
+}
+/* Each one moves in the first quarter of six seconds, and then waits for the others. */
+@keyframes menu-hop {
+    0%,
+    20%,
+    100% {
+        transform: none;
+    }
+    7% {
+        transform: translateY(-9%) scale(1.06);
+    }
+    14% {
+        transform: translateY(0) scale(0.97);
+    }
+}
+@keyframes menu-ball {
+    0% {
+        transform: none;
+    }
+    7% {
+        transform: translateY(-16%) rotate(150deg);
+    }
+    14% {
+        transform: translateY(0) rotate(290deg);
+    }
+    18% {
+        transform: translateY(-5%) rotate(335deg);
+    }
+    22%,
+    100% {
+        transform: rotate(360deg);
+    }
+}
+@keyframes menu-rocket {
+    0%,
+    22%,
+    100% {
+        transform: none;
+    }
+    4% {
+        transform: translate(-5%, 5%);
+    }
+    11% {
+        transform: translate(13%, -13%) scale(1.05);
+    }
+    17% {
+        transform: translate(-2%, 2%);
+    }
+}
+@keyframes menu-wallet {
+    0%,
+    22%,
+    100% {
+        transform: none;
+    }
+    5% {
+        transform: scale(1.1, 0.9);
+    }
+    10% {
+        transform: translateY(-12%) scale(0.96, 1.05);
+    }
+    16% {
+        transform: scale(1.06, 0.95);
+    }
+}

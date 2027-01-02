@@ -378,7 +378,8 @@
                 "enum": [
                   "rail",
                   "grid",
-                  "pill"
+                  "pill",
+                  "slim_bar"
                 ]
               },
               "content": {

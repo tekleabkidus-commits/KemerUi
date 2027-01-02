@@ -100,6 +100,7 @@ await run("cards", async (passed, picture) => {
     passed("Big Odds becomes Edit Your Bet with one choice");
 
     // One press gives every card its ready line in the other language.
+    await tab(page, "Content");
     await inspector.getByRole("button", { name: "Amharic", exact: true }).filter({ visible: true }).click();
     await saved(page);
     const lines = (await content()).items.map((c) => c.summary.en);

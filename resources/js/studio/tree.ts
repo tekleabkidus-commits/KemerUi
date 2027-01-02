@@ -86,6 +86,8 @@ export function describe(n: Data): { name: string; hint: string } {
                 ? "Feature of the day"
               : n.kind === "winners_widget"
                 ? "Winners"
+              : n.type_key === "icon_navigation" && n.variant === "slim_bar"
+                ? "Quick menu"
               : label(n.type_key || n.kind).replace(/^\d+\. /, "");
     const c = n.content || {};
     const first = (c.items || c.slides || c.actions || [])[0] || {};
