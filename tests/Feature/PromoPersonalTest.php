@@ -584,6 +584,8 @@ class PromoPersonalTest extends BrandCase
         $check = function (string $order) use (&$names, &$state, &$stopped) {
             $are = fn (string $what) => collect($stopped ? [] : $state)->filter(fn ($s) => $s[$what])->keys()->map(fn ($slot) => $names[$slot][1])->sort()->values()->all();
             $sorted = fn (array $codes) => collect($codes)->sort()->values()->all();
+            // The clock stands still, and a player may ask only so often in a minute.
+            \Illuminate\Support\Facades\Cache::flush();
             $embed = '/embed/promo/'.$this->brand;
             $view = $this->get("$embed/view")->assertOk()->json();
             $this->assertSame($are('on'), $sorted(array_column($view['views'], 'code')), "$order: everybody");

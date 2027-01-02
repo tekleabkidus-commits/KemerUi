@@ -22,6 +22,9 @@ final class PromoDelivery
     /** Reports in an hour about codes that are not there. */
     private const WRONG = 20;
 
+    /** Minutes in which the website answers a press on our button. */
+    private const WAIT = 10;
+
     /** So many players with one network address count when a code is refused. Players of a mobile network share one. */
     private const PLACE = 10;
 
@@ -338,7 +341,7 @@ final class PromoDelivery
             DB::table('promo_refused')->whereIn('code', $live)->delete();
         } elseif (in_array($result, ['fail', 'expired'], true)) {
             foreach ($live as $one) {
-                if (Cache::pull("promo-press:$one:$player")) {
+                if (DB::table('promo_presses')->whereCode($one)->wherePlayer($player)->where('at', '>=', now()->subMinutes(self::WAIT))->delete()) {
                     self::refuse($r, $id, $one, $player);
                 }
             }
@@ -370,7 +373,10 @@ final class PromoDelivery
         // The other words are from frames that were opened before the press itself was told.
         abort_unless(is_string($code) && Str::isUuid($code) && in_array($result, ['press', 'ok', 'deposit', 'fail', 'expired'], true), 422);
         if ($result === 'press') {
-            Cache::put("promo-press:$code:$player", 1, 600);
+            DB::table('promo_presses')->where('at', '<', now()->subMinutes(self::WAIT))->delete();
+            if (DB::table('promo_codes')->whereBrand($id)->whereId($code)->whereEnabled(true)->exists()) {
+                DB::table('promo_presses')->upsert(['code' => $code, 'player' => $player, 'at' => now()], ['code', 'player']);
+            }
         }
 
         return self::guard(response()->noContent());
@@ -381,9 +387,9 @@ final class PromoDelivery
      * own button. When it refuses a code for everyone for so many different
      * players one after the other, the code is over. One player for whom it
      * works, or who has to deposit first, shows that the code is good, and the
-     * row starts again. A player counts once, and one network address counts for a few players
-     * only, so nobody can end a code alone. The address is kept as a keyed hash
-     * until the code is over.
+     * row starts again. A player counts once, and one network address counts
+     * for a few players only, so nobody can end a code alone. The address is
+     * kept as a keyed hash until the code is over.
      */
     private static function refuse(Request $r, string $id, string $code, string $player): void
     {

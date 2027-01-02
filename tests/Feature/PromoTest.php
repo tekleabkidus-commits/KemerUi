@@ -287,6 +287,13 @@ class PromoTest extends BrandCase
         $this->says('redeemed', 1, 'BAD1', 'fail')->assertNoContent();
         $this->says('tried', 21, $id, 'fail')->assertNoContent();
         $this->assertSame(1, $row());
+        // An answer long after the press is another one.
+        $this->says('tried', 22, $id, 'press')->assertNoContent();
+        $this->travel(11)->minutes();
+        $this->says('redeemed', 22, 'BAD1', 'fail')->assertNoContent();
+        $this->assertSame(1, $row());
+        $this->travel(-11)->minutes();
+        $this->assertSame(1, DB::table('promo_presses')->count());
         // One address counts for a few players only, and is not kept as it is.
         $this->change(fn ($doc) => $doc->settings->finish_after = 20)->assertOk();
         foreach (range(50, 64) as $player) {
