@@ -33,12 +33,12 @@ final class PromoKept
     /**
      * Different player IDs in an hour from one kind of browser at one network
      * address, and from that address. Most phones name their browser in the same
-     * way, and very many players of a mobile network share an address, so there
-     * is room for all players of a day. No number here can be over 65535.
+     * way, and very many players of a mobile network share an address, so the
+     * first is no smaller than the second. No number here can be over 65535.
      */
     public static int $phone = 10000;
 
-    public static int $address = 60000;
+    public static int $address = 10000;
 
     /** Counts from one network address in an hour. */
     public const COUNTS = 60000;

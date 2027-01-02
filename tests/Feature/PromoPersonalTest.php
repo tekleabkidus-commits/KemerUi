@@ -199,7 +199,7 @@ class PromoPersonalTest extends BrandCase
     private function limits(): void
     {
         [PromoKept::$phone, PromoKept::$address] = [60, 300];
-        $this->beforeApplicationDestroyed(fn () => [PromoKept::$phone, PromoKept::$address] = [10000, 60000]);
+        $this->beforeApplicationDestroyed(fn () => [PromoKept::$phone, PromoKept::$address] = [10000, 10000]);
     }
 
     public function test_very_many_players_can_share_an_address_and_a_kind_of_phone(): void
@@ -810,8 +810,8 @@ class PromoPersonalTest extends BrandCase
         $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.seen', 3);
         $this->getJson($this->url.'/promo/results')->assertJsonPath('codes.0.seen', 3);
         // One address can't count without end.
-        for ($i = 0; $i < 3000 && $this->quick('count', ['code' => $all, 'step' => 'seen']); $i++);
-        $this->assertSame(2994, $i);
+        for ($i = 0; $i < 60000 && $this->quick('count', ['code' => $all, 'step' => 'seen']); $i++);
+        $this->assertSame(59994, $i);
         config(['cms.promo_keep' => 0]);
     }
 }
