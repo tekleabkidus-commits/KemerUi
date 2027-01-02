@@ -460,10 +460,10 @@ final class Promo
             self::free($brand, [$slot], $id);
             $on = $look['enabled'] ?? $old->enabled;
             $was = $old->enabled && now()->gte($old->starts_at);
-            // Somebody ends a live code: the widget says so for some hours. A code that is on again starts anew.
+            // Somebody ends a live code because it is used up: the widget says so for some hours. One that is cancelled, as a test or a mistake, is gone at once. A code that is on again starts anew.
             $end = match (true) {
                 $on => ['finished_at' => null, 'refused' => null, 'used_up' => false, 'shows_end' => true],
-                $was => ['finished_at' => now(), 'refused' => null, 'used_up' => $r->boolean('used_up')],
+                $was && $r->boolean('used_up') => ['finished_at' => now(), 'refused' => null, 'used_up' => true],
                 default => [],
             };
             DB::table('promo_codes')->whereId($id)->update($slot + $look + $end + ['version' => $old->version + 1]);

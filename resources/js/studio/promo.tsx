@@ -452,12 +452,22 @@ function Schedule({
 
     const flip = async (row: Data) => {
         let all = false;
-        if (row.places && live.includes(row)) {
+        if (live.includes(row)) {
             const answer = await ask({
-                title: "End " + row.code + "?",
-                text: `The pop-up stops at once. When the code is used up, the widget says that ${money(row.places)} players used it, if it worked for at least one player.`,
-                action: "It's used up",
-                other: "Stop without a number",
+                title: `Hide ${row.code} from the site?`,
+                text: (
+                    <>
+                        Yes: it disappears everywhere at once. For a test or a mistake.
+                        <br />
+                        No: the pop-up stops, and the widget shows the code as finished
+                        {row.places
+                            ? `, with ${money(row.places)} players when it worked for at least one`
+                            : ""}
+                        .
+                    </>
+                ),
+                action: "No, show it as finished",
+                other: "Yes, hide it",
             });
             if (!answer) return;
             all = !answer.other;
