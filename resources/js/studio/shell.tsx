@@ -190,6 +190,15 @@ function Attention({ data, close }: { data: Data | null; close: () => void }) {
     return (
         <Dialog title="Updates" size="side" close={close}>
             {!data && <Loading />}
+            {data?.promo_ended > 0 && (
+                <button className="k-row" onClick={() => visit("promo/schedule")}>
+                    <span>
+                        <strong>Promo codes that ended themselves</strong>
+                        <small>Your website refused them for player after player.</small>
+                    </span>
+                    <Pill tone="bad">{data?.promo_ended}</Pill>
+                </button>
+            )}
             {wants.failure !== false && data?.failed_media.length > 0 && (
                 <button className="k-row" onClick={() => visit("images")}>
                     <span>
@@ -251,9 +260,11 @@ function Attention({ data, close }: { data: Data | null; close: () => void }) {
                     <Button onClick={() => visit("settings/history")}>See all history</Button>
                 </>
             )}
-            {data && !jobs.length && !waiting.length && !data.failed_media.length && (
-                <p>Nothing needs your attention.</p>
-            )}
+            {data &&
+                !jobs.length &&
+                !waiting.length &&
+                !data.failed_media.length &&
+                !data.promo_ended && <p>Nothing needs your attention.</p>}
         </Dialog>
     );
 }
@@ -482,7 +493,10 @@ export function Shell({
         window.addEventListener("keydown", keys);
         return () => window.removeEventListener("keydown", keys);
     }, [create, can.edit, bare]);
-    const trouble = news.data?.failed_media.length > 0 || news.data?.inbox_new > 0;
+    const trouble =
+        news.data?.promo_ended > 0 ||
+        news.data?.failed_media.length > 0 ||
+        news.data?.inbox_new > 0;
     return (
         <div className={"k-shell" + (bare ? " bare" : "")}>
             {!bare && (

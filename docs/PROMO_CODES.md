@@ -15,6 +15,7 @@ A promo code is entered once, with its amount, rule, design, start and end. From
 | None of these | A feature of the website | Nothing |
 | The pop-up is off, under Settings › Pop-up and countdown | Everything as above | Announcements and holiday wishes only |
 | Promos are off | The wish of a holiday or a feature | Announcements only |
+| Everything is stopped | The time of the next code, the wish of a holiday or a feature | Nothing |
 | The features are off | The waiting message | Nothing |
 
 Two codes for everyone may show at the same time. The server refuses a third one, and the Studio offers the next free time. Times are typed in Ethiopian time (GMT+3), and the Ethiopian clock stands beside them.
@@ -23,7 +24,7 @@ What shows together is **slides in one pop-up**: announcements first, then perso
 
 **How often** the pop-up opens is counted for each player account and each code, in the player's own browser (`promo/opens.ts`). A new code starts a new count, and so does another account on the same phone. The website script opens the pop-up by itself, on every page, so the builder's own rule for its pop-up isn't needed.
 
-**A code ends by itself** when the website refuses it for 1,000 different players one after the other. That number is a setting. Only presses on our own button count (`tried`), and only for codes for everyone. One player who gets the bonus, or is asked for a deposit first, starts the count again. Ten players with one network address count at most, and the address is kept as a keyed hash until the code is over. The list then says so, and switching the code on starts it anew. **For how many players** a code is starts with 20,000, a setting. The finished card says that number only when the code is used up: the website refused it for so many players, or a person ended it. Who switches a live code off is asked **Hide this code from the site?** With Yes it disappears from the widget too, at once and without a finished card, as for a test. It also has to have worked for at least one player. Nothing is counted for it, because codes are also used without our button.
+**A code ends by itself** when the website refuses it for 1,000 different players one after the other. That number is a setting. Only presses on our own button count, and only for codes for everyone: the frame tells each press at once (`tried`), and the answer comes from the Website script (`redeemed`), because the betting website often closes the frame before it answers. The Studio then warns in red for a day, also in Updates. One player who gets the bonus, or is asked for a deposit first, starts the count again. Ten players with one network address count at most, and the address is kept as a keyed hash until the code is over. The list then says so, and switching the code on starts it anew. **For how many players** a code is starts with 20,000, a setting. The finished card says that number only when the code is used up: the website refused it for so many players, or a person ended it. Who switches a live code off is asked **Hide this code from the site?** With Yes it disappears from the widget too, at once and without a finished card, as for a test. It also has to have worked for at least one player. Nothing is counted for it, because codes are also used without our button.
 
 ## Designs
 
@@ -117,9 +118,13 @@ When the website refuses a live code for five different players one after the ot
 
 ## A test on the real website
 
-A test is never needed. **Test** beside a code or an announcement, or **Add as a test** for a new code, shows it for an hour on the real website to the player IDs under **Settings › Test players**, whatever its schedule says. Nobody else sees it. Redeem uses the real code. A test isn't in the results and changes nothing for other players. It ends when the website says that the code worked, after the hour, or with **Stop test**. Switching the code on shows it to everybody, as always.
+**A new code is nobody's yet.** One code starts a test at once when a test player is saved, and codes that are added in a row stay off. All players see a code only after **Show to all players**, which asks once and says whether the code has worked for anybody. Until then it waits at the top of the Schedule. A code with another text is a new code and waits again. The server holds to this too: a code that is added without `enabled: true` is off (`confirmed_at` says when it was first shown).
+
+**Test** beside a code or an announcement shows it for an hour on the real website to the player IDs under **Settings › Test players**, whatever its schedule says. Nobody else sees it. Redeem uses the real code. A test isn't in the results and changes nothing for other players. It ends when the website says that the code worked, after the hour, or with **Stop test**. Switching the code on shows it to everybody, as always.
 
 A code is either a test or on for all players, never both. **Test** on a code that is on asks first and takes it off for everybody. Switching a code on asks too, because all players see it then, and ends its test.
+
+**Stop everything**, on Promo codes and Personal codes, takes every code, personal code, test and announcement off the websites together, after one question. New visits see it within seconds, and open pages within about a minute. The widget stays. **Start again** brings everything back as it was: only `promo_personal.stopped_at` changes, so nothing that somebody else saves at that moment holds it up. No test starts while everything is stopped.
 
 ## The clock and the secret
 

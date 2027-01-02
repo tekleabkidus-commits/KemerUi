@@ -13,6 +13,7 @@ import { useStudio } from "./context";
 import { useAction, useQuery, useSettled } from "./hooks";
 import { endings, ownOf, PlayerStage, Screen, statuses } from "./personal-stage";
 import { example, lookOf, ServerTime, show, useImages } from "./promo-view";
+import { StopAll, Stopped } from "./promo-safety";
 import {
     Button,
     Card,
@@ -105,13 +106,18 @@ export function PersonalPlace() {
             say(text);
         });
     const on = list.enabled;
+    const took = (answer: Data, text?: string) => {
+        promo.setData(answer);
+        if (text) say(text);
+    };
     return (
         <div className="k-promo">
             <Head
                 title="Personal codes"
                 text="A code for one chosen player, beside the promo for everyone."
             >
-                <div className="k-form">
+                <div className="k-form k-promo-head">
+                    {can.publish && <StopAll stopped={promo.data.stopped_at} took={took} />}
                     <Toggle
                         checked={on}
                         disabled={!can.publish || busy}
@@ -128,6 +134,7 @@ export function PersonalPlace() {
                     </Toggle>
                 </div>
             </Head>
+            <Stopped stopped={promo.data.stopped_at} took={took} edit={can.publish} />
             {!can.publish && (
                 <p className="k-note">
                     You can look at this place. Only people who may publish see the players and

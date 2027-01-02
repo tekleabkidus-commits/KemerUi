@@ -572,7 +572,9 @@ export async function checkWidget({ browser, kemer, port, passed, picture, featu
     // A refresh brings another one each time, and none again before all the others.
     const visits = [];
     // The visits so far have begun a round already, each window for itself.
-    await inside(phone).locator("body").evaluate(() => localStorage.clear());
+    await inside(phone)
+        .locator("body")
+        .evaluate(() => localStorage.clear());
     assert.ok(features > 3, features + " features are on");
     while (visits.length < features) {
         await phone.reload();
@@ -1244,5 +1246,89 @@ export async function checkSite({ browser, kemer, port, passed, picture }) {
     });
     passed("one script: an older pop-up code beside it still closes the website's own pop-up");
     await kemer.none();
+    server.close();
+}
+
+/** A code that ends by itself, and the button that stops everything, on a website that draws its page again behind the form, as the real one does. */
+export async function checkSafety({ browser, kemer, port, passed, picture }) {
+    const options = {
+        script: kemer.site,
+        widget: kemer.widget,
+        form: { answer: MISSING, redraws: true },
+    };
+    const server = await betting(port, options);
+    const site = "http://localhost:" + port + "/";
+    const errors = [];
+    const visitor = async (player) => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+        const page = await context.newPage();
+        page.on("pageerror", (error) => errors.push(error.message));
+        await page.goto(site);
+        await page.evaluate((id) => window.enter(id), player);
+        return page;
+    };
+    const visit = async (page) => {
+        await page.goto(site);
+        await page.waitForTimeout(900);
+        await game(page);
+    };
+    const inside = (page) => page.frameLocator("#block iframe[title='Promo code']");
+    const ended = async (text) => {
+        for (let turn = 0; turn < 60; turn++) {
+            const code = await kemer.code(text);
+            if (code.refused) return assert.equal(code.enabled, false);
+            await new Promise((done) => setTimeout(done, 500));
+        }
+        assert.fail(text + " was refused, and nobody counted it");
+    };
+    const quiet = async (page, text) => {
+        await visit(page);
+        await page.waitForTimeout(2500);
+        assert.equal(await page.locator(overlay).count(), 0, "a pop-up opens for " + text);
+        await inside(page).locator("section").first().waitFor();
+        assert.ok(!(await inside(page).locator("body").innerText()).includes(text));
+    };
+
+    // One refusal is enough here, so that one player shows the whole way: our button, the website's answer, Kemer UI.
+    await kemer.rules({ finish_after: 1 });
+    await kemer.live("ENDS-1", { answers });
+    const one = await visitor(10000021);
+    await visit(one);
+    assert.ok(await opens(one));
+    await one.waitForTimeout(1300);
+    await promo(one).locator("[data-redeem]").click();
+    await one.waitForFunction(() => window.sent.length === 1, null, { timeout: 15000 });
+    await ended("ENDS-1");
+    const two = await visitor(10000022);
+    await quiet(two, "ENDS-1");
+    await kemer.live("ENDS-2", { popup: "never", answers });
+    await two.goto(site);
+    await inside(two).locator(".wcode").waitFor();
+    await two.waitForTimeout(1300);
+    await inside(two).locator("[data-redeem]").click();
+    await ended("ENDS-2");
+    await kemer.rules({ finish_after: 1000 });
+    passed(
+        "a refusal counts from the pop-up and from the widget, also when the website closes them",
+    );
+
+    // Everything off, on a page that is open and on a new one, and back again.
+    await kemer.live("STOP-1", { answers });
+    const open = await visitor(10000023);
+    await visit(open);
+    assert.ok(await opens(open));
+    await promo(open).getByText("STOP-1", { exact: true }).waitFor();
+    await kemer.halt(true);
+    await quiet(two, "STOP-1");
+    await picture?.(two, "stopped");
+    await open.waitForFunction((id) => !document.querySelector(id), overlay, { timeout: 90000 });
+    await inside(open).getByText("STOP-1", { exact: true }).waitFor({ state: "detached" });
+    await kemer.halt(false);
+    await visit(two);
+    assert.ok(await opens(two));
+    await promo(two).getByText("STOP-1", { exact: true }).waitFor();
+    passed("one button takes everything off new and open pages, and brings it back");
+    assert.deepEqual(errors, []);
+    for (const page of [one, two, open]) await page.context().close();
     server.close();
 }

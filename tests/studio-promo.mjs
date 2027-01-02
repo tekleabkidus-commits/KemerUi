@@ -76,14 +76,30 @@ await run("promo", async (passed, picture) => {
             .evaluate((form) => form.scrollWidth - form.clientWidth);
     assert.equal(await under(), 0, "the form lies under its preview");
     await picture(page, "add-code");
-    // A real code for all players is a choice, and not a slip.
+    // A new code is nobody's yet. All players see it only after another press, which asks first.
+    await dialog(page).getByText("until you press Show to all players.").waitFor();
+    await dialog(page).getByLabel("Your player ID, for the test").waitFor();
     await button(dialog(page), "Add code").click();
-    await dialog(page).getByText("All players will see this code.").waitFor();
+    const waiting = page.getByRole("region", { name: "Codes that wait for you" });
+    await waiting.getByText("STUDIO1 waits for you").waitFor();
+    await row("STUDIO1").getByText("Not shown yet").waitFor();
+    await picture(page, "add-code-waits");
+    assert.deepEqual(
+        (await promo()).codes.map((one) => [one.enabled, one.waits]),
+        [[false, true]],
+    );
+    await button(waiting, "Show to all players").click();
+    await dialog(page)
+        .getByText(/It hasn't worked for anybody yet, not in a test either\. Is it active/)
+        .waitFor();
     await picture(page, "add-code-all");
-    await button(dialog(page), "Only test players").waitFor();
-    assert.equal((await promo()).codes.length, 0);
+    await button(dialog(page), "Cancel").click();
+    await dialog(page).waitFor({ state: "detached" });
+    assert.equal((await promo()).codes[0].enabled, false, "a slip shows a new code");
+    await button(waiting, "Show to all players").click();
     await button(dialog(page), "Show to all players").click();
-    await row("STUDIO1").waitFor();
+    await waiting.waitFor({ state: "detached" });
+    assert.equal((await promo()).codes[0].enabled, true);
     const [first] = (await promo()).codes;
     assert.deepEqual(
         [first.code, first.amount, first.places, first.design, first.rule, first.own_rule],
@@ -95,8 +111,14 @@ await run("promo", async (passed, picture) => {
     await tab(page, "Several in a row");
     await dialog(page).getByLabel("Codes, one on each line").fill("ROW1\nROW2\nROW3");
     await button(dialog(page), "Add all").click();
-    await button(dialog(page), "Show to all players").click();
     await row("ROW3").waitFor();
+    assert.equal((await promo()).codes.filter((one) => one.enabled).length, 1);
+    await picture(page, "add-many-wait");
+    await button(waiting, "Show all 3 to all players").click();
+    await dialog(page).getByText("None of them have worked in a test.").waitFor();
+    await button(dialog(page), "Show all to all players").click();
+    await waiting.waitFor({ state: "detached" });
+    assert.equal((await promo()).codes.filter((one) => one.enabled).length, 4);
     const list = (await promo()).codes;
     assert.deepEqual(
         list.map((item) => item.code),
@@ -421,8 +443,13 @@ await run("promo", async (passed, picture) => {
     await picture(page, "holiday-code");
     assert.equal((await promo()).codes.filter((item) => item.code === "LOVE1").length, 0);
     await button(dialog(page), "Add code").click();
-    await button(dialog(page), "Show to all players").click();
     await row("LOVE1").waitFor();
+    await button(
+        page.getByRole("region", { name: "Codes that wait for you" }),
+        "Show to all players",
+    ).click();
+    await button(dialog(page), "Show to all players").click();
+    await dialog(page).waitFor({ state: "detached" });
     const love = (await promo()).codes.find((item) => item.code === "LOVE1");
     assert.equal(love.design, "love");
     assert.equal(
@@ -536,13 +563,9 @@ await run("promo", async (passed, picture) => {
     await button(page, "Add codes").click();
     await dialog(page).getByLabel("Promo code", { exact: true }).fill("TRY10");
     await dialog(page).getByLabel("Amount in birr").fill("10");
-    await button(dialog(page), "Add as a test").click();
-    await dialog(page)
-        .getByText("Type your own player ID, so that only you see the test.")
-        .waitFor();
-    await dialog(page).getByLabel("Your player ID").fill("20000001");
+    await dialog(page).getByLabel("Your player ID, for the test").fill("20000001");
     await picture(page, "test-code");
-    await button(dialog(page), "Add as a test").click();
+    await button(dialog(page), "Add code").click();
     await row("TRY10")
         .getByText(/only your test player sees it, until/)
         .waitFor();
@@ -618,6 +641,7 @@ await run("promo", async (passed, picture) => {
         ],
         amount: 100,
         design: "arsenal-happy",
+        enabled: true,
     });
     assert.equal(added.status, 200, JSON.stringify(added.data));
     const now_ = added.data.codes.find((one) => one.code === "LIVE1").id;
@@ -684,7 +708,11 @@ await run("promo", async (passed, picture) => {
     assert.deepEqual(redeem.answers[2], { text: "already been used", result: "used" });
     assert.equal(settings.popup, "every_visit");
     assert.deepEqual(
-        [settings.popup_times, settings.popup_hours, settings.finish_after],
+        [
+            settings.popup_times,
+            settings.popup_hours,
+            settings.finish_after,
+        ],
         [3, 6, 2000],
     );
     assert.deepEqual([settings.finished_hours, settings.redeemed_hours], [12, 0]);
@@ -719,13 +747,67 @@ await run("promo", async (passed, picture) => {
         const [from, to] = [Date.now() - 60000, Date.now() + HOUR].map((at) =>
             new Date(at).toISOString(),
         );
-        const look = { amount: 100, design: "ticket", rule: "r1" };
+        const look = { amount: 100, design: "ticket", rule: "r1", enabled: true };
         const added = await request(page, api + "promo/codes", "POST", {
             ...look,
             codes: [{ code: text, starts_at: from, ends_at: to }],
         });
         assert.equal(added.status, 200, JSON.stringify(added.data));
     };
+    // A code that the website refuses for too many players ends by itself, and a red line says so.
+    await settle((doc) => (doc.settings.finish_after = 1));
+    await live("ENDS1");
+    const refuse = async (player) => {
+        const { id } = (await promo()).codes.find((one) => one.code === "ENDS1");
+        await post("tried", { player, code: id, result: "press" });
+        await post("redeemed", { player, code: "ENDS1", result: "fail" });
+        await page.reload();
+    };
+    await refuse("20000200");
+    await tab(page, "Schedule");
+    const endedOnes = page.getByRole("region", { name: "Codes that ended themselves" });
+    await endedOnes.getByText(/ENDS1 ended itself at/).waitFor();
+    await row("ENDS1").getByText("Finished", { exact: true }).waitFor();
+    await picture(page, "ended-itself");
+    await fits("ended-itself");
+    await button(endedOnes, "Show again").click();
+    await dialog(page)
+        .getByText(/All players will see this code at once/)
+        .waitFor();
+    await button(dialog(page), "Show to all players").click();
+    await endedOnes.waitFor({ state: "detached" });
+    assert.equal((await promo()).codes[0].enabled, true);
+    await settle((doc) => (doc.settings.finish_after = 1000));
+    passed("a code that the website refuses for too many players ends by itself, and says so");
+
+    // One button for an emergency, on both pages about codes. It asks once, and everything comes back.
+    await live("STOP1");
+    await page.reload();
+    await button(page, "Stop everything").click();
+    await dialog(page).getByText("Every promo code, personal code, test and announcement").waitFor();
+    await picture(page, "stop-ask");
+    await button(dialog(page), "Cancel").click();
+    await dialog(page).waitFor({ state: "detached" });
+    assert.equal((await promo()).stopped_at, null);
+    await button(page, "Stop everything").click();
+    await button(dialog(page), "Stop everything").click();
+    const halted = page.getByRole("region", { name: "Everything is stopped" });
+    await halted.getByText(/Everything is stopped since/).waitFor();
+    const views = async () =>
+        (await post("player", { player: "20000002" })).views.map((one) => one.code);
+    assert.deepEqual(await views(), []);
+    await page.getByText("Widget only, no pop-up").waitFor();
+    await picture(page, "stopped");
+    await fits("stopped");
+    await place(page, "Personal codes");
+    await halted.waitFor();
+    await button(halted, "Start again").click();
+    await halted.waitFor({ state: "detached" });
+    await button(page, "Stop everything").waitFor();
+    assert.deepEqual(await views(), ["STOP1"]);
+    assert.equal((await promo()).stopped_at, null);
+    passed("one button stops everything after one question, and another brings it back");
+
     await live("ONPAGE1");
     await place(page, "Pages");
     const id = await newPage(page, "Bonus page", "Tournament");

@@ -209,7 +209,8 @@ final class Promo
     {
         return ['id' => $c->id, 'code' => $full || now()->gte($c->starts_at) ? $c->code : null, 'amount' => $c->amount,
             'design' => $c->design, 'rule' => $c->rule, 'own_rule' => $c->own_rule, 'starts_at' => self::time($c->starts_at),
-            'ends_at' => self::time($c->ends_at), 'enabled' => $c->enabled, 'places' => $c->places, 'refused' => $c->refused, 'used_up' => $c->used_up, 'finished_at' => $c->finished_at ? self::time($c->finished_at) : null, 'version' => $c->version, 'etag' => self::etag($c)];
+            'ends_at' => self::time($c->ends_at), 'enabled' => $c->enabled, 'places' => $c->places, 'refused' => $c->refused, 'used_up' => $c->used_up, 'finished_at' => $c->finished_at ? self::time($c->finished_at) : null,
+            'waits' => ! $c->confirmed_at && ! $c->enabled, 'worked_at' => $c->worked_at ? self::time($c->worked_at) : null, 'version' => $c->version, 'etag' => self::etag($c)];
     }
 
     private static function may(string $brand): bool
@@ -224,10 +225,11 @@ final class Promo
         $codes = DB::table('promo_codes')->whereBrand($brand)->where('ends_at', '>', now()->subDays(7))
             ->orderBy('starts_at')->limit(self::LIMIT + 1000)->get();
 
-        $failing = $saved->document->enabled ? self::failing($brand) : [];
+        $own = PromoPersonal::of($brand);
+        $failing = $saved->document->enabled && ! $own->stopped_at ? self::failing($brand) : [];
 
         return response()->json(['document' => $saved->document, 'version' => $saved->version, 'etag' => self::etag($saved),
-            'testers' => $full ? PromoPersonal::of($brand)->testers : [], 'tests' => PromoTests::read($brand),
+            'testers' => $full ? $own->testers : [], 'stopped_at' => $own->stopped_at ? self::time($own->stopped_at) : null, 'tests' => PromoTests::read($brand),
             'codes' => $codes->map(fn ($c) => self::row($c, $full) + ['failing' => $failing[$c->id] ?? null]), 'now' => now()->utc()->format('Y-m-d\TH:i:s.v\Z')])
             ->header('ETag', self::etag($saved));
     }
@@ -245,6 +247,12 @@ final class Promo
             group by c.id having count(*) >= ?", [$brand, now(), now(), self::FAILING]);
 
         return array_column(array_map(fn ($one) => ['id' => $one->id, 'players' => $one->players, 'worked' => $one->worked ? self::time($one->worked) : null], $rows), null, 'id');
+    }
+
+    /** The website gave the bonus for these codes, or asked only for a deposit. So they are good ones. */
+    public static function worked(array $codes): void
+    {
+        DB::table('promo_codes')->whereIn(DB::raw('id::text'), $codes)->whereNull('worked_at')->update(['worked_at' => now()]);
     }
 
     /**
@@ -433,7 +441,7 @@ final class Promo
             abort_if($ahead + count($slots) > self::LIMIT, 422, 'The schedule is full. Remove codes that you do not need.');
             foreach ($slots as $slot) {
                 $id = (string) Str::uuid();
-                DB::table('promo_codes')->insert(compact('id', 'brand') + $slot + $look);
+                DB::table('promo_codes')->insert(compact('id', 'brand') + $slot + $look + ['enabled' => false, 'confirmed_at' => ($look['enabled'] ?? false) ? now() : null]);
                 Scope::audit($brand, 'promo.code_added', $id, 1);
             }
         });
@@ -458,26 +466,69 @@ final class Promo
             abort_if(now()->gte($old->ends_at), 409, 'This code has ended. Add a new one.');
             [$look, [$slot]] = self::input($r, $brand, false);
             self::free($brand, [$slot], $id);
-            $on = $look['enabled'] ?? $old->enabled;
+            // Another text is another code: nobody sees it until a person shows it to all players.
+            $new = $slot['code'] !== $old->code;
+            $look['enabled'] = $on = $look['enabled'] ?? ($old->enabled && ! $new);
             $was = $old->enabled && now()->gte($old->starts_at);
             // Somebody ends a live code because it is used up: the widget says so for some hours. One that is cancelled, as a test or a mistake, is gone at once. A code that is on again starts anew.
-            $end = match (true) {
+            $end = ($new ? ['worked_at' => null, 'finished_at' => null, 'refused' => null, 'used_up' => false] : []) + ($on ? ['confirmed_at' => $new ? now() : $old->confirmed_at ?? now()] : ($new ? ['confirmed_at' => null] : [])) + match (true) {
                 $on => ['finished_at' => null, 'refused' => null, 'used_up' => false, 'shows_end' => true],
                 $was && $r->boolean('used_up') => ['finished_at' => now(), 'refused' => null, 'used_up' => true],
                 default => [],
             };
             DB::table('promo_codes')->whereId($id)->update($slot + $look + $end + ['version' => $old->version + 1]);
             DB::table('promo_refused')->whereCode($id)->delete();
-            if ($on) {
-                // Everybody sees it now, so it is no test any more.
+            if ($on || $new) {
+                // Everybody sees it now, so it is no test any more. A test of the old text says nothing about the new one.
                 DB::table('promo_tests')->whereBrand($brand)->whereItem($id)->delete();
             }
-            if ($slot['code'] !== $old->code) {
+            if ($new) {
                 // What the website said was about another code.
                 DB::table('promo_redeemed')->whereCode($id)->delete();
                 DB::table('promo_counts')->whereCode($id)->delete();
             }
             Scope::audit($brand, 'promo.code_changed', $id, $old->version + 1);
+        });
+
+        return $this->read($brand);
+    }
+
+    /** A person shows some waiting codes to all players with one press. */
+    public function show(Request $r, string $brand)
+    {
+        $ids = array_unique($r->validate(['ids' => 'required|array|min:1|max:3000', 'ids.*' => 'uuid'])['ids']);
+        self::change($brand, function () use ($brand, $ids) {
+            $codes = DB::table('promo_codes')->whereBrand($brand)->whereIn('id', $ids)->whereEnabled(false)->whereNull('confirmed_at')->where('ends_at', '>', now())->pluck('version', 'id');
+            abort_if($codes->isEmpty(), 409, 'These codes are not waiting any more. Reload the schedule.');
+            DB::table('promo_codes')->whereIn('id', $codes->keys())->update(['enabled' => true, 'confirmed_at' => now(), 'version' => DB::raw('version + 1')]);
+            DB::table('promo_tests')->whereBrand($brand)->whereIn('item', $codes->keys())->delete();
+            DB::table('promo_refused')->whereIn('code', $codes->keys())->delete();
+            foreach ($codes as $id => $version) {
+                Scope::audit($brand, 'promo.code_changed', $id, $version + 1);
+            }
+        });
+
+        return $this->read($brand);
+    }
+
+    /** Every code and announcement goes off the websites at once. Nothing else changes, so it can all come back. */
+    public function stop(string $brand)
+    {
+        return $this->halt($brand, true);
+    }
+
+    public function resume(string $brand)
+    {
+        return $this->halt($brand, false);
+    }
+
+    private function halt(string $brand, bool $stop)
+    {
+        self::change($brand, function () use ($brand, $stop) {
+            if ((bool) PromoPersonal::of($brand)->stopped_at !== $stop) {
+                DB::table('promo_personal')->upsert(['brand' => $brand, 'stopped_at' => $stop ? now() : null], ['brand'], ['stopped_at']);
+                Scope::audit($brand, $stop ? 'promo.stopped' : 'promo.started', $brand);
+            }
         });
 
         return $this->read($brand);

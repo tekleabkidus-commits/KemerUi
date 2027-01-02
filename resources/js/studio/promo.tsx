@@ -34,6 +34,7 @@ import { FeaturePlaces, Features } from "./promo-features";
 import { Holidays } from "./promo-holidays";
 import { Results } from "./promo-results";
 import { Failing, TestButton, Testers, testing, TestNote } from "./promo-tests";
+import { askAll, EndedItself, StopAll, Stopped, Waiting } from "./promo-safety";
 import { blank, Notices } from "./promo-notices";
 import {
     Art,
@@ -90,6 +91,8 @@ export interface Promo {
     /** Player IDs that see a test, and the tests of the last day by code or announcement. */
     testers: string[];
     tests: Data;
+    /** Since when everything is off the websites. */
+    stopped: string | null;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -241,6 +244,7 @@ export function PromoPlace({ features }: { features?: boolean }) {
         codes: saved.codes,
         testers: saved.testers,
         tests: saved.tests,
+        stopped: saved.stopped_at,
         images,
         edit: can.publish,
         took,
@@ -280,7 +284,8 @@ export function PromoPlace({ features }: { features?: boolean }) {
                 title="Promo codes"
                 text="Up to two codes at a time, each with its own design, for the pop-up and the widget together."
             >
-                <div className="k-form">
+                <div className="k-form k-promo-head">
+                    {can.publish && <StopAll stopped={saved.stopped_at} took={took} />}
                     <Toggle
                         checked={on}
                         disabled={!can.publish || busy}
@@ -302,6 +307,19 @@ export function PromoPlace({ features }: { features?: boolean }) {
                     You can look at Promo codes. Only people who may publish can change them, and
                     see a code before it starts.
                 </p>
+            )}
+            <Stopped stopped={saved.stopped_at} took={took} edit={can.publish} />
+            {can.publish && (
+                <EndedItself
+                    codes={saved.codes}
+                    busy={busy}
+                    again={async (row) => {
+                        if (await ask(askAll(row, saved.stopped_at)))
+                            await run(async () =>
+                                took(await switched(base, row), row.code + " is on"),
+                            );
+                    }}
+                />
             )}
             {can.publish && (
                 <Failing
@@ -364,8 +382,7 @@ export function PromoPlace({ features }: { features?: boolean }) {
     );
 }
 
-/** The same code, on or off. */
-const switched = (base: string, row: Data, used_up = false) =>
+const change = (base: string, row: Data, next: { enabled: boolean; used_up?: boolean }) =>
     api(
         base + "promo/codes/" + row.id,
         "PUT",
@@ -378,11 +395,13 @@ const switched = (base: string, row: Data, used_up = false) =>
             design: row.design,
             rule: row.rule,
             own_rule: row.own_rule,
-            enabled: !row.enabled,
-            used_up,
+            ...next,
         },
         row.etag,
     );
+/** The same code, on or off. */
+const switched = (base: string, row: Data, used_up = false) =>
+    change(base, row, { enabled: !row.enabled, used_up });
 
 const stays: [number, string][] = [
     [24, "For 24 hours"],
@@ -431,7 +450,7 @@ function Schedule({
         end: Date.parse(row.ends_at),
     })) as Data[];
     const active = doc.enabled ? rows.filter((row) => row.enabled) : [];
-    const live = active
+    const live = (promo.stopped ? [] : active)
         .filter((row) => row.start <= now && now < row.end)
         .sort((a, b) => a.end - b.end);
     const next = active.find((row) => row.start > now);
@@ -472,12 +491,9 @@ function Schedule({
             if (!answer) return;
             all = !answer.other;
         } else if (!row.enabled) {
-            const test = testing(promo.tests, row.id);
-            const answer = await ask({
-                title: `Show ${row.code} to all players?`,
-                text: `All players will see this code ${row.start <= now ? "at once" : "from " + day(row.start) + ", " + clock(row.start)}.${test ? " The test ends." : ""} Is it active on your betting website?`,
-                action: "Show to all players",
-            });
+            const answer = await ask(
+                askAll(row, promo.stopped, !promo.stopped && testing(promo.tests, row.id)),
+            );
             if (!answer) return;
         }
         await run(async () =>
@@ -564,6 +580,7 @@ function Schedule({
                     </p>
                 </section>
             </div>
+            {edit && <Waiting codes={codes} stopped={promo.stopped} took={took} />}
             <div className="k-lead">
                 <h2>Schedule</h2>
                 {edit && (
@@ -582,16 +599,18 @@ function Schedule({
                 {shown.map((row) => {
                     const over = row.end <= now;
                     const state =
-                        testing(promo.tests, row.id) && !row.enabled
+                        testing(promo.tests, row.id) && !row.enabled && !promo.stopped
                             ? "Test"
                             : over
                               ? "Ended"
                               : !row.enabled
                                 ? row.finished_at
                                     ? "Finished"
-                                    : "Off"
+                                    : row.waits
+                                      ? "Not shown yet"
+                                      : "Off"
                                 : row.start <= now
-                                  ? doc.enabled
+                                  ? doc.enabled && !promo.stopped
                                       ? "Live now"
                                       : "Paused"
                                   : row === next
@@ -652,7 +671,7 @@ function Schedule({
                                             the code there before you turn it on again.
                                         </small>
                                     )}
-                                    {edit && (
+                                    {edit && !promo.stopped && (
                                         <TestNote
                                             item={row.id}
                                             promo={promo}
@@ -716,6 +735,7 @@ function Schedule({
                     doc={doc}
                     holiday={dialog.holiday}
                     testers={promo.testers}
+                    stopped={promo.stopped}
                     codes={codes}
                     images={images}
                     close={() => {
