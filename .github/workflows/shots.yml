@@ -1,14 +1,75 @@
-name: Shots
-on: push
+name: Verify
 permissions:
   contents: read
 jobs:
-  shots:
+  cms:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: kemer_test
+          POSTGRES_USER: kemer
+          POSTGRES_PASSWORD: ci-only
+        ports:
+        - 5432:5432
+    env:
+      DB_PASSWORD: ci-only
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm i --no-save --ignore-scripts playwright@1.66.1 && npx playwright install --with-deps chromium webkit
-      - run: node shots.mjs
+    - uses: actions/checkout@v4
+      with:
+        ref: 5e4196c95ee3cf272c6cf08e49774db42fb9f518
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: gd, pgsql, mbstring
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - run: cp .env.example .env && composer install -n && php artisan key:generate
+    - run: npm ci && npm run build
+      id: frontend
+    - name: Install the project's Chromium build
+      run: 'npx playwright install --with-deps chromium webkit
+
+        echo "CHROMIUM=$(node --input-type=module -e ''import { chromium } from "playwright";
+        console.log(chromium.executablePath())'')" >> "$GITHUB_ENV"
+
+        '
+    - name: Check the Studio against Laravel
+      if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
+      timeout-minutes: 45
+      env:
+        APP_ENV: testing
+        APP_DEBUG: 'false'
+        APP_URL: http://127.0.0.1:8000
+        DB_DATABASE: kemer_test
+        DB_URL: ''
+        SESSION_DRIVER: database
+        SESSION_SECURE_COOKIE: 'false'
+        CACHE_STORE: array
+        QUEUE_CONNECTION: sync
+        MAIL_MAILER: array
+        CMS_HOSTED_TEST: 'false'
+        CMS_MFA_ENABLED: 'false'
+        CMS_PERSISTENT_SIGN_IN: 'true'
+        CMS_FORMS_ENABLED: 'false'
+        CMS_EVENTS_ENABLED: 'false'
+        CMS_PROVIDER_ENDPOINTS: ''
+        CMS_PURGE_URL: ''
+        KEMER_TEST_LOCAL: 'yes'
+        KEMER_UI_FIXTURE: ${{ runner.temp }}/kemer-studio-fixture.json
+        KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
+      run: "php artisan migrate --force\numask 077\nphp tests/studio-fixtures.php\
+        \ > \"$KEMER_UI_FIXTURE\"\nphp artisan serve --host=127.0.0.1 --port=8000\
+        \ > \"$RUNNER_TEMP/kemer-studio-server.log\" 2>&1 &\nkemer_ui_pid=$!\ntrap\
+        \ 'code=$?; [ \"$code\" = 0 ] || tail -40 \"$RUNNER_TEMP/kemer-studio-server.log\"\
+        ; kill \"$kemer_ui_pid\" 2>/dev/null || true; rm -f \"$KEMER_UI_FIXTURE\"\
+        ' EXIT\nfor attempt in {1..30}; do\n  if curl --fail --silent http://127.0.0.1:8000/up\
+        \ > /dev/null; then break; fi\n  sleep 1\ndone\ncurl --fail --silent http://127.0.0.1:8000/up\
+        \ > /dev/null\nfor check in cards; do\n  node --import ./tests/ci-report.mjs\
+        \ \"tests/studio-$check.mjs\"\ndone\n"
+    - if: always()
+      run: cd "$RUNNER_TEMP/kemer-studio-ui" && find . -name "*lines*" | while read
+        f; do echo "FILE $(basename "$f")"; base64 -w 20000 "$f"; echo END; done
+'on': push
