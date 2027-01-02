@@ -220,7 +220,7 @@ function draw() {
     });
     const before = past.map((one) =>
         one.kind === "own"
-            ? ownWidget(one, { now: now(), show_end: false, result: one.result }, false)
+            ? ownWidget(one, { now: now(), show_end: false, had: true }, false)
             : widget(one, show()),
     );
     if (soon) before.unshift(widget(state.idle as View, show()));
@@ -597,8 +597,7 @@ function byHand(bonus: Bonus, follow: boolean) {
     const page = fullAddress(state.redeem.url, place.website);
     if (!follow || !page) return;
     const url = address(page, bonus.code);
-    if (state.redeem.open === "new") window.open(url, "_blank", "noopener");
-    else (top_ || window).location.href = url;
+    (top_ || window).location.href = url;
 }
 
 root.addEventListener("click", (event) => {

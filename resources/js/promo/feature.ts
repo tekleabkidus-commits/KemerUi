@@ -3,7 +3,7 @@
  * holiday, the widget explains one of the website in three small
  * pictures: one after the other on a phone, beside each other on a computer.
  */
-import { fullAddress, isShort, type Place } from "../site-links";
+import { fullAddress, type Place } from "../site-links";
 import { esc } from "./art";
 import { pictures, shared, tones, type Picture } from "./feature-art";
 import { say } from "./fixed";
@@ -44,7 +44,7 @@ export function feature(
     place?: Place,
 ): string {
     const link = place ? fullAddress(url, place.website) : url;
-    const target = place && isShort(url) ? place.target : "_blank";
+    const target = place ? place.target : "_blank";
     // A drawing that this browser doesn't know yet, a moment after a new version.
     const known = picture in pictures ? picture : "edit";
     const [base, light, dark] = tones[known];

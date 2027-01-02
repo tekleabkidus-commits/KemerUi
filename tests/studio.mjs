@@ -64,7 +64,9 @@ test("moving, copying and removing sections never changes the others", () => {
 test("one link can fill every button that has none, and leaves chosen links alone", () => {
     const page = starterDocument("pages", "Links", "home");
     const promotions = page.nodes.find((n) => n.type_key === "promotion_collection");
+    // Ready-made cards know their page, so two of them lose it here.
     promotions.content.items[0].action = "mine";
+    promotions.content.items[1].action = UNLINKED;
     const link = {
         id: "link-1",
         type: "open_url",
@@ -85,7 +87,9 @@ test("one link can fill every button that has none, and leaves chosen links alon
     );
     const shared = fillLinks(page, { id: "deposit" }, true);
     assert.ok(JSON.stringify(shared).includes('"deposit"'));
-    assert.ok(shared.nodes.every((n) => !n.actions?.length));
+    // Ready-made buttons came with their own links. Nothing else got one.
+    assert.deepEqual(shared.nodes.map((n) => n.actions), page.nodes.map((n) => n.actions));
+    assert.deepEqual(own.nodes[0], page.nodes[0]);
 });
 
 test("a problem names the section and the field in plain words", () => {

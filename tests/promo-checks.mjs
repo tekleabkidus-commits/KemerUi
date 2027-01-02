@@ -501,7 +501,7 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
 }
 
 /** The widget stays in its place while codes come and go. */
-export async function checkWidget({ browser, kemer, port, passed, picture }) {
+export async function checkWidget({ browser, kemer, port, passed, picture, features }) {
     // The widget of the features stands below it, with a line of the website after it.
     const both = kemer.widget + kemer.features + "<p id='below'>below</p>";
     const server = await betting(port, { widget: both });
@@ -571,13 +571,16 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     await picture?.(phone, "features-hidden");
     // A refresh brings another one each time, and none again before all the others.
     const visits = [];
-    while (visits.length < 7) {
+    // The visits so far have begun a round already, each window for itself.
+    await inside(phone).locator("body").evaluate(() => localStorage.clear());
+    assert.ok(features > 3, features + " features are on");
+    while (visits.length < features) {
         await phone.reload();
         await inside(phone).locator(".fd section").waitFor();
         visits.push(await title(inside(phone)));
         await other(phone).waitFor({ state: "hidden" });
     }
-    assert.equal(new Set(visits).size, 7, visits.join(", "));
+    assert.equal(new Set(visits).size, features, visits.join(", "));
     passed(
         "an open page goes from countdown to code to next code by the server's clock, and no code travels early",
     );
@@ -869,6 +872,9 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await phone.locator(overlay).waitFor({ state: "visible", timeout: 10000 });
     await own.getByText("እንኳን ደስ አለዎት!").waitFor();
     assert.equal(await phone.evaluate(() => location.pathname), "/");
+    // The count leaves a few seconds after the press. A new page before that would lose it.
+    for (let i = 0; i < 24 && !sent.some((one) => one.includes("step=pressed")); i++)
+        await phone.waitForTimeout(250);
     await picture?.(phone, "personal-redeemed");
     await own.locator("[data-next]").click();
     await settles(own, 1);

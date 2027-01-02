@@ -467,7 +467,7 @@ test("every feature has its words and three drawings, and words never become mar
     const [first] = defaults.features.list;
     assert.ok(!/class="go"/.test(feature({ ...first, url: "" })));
     const away = feature({ ...first, url: "https://t.me/x" }, { website: "https://a.example", target: "_top" });
-    assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_blank"/);
+    assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_top"/);
     assert.ok(!/class="go"/.test(feature({ ...first, url: "//evil.example" }, { website: "https://a.example", target: "_top" })));
 });
 
@@ -571,4 +571,9 @@ test("a code that is over, or that the player has had, cannot be pressed", () =>
     const had = widget({ ...view, kind: "live", had: true }, show);
     assert.match(had, /ይህን ቦነስ ወስደዋል/);
     assert.ok(!/data-redeem/.test(had));
+    const own = { kind: "own", id: "2", player: "10000001", code: "VIP-1", amount: 5000, design: "vip", words: premium[0].words, message: null, rule: "R", ends_at: new Date(0).toISOString() };
+    const mine = ownWidget(own, { ...show, had: true }, false);
+    assert.match(mine, /5,000/);
+    assert.match(mine, />VIP-1<\/div><div class="acts"><p class="shut">ይህን ቦነስ ወስደዋል</);
+    assert.ok(!/data-redeem|data-next|data-until/.test(mine));
 });

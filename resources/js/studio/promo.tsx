@@ -1251,16 +1251,6 @@ function SettingsTab({ promo }: { promo: Promo }) {
                         Where a website reads the code from its address, write {"{code}"} in that
                         place.
                     </small>
-                    <label>
-                        The page opens
-                        <select
-                            value={redeem.open}
-                            onChange={(event) => turn({ open: event.target.value })}
-                        >
-                            <option value="same">In the same tab</option>
-                            <option value="new">In a new tab</option>
-                        </select>
-                    </label>
                     <details>
                         <summary>The website's own form</summary>
                         <p>

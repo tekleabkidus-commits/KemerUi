@@ -2910,6 +2910,57 @@
                 "maxLength": 80,
                 "pattern": "^[A-Za-z0-9_-]+$"
               },
+              "line": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "how_label": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "en": {
+                        "type": "string",
+                        "maxLength": 16,
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "how_action": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "badge": {
                 "anyOf": [
                   {
@@ -7617,7 +7668,8 @@
                   "rail",
                   "grid",
                   "pill",
-                  "slim_bar"
+                  "slim_bar",
+                  "tickets"
                 ]
               },
               "content": {

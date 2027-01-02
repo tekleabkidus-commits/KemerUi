@@ -62,7 +62,7 @@ try {
                 assert.equal(await link.innerText(), button.label[locale]);
                 assert.equal(await link.getAttribute("class"), button.treatment);
                 assert.equal(await link.getAttribute("href"), "https://demo.example/information");
-                assert.equal(await link.getAttribute("target"), "_blank");
+                assert.equal(await link.getAttribute("target"), "_top");
             }
             await page.keyboard.press("Tab");
             assert.ok(

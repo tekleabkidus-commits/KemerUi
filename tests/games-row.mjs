@@ -312,13 +312,27 @@ try {
                     return card?.href;
                 }, spot.x);
                 if (!card) continue;
-                const opened = page.context().waitForEvent("page");
+                // The press is noted in place of leaving: links open in the same tab.
+                await rail(page).evaluate(() => {
+                    window.pressed = null;
+                    window.addEventListener(
+                        "click",
+                        (event) => {
+                            const link = event.target.closest("a");
+                            window.pressed = [!event.defaultPrevented && link?.href, link?.target];
+                            event.preventDefault();
+                        },
+                        { once: true },
+                    );
+                });
                 if (phone) await page.touchscreen.tap(spot.x, spot.y);
                 else await page.mouse.click(spot.x, spot.y);
-                const other = await opened;
-                await other.waitForLoadState();
-                assert.equal(other.url(), card, [device, mode, place, x].join(" "));
-                await other.close();
+                await page.waitForTimeout(300);
+                assert.deepEqual(
+                    await rail(page).evaluate(() => window.pressed),
+                    [card, "_top"],
+                    [device, mode, place, x].join(" "),
+                );
             }
             await page.bringToFront();
             await page.mouse.move(2, 2);

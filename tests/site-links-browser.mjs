@@ -211,13 +211,13 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             await at.locator(".anb a").waitFor();
             const full = at.getByRole("link", { name: "full" });
             assert.equal(await full.getAttribute("href"), other + "/en/news");
-            assert.equal(await full.getAttribute("target"), "_blank");
+            assert.equal(await full.getAttribute("target"), "_top");
             assert.equal(await at.locator("a").count(), 3, "an unsafe link stays words");
             await close();
         }
         console.log("ok", engine, "the button and the words of an announcement do the same");
 
-        // Full links are as they were: another tab, exactly this address.
+        // A full link opens exactly its address, in the same tab too.
         {
             const { context, tab, close } = await visit({ site: second, way: "script", width: 1280 });
             const at = inside(tab, "script");
@@ -229,16 +229,15 @@ for (const engine of (process.env.ENGINES || "chromium").split(",")) {
             // Games have links in two kinds of sections.
             const showcase = at.getByRole("link", { name: "Example title", exact: true }).first();
             assert.equal(await showcase.getAttribute("href"), second + "/en/play/game");
-            const opened = await pressed(
-                () => full.click(),
-                (timeout) => context.waitForEvent("page", { timeout }),
-            );
-            await opened.waitForURL(other + "/en/promotions");
-            assert.equal(tab.url(), second + "/en/home");
             if (output) await tab.screenshot({ path: `${output}/site-links-${engine}.png` });
+            await pressed(
+                () => full.click(),
+                (timeout) => tab.waitForURL(other + "/en/promotions", { timeout }),
+            );
+            assert.equal(context.pages().length, 1);
             await close();
         }
-        console.log("ok", engine, "a full link still opens its own address in a new tab");
+        console.log("ok", engine, "a full link opens its own address in the same tab");
 
         // A website that hides its address. The script says it by itself. A plain
         // frame knows it from the browser, or goes to the main website.

@@ -11,6 +11,7 @@ import {
     action,
     beside,
     bonusBox,
+    closedBox,
     countdown,
     depositBox,
     depositGo,
@@ -69,7 +70,7 @@ const ros=(cx: number, cy: number, R: number, a: number, k: number, n: number, g
 const ROS=[ros(0,0,250,16,12,6,17),ros(82,6,92,9,12,8,10)];
 // prettier-ignore
 const crown=(x: number, y: number, s: number, f: string) =>`<g transform="translate(${x} ${y}) scale(${s})" fill="${f}"><path d="M-34 20L-42-14L-20 2L0-28L20 2L42-14L34 20Z"/><path d="M-34 25H34V32H-34Z"/><circle cx="-43" cy="-19" r="5"/><circle cy="-34" r="5.5"/><circle cx="43" cy="-19" r="5"/></g>`;
-const SCENE='x="-300" y="-300" width="1080" height="1080"';
+const SCENE = 'x="-300" y="-300" width="1080" height="1080"';
 // prettier-ignore
 const GART: Record<string, (u: string, r: Seen) => string> = {
 vip:(u,r)=>svg(`<defs><radialGradient id="${u}a" gradientUnits="userSpaceOnUse" cx="240" cy="180" r="330"><stop offset="0" stop-color="#4a3a22"/><stop offset=".55" stop-color="#1c1712"/><stop offset="1" stop-color="#0d0c0b"/></radialGradient><linearGradient id="${u}g" x1="0" y1="0" x2="1" y2=".5"><stop offset="0" stop-color="#a97b38"/><stop offset=".3" stop-color="#f9e8bd"/><stop offset=".55" stop-color="#d9b06a"/><stop offset=".8" stop-color="#fbefcd"/><stop offset="1" stop-color="#a97b38"/></linearGradient><linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3631"/><stop offset=".45" stop-color="#171412"/><stop offset="1" stop-color="#2a2521"/></linearGradient><clipPath id="${u}c"><rect x="-150" y="-94" width="300" height="188" rx="15"/></clipPath></defs>
@@ -99,7 +100,10 @@ let count = 0;
 /** A picture, cropped for the pop-up, or for the widget on a phone or a computer. */
 const art = (view: Own, crop: number, name = "") =>
     inside(GCROP[view.design][crop], () =>
-        GART[view.design]("g" + ++count, view).replace("<svg", "<svg" + (name && ` class="${name}"`)),
+        GART[view.design]("g" + ++count, view).replace(
+            "<svg",
+            "<svg" + (name && ` class="${name}"`),
+        ),
     );
 /** The picture on the button that chooses a design. */
 export const sample = (design: string) =>
@@ -121,11 +125,13 @@ const ends: Record<string, [string, string, string, (view: Own) => string]> = {
     expired: ["used", "የዚህ ቦነስ ጊዜ አልፏል", "ኮዱ ከእንግዲህ አይሰራም።", () => ""],
 };
 const over = (view: Own, show: Show): Result | undefined =>
-    show.result && ends[show.result]
-        ? show.result
-        : show.now >= Date.parse(view.ends_at) && show.result !== "load"
-          ? "expired"
-          : undefined;
+    show.had
+        ? undefined
+        : show.result && ends[show.result]
+          ? show.result
+          : show.now >= Date.parse(view.ends_at) && show.result !== "load"
+            ? "expired"
+            : undefined;
 
 function box(view: Own, show: Show, end?: Result): string {
     if (!end) return resultBox(show.result!, show.said);
@@ -138,6 +144,8 @@ const amount = (view: Own) =>
 /** The code and its button, or what became of them. `more`: another bonus is waiting. */
 function parts(view: Own, show: Show, popup: boolean, more: boolean): string {
     const end = over(view, show);
+    if (show.had)
+        return `<div class="gco had" style="--cl:${Math.max(9, view.code.length + 1)}">${esc(view.code)}</div>${closedBox(view)}`;
     if (!end && !show.result)
         return `<div class="gco" style="--cl:${Math.max(9, view.code.length + 1)}">${esc(view.code)}</div>${action("gbt", esc(view.words.button.replaceAll("{amount}", money(view.amount))), view.code, show)}`;
     if (!end && show.result === "deposit") {
@@ -174,7 +182,10 @@ const tint = (own: Words) =>
     tints
         .filter(([key]) => own[key])
         // The amount is painted with the button's color as a picture, so a plain color is one too.
-        .map(([key, , name]) => `--${name}:${key === "button_color" ? `linear-gradient(${esc(own[key])},${esc(own[key])})` : esc(own[key])}`)
+        .map(
+            ([key, , name]) =>
+                `--${name}:${key === "button_color" ? `linear-gradient(${esc(own[key])},${esc(own[key])})` : esc(own[key])}`,
+        )
         .join(";");
 
 /** The gift box stays as long as there is a bonus to have. */
@@ -190,7 +201,8 @@ export function ownPopup(view: Own, show: Show, more = true): string {
 export function ownWidget(view: Own, show: Show, more = true): string {
     const end = over(view, show);
     const off = end && end !== "ok" ? " off" : "";
-    const rule = end ? "" : ruleOf(view);
-    const box = boxOf(view, show, end);
-    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${box && " bx"}${off}" style="${tint(view.words)}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop || view.words.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${end ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}${box}</div>${rule}</div></div>`;
+    const gone = end || show.had;
+    const rule = gone ? "" : ruleOf(view);
+    const box = show.had ? "" : boxOf(view, show, end);
+    return `<div class="yf" lang="am"><div class="y y-${esc(view.design)}${rule ? " yr" : ""}${box && " bx"}${off}" style="${tint(view.words)}"><div class="yart">${art(view, 1, "m")}${art(view, 2, "d")}</div>${moving(view.design, view.backdrop || view.words.backdrop)}<div class="yt">${chip(view)}<h3>${esc(end ? ends[end][1] : view.words.title)}</h3>${amount(view)}<p>${gone ? `መለያ <b>${esc(view.player)}</b>` : until(view, show)}</p></div><div class="yc">${parts(view, show, false, more)}${box}</div>${rule}</div></div>`;
 }

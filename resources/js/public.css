@@ -2,6 +2,7 @@
 @import "./banner-collection.css";
 @import "./backdrop.css";
 @import "./quick-menu.css";
+@import "./quick-access.css";
 /* Inside another website only the website has a scroll bar. Content taller than
    its frame still scrolls by touch, wheel and keyboard. */
 html[data-embedded] {
@@ -171,6 +172,13 @@ html[data-embedded]::-webkit-scrollbar {
     border: 0;
     cursor: pointer;
     text-decoration: none;
+}
+/* Without a link it looks the same, and a press does nothing. */
+.cms a:not([href]) {
+    cursor: default;
+}
+.cms[data-live] a:not([href]) {
+    pointer-events: none;
 }
 .cms .primary,
 .cms [aria-selected="true"],

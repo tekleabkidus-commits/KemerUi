@@ -28,7 +28,7 @@ import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
 import lineData from "../../contracts/promotion_lines.json";
-import { defaultGames, menuIcons } from "./bundled-icons";
+import { defaultGames, menuIcons, ticketIcons } from "./bundled-icons";
 import catalogue from "../../contracts/module_catalogue.json";
 import { designGroup as lean } from "./design-options";
 export { designGroups, designFamilies, moduleAnimations } from "./design-options";
@@ -87,6 +87,42 @@ export function readyLanguage(item: Data): "en" | "am" | undefined {
     return text === readyLine(id, "am") ? "am" : undefined;
 }
 
+/** The pages behind the ready-made cards, all seen on the website. */
+const places = {
+    sport: "/en/sport",
+    history: "/en/sport/bet-history",
+    promotions: "/en/promotions",
+    deposit: "/en/pages/3864/1",
+    withdraw: "/en/pages/3864/1#withdraw",
+    support: "https://t.me/Kemerbetsupportnew",
+};
+/** Where a bonus is used: a cash out on a bet that was placed, a boost at the matches. */
+const bonusPlace = (id: string) =>
+    /cashout|edit-your-bet/.test(id) ? places.history
+        : /two-goals|boost|builder|odds|accumulator/.test(id) ? places.sport
+        : places.promotions;
+/** The items with a link of their own each, for those that have a place. */
+function linked(items: Data[], place: (item: Data, i: number) => string | undefined) {
+    const actions: Data[] = [];
+    const made = items.map((item, i) => {
+        const url = place(item, i);
+        if (!url) return item;
+        const action = { id: crypto.randomUUID(), type: "open_url", label: item.title || item.label,
+            payload: { url }, target: "new_tab" };
+        actions.push(action);
+        return { ...item, action: action.id };
+    });
+    return { items: made, actions };
+}
+
+/** The cards of a new games section, and the link that opens each game. */
+function games(card: (game: (typeof defaultGames)[number]) => Data) {
+    return linked(
+        defaultGames.map((game) => ({ id: crypto.randomUUID(), ...card(game), action: UNLINKED })),
+        (_, i) => defaultGames[i].link,
+    );
+}
+
 /** Each new module receives independent content and fresh nested identifiers. */
 export function seedNode(base: Data, now = Date.now()): Data {
     const source = examples.find((example) => example.type_key === base.type_key);
@@ -133,15 +169,34 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
-            c.items = (n.variant === "slim_bar" ? menuIcons : defaultGames).map(({ name, key }, i) => ({
-                ...item(localized(name), key),
+            if (n.variant === "tickets") {
+                c.items = ticketIcons.map(({ name, key }) => ({
+                    ...item(localized(name), key),
+                    highlight: false,
+                    // Nobody needs a video to ask for help.
+                    ...(key === "ticket_support"
+                        ? {}
+                        : { how_label: localized("How to"), how_action: UNLINKED }),
+                }));
+                break;
+            }
+            if (n.variant === "slim_bar") {
                 // The first button of a slim bar stands out.
-                highlight: n.variant === "slim_bar" && !i,
-            }));
+                c.items = menuIcons.map(({ name, key }, i) => ({ ...item(localized(name), key), highlight: !i }));
+                break;
+            }
+            ({ items: c.items, actions: n.actions } = games(({ name, key }) => ({
+                label: localized(name),
+                icon: { source: "bundled", key },
+                highlight: false,
+            })));
             break;
         case "promotion_collection":
             c.heading = localized("Promotions");
-            c.items = promotionPresets.map(promotionItem);
+            ({ items: c.items, actions: n.actions } = linked(
+                promotionPresets.map(promotionItem),
+                (card) => bonusPlace(card.artwork_preset),
+            ));
             break;
         case "tournament_showcase":
             c.title = localized("The stage is yours.");
@@ -152,15 +207,18 @@ export function seedNode(base: Data, now = Date.now()): Data {
             break;
         case "game_showcase":
             c.heading = localized("Explore the games");
-            c.items = defaultGames.map(({ name, key }) => ({ id: crypto.randomUUID(), title: localized(name), game_picture: key, action: UNLINKED }));
+            ({ items: c.items, actions: n.actions } = games(({ name, key }) => ({
+                title: localized(name),
+                game_picture: key,
+            })));
             break;
         case "payment_actions":
             c.heading = localized("Your balance. Your control.");
             c.supporting_text = localized("Choose an account action to continue.");
-            c.actions_list = [
+            ({ items: c.actions_list, actions: n.actions } = linked([
                 { ...item(localized("Deposit"), "arrow"), emphasis: "primary" },
                 { ...item(localized("Withdraw"), "shield"), emphasis: "secondary" },
-            ];
+            ], (_, i) => (i ? places.withdraw : places.deposit)));
             break;
         case "step_guide":
             c.title = localized("How it works");
@@ -188,7 +246,10 @@ export function seedNode(base: Data, now = Date.now()): Data {
         case "support_panel":
             c.heading = localized("A real person. A little help.");
             c.description = localized("Choose a channel to contact the team.");
-            c.channels = [item(localized("Telegram support"), "mail"), item(localized("Phone support"), "phone")]; break;
+            ({ items: c.channels, actions: n.actions } = linked(
+                [item(localized("Telegram support"), "mail"), item(localized("Phone support"), "phone")],
+                (_, i) => (i ? undefined : places.support),
+            )); break;
         case "social_strip":
             c.heading = localized("Closer to the community.");
             c.channels = [{ ...item(localized("Telegram"), "mail"), service: "telegram",
@@ -220,7 +281,10 @@ export function seedNode(base: Data, now = Date.now()): Data {
         case "popup":
             c.title = localized("A new way to welcome you."); c.body = sampleBody; break;
         case "sticky_actions":
-            c.items = [item(localized("Get started"), "arrow"), item(localized("Support"), "phone")];
+            ({ items: c.items, actions: n.actions } = linked(
+                [item(localized("Get started"), "arrow"), item(localized("Support"), "phone")],
+                (_, i) => (i ? places.support : undefined),
+            ));
             c.mobile_only = false; break;
     }
     const map = new Map<string, string>();

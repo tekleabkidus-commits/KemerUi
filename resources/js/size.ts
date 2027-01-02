@@ -253,8 +253,8 @@ export const sizeParts = {
 };
 /** Lists and tables have one card below the other, as wide as the section. */
 const lists = ["stacked", "compact_list", "tier_list", "list", "table", "vertical", "compact", "strip"];
-/** The buttons of a slim bar share its width, so they have none of their own. */
-const shared = ["slim_bar"];
+/** The buttons of a slim bar and tickets share the width, so they have none of their own. */
+const shared = ["slim_bar", "tickets"];
 
 export interface Part {
     key: string;

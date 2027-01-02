@@ -22,6 +22,9 @@ export function designGroup(type: string): Data {
         motion_only: true,
     };
 }
+/** Layouts of the icon navigation with one look of their own, and motion only on or off. */
+export const ownLook = (n: Data | undefined): boolean =>
+    n?.type_key === "icon_navigation" && ["slim_bar", "tickets"].includes(n.variant);
 export function moduleMotion(type: string, content: Data): string | undefined {
     const group = designGroup(type);
     return group.motion_only && moduleAnimations.some((choice) => choice.key === content.animation_style)

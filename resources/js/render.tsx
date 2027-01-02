@@ -4,7 +4,7 @@ import { BackdropLayer } from "./backdrop-layer";
 import { textStyles } from "./typography";
 import { useRailDrag } from "./rail-drag";
 import { accountUrl } from "./account-context";
-import { fullAddress, isShort, type Place } from "./site-links";
+import { fullAddress, isFront, isNothing, isShort, type Place } from "./site-links";
 import { VideoPlayer } from "./video-player";
 import {
     ActionDesign,
@@ -17,7 +17,7 @@ import {
     presentation,
 } from "./design-renderer";
 import { bundledIcon, type IconImage } from "./bundled-icons";
-import { moduleMotion } from "./design-options";
+import { moduleMotion, ownLook } from "./design-options";
 import { Contact } from "./form";
 import { word } from "./words";
 import {
@@ -618,8 +618,8 @@ function Block({ n, ctx }: Data) {
         fonts[role] && value != null && value !== ""
             ? <span {...fonts[role]}>{value}</span>
             : value;
-    // A slim bar has one look: designs and motions of the other layouts don't count in it.
-    const slim = key === "icon_navigation" && v === "slim_bar";
+    // A slim bar and tickets have one look: designs and motions of the other layouts don't count in them.
+    const slim = ownLook(n);
     const custom = !slim && hasPresentation(key, c);
     const combined = activeBanner(n);
     // A ready-made banner has its own colors until the section chooses one.
@@ -650,6 +650,8 @@ function Block({ n, ctx }: Data) {
         title?: ReactNode,
         treatment = "primary",
         role: string | null = "button",
+        // The picture of a game knows the page of that game.
+        game?: string,
     ) => {
         const typography = role ? fonts[role] : undefined;
         const a = find(id);
@@ -659,9 +661,13 @@ function Block({ n, ctx }: Data) {
                     {t("Host action unavailable")}
                 </span>
             );
-        const short = isShort(a?.payload?.url);
-        let href = fullAddress(a?.payload?.url, ctx.place.website);
-        if (a?.type === "telegram")
+        let url = a?.payload?.url;
+        // Cards that were saved with the front page, before games had links of their own.
+        const own = game && isFront(url, s.websites) ? bundledIcon(game) : undefined;
+        if (typeof own === "object" && own.link) url = own.link;
+        const short = isShort(url);
+        let href = isNothing(url) ? null : fullAddress(url, ctx.place.website);
+        if (a?.type === "telegram" && a.payload.username)
             href =
                 "https://t.me/" +
                 a.payload.username +
@@ -694,11 +700,13 @@ function Block({ n, ctx }: Data) {
             href = variant ? "/media/" + asset_id + "/" + variant.file : null;
         }
         if (!href) {
-            // No link chosen yet, or no website for it: it looks finished, but it cannot be pressed.
-            if (id === UNLINKED || short || (select && id))
-                return title ? (
+            // No link chosen yet, an empty one, or no website for it: it looks
+            // finished, but it is no link and a press does nothing.
+            const empty = ["open_url", "telegram"].includes(a?.type);
+            if (id === UNLINKED || short || empty || (select && id))
+                return title || (empty && l(a.label)) ? (
                     <a className={treatment} aria-disabled="true" {...typography}>
-                        {title}
+                        {title || l(a.label)}
                     </a>
                 ) : null;
             if (
@@ -728,15 +736,9 @@ function Block({ n, ctx }: Data) {
                         ? a.payload.filename || true
                         : undefined
                 }
-                target={
-                    short
-                        ? ctx.place.target
-                        : a.target === "new_tab"
-                        ? "_blank"
-                        : a.target === "embed" || a.type === "scroll_to"
-                          ? "_self"
-                          : "_blank"
-                }
+                // Every link stays in the tab, whatever was saved with it. Only a
+                // page of ours can open inside our frame.
+                target={a.type === "open_page" && a.target === "embed" ? "_self" : ctx.place.target}
                 rel="noopener noreferrer"
                 onClick={(e) => {
                     if (select) e.preventDefault();
@@ -946,11 +948,56 @@ function Block({ n, ctx }: Data) {
                 {a.icon.media ? (
                     image(a.icon.media)
                 ) : typeof preset === "object" ? (
-                    gamePicture(preset, circles, {}, preset.plain ? "plain-icon " + a.icon.key : undefined)
+                    gamePicture(
+                        preset.moving && slim && presentation(key, c).motion !== "none"
+                            ? { ...preset, src: preset.moving, still: preset.src }
+                            : preset,
+                        circles,
+                        {},
+                        preset.plain ? "plain-icon " + a.icon.key : undefined,
+                    )
                 ) : (
                     preset
                 )}
             </span>
+        );
+    };
+    /** A large part that leads to the place, and a torn end that opens the video of how it is done. */
+    const ticket = (x: Data) => {
+        const how = l(x.how_label) && x.how_action && link(
+            x.how_action,
+            <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.8l-11-6.8a1 1 0 0 0-1.5.9Z" fill="currentColor" />
+                </svg>
+                <span>
+                    {l(x.how_label)}
+                    <span className="unseen">{": " + l(x.label)}</span>
+                </span>
+            </>,
+            "how",
+        );
+        return (
+            <>
+                {link(
+                    x.action,
+                    <>
+                        <span aria-hidden="true">{icon(x)}</span>
+                        <span className="words">
+                            <span {...fonts.label}>{l(x.label)}</span>
+                            {l(x.line) && <span className="line">{l(x.line)}</span>}
+                        </span>
+                        {l(x.badge) && <small {...fonts.badge}>{l(x.badge)}</small>}
+                        {!how && (
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 12h13M12 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                        )}
+                    </>,
+                    "go",
+                )}
+                {how}
+            </>
         );
     };
     const buttons = (a: Data[] = []) =>
@@ -1274,6 +1321,8 @@ function Block({ n, ctx }: Data) {
                                                 x.highlight
                                                     ? "primary"
                                                     : "soft",
+                                                undefined,
+                                                x.icon?.key,
                                             )
                                         }
                                     />
@@ -1289,7 +1338,7 @@ function Block({ n, ctx }: Data) {
                         }
                     >
                         {collection(items, (x) =>
-                            link(
+                            v === "tickets" ? ticket(x) : link(
                                 x.action,
                                 <>
                                     <span aria-hidden="true">{icon(x)}</span>
@@ -1306,6 +1355,8 @@ function Block({ n, ctx }: Data) {
                                     )}
                                 </>,
                                 x.highlight ? "primary" : "soft",
+                                undefined,
+                                x.icon?.key,
                             ),
                         )}
                     </nav>
@@ -1465,7 +1516,7 @@ function Block({ n, ctx }: Data) {
                                     l(x.provider) !== l(x.title) && (
                                         <span {...fonts.provider}>{l(x.provider)}</span>
                                     )}
-                                {link(x.action, l(x.title), "soft", "title") || (
+                                {link(x.action, l(x.title), "soft", "title", x.game_picture) || (
                                     <span {...fonts.title}>
                                         {l(x.title)} ·{" "}
                                         {t("Unavailable")}
