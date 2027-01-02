@@ -22,8 +22,8 @@ import {
 
 const api = "/api/v1/studio/brands/" + fixture.brand + "/";
 const links = Object.values(JSON.parse(fs.readFileSync("contracts/bundled_icons.json", "utf8")))
-    .map((icon) => icon.link)
-    .filter(Boolean);
+    .filter((icon) => typeof icon === "object" && icon.link)
+    .map((icon) => icon.link);
 await run("publish", async (passed, picture) => {
     const context = await browser.newContext({
         viewport: { width: 1440, height: 900 },
