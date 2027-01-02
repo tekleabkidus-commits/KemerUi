@@ -541,8 +541,9 @@ class PromoPersonalTest extends BrandCase
 
     /**
      * Every button, one after the other, in an order that nobody has thought of:
-     * all orders of three presses on one code, and then a long walk over two
-     * codes. After each press, what players get is what the buttons say.
+     * all orders of two presses on one code, and then a walk over two codes.
+     * With PROMO_ORDERS=1 it is all orders of three, and a longer walk: that
+     * takes half an hour. What players get is always what the buttons say.
      */
     public function test_no_order_of_presses_shows_a_code_to_the_wrong_players(): void
     {
@@ -595,9 +596,10 @@ class PromoPersonalTest extends BrandCase
             $this->assertSame($sorted([...$are('on'), ...$are('test')]), $sorted(array_column($this->player('10000001')->json('views'), 'code')), "$order: the test player");
         };
         $buttons = ['on', 'off', 'finished', 'show', 'test', 'end test', 'amount', 'text', 'stop', 'start'];
+        $long = (bool) getenv('PROMO_ORDERS');
         foreach ($buttons as $one) {
             foreach ($buttons as $two) {
-                foreach ($buttons as $three) {
+                foreach ($long ? $buttons : ['amount'] as $three) {
                     $stopped = false;
                     DB::table('promo_personal')->update(['stopped_at' => null]);
                     DB::table('promo_codes')->delete();
@@ -613,7 +615,7 @@ class PromoPersonalTest extends BrandCase
         mt_srand(20270102);
         $add('b');
         $order = [];
-        for ($i = 0; $i < 400; $i++) {
+        for ($i = 0; $i < ($long ? 400 : 120); $i++) {
             [$slot, $button] = [['a', 'b'][mt_rand(0, 1)], $buttons[mt_rand(0, 9)]];
             // A text grows with each change, so now and then a code begins again.
             if (strlen($names[$slot][1]) > 20) {
