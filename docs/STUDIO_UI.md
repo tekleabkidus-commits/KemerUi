@@ -20,7 +20,7 @@ On another website a page or a shared section fills the space it gets, and the w
 
 ## The editor
 
-- **Left**: the sections of the page. Drag them, or use the menu beside each one to move, duplicate, hide, group or remove it. **Add section** offers all 28 kinds with their 87 layouts and the ready designs, with a search.
+- **Left**: the sections of the page. Drag them, or use the menu beside each one to move, duplicate, hide, group or remove it. **Add section** offers all 28 kinds with their 88 layouts and the ready designs, with a search.
 - **Middle**: the page. Click a text to write in it. The selected section has buttons for up, down, duplicate and remove.
 - **Right**: the settings of the selected section under **Content**, **Design**, **Motion**, **Image** and **More**. Long text has buttons for bold, italic, headings, lists and links.
 - **Top**: undo, redo, page width, **View**, **Share** and **Publish**. The arrow beside Publish has **Publish later**. The menu has versions, offline, duplicate, copy to another brand, save as template and trash.

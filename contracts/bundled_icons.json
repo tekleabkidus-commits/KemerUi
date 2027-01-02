@@ -181,5 +181,22 @@
     "name": "Deposit",
     "src": "/design-presets/quick-menu/deposit.svg",
     "plain": true
+  },
+  "ticket_deposit": {
+    "name": "Deposit",
+    "src": "/design-presets/quick-menu/deposit.svg",
+    "moving": "/design-presets/quick-access/deposit-moving.svg",
+    "plain": true
+  },
+  "ticket_withdraw": {
+    "name": "Withdraw",
+    "src": "/design-presets/quick-access/withdraw.svg",
+    "moving": "/design-presets/quick-access/withdraw-moving.svg",
+    "plain": true
+  },
+  "ticket_support": {
+    "name": "Support",
+    "src": "/design-presets/quick-access/support.svg",
+    "plain": true
   }
 }

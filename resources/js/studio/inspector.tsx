@@ -4,6 +4,7 @@ import { bannerOptions } from "../banner-options";
 import { Fields, Json, Select, Style } from "../fields";
 import { LinkList } from "../links";
 import { label, modules, type Data } from "../model";
+import { ownLook } from "../design-options";
 import { designGroup } from "../starter-content";
 import {
     inspectorScope,
@@ -187,8 +188,8 @@ export function SectionSettings({
         // Settings of one card appear when that card is chosen, not as a second list of cards.
         if (cards.length > 1 && !found.chosenCard && ["design", "motion", "more"].includes(at))
             found.activeFields = found.activeFields.filter((field: Data) => field.key !== key);
-        // A slim bar has one look, and its icons move or stand still.
-        if (navigation && n.variant === "slim_bar")
+        // A slim bar and tickets have one look, and their icons move or stand still.
+        if (ownLook(n))
             found.activeFields = found.activeFields.filter((field: Data) =>
                 at === "motion"
                     ? field.key === "animation_style"

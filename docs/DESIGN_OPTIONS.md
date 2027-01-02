@@ -4,7 +4,7 @@
 
 In Kemer Studio, open a page and use the module library in the editor. Each module has an illustrated thumbnail. Choose a thumbnail to open a working preview, select its layout, and choose a design and animation where available. The preview supports phone, tablet and desktop widths. **Add this module** inserts editable example copy and artwork with fresh identifiers.
 
-All 28 module families and 86 original layouts are retained. A later layout, **Slim bar**, makes 87. Search accepts module names, IDs, layout names, new design names, animation names, and the original promotion references D04, D06, D08 and D09. The Module gallery also exposes the new designs.
+All 28 module families and 86 original layouts are retained. Two later layouts, **Slim bar** and **Tickets**, make 88. Search accepts module names, IDs, layout names, new design names, animation names, and the original promotion references D04, D06, D08 and D09. The Module gallery also exposes the new designs.
 
 The samples are editorial starting points. Configure destinations, uploaded media and provider resources required by a module before publishing. Sample data in picker previews does not create a provider connection or write synthetic records to a brand. Existing saved pages are not rewritten.
 
@@ -52,6 +52,14 @@ The two columns are independent choices; an animation can be used with any desig
 The links are short, such as `/en/sport/live`, so they follow the domain of the player. They were seen on KemerBet: for another website check them, above all the one of Deposit, which is the number of a page there.
 
 One button stands out. Turn **Highlight** on or off for a button under **More**. The accent color fills it, in Kemer green until one is chosen, and its letters turn black or white. With more buttons than fit, the row can be swiped. The drawings are four files of at most 3 KB in `public/design-presets/quick-menu`, and can be chosen as icons in the other layouts too. `resources/js/quick-menu.ts` holds the words and links, `resources/js/quick-menu.css` the look, and `tests/quick-menu.mjs` and `tests/quick-menu-browser.mjs` check them.
+
+### The quick access
+
+**Add section > Quick access** adds a ticket each for Deposit, Withdraw and Support. It is the layout **Tickets** of the icon navigation. The large part of a ticket leads to the place. The torn end of Deposit and of Withdraw opens the video of how it is done, in a new tab. It starts with English or Amharic words, and with or without animation (**Motion > Animation** changes that later). With animation a note goes into the wallet and then another one comes out.
+
+Choose a ticket to change its name, the **Line under the name**, its icon and its link, and the **Words on the video button** and **Link of the video**. A ticket without those words or that link has no torn end. The ends show in this layout only. The accent color is the color of the video sign, and the tickets keep their three colors in the order they stand.
+
+The links of Deposit and Withdraw are short, so they follow the domain of the player. They were seen on KemerBet, where `#withdraw` opens the part for withdrawing on the page of the agents. The videos and Telegram are other websites, so they have full addresses. `resources/js/quick-access.ts` holds the words and links, `resources/js/quick-access.css` the look, and `tests/quick-access.mjs` and `tests/quick-access-browser.mjs` check them.
 
 ### 2. Payment Banners
 
@@ -204,7 +212,7 @@ The two Big Odds entries remain separate, matching the requested list. Sample ar
 | --- | --- | --- |
 | M01 | 1. Hero banner | Image Overlay; Image Left; Image Right; Image Only; Text Only |
 | M02 | 1. Banner slider | Full Bleed; Rounded; Split |
-| M03 | 1. Product and icon navigation | Rail; Grid; Pill; Slim bar |
+| M03 | 1. Product and icon navigation | Rail; Grid; Pill; Slim bar; Tickets |
 | M04 | 1. Promotion collection | Cards Grid; Cards Carousel; Compact List |
 | M05 | 1. Tournament showcase | Prize Hero; Compact Card; Tier List |
 | M06 | 1. Game or provider showcase | Art Grid; Horizontal Rail; Provider Logos |

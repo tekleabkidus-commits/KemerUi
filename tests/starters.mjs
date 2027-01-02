@@ -51,7 +51,7 @@ const records = modules.flatMap((module) =>
 
 test("every registered layout creates a populated, schema-valid draft", () => {
     assert.equal(modules.length, 28);
-    assert.equal(records.length, 87);
+    assert.equal(records.length, 88);
     for (const { module, variant, draft } of records) {
         assertDraft(draft, `${module.id} ${variant}`);
         assert.equal(draft.variant, variant);

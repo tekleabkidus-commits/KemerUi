@@ -768,6 +768,10 @@
         {
           "key": "slim_bar",
           "label": "Slim bar"
+        },
+        {
+          "key": "tickets",
+          "label": "Tickets"
         }
       ],
       "default_variant": "rail",
@@ -815,6 +819,34 @@
               "required": true,
               "default": null,
               "limits": {}
+            },
+            {
+              "key": "line",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 60
+              },
+              "description": "Short line under the name, in the Tickets layout."
+            },
+            {
+              "key": "how_label",
+              "type": "localized_string",
+              "required": false,
+              "default": null,
+              "limits": {
+                "max_chars": 16
+              },
+              "description": "Words on the torn end of a ticket, which opens a video of how it is done. The end shows only with both words and a link."
+            },
+            {
+              "key": "how_action",
+              "type": "action_ref",
+              "required": false,
+              "default": null,
+              "limits": {},
+              "description": "Where the torn end of a ticket leads."
             },
             {
               "key": "badge",

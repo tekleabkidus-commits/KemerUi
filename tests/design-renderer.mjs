@@ -168,7 +168,7 @@ test("every standalone module can show the host through its background without c
             count++;
         }
     }
-    assert.equal(count, 87);
+    assert.equal(count, 88);
 });
 
 test("explicit navigation text color overrides automatic contrast", () => {
@@ -724,7 +724,7 @@ test("only the seven most used families are numbered", () => {
     assert.equal(modules.length, 28);
     assert.equal(
         modules.reduce((sum, m) => sum + m.variants.length, 0),
-        87,
+        88,
     );
     const edited = { M03: 1, M07: 2, M14: 3, M16: 4, M28: 5, M04: 6, M15: 7 };
     for (const family of modules) {
@@ -837,7 +837,7 @@ test("Every layout exposes its own text roles and applies validated type setting
             count++;
         }
     }
-    assert.equal(count, 87);
+    assert.equal(count, 88);
     assert.deepEqual(used, names);
 });
 

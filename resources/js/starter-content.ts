@@ -28,7 +28,7 @@ import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
 import lineData from "../../contracts/promotion_lines.json";
-import { defaultGames, menuIcons } from "./bundled-icons";
+import { defaultGames, menuIcons, ticketIcons } from "./bundled-icons";
 import catalogue from "../../contracts/module_catalogue.json";
 import { designGroup as lean } from "./design-options";
 export { designGroups, designFamilies, moduleAnimations } from "./design-options";
@@ -133,6 +133,17 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
+            if (n.variant === "tickets") {
+                c.items = ticketIcons.map(({ name, key }) => ({
+                    ...item(localized(name), key),
+                    highlight: false,
+                    // Nobody needs a video to ask for help.
+                    ...(key === "ticket_support"
+                        ? {}
+                        : { how_label: localized("How to"), how_action: UNLINKED }),
+                }));
+                break;
+            }
             c.items = (n.variant === "slim_bar" ? menuIcons : defaultGames).map(({ name, key }, i) => ({
                 ...item(localized(name), key),
                 // The first button of a slim bar stands out.

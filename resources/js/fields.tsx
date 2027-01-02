@@ -1,6 +1,7 @@
 import { boxAnimations, colorCard, colorDesigns, people, peopleFor, personPicture } from "./promo-cards";
+import { ownLook } from "./design-options";
 import { RichBody } from "./rich-body";
-import { bundledIcon, fastGames, glyphKeys, menuIcons } from "./bundled-icons";
+import { bundledIcon, fastGames, glyphKeys, menuIcons, ticketIcons } from "./bundled-icons";
 import { LinkField } from "./links";
 import { MediaField } from "./media";
 import { BannerMode, designChoice } from "./studio-editor";
@@ -80,6 +81,7 @@ const navigationResetLabels: Record<string, string> = {
 const navigationIcons = [
     ...glyphKeys,
     ...menuIcons.map(({ key, name }) => ({ id: key, name: "Quick menu · " + name })),
+    ...ticketIcons.map(({ key, name }) => ({ id: key, name: "Quick access · " + name })),
     ...fastGames.map(({ key, name }, i) => ({
         id: key,
         name: `Fast Games · ${i + 1}. ${name}`,
@@ -328,6 +330,10 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
         let control;
         if (k === "id") return null;
         if (f.when && !f.when(v)) return null;
+        // Only a ticket has a line and a torn end, and no ticket stands out.
+        if (navigation && (ctx.node.variant === "tickets"
+            ? k === "highlight"
+            : ["line", "how_label", "how_action"].includes(k))) return null;
         const onCard = prefix && ctx.node?.type_key === "promotion_collection";
         const design = onCard && cardDesign(ctx.node, v);
         if (onCard && cardFields.includes(k) && !colorDesigns.includes(design)) return null;
@@ -855,7 +861,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                     )}
                 </>
             );
-        } else if (k === "animation_style" && navigation && ctx.node.variant === "slim_bar") {
+        } else if (k === "animation_style" && ownLook(ctx.node)) {
             // Every drawing has a movement of its own, so here it is only on or off.
             control = (
                 <Select

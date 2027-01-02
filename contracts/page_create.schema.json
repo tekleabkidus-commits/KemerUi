@@ -379,7 +379,8 @@
                   "rail",
                   "grid",
                   "pill",
-                  "slim_bar"
+                  "slim_bar",
+                  "tickets"
                 ]
               },
               "content": {
@@ -4376,6 +4377,69 @@
                     ]
                   },
                   "action": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "line": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 60
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "how_label": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 16
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "how_action": {
                     "anyOf": [
                       {
                         "type": "string",
