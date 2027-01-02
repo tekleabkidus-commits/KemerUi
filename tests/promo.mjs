@@ -297,6 +297,15 @@ test("every design moves in its own way, or not at all when that is chosen", () 
             const other = draw(live({ design: { ...one, backdrop: "hearts" } }), show);
             assert.match(other, /class="heart/, one.id);
         }
+        // A goal is only for the club that won. A club that lost sees the ball come back from the bar.
+        if (one.club) {
+            const html = popup(live({ design: one }), show);
+            const won = one.mood === "happy";
+            assert.equal(html.includes("ጎል!"), won, one.id);
+            assert.equal(html.includes('class="pp-bit"'), won, one.id);
+            assert.equal(html.includes('class="bar"'), !won, one.id);
+            for (const layer of ["near", "far", "fans"]) assert.equal(html.split(`<g class="${layer}">`).length, 2, one.id);
+        }
         // A small picture in the Studio stays still, with everything in its place.
         const small = picture(one, show.now);
         assert.equal((small.match(/<svg/g) || []).length, 1);
@@ -310,11 +319,13 @@ test("every design moves in its own way, or not at all when that is chosen", () 
 test("the moving parts ask for no motion library and move only what is cheap", () => {
     for (const file of ["backdrop.css", "promo/promo.css"]) {
         const css = fs.readFileSync("resources/js/" + file, "utf8");
-        for (const [, name, body] of css.matchAll(/@keyframes ((?:fx|act)-[\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g))
+        for (const [, name, body] of css.matchAll(/@keyframes ((?:fx|act|club|joy|sob)-[\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g))
             for (const [, property] of body.matchAll(/[{;]([a-z-]+):/g))
                 assert.ok(["transform", "opacity", "animation-timing-function"].includes(property), name + " " + property);
         assert.match(css, /prefers-reduced-motion:\s*reduce/);
         assert.match(css, /animation-play-state:\s*paused/);
+        // The build drops a short form without a name, and its parts stand still for players.
+        assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /animation:\s*0s(?![^;}]*var\()/);
     }
 });
 
@@ -399,7 +410,7 @@ test("every feature has its words and three drawings, and words never become mar
         assert.deepEqual([...list].sort(), [...names].sort());
     for (const one of defaults.features.list) {
         const html = feature(one);
-        assert.equal((html.match(/<li>/g) || []).length, 3);
+        assert.equal((html.match(/<li><div class="pic">/g) || []).length, 3);
         // Nothing depends on a domain: a short link opens on the website that the player is on.
         assert.ok(one.url.startsWith("/en/"), one.id);
         const on = (website) => feature(one, { website, target: "_top" });
@@ -410,8 +421,16 @@ test("every feature has its words and three drawings, and words never become mar
         for (const [, id] of html.matchAll(/url\(#([\w-]+)\)/g)) assert.ok(html.includes(`id="${id}"`), one.id + " " + id);
         assert.ok(html.length < 16000, one.id + " is heavy: " + html.length);
     }
+    // The card says that it counts in some competitions only, and holds all of them.
+    const goals = defaults.features.list.find((one) => one.id === "goals");
+    assert.equal(goals.only.length, 18);
+    const limited = feature(goals);
+    assert.ok(limited.includes("በ18 ውድድሮች ብቻ") && limited.includes("<li><b>Premier League</b> <i>England</i></li>"));
+    assert.ok(limited.includes("<li><b>UEFA Europa League</b></li>") && /<b>Bundesliga<\/b> <i>Germany&#?\w+;s second division<\/i>/.test(limited));
+    assert.equal((limited.match(/<li><b>/g) || []).length, 18);
+    assert.ok(!/class="(only|sheet)"/.test(feature({ ...goals, only: [] })));
     const bad = `"><img src=x onerror=alert(1)>`;
-    const html = feature({ picture: "x", title: bad, text: bad, steps: [bad, bad, bad], button: bad, url: "https://x/" + bad });
+    const html = feature({ only: [bad, bad + ", " + bad], picture: "x", title: bad, text: bad, steps: [bad, bad, bad], button: bad, url: "https://x/" + bad });
     assert.ok(!html.includes("<img src=x"));
     const [first] = defaults.features.list;
     assert.ok(!/class="go"/.test(feature({ ...first, url: "" })));

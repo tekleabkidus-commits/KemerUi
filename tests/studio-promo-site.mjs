@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {
     checkDeposit,
+    checkKick,
     checkSite,
     checkPlayer,
     checkPopup,
@@ -39,6 +40,7 @@ await run("promo-site", async (passed, picture) => {
         "http://localhost:8594",
         "http://localhost:8595",
         "http://localhost:8596",
+        "http://localhost:8597",
     ];
     for (const website of websites) {
         await page.getByLabel("Website address").fill(website);
@@ -184,4 +186,5 @@ await run("promo-site", async (passed, picture) => {
     await checkPlayer({ ...checks, port: 8594 });
     await checkDeposit({ ...checks, port: 8595 });
     await checkSite({ ...checks, port: 8596 });
+    await checkKick({ ...checks, port: 8597 });
 });

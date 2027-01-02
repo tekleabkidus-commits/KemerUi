@@ -3248,6 +3248,18 @@ body {
         [data-panel="settings"] .k-inspector {
             display: block;
         }
+        /* While somebody changes sizes, the section stays in sight above. */
+        [data-panel="settings"][data-tab="size"] .k-inspector {
+            height: 54%;
+        }
+        [data-panel="settings"][data-tab="size"] .k-canvas {
+            padding-bottom: 70vh;
+        }
+        .k-pulls > .k-pull {
+            width: 44px;
+            height: 44px;
+            margin: -22px;
+        }
         .k-only-small {
             display: inline-grid;
         }
@@ -3360,6 +3372,9 @@ body {
 [data-size-menu] .cms .kd-nav-stage::after {
     animation: none !important;
     transform: none !important;
+}
+[data-size-menu] .cms .kd-nav-back {
+    visibility: hidden;
 }
 .k-rendered .popup > dialog[open]:not(:modal) {
     position: relative;

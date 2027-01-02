@@ -1,5 +1,6 @@
 // Promo codes: the place in the Studio, and the widget on a page of Kemer UI.
 import assert from "node:assert/strict";
+import { travels } from "./kick.mjs";
 import {
     browser,
     button,
@@ -206,6 +207,15 @@ await run("promo", async (passed, picture) => {
     await save();
     assert.equal((await promo()).document.designs[0].title, "የዛሬው ቦነስ");
     await page.getByRole("button", { name: "Back to designs" }).click();
+    for (const name of ["Match day", "Arsenal, happy"]) {
+        await button(page, "Edit " + name).click();
+        await page.getByRole("img", { name: "Widget on a computer" }).waitFor();
+        const ways = await travels(page.locator(".k-drawing > div"));
+        assert.ok(ways.length >= 2 && ways.every((way) => way > 0.25), name + " " + ways);
+        await picture(page, "design-" + name.replace(/\W+/g, "-").toLowerCase());
+        await page.getByRole("button", { name: "Back to designs" }).click();
+    }
+    passed("the ball of a football design flies in the editor");
     await button(page, "Duplicate Timket").click();
     await page.getByLabel("Name, only you see it").fill("My own Timket");
     await save();
@@ -246,7 +256,12 @@ await run("promo", async (passed, picture) => {
     await entry("goals").getByRole("button").first().click();
     if (await button(page, "Show it today").count()) await button(page, "Show it today").click();
     await entry("goals").getByText("Today").waitFor();
+    const only = page.getByLabel("Only in these competitions");
+    assert.equal((await only.inputValue()).split("\n").length, 18);
+    await only.fill("First League, Ethiopia\n\n");
+    await only.pressSequentially("Second Cup");
     await button(page, "Add a feature").click();
+    assert.equal(await only.inputValue(), "");
     assert.equal(await page.getByLabel("Show New feature").isDisabled(), true);
     await page.getByLabel("Name", { exact: true }).fill("Live Cash Out");
     await page.getByLabel("Drawing").selectOption({ label: "Phone and target" });
@@ -258,6 +273,7 @@ await run("promo", async (passed, picture) => {
         [["goals", true], ["partial", true], ["edit", false]],
     );
     const [goals] = features.list;
+    assert.deepEqual(goals.only, ["First League, Ethiopia", "Second Cup"]);
     assert.deepEqual(
         [goals.text, goals.steps[1], goals.url, features.first, features.list.length],
         ["ሁለት ግብ ብልጫ", "ሁለተኛ ሥዕል", "/en/other", "goals", 9],
@@ -288,6 +304,17 @@ await run("promo", async (passed, picture) => {
         for (const step of ["1", "2", "3", "1"])
             await frame.locator(`.fd section[data-s="${step}"]`).waitFor({ timeout: 8000 });
         await frame.waitForTimeout(1500);
+        // A tap on the small mark opens the competitions in which it counts.
+        const sheet = frame.locator(".fd .sheet");
+        assert.equal(await sheet.isVisible(), false);
+        await frame.getByRole("button", { name: "በ2 ውድድሮች ብቻ" }).click();
+        await sheet.getByText("Second Cup").waitFor();
+        await picture(frame, "feature-only-" + kind + "-" + width);
+        await frame.keyboard.press("Escape");
+        await sheet.waitFor({ state: "hidden" });
+        await frame.getByRole("button", { name: "በ2 ውድድሮች ብቻ" }).click();
+        await frame.getByRole("button", { name: "ዝጋ" }).click();
+        await sheet.waitFor({ state: "hidden" });
         await picture(frame, "feature-" + kind + "-" + width);
         if (width < 700) {
             await frame.locator('.fd [data-to="3"]').click();

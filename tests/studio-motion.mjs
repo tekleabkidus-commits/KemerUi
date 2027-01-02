@@ -161,6 +161,9 @@ try {
             module.variant = "text_only";
             delete module.content.image;
         }
+        // The date in the example passes one day, and a countdown that has ended is hidden.
+        if (module.content.ends_at)
+            module.content.ends_at = new Date(Date.now() + 86400000).toISOString();
         module.style = { ...module.style, backdrop: name };
         html = fixture("none", {
             default_locale: "en",
