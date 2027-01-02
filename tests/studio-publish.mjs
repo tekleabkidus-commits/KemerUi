@@ -82,7 +82,12 @@ await run("publish", async (passed, picture) => {
     passed("a website is allowed under Share before the first publishing");
     await button(dialog(page), "Close").click();
 
-    // Publish: only the open links are asked about
+    // Publish: only the open links are asked about. Nobody knows the channel of a brand.
+    await button(page, "Add section").first().click();
+    await dialog(page).getByLabel("Search by name, code or motion").fill("social");
+    await dialog(page).locator('[data-module-family="social_strip"] button').first().click();
+    await button(dialog(page), "Add this section").click();
+    await saved(page);
     await button(page, "Publish").click();
     await dialog(page)
         .getByText(/have no link yet/)

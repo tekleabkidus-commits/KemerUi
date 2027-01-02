@@ -685,7 +685,7 @@ await run("promo", async (passed, picture) => {
     };
     await live("ONPAGE1");
     await place(page, "Pages");
-    const id = await newPage(page, "Bonus page", "Homepage");
+    const id = await newPage(page, "Bonus page", "Tournament");
     await page.getByRole("button", { name: "Add section" }).first().click();
     await tab(page, "Promo code");
     await dialog(page).frameLocator("iframe").getByText("ONPAGE1").waitFor();
@@ -724,7 +724,7 @@ await run("promo", async (passed, picture) => {
         "kind",
     ]);
     await button(page, "Publish").click();
-    // The starter page has a button without a link.
+    // The prizes have a button without a link.
     await dialog(page).getByRole("textbox").fill("https://example.com/play");
     await button(dialog(page), "Use this link and publish").click();
     await dialog(page).getByRole("heading", { name: "Your page is live" }).waitFor();
