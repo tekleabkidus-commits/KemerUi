@@ -27,6 +27,19 @@
 .fd .go{display:grid;place-items:center;height:42px;border-radius:11px;background:linear-gradient(180deg,#ffe476,#ffcb1f);color:#2b1c00;font-size:16px;font-weight:800;text-decoration:none;box-shadow:inset 0 1px 0 #fff9,0 2px 0 #b98500}
 .fd .go:active{transform:translateY(1px)}
 .fd :focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* where it counts: a small mark after the text, and the whole list over the widget */
+.fd .only{display:inline-block;vertical-align:baseline;border:0;background:var(--a);color:#2b1c00;font:800 12px/18px "Noto Sans Ethiopic",system-ui,sans-serif;padding:0 8px;border-radius:20px;cursor:pointer;white-space:nowrap;position:relative}
+.fd .only::before{content:"";position:absolute;inset:-12px -8px}
+.fd .only::after{content:"";display:inline-block;width:5px;height:5px;margin-left:5px;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg) translate(-1px,0)}
+.fd .sheet{position:absolute;inset:0;z-index:3;background:linear-gradient(168deg,var(--b),var(--d) 130%);padding:10px 14px 0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:6px;animation:fd-sheet .22s ease-out}
+.fd .sheet[hidden]{display:none}
+.fd .sheet p{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px;line-height:1.3;color:var(--a)}
+.fd .shut{width:44px;height:44px;margin:-6px -12px -6px 0;padding:14px;border:0;background:none;color:#fff;cursor:pointer;flex:none}
+.fd .shut svg{width:16px;height:16px;display:block}
+.fd .sheet ul{list-style:none;padding:0 0 14px;overflow-y:auto;overscroll-behavior:contain;display:grid;align-content:start;scrollbar-color:#ffffff80 transparent}
+.fd .sheet li{grid-area:auto;display:block;opacity:1;visibility:visible;font-size:14px;line-height:20px;padding:5px 0;border-top:1px solid #ffffff24}
+.fd .sheet li i{font-style:normal;color:#ffffffc4;font-size:12.5px}
+@keyframes fd-sheet{from{transform:translateY(16px);opacity:0}}
 /* more words than usual */
 .fd .long{gap:3px;padding-bottom:10px}.fd .long h3{font-size:21px}.fd .long .say{font-size:13px;line-height:1.3;margin-top:1px}.fd .long .go{height:38px}
 /* a computer shows the three pictures beside each other, and lights the one it speaks of */
@@ -40,6 +53,7 @@
 .fd li{grid-area:auto;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:8px;align-items:stretch;opacity:1;visibility:visible;position:relative}
 .fd li:not(:last-child)::after{content:"";position:absolute;right:-18px;top:calc(50% - 20px);width:10px;height:10px;border:solid #ffffffb3;border-width:3px 3px 0 0;border-radius:2px;transform:rotate(45deg)}
 .fd .pic{height:auto;min-height:0}.fd .cap{font-size:clamp(13.5px,1.12cqw,15.5px);line-height:20px;padding:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd .sheet{padding:14px 24px 0}.fd .sheet ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px}.fd .sheet li{padding:3px 0}.fd .sheet li::after{content:none!important}
 .fd .bars{display:none}.fd .cap{color:#ffffffc9;transition:color .3s}.fd .pic{transition:box-shadow .3s}
 .fd [data-s="1"] li:nth-child(1),.fd [data-s="2"] li:nth-child(2),.fd [data-s="3"] li:nth-child(3){& .cap{color:var(--a)}& .pic{box-shadow:0 0 0 2.5px var(--a)}}}
 @container (min-width:700px) and (max-width:1000px){.fd section{gap:0 20px;padding:16px 18px}.fd ol{gap:16px}.fd li:not(:last-child)::after{right:-12px;width:7px;height:7px}.fd .cap{font-size:13px;white-space:normal;line-height:17px;min-height:34px}}
@@ -76,6 +90,6 @@
 @keyframes fd-spin{to{transform:rotate(1turn)}}
 @keyframes fd-blink{50%{opacity:.25}}
 [data-rest] .fd *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.fd .pic *,.fd .bars b::after{animation:none!important}.fd [data-s] .bars b::after{transform:none}.fd li{transition:none}}
+@media(prefers-reduced-motion:reduce){.fd .pic *,.fd .bars b::after,.fd .sheet{animation:none!important}.fd [data-s] .bars b::after{transform:none}.fd li{transition:none}}
 /* The hidden pictures of one drawing must not hide the cut-outs inside them. */
 .fd clipPath *{visibility:visible}

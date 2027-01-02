@@ -83,6 +83,11 @@ final class Promo
             $doc->ready = $ready->ready;
         }
         $doc->features ??= $ready->features;
+        // Settings from before a feature could say where it counts. An empty list is the person's own word.
+        $only = array_column($ready->features->list, 'only', 'id');
+        foreach ($doc->features->list as $one) {
+            $one->only ??= $only[$one->id] ?? [];
+        }
         $doc->notices ??= self::announcements($doc->notice ?? null, $ready->notices);
         unset($doc->notice);
         $doc->redeem->dialog ??= $ready->redeem->dialog;
@@ -121,7 +126,7 @@ final class Promo
 
         $one = $on[$turn < 0 ? $turn + count($on) : $turn];
 
-        return ['kind' => 'feature', 'picture' => $one->picture, 'title' => $one->title, 'text' => $one->text, 'steps' => $one->steps, 'button' => $one->button, 'url' => $one->url];
+        return ['kind' => 'feature', 'picture' => $one->picture, 'title' => $one->title, 'text' => $one->text, 'steps' => $one->steps, 'button' => $one->button, 'url' => $one->url, 'only' => $one->only ?? []];
     }
 
     /** The announcements of a brand that had one notice, about its support account, with fields of its own. */
