@@ -479,7 +479,7 @@ export async function checkRedeem({ browser, kemer, port, passed, picture }) {
 }
 
 /** The widget stays in its place while codes come and go. */
-export async function checkWidget({ browser, kemer, port, passed, picture }) {
+export async function checkWidget({ browser, kemer, port, passed, picture, features }) {
     // The widget of the features stands below it, with a line of the website after it.
     const both = kemer.widget + kemer.features + "<p id='below'>below</p>";
     const server = await betting(port, { widget: both });
@@ -551,13 +551,14 @@ export async function checkWidget({ browser, kemer, port, passed, picture }) {
     const visits = [];
     // The visits so far have begun a round already, each window for itself.
     await inside(phone).locator("body").evaluate(() => localStorage.clear());
-    while (visits.length < 7) {
+    assert.ok(features > 3, features + " features are on");
+    while (visits.length < features) {
         await phone.reload();
         await inside(phone).locator(".fd section").waitFor();
         visits.push(await title(inside(phone)));
         await other(phone).waitFor({ state: "hidden" });
     }
-    assert.equal(new Set(visits).size, 7, visits.join(", "));
+    assert.equal(new Set(visits).size, features, visits.join(", "));
     passed(
         "an open page goes from countdown to code to next code by the server's clock, and no code travels early",
     );
