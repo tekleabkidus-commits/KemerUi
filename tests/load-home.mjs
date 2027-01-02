@@ -24,7 +24,7 @@ function ask(kind, path, check) {
     return new Promise((done) => {
         const end = () => (open--, done());
         const request = http.get(
-            { host: "127.0.0.1", port: 8080, agent, path, timeout: 20000, headers: { Host: "kemer.example", "X-Forwarded-Proto": "https", "Accept-Encoding": "gzip", "Sec-Fetch-Dest": kind === "page" ? "iframe" : "empty", Referer: "https://betting.example/" } },
+            { host: "127.0.0.1", port: 8080, agent, path, timeout: 20000, headers: { Host: "kemer.example", "Accept-Encoding": "gzip", "Sec-Fetch-Dest": kind === "page" ? "iframe" : "empty", Referer: "https://betting.example/" } },
             (answer) => {
                 const parts = [];
                 answer.on("data", (part) => parts.push(part));
@@ -47,7 +47,7 @@ async function visit() {
     await ask("page", `/embed/pages/${page}?instance_id=${randomUUID()}&parent=https%3A%2F%2Fbetting.example`, (bytes, answer, at) => {
         const html = text(bytes, answer);
         versions.push([at, Number(/<title>Version (\d+)\./.exec(html)?.[1])]);
-        return html.endsWith("</html>") && !answer.headers["set-cookie"];
+        return html.trimEnd().endsWith("</html>") && !answer.headers["set-cookie"];
     });
     const first = Math.floor(Math.random() * 4);
     await Promise.all([

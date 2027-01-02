@@ -413,6 +413,21 @@ class PageKeptTest extends BrandCase
         $this->assertStringNotContainsString('evil.example', $this->kept($uri, ['HTTP_HOST' => 'one.example', 'SERVER_PORT' => 80])[1]);
     }
 
+    public function test_behind_a_proxy_that_is_trusted_the_page_names_the_address_outside(): void
+    {
+        [, $id] = $this->publish();
+        $uri = "/embed/pages/$id";
+        \Illuminate\Http\Middleware\TrustProxies::at('*');
+        try {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])->get("http://one.example$uri", ['X-Forwarded-Proto' => 'https', 'X-Forwarded-Port' => '443', 'X-Forwarded-For' => '203.0.113.9'])->assertOk();
+        } finally {
+            \Illuminate\Http\Middleware\TrustProxies::flushState();
+        }
+        $server = ['HTTP_HOST' => 'one.example', 'SERVER_PORT' => 80, 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_X_FORWARDED_PORT' => '443', 'REMOTE_ADDR' => '10.0.0.2', 'HTTP_X_FORWARDED_FOR' => '198.51.100.7'];
+        $this->assertStringContainsString('https:\/\/one.example', $this->kept($uri, $server)[1]);
+        $this->assertNull($this->kept($uri, ['HTTP_X_FORWARDED_PROTO' => 'http'] + $server));
+    }
+
     public function test_a_website_outside_the_list_is_still_noted(): void
     {
         [, $id] = $this->publish();
