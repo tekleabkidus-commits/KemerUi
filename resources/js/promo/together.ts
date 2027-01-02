@@ -1,13 +1,13 @@
 /**
- * The promo widget and the widget of the features on one page of a website. On
- * a day without a code the promo widget explains a feature itself, and the
+ * The promo widget and the widget of the features on one page of a website.
+ * Without a code the promo widget explains a feature itself, and the
  * other one hides so long. Each of them is a frame of ours, also when they
  * stand in different places of the website, so they tell each other, and no
  * website and no server has to know about it.
  */
 
 /** Our own frames in this tab, whoever holds them. */
-function ours(): Window[] {
+export function ours(): Window[] {
     const found: Window[] = [];
     let seen = 0;
     const walk = (frame: Window, depth: number) => {

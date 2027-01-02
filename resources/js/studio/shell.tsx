@@ -56,7 +56,7 @@ export const places: { key: string; name: string; icon: Icon; about: string }[] 
         key: "features",
         name: "Features",
         icon: Lightbulb,
-        about: "One feature of your website explained each day",
+        about: "Another feature of your website explained at each visit",
     },
     { key: "images", name: "Images", icon: Image, about: "Pictures, icons and video" },
     { key: "data", name: "Data", icon: Database, about: "Tables, forms and messages" },

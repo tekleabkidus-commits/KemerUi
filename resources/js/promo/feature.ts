@@ -1,6 +1,6 @@
 /**
- * The feature of the day. When no code is live or planned and there is no
- * holiday, the widget explains one feature of the website in three small
+ * A feature of the website. When no code is live or planned and there is no
+ * holiday, the widget explains one of the website in three small
  * pictures: one after the other on a phone, beside each other on a computer.
  */
 import { fullAddress, isShort, type Place } from "../site-links";

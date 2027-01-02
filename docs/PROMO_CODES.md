@@ -10,8 +10,8 @@ A promo code is entered once, with its amount, rule, design, start and end. From
 | A player has a personal code | That code in its premium design | The same on every visit, until it is redeemed or has ended |
 | A code is planned | Countdown to it. The code itself stays secret | Nothing |
 | A holiday | Its wish, with the countdown when a code is planned too | Nothing, or the wish when its holiday asks for one |
-| None of these | The feature of the day | Nothing |
-| Promos are off | The wish of a holiday or the feature of the day | Announcements only |
+| None of these | A feature of the website | Nothing |
+| Promos are off | The wish of a holiday or a feature | Announcements only |
 | The features are off | The waiting message | Nothing |
 
 Two codes for everyone may show at the same time. The server refuses a third one, and the Studio offers the next free time. Times are typed in Ethiopian time (GMT+3), and the Ethiopian clock stands beside them.
@@ -28,20 +28,20 @@ Every card with a code has a **gift box** that says ቦነስ. It keeps opening,
 
 `contracts/promo_defaults.json` holds the ready designs. A brand that already has settings gets the designs of a newer round once, listed in `contracts/promo_ready.json`, and keeps every change of its own. In round 2 the redeem button of the ready designs changed to “{amount} ብር ስጠኝ”; words that somebody wrote stayed. The nights of the Champions League are pictures in `resources/js/promo/scenes`. The browser loads those of a design only while that design shows. Another night needs its own pictures, one line in `art-more.ts`, its colors in `promo.css`, and the shape `ucl`.
 
-## The feature of the day
+## The features
 
-One feature of the website is explained in three small pictures: one after the other on a phone, beside each other on a computer. A new one comes at midnight in Ethiopia, in the order of the list, and then again from its start. Two widgets follow the same list:
+One feature of the website is explained in three small pictures: one after the other on a phone, beside each other on a computer. Each time the page opens, the next one of the list shows, and it stays while the page is open. Two widgets follow the same list:
 
 - **The widget of the features** stands on a page by itself (**Add section › Features**, or its own code for another website). It shows while the promo widget has a code, a countdown or the wish of a holiday, and on a page without a promo widget. It hides, without a gap, while a promo widget on the same page explains a feature itself.
-- **The promo widget** explains a feature on a day without a code, a date or a holiday. A switch turns this off, and the waiting message shows again.
+- **The promo widget** explains a feature without a code, a date or a holiday. A switch turns this off, and the waiting message shows again.
 
 Only people who may publish change the features, in the place **Features**: the order, a switch for each one, the words, the drawing and where the button leads. The ready buttons have [short links](STUDIO_UI.md#links-that-follow-the-website), so they follow the website to a new domain. A feature that counts only in some competitions has them in a list (`only`, one on each line): the card says how many there are, and a tap opens all of them. A feature can be on only when all its words are there. Players rely on these words, so nothing goes in that the brand has not confirmed.
 
-The settings keep `first` and `from`: the feature of one day. The server counts the days from there (`Promo::feature`), and the Studio counts in the same way (`featureOf` in `promo/schedule.ts`). A change of the list in the Studio keeps the feature of today and lets the others follow. **Show it today** starts again with another one.
+The browser of the visitor chooses (`promo/visit.ts`). It remembers which ones it has shown, so nobody sees one again before all the others, and never the same one twice in a row. Somebody new starts anywhere in the list, so that the first ones are not seen more often. A feature has had its turn only when it was really drawn, and both widgets of one page agree on the same one. The server sends everybody the same list, so this costs no request and no kept answer. A browser that keeps nothing for a frame of another website gets any of them. The settings still hold `first` and `from` from the time of one feature a day: only an older version reads them.
 
 The drawings are code, in `promo/feature-art.ts`: no photo, no logo and no kit of a club. A new drawing needs three pictures and a color there, a name in `promo/feature.ts` and its key in the contract. Both widgets are frames of ours, so they find each other in the tab and tell each other (`promo/together.ts`), also when they stand in different places of the website. That follows what this player sees: after a player has redeemed the live code, the promo widget explains the feature and the other one hides. A page of Kemer UI closes the place of the hidden widget (`feature-section.tsx`), and its loader makes the page shorter. The code for other websites does it with a few words of script. In the editor the widget always shows.
 
-The promo widget loads the drawings, their styles and their movement (`feature-day.ts`) only on a day that shows a feature. The widget of the features (`feature-frame.ts`) is a small page without the code of the promos. It gets the features of three days with it and never asks the server again. The movement rests while the widget is out of view. A visitor who asked for less motion moves from picture to picture by hand.
+The promo widget loads the drawings, their styles and their movement (`feature-day.ts`) only when it shows a feature. The widget of the features (`feature-frame.ts`) is a small page without the code of the promos. It gets all the features with it and never asks the server again. The movement rests while the widget is out of view. A visitor who asked for less motion moves from picture to picture by hand.
 
 ## The winners of the Fast Games
 

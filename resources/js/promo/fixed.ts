@@ -40,7 +40,7 @@ export const fixed = {
 export type Fixed = keyof typeof fixed;
 /** What each line is, for the person who edits it. */
 export const fixedNames: [string, [Fixed, string][]][] = [
-    ["Feature of the day", [["know", "Above the name of the feature"], ["only", "When it counts only in some competitions. {count} turns into how many"], ["only_title", "Above the list of the competitions"], ["close", "Closes that list, for people who hear the page"]]],
+    ["Features", [["know", "Above the name of the feature"], ["only", "When it counts only in some competitions. {count} turns into how many"], ["only_title", "Above the list of the competitions"], ["close", "Closes that list, for people who hear the page"]]],
     ["Gift box", [["bonus", "On the box that opens"]]],
     ["Countdown", [["ends", "Before the time left"], ["starts", "After the start of the next code"], ["days", "Days"], ["hours", "Hours"], ["minutes", "Minutes"], ["seconds", "Seconds"]]],
     ["Buttons and labels", [["copy", "Copy button"], ["copy_done", "Copy button, when it worked"], ["copy_hand", "Copy button, when it did not"], ["enter", "Button to the redeem page"], ["player", "Player ID"]]],

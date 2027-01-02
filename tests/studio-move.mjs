@@ -177,7 +177,7 @@ await run("move", async (passed, picture) => {
                     );
                 };
                 await shown(tab.frameLocator("iframe[title='Promo code']"));
-                const feature = tab.frameLocator("iframe[title='Feature of the day']");
+                const feature = tab.frameLocator("iframe[title='Features']");
                 const opens = await feature.locator("a[href]").first().getAttribute("href");
                 assert.ok(opens.startsWith(site + "/en/"), opens);
                 // The list of the winners is the website's own, and its frame is not refused.

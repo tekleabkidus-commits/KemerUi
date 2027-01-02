@@ -22,7 +22,6 @@ import { backdrops } from "../backdrop";
 import { arts, dated } from "../promo/art";
 import { fixed, fixedNames } from "../promo/fixed";
 import { suggestion } from "../promo/moving";
-import { featureOf } from "../promo/schedule";
 import { money, resultNames, shapes, type Result, type View } from "../promo/view";
 import { AddressField } from "./address";
 import { useStudio } from "./context";
@@ -259,7 +258,7 @@ export function PromoPlace({ features }: { features?: boolean }) {
             <div className="k-promo">
                 <Head
                     title="Features"
-                    text="One feature of your website explained each day, in a widget of its own and in the empty promo widget."
+                    text="Your website explained, feature by feature. Each time a player opens the page, another one shows."
                 />
                 {!can.publish && (
                     <p className="k-note">
@@ -419,7 +418,11 @@ function Schedule({
     const wish = doc.holidays.find(
         (day: Data) => day.wish !== false && day.from <= isoDay(now) && isoDay(now) <= day.to,
     );
-    const feature = !wish && !next && doc.features.enabled && featureOf(doc.features, now);
+    const feature =
+        !wish &&
+        !next &&
+        doc.features.enabled &&
+        doc.features.list.some((one: Data) => one.enabled);
     const nameOf = (row: Data) =>
         doc.designs.find((design: Data) => design.id === row.design)?.name || "a removed design";
     const codeOf = (row: Data) => row.code || "Hidden until it starts";
@@ -475,7 +478,7 @@ function Schedule({
                                 {wish
                                     ? "Holiday wish"
                                     : feature
-                                      ? "Feature: " + feature.title
+                                      ? "Features, another one at each visit"
                                       : "Waiting message"}
                             </strong>
                             <p>Widget only, no pop-up</p>
@@ -1091,7 +1094,7 @@ function Messages({ promo }: { promo: Promo }) {
                         title="Nothing is planned"
                         text={
                             doc.features.enabled
-                                ? "The widget shows a feature of your website on such a day. Players see this message only when that is switched off in Features."
+                                ? "The widget then shows a feature of your website. Players see this message only when that is switched off in Features."
                                 : "Players see it until a code, a date or a holiday comes."
                         }
                     >

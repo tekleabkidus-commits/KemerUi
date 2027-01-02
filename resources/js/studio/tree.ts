@@ -83,7 +83,7 @@ export function describe(n: Data): { name: string; hint: string } {
             : n.kind === "promo_widget"
               ? "Promo code"
               : n.kind === "feature_widget"
-                ? "Feature of the day"
+                ? "Features"
               : n.kind === "winners_widget"
                 ? "Winners"
               : n.type_key === "icon_navigation" && n.variant === "slim_bar"

@@ -7,6 +7,7 @@ import "./promo.css";
 import "./frame.css";
 import { arrowKey, deck, goTo, slides } from "./deck";
 import { fills } from "./together";
+import { featureOfVisit } from "./visit";
 import { fit as fitted } from "./fit";
 import { say as line, setFixed, type Fixed } from "./fixed";
 import type { Feature } from "./feature";
@@ -63,8 +64,10 @@ const first = JSON.parse(document.getElementById("data")!.textContent!) as State
     infos: Info[];
     /** The allowed websites of the brand. */
     websites: string[];
+    /** All the features, for the widget. It shows one of them without a code. */
+    features?: (Feature & { id: string })[];
 };
-const { infos, websites = [] } = first;
+const { infos, websites = [], features = [] } = first;
 /** Where short links open. */
 let place = here(websites);
 setPlace(place);
@@ -116,16 +119,18 @@ function bonuses(): Bonus[] {
     return list;
 }
 
-/** The drawings of the feature of the day. `null`: they could not be loaded. */
+/** The drawings of the features. `null`: they could not be loaded. */
 let day: typeof import("./feature-day") | null | undefined;
 let stop = () => {};
+/** The one of this visit. */
+let chosen: Feature | undefined;
 /** The widget of the features hides while this one explains a feature. */
 const filled = kind === "widget" ? fills(first.base) : () => {};
 /** What shows without a code: a wish, the next code, a feature or the waiting message. */
 function idle(show: Parameters<typeof widget>[1]): string {
     const view = state.idle;
     if (view.kind !== "feature") return widget(view, show);
-    if (day) return day.feature(view, place);
+    if (day) return day.feature((chosen ||= featureOfVisit(features, first.base) || view), place);
     if (day === null) return widget(state.empty, show);
     void import("./feature-day")
         .then(
