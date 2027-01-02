@@ -251,6 +251,11 @@ class PromoPersonalTest extends BrandCase
         // The same code in a new file does not come back to life by itself.
         $this->upload([$this->row('10000002', 'YOURS1')])->assertOk();
         $this->player('10000002')->assertJsonPath('mine', []);
+        // No other code is waiting for anybody. The widget still asks for this player, and the pop-up has no reason to.
+        DB::table('promo_codes')->update(['enabled' => false]);
+        $this->get('/embed/promo/'.$this->brand.'/view')->assertJsonPath('views', [])->assertJsonPath('own', true);
+        $this->get('/embed/promo/'.$this->brand.'/state')->assertJsonPath('own', false)->assertJsonPath('popups', []);
+        DB::table('promo_codes')->update(['enabled' => true]);
         // How long the widget keeps them is a setting.
         $now = $this->getJson($this->url.'/promo');
         $doc = json_decode($now->getContent())->document;
