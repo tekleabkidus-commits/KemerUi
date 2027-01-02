@@ -101,6 +101,8 @@ const pictures: Record<string, string> = {
     "3roaringbells": "3-roaring-bells",
     "777coins": "777-coins",
     fastkeno: "fast-keno",
+    // The name of the same game in the list of the winners.
+    keno: "fast-keno",
     egyptianlegends: "egyptian-legends",
     fruitywilds: "fruity-wilds",
     habeshafortune5: "habesha-fortune-5",

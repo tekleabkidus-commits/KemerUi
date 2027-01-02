@@ -463,7 +463,7 @@ test("the winners: each player once, the sum rounded down, and no old list", () 
 });
 
 test("the pictures of the winners are there, and the example says that it is one", () => {
-    for (const name of ["JetX", "Aviator", "Bingo Star", "Chicken Crash", "Cash Show", "Keno Express", "Hi-Lo", "JetX3", "PlinkoX", "Zeppelin", "Fortune Coins 2", "Multi Hot 5", "3 Roaring Bells", "777 Coins", "Fast Keno", "Egyptian Legends", "Fruity Wilds", "Habesha Fortune 5"])
+    for (const name of ["JetX", "Aviator", "Bingo Star", "Chicken Crash", "Cash Show", "Keno Express", "Hi-Lo", "JetX3", "PlinkoX", "Zeppelin", "Fortune Coins 2", "Multi Hot 5", "3 Roaring Bells", "777 Coins", "Fast Keno", "Keno", "Egyptian Legends", "Fruity Wilds", "Habesha Fortune 5"])
         assert.ok(fs.existsSync("public" + gamePicture(name)), name);
     for (const name of ["constructor", "New Game", ""]) assert.equal(gamePicture(name), undefined);
     for (const place of ["day", "month"]) assert.match(strip(examples(place, Date.now()), place, "en", true), /<small>Example</);
