@@ -21,6 +21,13 @@ const pages = [
     ["/en/promotions", "Promotion page"],
     ["/en/lobby/fastgames", "Fast games"],
 ] as const;
+/** One competition on each line, as the contract allows them. */
+const lines = (text: string) =>
+    text
+        .split("\n")
+        .map((line) => line.trim().slice(0, 80))
+        .filter(Boolean)
+        .slice(0, 40);
 /** What is missing before players may see it. */
 const missing = (one: Data) =>
     [one.title, one.text, ...one.steps].some((text) => !text.trim())
@@ -39,6 +46,7 @@ export function Features({ promo }: { promo: Promo }) {
     const [at, open] = useState(today?.id);
     const [other, another] = useState("");
     const [held, hold] = useState("");
+    const [typed, typeOnly] = useState("");
     const one = list.find((item) => item.id === at) || today || list[0];
     const days = featureDays(features, now);
     const put = (next: Data) => set((old) => ({ ...old, features: { ...old.features, ...next } }));
@@ -75,6 +83,7 @@ export function Features({ promo }: { promo: Promo }) {
             steps: ["", "", ""],
             button: "",
             url: "",
+            only: [],
         };
         arrange((old) => [...old, made]);
         open(made.id);
@@ -100,6 +109,9 @@ export function Features({ promo }: { promo: Promo }) {
             />
         </label>
     );
+    // What is typed stays as it is, also an empty line, as long as it means the same list.
+    const saved: string = (one?.only || []).join("\n");
+    const onlyText = lines(typed).join("\n") === saved ? typed : saved;
     setFixed(doc.words);
     const html = one && feature({ ...(one as unknown as Feature), kind: "feature" });
     return (
@@ -245,6 +257,21 @@ export function Features({ promo }: { promo: Promo }) {
                                         })
                                     }
                                 />
+                            </label>
+                            <label>
+                                Only in these competitions, one on each line
+                                <textarea
+                                    rows={5}
+                                    value={onlyText}
+                                    onChange={(event) => {
+                                        typeOnly(event.target.value);
+                                        change(one.id, { only: lines(event.target.value) });
+                                    }}
+                                />
+                                <small>
+                                    The card says how many there are, and a tap shows the list.
+                                    Leave it empty when it counts everywhere.
+                                </small>
                             </label>
                             <div className="k-feature-steps">
                                 {one.steps.map((step: string, i: number) => (

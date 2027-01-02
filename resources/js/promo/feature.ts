@@ -19,6 +19,8 @@ export interface Feature {
     button: string;
     /** Where the button leads. Without it there is no button. */
     url: string;
+    /** The only competitions in which it counts, such as "Premier League, England". Empty: everywhere. */
+    only?: string[];
 }
 
 /** What each drawing shows, for the person who chooses one. */
@@ -38,7 +40,7 @@ const bulb =
 
 /** `place`: where short links open. Only the frames on a website know it, and the Studio draws them as they are. */
 export function feature(
-    { picture, title, text, steps, button, url }: Feature,
+    { picture, title, text, steps, button, url, only = [] }: Feature,
     place?: Place,
 ): string {
     const link = place ? fullAddress(url, place.website) : url;
@@ -54,7 +56,24 @@ export function feature(
         (step, i) =>
             `<button type="button" data-to="${i + 1}" aria-label="${i + 1}. ${esc(step)}"><b></b></button>`,
     );
-    return `${shared}<div class="fd" lang="am"><section data-s="1"${text.length > 66 ? ' class="long"' : ""} style="--b:${base};--l:${light};--d:${dark};--a:#ffdb4d"><p class="tag">${bulb}${say("know")}<i>21+</i></p><div><h3>${esc(title)}</h3><p class="say">${esc(text)}</p></div><div class="show"><ol>${show.join("")}</ol><div class="bars">${bars.join("")}</div></div>${link && button ? `<a class="go" href="${esc(link)}" target="${target}" rel="noopener">${esc(button)}</a>` : ""}</section></div>`;
+    // The card says at a glance that there are limits, and a tap opens the whole list.
+    const count = (text: string) => text.replace("{count}", String(only.length));
+    const where = only.length
+        ? ` <button type="button" class="only" aria-expanded="false">${count(say("only"))}</button>`
+        : "";
+    const sheet = only.length
+        ? `<div class="sheet" role="dialog" aria-label="${count(say("only_title"))}" hidden><p><b>${count(say("only_title"))}</b><button type="button" class="shut" aria-label="${say("close")}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></p><ul tabindex="0">${only
+              .map((one) =>
+                  esc(one).replace(
+                      /^([^,]+)(?:, ?(.+))?$/,
+                      (_, name, land) => `<b>${name}</b>${land ? ` <i>${land}</i>` : ""}`,
+                  ),
+              )
+              .map((one) => `<li>${one}</li>`)
+              .join("")}</ul></div>`
+        : "";
+    const long = text.length + (only.length ? 20 : 0) > 66 + (only.length ? 6 : 0);
+    return `${shared}<div class="fd" lang="am"><section data-s="1"${long ? ' class="long"' : ""} style="--b:${base};--l:${light};--d:${dark};--a:#ffdb4d"><p class="tag">${bulb}${say("know")}<i>21+</i></p><div><h3>${esc(title)}</h3><p class="say">${esc(text)}${where}</p></div><div class="show"><ol>${show.join("")}</ol><div class="bars">${bars.join("")}</div></div>${link && button ? `<a class="go" href="${esc(link)}" target="${target}" rel="noopener">${esc(button)}</a>` : ""}${sheet}</section></div>`;
 }
 
 /** How long one picture is the one that is spoken of. The bars in the styles take the same time. */
@@ -75,9 +94,21 @@ export function play(root: ParentNode, rests: () => boolean = () => false): () =
     };
     const next = () => {
         const now = Number(section.dataset.s);
-        go(calm.matches || rests() ? now : (now % 3) + 1);
+        go(calm.matches || rests() || (sheet && !sheet.hidden) ? now : (now % 3) + 1);
     };
+    const sheet = section.querySelector<HTMLElement>(".sheet");
+    const only = section.querySelector<HTMLElement>(".only");
+    const open = (on: boolean) => {
+        if (!sheet || !only || sheet.hidden === !on) return;
+        sheet.hidden = !on;
+        only.setAttribute("aria-expanded", String(on));
+        (on ? sheet.querySelector<HTMLElement>(".shut")! : only).focus({ preventScroll: true });
+    };
+    section.addEventListener("keydown", (event) => event.key === "Escape" && open(false));
     section.addEventListener("click", (event) => {
+        const at = event.target as Element;
+        if (at.closest(".only")) open(true);
+        if (at.closest(".shut")) open(false);
         const bar = (event.target as Element).closest<HTMLElement>("[data-to]");
         if (bar) go(Number(bar.dataset.to));
     });

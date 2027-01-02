@@ -348,6 +348,18 @@
         "know": {
           "type": "string",
           "maxLength": 80
+        },
+        "only": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "only_title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "close": {
+          "type": "string",
+          "maxLength": 80
         }
       },
       "additionalProperties": false
@@ -896,6 +908,16 @@
           "type": "string",
           "maxLength": 500,
           "pattern": "^$|^https://[^\\s\"'<>\\\\]+$|^/(?!/)[!#-&(-;=?-\\[\\]-~]*$"
+        },
+        "only": {
+          "description": "The only competitions in which it counts. The card says how many, and a tap shows them. Empty or left out: everywhere.",
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
         }
       },
       "required": [
