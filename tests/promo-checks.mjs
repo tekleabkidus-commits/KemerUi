@@ -258,18 +258,6 @@ export async function checkPopup({ browser, kemer, port, passed, picture }) {
     assert.ok(await opens(page), "a new code opens again");
     passed("once for each new code: shown, not again, and shown for the next code");
 
-    // Up to three times a day: once in these eight hours, and not again in them.
-    await kemer.live("POPUP-DAY", { popup: "three_a_day" });
-    await again();
-    assert.ok(await opens(page), "it opens for the first time in these hours");
-    // Another eight hours can begin just here, and then it opens once more, as it should.
-    const part = () => Math.floor((Date.now() / 3600000 + 3) / 8);
-    const hours = part();
-    await again();
-    await page.waitForTimeout(1500);
-    if (part() === hours) assert.equal(await page.locator(overlay).count(), 0, "seen twice");
-    passed("up to three times a day: once in each eight hours");
-
     // With the pop-up off, a live code opens nothing at all.
     await kemer.live("POPUP-OFF", { popup: "never" });
     await again();
@@ -809,12 +797,12 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     assert.ok(await opens(phone), "it opens at the next visit too");
     await phone.click(overlay + " button");
     // With the pop-up off the widget alone has the personal code.
-    await kemer.opens("never");
+    await kemer.popup("never");
     await visit(phone);
     await inside(phone).locator(".y-vip").waitFor({ timeout: 8000 });
     await phone.waitForTimeout(1500);
     assert.equal(await phone.locator(overlay).count(), 0, "a personal pop-up opened while off");
-    await kemer.opens("new_code");
+    await kemer.popup("new_code");
     passed("with the pop-up off a personal code shows in the widget only");
     // After logout nothing of the player stays.
     await phone.evaluate(() => window.leave());

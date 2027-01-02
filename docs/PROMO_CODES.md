@@ -6,7 +6,7 @@ A promo code is entered once, with its amount, rule, design, start and end. From
 
 | Moment | Widget | Pop-up |
 | --- | --- | --- |
-| A code is live | Amount, code, rule, time left and Redeem | The same: once for each code, up to three times a day (once in each eight hours), or on every visit |
+| A code is live | Amount, code, rule, time left and Redeem | The same, once for each code or on every visit |
 | A player has a personal code | That code in its premium design | The same on every visit, until it is redeemed or has ended |
 | A code is planned | Countdown to it. The code itself stays secret | Nothing |
 | A holiday | Its wish, with the countdown when a code is planned too | Nothing, or the wish when its holiday asks for one |

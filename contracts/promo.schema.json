@@ -197,7 +197,6 @@
           "enum": [
             "new_code",
             "every_visit",
-            "three_a_day",
             "never"
           ]
         },
