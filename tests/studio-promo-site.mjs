@@ -201,15 +201,11 @@ await run("promo-site", async (passed, picture) => {
         return () => request(page, item, "DELETE");
     };
     const checks = { browser, kemer, passed, picture };
-<<<<<<< HEAD
     // What is over or redeemed has checks of its own. The others begin without it.
     await kemer.rules({ finished_hours: 0, redeemed_hours: 0 });
-    await checkWidget({ ...checks, port: 8591 });
-=======
     const { document } = await promo();
     const features = document.features.list.filter((one) => one.enabled !== false).length;
     await checkWidget({ ...checks, features, port: 8591 });
->>>>>>> origin/claude/quick-access
     await checkPopup({ ...checks, port: 8592 });
     await checkRedeem({ ...checks, port: 8593 });
     await checkPlayer({ ...checks, port: 8594 });
