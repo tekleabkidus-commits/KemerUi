@@ -125,7 +125,7 @@ final class PromoDelivery
         }
         $views = array_map(fn ($c) => self::code($brand, $doc, $c), $live);
 
-        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'over' => array_column($finished, 0), 'keeps' => $doc->settings->redeemed_hours > 0, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand), 'mark' => self::mark($brand),
+        return [['now' => $now->utc()->format('Y-m-d\TH:i:s.v\Z'), 'changes_at' => $changes ? $iso(min($changes)) : null, 'view' => $views[0] ?? $idle, 'views' => $views, 'over' => array_column($finished, 0), 'keeps' => $doc->settings->redeemed_hours > 0, 'idle' => $idle, 'empty' => $empty, 'own' => self::waiting($brand) || self::kept($brand, $doc), 'mark' => self::mark($brand),
             'words' => $doc->words ?? null, 'show_end' => $doc->settings->show_end, 'redeem' => ['mode' => $doc->redeem->mode, 'url' => $doc->redeem->url, 'open' => $doc->redeem->open]], $live];
     }
 
@@ -133,6 +133,12 @@ final class PromoDelivery
     private static function waiting(string $brand): bool
     {
         return PromoPersonal::of($brand)->enabled && self::own($brand)->exists() || PromoTests::active($brand);
+    }
+
+    /** Does the widget still show a player a personal code that is redeemed? */
+    private static function kept(string $brand, object $doc): bool
+    {
+        return $doc->settings->redeemed_hours > 0 && PromoPersonal::of($brand)->enabled && self::redeemedBy($brand, $doc->settings->redeemed_hours)->exists();
     }
 
     /** Another word after each change in the Studio, so that a browser knows when to ask about its player again. */
@@ -448,7 +454,7 @@ final class PromoDelivery
         $redeem = $doc->redeem;
         $form = ['route' => $redeem->route, 'box' => $redeem->box, 'button' => $redeem->button, 'message' => $redeem->message, 'answers' => $redeem->answers, 'dialog' => $redeem->dialog];
         // `code` and `redeem` are for the scripts that were pasted before two codes could be live.
-        $response = response()->json(['now' => $state['now'], 'changes_at' => $state['changes_at'], 'popups' => $popups, 'own' => $state['own'], 'mark' => $state['mark'],
+        $response = response()->json(['now' => $state['now'], 'changes_at' => $state['changes_at'], 'popups' => $popups, 'own' => self::waiting($id), 'mark' => $state['mark'],
             'code' => $live[0]->code ?? null, 'codes' => array_column($live, 'code'), 'redeem' => $redeem->mode === 'site' ? $form : null, 'form' => $form]);
 
         return self::open($r, $brand, $response);

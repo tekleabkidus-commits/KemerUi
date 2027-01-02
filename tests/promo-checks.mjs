@@ -879,11 +879,11 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await other.evaluate(() => window.enter(10000001));
     await other.reload();
     await inside(other).locator(".wcode").waitFor();
-    await other.waitForTimeout(1500);
     // The widget of this player keeps it, as one that is redeemed.
+    const taken = inside(other).getByText("ይህን ቦነስ ወስደዋል");
+    await taken.first().waitFor({ state: "attached", timeout: 10000 });
     assert.deepEqual(await codes(inside(other)), ["FOR-ALL", "OWN-VIP-1"]);
     assert.equal(await inside(other).locator("[data-redeem]").count(), 1);
-    await inside(other).getByText("ይህን ቦነስ ወስደዋል").waitFor({ state: "attached" });
     passed(
         "after Redeem the pop-up comes back with the answer, and the code is redeemed on every device",
     );
@@ -908,6 +908,7 @@ export async function checkPlayer({ browser, kemer, port, passed, picture }) {
     await other.click(".tb--promo-form__cta input");
     await inside(other).locator(".shut").nth(1).waitFor({ state: "attached", timeout: 10000 });
     await visit(other);
+    await taken.nth(1).waitFor({ state: "attached", timeout: 10000 });
     await other.waitForTimeout(1500);
     assert.equal(await other.locator(overlay).count(), 0, "it opens for what is redeemed");
     assert.deepEqual(await codes(inside(other)), ["OWN-VIP-1", "FOR-ALL"]);
