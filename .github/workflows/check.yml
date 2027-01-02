@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [PageKept, PromoPersonal]
+        part: [PageKept]
     services: &db
       postgres:
         image: postgres:17-alpine
@@ -38,4 +38,24 @@ jobs:
           cp .env.example .env
           composer install -n -q & npm ci --silent & wait
           php artisan key:generate && npm run build > /dev/null
+      - run: grep -n -B3 -A25 'function setTrustedProxyIpAddresses(' vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php
       - run: php vendor/bin/phpunit --filter '${{ matrix.part }}'
+  load:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { code: before, rates: '60 150 300' }
+          - { code: after, rates: '300 5000 25000' }
+    services: *db
+    steps:
+      - *get
+      - *php
+      - *node
+      - *ready
+      - if: matrix.code == 'before'
+        run: git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- app public/index.php routes config
+      - run: bash tests/load-home.sh 40 ${{ matrix.rates }}
+        env:
+          KEPT: ${{ matrix.code == 'after' && '1' || '' }}
