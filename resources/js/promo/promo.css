@@ -302,9 +302,10 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 @container (min-width:700px){.wt::before,.yt::before{inset:-14px -10px}}
 
 /* Football pictures: the ball flies into the goal, and fans swing the name of their club (acts.ts).
-   Everything is in its approved place at 0%. */
+   Everything is in its approved place at 0%. The times are written one by one: the build turns
+   "animation:0s ..." without a name into "animation:none", and then nothing moves on a website. */
 .act{will-change:transform;pointer-events:none}
-.act :is(.bx,.by,.bs,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes){animation:0s linear infinite both;animation-duration:9s}
+.act :is(.bx,.by,.bs,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes){animation-duration:9s;animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both}
 .act :is(.gone,.gl,.fl,.rg,.pp-bit,.yes,.cam){opacity:0}
 .act .bx{animation-name:act-bx}.act .by{animation-name:act-by}.act .bs{animation-name:act-bs}
 .act .fresh .bx{opacity:0;animation-name:act-bx-new}.act .fresh .by{animation-name:act-by-new}
@@ -325,10 +326,33 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .act :is(.sway,.lean,.flag,.lag){animation:act-sway 3s ease-in-out -1.5s infinite alternate}
 @keyframes act-sway{from{transform:rotate(calc(var(--a)*-1)) translate(calc(var(--m)*-1),0)}to{transform:rotate(var(--a)) translate(var(--m),0)}}
 .act .sway{--a:4deg;--m:0px}.act .flag{--a:4.5deg;--m:13px}.act .lean{--a:1.4deg;--m:3px}.act .lag{--a:8deg;--m:0px;animation-delay:-1.05s}
+/* A club: the ball starts big in front of the fans and is behind them at the goal. When the club won, the fans
+   lower the scarf to see the kick, and they jump. When it lost, the ball comes back from the bar. */
+.act .club :is(.near,.far,.fans,.bar){animation-duration:9s;animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both}
+.act .club :is(.near,.far){opacity:0}
+.act .club .near{animation-name:club-near}@keyframes club-near{0%,12.9%{opacity:0}13%,33%{opacity:1}33.01%,100%{opacity:0}}
+.act .joy .far{animation-name:joy-far}@keyframes joy-far{0%,33%{opacity:0}33.01%,51%{opacity:1}55%,100%{opacity:0}}
+.act .sob .far{animation-name:sob-far}@keyframes sob-far{0%,33%{opacity:0}33.01%,47%{opacity:1}47.5%,100%{opacity:0}}
+.act .club .bs{animation-name:club-bs}@keyframes club-bs{0%,19%{transform:none;animation-timing-function:ease-in-out}22%{transform:rotate(-16deg);animation-timing-function:ease-in}24%{transform:none;animation-timing-function:cubic-bezier(.2,.5,.5,1)}37%{transform:scale(var(--k)) rotate(480deg)}47%,100%{transform:scale(var(--k)) rotate(560deg)}}
+.act .joy .bx{animation-name:joy-bx}@keyframes joy-bx{0%,24%{transform:none;animation-timing-function:cubic-bezier(.4,.1,.7,.9)}37%,100%{transform:translate(var(--gx),0)}}
+.act .sob .bx{animation-name:sob-bx}@keyframes sob-bx{0%,24%{transform:none;animation-timing-function:cubic-bezier(.4,.1,.7,.9)}37%{transform:translate(var(--gx),0)}44%,100%{transform:translate(calc(var(--gx) - 64px),0)}}
+.act .joy .by{animation-name:joy-by}@keyframes joy-by{0%,13%{transform:translate(0,190px);animation-timing-function:cubic-bezier(.1,.7,.4,1)}17%{transform:translate(0,-16px);animation-timing-function:ease-in}19.5%{transform:none}24%{transform:none;animation-timing-function:cubic-bezier(.1,.7,.4,1)}30.5%{transform:translate(0,var(--top));animation-timing-function:cubic-bezier(.5,0,.8,.7)}37%{transform:translate(0,var(--gy));animation-timing-function:ease-in}41%{transform:translate(0,var(--gd));animation-timing-function:ease-out}43%{transform:translate(0,calc(var(--gd) - 8px));animation-timing-function:ease-in}45%,100%{transform:translate(0,var(--gd))}}
+.act .sob .by{animation-name:sob-by}@keyframes sob-by{0%,13%{transform:translate(0,190px);animation-timing-function:cubic-bezier(.1,.7,.4,1)}17%{transform:translate(0,-16px);animation-timing-function:ease-in}19.5%{transform:none}24%{transform:none;animation-timing-function:cubic-bezier(.1,.7,.4,1)}31%{transform:translate(0,var(--top));animation-timing-function:ease-in}37%{transform:translate(0,var(--gy));animation-timing-function:ease-out}39.5%{transform:translate(0,calc(var(--gy) - 5px));animation-timing-function:ease-in}47%,100%{transform:translate(0,var(--gd))}}
+.act .joy .fans{animation-name:joy-fans}@keyframes joy-fans{0%,10%{transform:none;animation-timing-function:ease-in-out}17%,37.5%{transform:translate(0,84px);animation-timing-function:ease-out}40%{transform:translate(0,66px);animation-timing-function:ease-in}42.5%{transform:translate(0,84px);animation-timing-function:ease-out}45%{transform:translate(0,66px);animation-timing-function:ease-in}47.5%{transform:translate(0,84px)}51%{transform:translate(0,90px);animation-timing-function:cubic-bezier(.2,.7,.4,1)}55.5%{transform:translate(0,-12px);animation-timing-function:ease-in-out}59%{transform:none;animation-timing-function:ease-out}61.5%{transform:translate(0,-8px);animation-timing-function:ease-in}64%,100%{transform:none}}
+/* on a narrow computer or a tablet only the middle of the picture shows */
+@container (min-width:700px) and (max-width:899px){.act.d .joy .sky{transform:translate(-36px,0)}.act.d .joy .yes{display:none}}
+/* the widget on a phone shows less sky, so there everything makes room for the ball */
+.act.m .sob{--in:26px}.act.m .sob .sky{transform:translate(0,var(--in))}
+.act .sob .fans{animation-name:sob-fans}@keyframes sob-fans{0%,10%{transform:none;animation-timing-function:ease-in-out}17%,38%{transform:translate(0,var(--in,0px));animation-timing-function:ease-in-out}45%,64%{transform:translate(0,calc(var(--in,0px) + 8px));animation-timing-function:ease-in-out}74%,100%{transform:none}}
+.act .club .bar{animation-name:club-bar}@keyframes club-bar{0%,36.9%{transform:none}37.8%{transform:translate(6px,-3px)}39.2%{transform:translate(-4px,2px)}40.6%{transform:translate(2px,-1px)}42%,100%{transform:none}}
+.act .joy .gl{animation-name:joy-gl}@keyframes joy-gl{0%,11%{opacity:0}17%,50%{opacity:.95}55%,100%{opacity:0}}
+.act .sob .gl{animation-name:sob-gl}@keyframes sob-gl{0%,12%{opacity:0}18%,60%{opacity:.95}68%,100%{opacity:0}}
+.act .joy .yes{animation-name:joy-yes}@keyframes joy-yes{0%,37%{transform:scale(.2);opacity:0;animation-timing-function:ease-out}40%{transform:scale(1.15) rotate(-5deg);opacity:1}43%{transform:scale(1) rotate(-3deg)}48%{transform:scale(1.06) rotate(2deg)}51%{transform:scale(1) rotate(-3deg);opacity:1}54%,100%{transform:scale(.8);opacity:0}}
 :is([data-rest],.fx-rest) .act *{animation-play-state:paused}
 /* Less motion: no flying ball and no burst. The ball and the scarf move a little, in their place. */
 @media (prefers-reduced-motion:reduce){
 .act :is(.bx,.by,.sh,.gone,.gl,.nt,.fl,.rg,.pp-bit,.yes,.cam){animation:none}
+.act .club :is(.near,.far,.fans,.bar,.bx,.by,.bs,.gl,.nt,.fl,.rg,.pp-bit,.yes){animation:none}
 .act .bs{animation:act-sway 4s ease-in-out -2s infinite alternate;--a:7deg;--m:0px}
 .act :is(.sway,.flag,.lean,.lag){animation-duration:5s;animation-delay:-2.5s}.act .sway{--a:1.6deg}.act .flag{--a:1.8deg;--m:5px}.act .lag{--a:3deg}
 }

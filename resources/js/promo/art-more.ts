@@ -5,6 +5,7 @@
  */
 import { ACT } from "./acts";
 import { grad, petal, poly, rnd, svg, year } from "./art-kit";
+import { CLUB, mix } from "./clubs";
 
 export const MORE: Record<string, (u: string) => string> = {};
 /** The part that the widget shows: on phones, on wider screens, and on phones without a code. */
@@ -14,8 +15,6 @@ export const CROPS: Record<string, string[]> = {};
 const stadium = (scene: string) => () =>
     svg(`<image href="${scene}" width="475" height="322" preserveAspectRatio="none"/>`);
 
-// prettier-ignore
-const mix = (a: string, b: string, k: number) =>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 /* a fan seen from behind: hair, neck and a jacket in the club's colour */
 // prettier-ignore
 const fan = (x: number, y: number, s: number, c: string, hair: string) =>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-92 190Q-96 74-34 58H34Q96 74 92 190Z" fill="${c}"/><path d="M34 58Q96 74 92 190H40Q62 110 34 58Z" fill="${mix(c,'#000000',.28)}"/><path d="M-19 26H19V62Q0 74-19 62Z" fill="#6b3f22"/><path d="M4 26H19V62Q12 68 4 69Z" fill="#4d2b15"/><path d="M-34 6Q-36-40 0-42Q36-40 34 6Q32 40 0 42Q-32 40-34 6Z" fill="${hair}"/><path d="M-36 0Q-44 0-41 12Q-38 22-32 20ZM36 0Q44 0 41 12Q38 22 32 20Z" fill="#6b3f22"/></g>`;
@@ -30,14 +29,6 @@ const swing = (kind: string, x: number, y: number, b: string) =>`<g transform="t
 /* sky above and ground below the picture: only a tall crop shows them */
 // prettier-ignore
 const tall = (a: string, b: string) =>`<path d="M-100-400H575V1H-100Z" fill="${a}"/><path d="M-100 321H575V800H-100Z" fill="${b}"/>`;
-// prettier-ignore
-const CLUB: Record<string, Record<"n" | "c" | "d" | "b" | "k" | "hi", string> & { z: number; h: number }> = {
-arsenal:{n:'ARSENAL',c:'#e01022',d:'#5c0610',b:'#ffffff',k:'#ffffff',hi:'#ff6a5e',z:47,h:43},
-united:{n:'MAN UNITED',c:'#d3121f',d:'#0d0b0c',b:'#ffd21f',k:'#ffffff',hi:'#ff4433',z:38,h:32},
-city:{n:'MAN CITY',c:'#5fb0e6',d:'#0a1f3d',b:'#ffffff',k:'#0a1f3d',hi:'#a9dcfb',z:44,h:39},
-chelsea:{n:'CHELSEA',c:'#1553c7',d:'#061c50',b:'#ffffff',k:'#ffffff',hi:'#5fa0ff',z:46,h:42},
-liverpool:{n:'LIVERPOOL',c:'#b30f22',d:'#2a050d',b:'#f6d98a',k:'#fff3d0',hi:'#e2454d',z:41,h:35}
-};
 // prettier-ignore
 const joy = (id: string) => (u: string) =>{const q=CLUB[id],r=rnd(id.length*37+5);return svg(`<defs>${grad(u+'a',[[0,q.d],[.55,mix(q.d,q.c,.75)],[1,q.hi]])}<radialGradient id="${u}b"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="475" height="322" fill="url(#${u}a)"/>${tall(q.d,mix(q.d,q.c,.32))}<path d="M147 396H327V700H147Z" fill="${q.c}"/><path d="M276 396H327V700H276Z" fill="#000" opacity=".28"/>
 <g fill="#fff" opacity=".13"><path d="M44 24L-40 322H150ZM431 24L325 322H515ZM44 24L190 322H300ZM431 24L175 322H285Z"/></g>

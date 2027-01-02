@@ -9,8 +9,10 @@ A promo code is entered once, with its amount, rule, design, start and end. From
 | A code is live | Amount, code, rule, time left and Redeem | The same, once for each code or on every visit |
 | A player has a personal code | That code in its premium design | The same on every visit, until it is redeemed or has ended |
 | A code is planned | Countdown to it. The code itself stays secret | Nothing |
-| Nothing is planned | A waiting message, or the wish of a holiday | Nothing, or the wish when its holiday asks for one |
-| Promos are off | The waiting message | Announcements only |
+| A holiday | Its wish, with the countdown when a code is planned too | Nothing, or the wish when its holiday asks for one |
+| None of these | The feature of the day | Nothing |
+| Promos are off | The wish of a holiday or the feature of the day | Announcements only |
+| The features are off | The waiting message | Nothing |
 
 Two codes for everyone may show at the same time. The server refuses a third one, and the Studio offers the next free time. Times are typed in Ethiopian time (GMT+3), and the Ethiopian clock stands beside them.
 
@@ -20,11 +22,47 @@ What shows together is **slides in one pop-up**: announcements first, then perso
 
 The ready designs are in groups: football, holidays and other. Football has five clubs, each with a happy and a sad bonus, a match day and five nights of the Champions League. No crest, kit, sponsor or player is drawn. A design has words for a bonus and words for a wish without a code. Its shape, colors, words and picture can be changed, and it can be copied.
 
-Every design has a **moving background** that fits its event: fireworks for New Year, lanterns for Muslim holidays, snow, water, candles, flowers, hearts, confetti for a win, soft rain for a loss, coins for everyday codes, and money raining for Big money. Another one, or none, can be chosen with the design. In the football designs the ball also flies into a goal, and fans swing the name of their club. All of it is HTML, SVG and CSS that comes with the frame: `resources/js/backdrop.ts` and `promo/moving.ts` for the backgrounds, `promo/acts.ts` for football. Only `transform` and `opacity` move. It rests while it is out of view or while the pop-up is closed, and a visitor who asked for less motion gets a calm version without flying parts.
+Every design has a **moving background** that fits its event: fireworks for New Year, lanterns for Muslim holidays, snow, water, candles, flowers, hearts, confetti for a win, soft rain for a loss, coins for everyday codes, and money raining for Big money. Another one, or none, can be chosen with the design. In the football designs the ball also flies into a goal. In the club designs the fans swing the name of their club: when the club won, the fan lowers the scarf to see the ball go in and then jumps, and when it lost, the ball comes back from the corner of the goal. All of it is HTML, SVG and CSS that comes with the frame: `resources/js/backdrop.ts` and `promo/moving.ts` for the backgrounds, `promo/acts.ts` for football. Only `transform` and `opacity` move. It rests while it is out of view or while the pop-up is closed, and a visitor who asked for less motion gets a calm version without flying parts.
 
 Every card with a code has a **gift box** that says ቦነስ. It keeps opening, and what comes out fits the event: the star for Genna, a firework for New Year, a ball for a win, a heart for a loss, a crown for VIP. It stands beside the words and never on the picture: in the pop-up and in the wide widget beside the amount, and in the narrow widget beside the code. It stays while a bonus can still be had and after it was won. It is not there after a refusal, and not on announcements, wishes, waiting messages and countdowns. A design without a moving background, and a visitor who asked for less motion, get the box standing open. The word is under Settings › Small lines on every card. `promo/gift.ts` holds the boxes, by the artwork of a design, so a copy of a design keeps its box.
 
 `contracts/promo_defaults.json` holds the ready designs. A brand that already has settings gets the designs of a newer round once, listed in `contracts/promo_ready.json`, and keeps every change of its own. In round 2 the redeem button of the ready designs changed to “{amount} ብር ስጠኝ”; words that somebody wrote stayed. The nights of the Champions League are pictures in `resources/js/promo/scenes`. The browser loads those of a design only while that design shows. Another night needs its own pictures, one line in `art-more.ts`, its colors in `promo.css`, and the shape `ucl`.
+
+## The feature of the day
+
+One feature of the website is explained in three small pictures: one after the other on a phone, beside each other on a computer. A new one comes at midnight in Ethiopia, in the order of the list, and then again from its start. Two widgets follow the same list:
+
+- **The widget of the features** stands on a page by itself (**Add section › Features**, or its own code for another website). It shows while the promo widget has a code, a countdown or the wish of a holiday, and on a page without a promo widget. It hides, without a gap, while a promo widget on the same page explains a feature itself.
+- **The promo widget** explains a feature on a day without a code, a date or a holiday. A switch turns this off, and the waiting message shows again.
+
+Only people who may publish change the features, in the place **Features**: the order, a switch for each one, the words, the drawing and where the button leads. The ready buttons have [short links](STUDIO_UI.md#links-that-follow-the-website), so they follow the website to a new domain. A feature can be on only when all its words are there. Players rely on these words, so nothing goes in that the brand has not confirmed.
+
+The settings keep `first` and `from`: the feature of one day. The server counts the days from there (`Promo::feature`), and the Studio counts in the same way (`featureOf` in `promo/schedule.ts`). A change of the list in the Studio keeps the feature of today and lets the others follow. **Show it today** starts again with another one.
+
+The drawings are code, in `promo/feature-art.ts`: no photo, no logo and no kit of a club. A new drawing needs three pictures and a color there, a name in `promo/feature.ts` and its key in the contract. Both widgets are frames of ours, so they find each other in the tab and tell each other (`promo/together.ts`), also when they stand in different places of the website. That follows what this player sees: after a player has redeemed the live code, the promo widget explains the feature and the other one hides. A page of Kemer UI closes the place of the hidden widget (`feature-section.tsx`), and its loader makes the page shorter. The code for other websites does it with a few words of script. In the editor the widget always shows.
+
+The promo widget loads the drawings, their styles and their movement (`feature-day.ts`) only on a day that shows a feature. The widget of the features (`feature-frame.ts`) is a small page without the code of the promos. It gets the features of three days with it and never asks the server again. The movement rests while the widget is out of view. A visitor who asked for less motion moves from picture to picture by hand.
+
+## The winners of the Fast Games
+
+**Add section › Winners**, or its own code under **Embed codes**, shows the daily winners in green and the monthly winners in yellow below them, as one widget that passes by. Each player stands once, with the best win. Wins are never added together, and a sum is rounded down. The label is the day or the month of the wins in the list, never "today", because the website's daily list starts a new day a little after midnight.
+
+The list is the public one that the website shows to everybody under Fast Games: `GET /siteapi/Statistics/GetTopWinners`, with `dateType` 1 for the day and 2 for the month. The player numbers are hidden there already. A frame of ours may not read it, and our server never asks for it. The **Website script** reads it on the website's own page, at an address without a domain, so it follows the website to a new one. It reads nothing before a widget on the page asks, and it passes on the game, the hidden number, the sum and the time. The browser keeps an answer for ten minutes, as the website says.
+
+Everything else is decided in the frame (`promo/winners-frame.ts`), so it can change without pasting the script again:
+
+| Moment | What shows |
+| --- | --- |
+| The list is on its way, or a short gap | A loading sign in the same place |
+| No list for a minute | That line closes. Without both lists the widget takes no room |
+| The list was there, and can't be renewed | The last one, for half an hour |
+| The newest win of the daily list is older than two days, or of the monthly list than forty | Nothing, as for no list |
+| The list is back | The line opens again. It is asked for each minute, and only while somebody looks |
+| No Website script, or one from before the winners | Nothing, and no gap |
+
+A frame can't change its own height. On a page of Kemer UI its section opens and closes (`winners-section.tsx`), and the loader follows. Where the page or the widget stands as a plain frame, the Website script adds the height to it. So the height that **Share** measures for a plain frame leaves this section out. When the widget opens or closes above somebody who reads further down, the script keeps their place. In the Studio an example shows, which says so.
+
+Our own pictures of the games are in `public/design-presets/fast-games`, by name in `promo/winners.ts`. A game without one has its first letters.
 
 ## Holidays
 
@@ -85,6 +123,7 @@ A code that hasn't started is never in an answer to a visitor. Staff who may not
 | Code | Where | What it does |
 | --- | --- | --- |
 | Widget | Where the widget must stay | A plain frame, full width, without a script |
+| Features | Where the widget of the features must stay. It is in the place Features | The same kind of frame |
 | Website script | Once, where the website runs a script on every page | Opens the pop-up when something is live. Fills in the website's own form after Redeem, sees a code that is redeemed there, and names the player to our frames |
 | Pop-up | Only when a website can't run a script on every page: in the pop-up of the website builder | The same, and it closes the pop-up of the builder at once |
 
@@ -110,7 +149,7 @@ When the script is missing, doesn't answer within 1.5 seconds or can't find the 
 
 For staff, under `/api/v1/studio/brands/{brand}/`:
 
-- `GET/PUT promo`: rules, designs, messages, holidays, announcements and settings as one [document](../contracts/promo.schema.json), with `If-Match`.
+- `GET/PUT promo`: rules, designs, messages, features, holidays, announcements and settings as one [document](../contracts/promo.schema.json), with `If-Match`.
 - `POST promo/codes`: one or many codes, all or none.
 - `PUT/DELETE promo/codes/{id}`: one code, with `If-Match`.
 - `GET promo/holidays`: the holidays to warn about. `DELETE promo/holidays/{holiday}`: not this time.
@@ -126,7 +165,7 @@ For websites, under `/embed/promo/{brand}/`, never stored by a cache:
 - `player`: the same for one player ID, sent in the body and never in the address.
 - `redeemed`: the website has answered a code.
 - `count`: one more browser has seen a code or pressed Redeem.
-- `widget`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
+- `widget`, `feature`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
 
 What every visitor gets (`state`, `view` and the frames) is worked out at most once in three seconds and kept in a file, which `public/index.php` gives to everybody else before the application starts (`app/PromoKept.php`). So a busy website hardly ever asks the application or the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing.
 
@@ -139,6 +178,8 @@ Personal codes are never kept, and a browser uses the answer of `player` for fiv
 ## Going live
 
 Migration `000016` added the tables `promos` and `promo_codes`. Migration `000017` adds `promo_personal`, `promo_players`, `promo_redeemed`, `promo_counts` and `promo_tests`. Neither changes another table or an existing page. Migration `000018` lets three of their columns hold the answer `deposit`. An older version reads such a row as redeemed, so roll that migration back when you go back to one. The settings of a brand get the new designs, holidays and announcements when they are read, and are stored that way at the next save. The older notice becomes the first announcement, with its words, its switch and its link.
+
+The features came without a migration: brands with saved settings get the ready ones when they are read, and they are on. An older version doesn't know them. It refuses to save settings that hold them, and to publish a page with the widget of the features, so go back with a new version rather than with an old one.
 
 ## Checks
 

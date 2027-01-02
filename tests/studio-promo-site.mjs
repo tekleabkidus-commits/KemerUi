@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {
     checkDeposit,
+    checkKick,
     checkSite,
     checkPlayer,
     checkPopup,
@@ -39,6 +40,7 @@ await run("promo-site", async (passed, picture) => {
         "http://localhost:8594",
         "http://localhost:8595",
         "http://localhost:8596",
+        "http://localhost:8597",
     ];
     for (const website of websites) {
         await page.getByLabel("Website address").fill(website);
@@ -52,16 +54,20 @@ await run("promo-site", async (passed, picture) => {
         address,
         widget: await code("Widget"),
         popup: await code("Pop-up"),
+        winners: await code("Winners"),
         site: script,
         // The first part alone, as websites have it from before the pop-up was in this script.
         redeem: script.split("/*\n * Promo pop-up.")[0] + "</script>",
     };
+    await place(page, "Features");
+    kemer.features = await code("Features");
+    await place(page, "Promo codes");
     assert.match(
         kemer.widget,
         /^<iframe src="[^"]+\/widget" title="Promo code" width="100%" height="292"/,
     );
-    for (const text of [kemer.popup, kemer.site]) {
-        assert.ok(text.includes(JSON.stringify(address)) && !text.includes("__KEMER__"));
+    for (const text of [kemer.popup, kemer.site, kemer.features, kemer.winners]) {
+        assert.ok(text.includes(address) && !text.includes("__KEMER__"));
         // Some website editors break other letters.
         assert.match(text, /^[\x00-\x7f]*$/);
     }
@@ -181,4 +187,5 @@ await run("promo-site", async (passed, picture) => {
     await checkPlayer({ ...checks, port: 8594 });
     await checkDeposit({ ...checks, port: 8595 });
     await checkSite({ ...checks, port: 8596 });
+    await checkKick({ ...checks, port: 8597 });
 });

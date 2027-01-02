@@ -34,7 +34,7 @@ for path in sorted((ROOT / "contracts").glob("*.schema.json")):
     if path.name == "promo.schema.json":
         run = defs["Announcement"]["properties"]["note"]["items"]["properties"]["runs"]["items"]
         run["properties"]["a"]["pattern"] = f"{full}|{short}"
-        for name in ("Announcement", "Redeem"):
+        for name in ("Announcement", "Redeem", "Feature"):
             defs[name]["properties"]["url"]["pattern"] = f"^$|{full}|{short}"
     updated = json.dumps(schema, ensure_ascii=False, indent=2) + "\n"
     if updated != original:

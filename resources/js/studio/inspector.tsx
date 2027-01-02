@@ -231,6 +231,39 @@ export function SectionSettings({
             : n.content;
     const shared = ctx.modules.find((item: Data) => item.id === n.shared_module_id);
 
+    if (n.kind === "feature_widget")
+        return (
+            <>
+                <header className="k-inspector-head">
+                    <h2>{describe(n).name}</h2>
+                </header>
+                <div className="k-form k-inspector-body">
+                    <p>
+                        Here you only choose where it sits. The features and their order are edited
+                        in Features, and every page that has it follows. It shows while the promo
+                        widget has a code, a countdown or a holiday wish, and hides while that one
+                        explains the feature itself.
+                    </p>
+                    <Button onClick={() => ctx.promo("features")}>Open Features</Button>
+                </div>
+            </>
+        );
+    if (n.kind === "winners_widget")
+        return (
+            <>
+                <header className="k-inspector-head">
+                    <h2>{describe(n).name}</h2>
+                </header>
+                <div className="k-form k-inspector-body">
+                    <p>
+                        Here you only choose where it sits, and you see an example. On your website
+                        it shows the daily and the monthly winners of your Fast Games, which the
+                        Website script reads there. Without a list it takes no room.
+                    </p>
+                    <Button onClick={() => ctx.promo("promo/embed")}>Open Embed codes</Button>
+                </div>
+            </>
+        );
     if (n.kind === "promo_widget")
         return (
             <>
@@ -239,8 +272,8 @@ export function SectionSettings({
                 </header>
                 <div className="k-form k-inspector-body">
                     <p>
-                        Here you only choose where it sits. Its codes, words and colors are edited in
-                        Promo codes, and every page that has it follows.
+                        Here you only choose where it sits. Its codes, words and colors are edited
+                        in Promo codes, and every page that has it follows.
                     </p>
                     <Button onClick={() => ctx.promo()}>Open Promo codes</Button>
                 </div>

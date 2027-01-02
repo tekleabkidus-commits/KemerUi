@@ -31,12 +31,12 @@ html[data-embedded]::-webkit-scrollbar {
     padding: var(--space);
     margin-inline: auto;
 }
-/* The frame of the promo widget has one height on phones and one from 700
-   pixels on, in every design and state. See resources/js/promo/promo.css. */
-.cms section.promo_widget {
+/* The frames of the promo widget and of the features have one height on phones and
+   one from 700 pixels on, in every design and state. See resources/js/promo. */
+.cms section:is(.promo_widget, .feature_widget) {
     container-type: inline-size;
 }
-.cms section.promo_widget > iframe {
+.cms section:is(.promo_widget, .feature_widget) > iframe {
     display: block;
     width: 100%;
     height: 292px;
@@ -44,9 +44,27 @@ html[data-embedded]::-webkit-scrollbar {
     color-scheme: light;
 }
 @container (min-width: 700px) {
-    .cms section.promo_widget > iframe {
+    .cms section:is(.promo_widget, .feature_widget) > iframe {
         height: 224px;
     }
+}
+/* The winners say how high they are, and take no room without a list. */
+.cms section.winners_widget > iframe {
+    display: block;
+    width: 100%;
+    height: 0;
+    border: 0;
+    color-scheme: light;
+}
+.cms section.winners_widget[data-away] {
+    height: 0;
+    min-height: 0;
+    padding-block: 0;
+    overflow: hidden;
+}
+/* The promo widget explains a feature itself now. */
+.cms section.feature_widget[data-away] {
+    display: none;
 }
 .cms .chosen {
     outline: 3px solid #376dff;

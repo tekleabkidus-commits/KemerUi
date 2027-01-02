@@ -16,8 +16,8 @@
 1. **Before it:** in Kemer UI, open **Settings › Websites**, add the new domain with **Allow website**, and the one with `www.` too if players can use it. The old one stays in the list, and both work.
 2. Press **Make main** beside the new domain.
 3. If **Links that stay on one domain** is on that page, press **Make links short**. It lists every link first.
-4. The codes that are pasted on the website (the website script, the widget and the page scripts) have to be on the new domain as well. They are the same codes. When the provider moves the website with its settings, they are there already.
-5. Open the new domain on a phone: a page, the widget, the pop-up after the first tap, and one code with a small amount.
+4. The codes that are pasted on the website (the website script, the widgets and the page scripts) have to be on the new domain as well. They are the same codes. When the provider moves the website with its settings, they are there already.
+5. Open the new domain on a phone: a page, the widgets, the pop-up after the first tap, and one code with a small amount.
 6. Remove the old domain from the list when players no longer use it.
 
 When step 1 was forgotten, players on the new domain see nothing of Kemer UI. The Studio then says at the top of every place that the domain is not allowed yet, and **Allow** is one press. It notices the domain at the first visit of a player, and it says so for a week. Other people can copy the code onto a website of their own, so allow only your own domains. **Not mine** hides the warning.
@@ -38,6 +38,7 @@ A named place (**Settings › Websites › Named places**) belongs to one exact 
 - The paths of the website, such as `/en/promotions`. A short link opens the same path on the new domain, so that page has to exist there.
 - The language part of a path. A short link has the one that was typed.
 - The website's promo code form and its words. The Redeem button fills in that form. Its path, box and button are under **Promo codes › Settings** and don't name a domain.
+- The website's own list of winners, which the Winners widget reads from the same domain. When a new version of the website moves it, the widget hides until the script knows the new place.
 - Where the website keeps the ID of a signed-in player. A new version of the website can change that. Then personal codes stay hidden until the script knows the new place.
 - The sign-in. Players are usually signed out on a new domain, and nothing in Kemer UI changes that.
 

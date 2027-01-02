@@ -60,9 +60,16 @@ export function parse(pathname: string): { brand?: string; path: string } {
     const path = rest.filter(Boolean).join("/");
     return {
         brand,
-        path: ["pages", "library", "promo", "personal", "images", "data", "settings"].includes(
-            rest[0],
-        )
+        path: [
+            "pages",
+            "library",
+            "promo",
+            "personal",
+            "features",
+            "images",
+            "data",
+            "settings",
+        ].includes(rest[0])
             ? path
             : "pages",
     };

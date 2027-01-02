@@ -31,7 +31,8 @@ import { DraftBar } from "./draft-bar";
 import { useQuery } from "./hooks";
 import { cardsOf, PageSettings, SectionSettings, useLocate } from "./inspector";
 import { ItemMenu, visual } from "./item-menu";
-import { PromoSection } from "./promo";
+import { PromoSection, WinnersSection } from "./promo";
+import { FeatureSection } from "./promo-features";
 import { PublishButton, standing, usePublish } from "./publish";
 import { Share } from "./share";
 import { SizeHandles } from "./size-menu";
@@ -108,7 +109,7 @@ function useContextOf(document: Data, wants: Record<string, boolean>) {
         settings: settings!,
         zone: studio.zone,
         open: studio.open,
-        promo: () => studio.go("promo"),
+        promo: (place = "promo") => studio.go(place),
         brand: studio.brand!.id,
         lang: "en",
         pages: merge(pages.list.items, refs.pages),
@@ -143,7 +144,9 @@ function AddSection({
     close: () => void;
 }) {
     const { base } = useStudio();
-    const [tab, setTab] = useState<"sections" | "designs" | "shared" | "promo" | "blocks">("sections");
+    const [tab, setTab] = useState<
+        "sections" | "designs" | "shared" | "promo" | "features" | "winners" | "blocks"
+    >("sections");
     const [term, setTerm] = useState("");
     const mine = useChoices(tab === "shared" ? base + "modules?picker=1" : "", "shared sections");
     return (
@@ -162,6 +165,8 @@ function AddSection({
                         ["designs", "Ready designs"],
                         ["shared", "Shared sections"],
                         ["promo", "Promo code"],
+                        ["features", "Features"],
+                        ["winners", "Winners"],
                         ["blocks", "Layout"],
                     ]}
                 />
@@ -178,6 +183,14 @@ function AddSection({
                 <ModulePicker filter={term} view={tab} onAdd={add} />
             ) : tab === "promo" ? (
                 <PromoSection add={() => add({ id: crypto.randomUUID(), kind: "promo_widget" })} />
+            ) : tab === "features" ? (
+                <FeatureSection
+                    add={() => add({ id: crypto.randomUUID(), kind: "feature_widget" })}
+                />
+            ) : tab === "winners" ? (
+                <WinnersSection
+                    add={() => add({ id: crypto.randomUUID(), kind: "winners_widget" })}
+                />
             ) : tab === "blocks" ? (
                 <div className="k-tiles">
                     {blocks.map(([type, name, note]) => (

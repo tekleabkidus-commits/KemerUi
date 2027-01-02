@@ -1,4 +1,5 @@
 // The times, the schedule and the drawing of the promo codes, without a browser.
+import { examples, picture as gamePicture, standing, strip, when } from "../resources/js/promo/winners.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
@@ -13,7 +14,9 @@ import {
 import { arts, picture } from "../resources/js/promo/art.ts";
 import { fixed, fixedNames, setFixed } from "../resources/js/promo/fixed.ts";
 import { check, columns } from "../resources/js/promo/excel.ts";
-import { clash, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
+import { feature, pictureNames } from "../resources/js/promo/feature.ts";
+import { pictures, tones } from "../resources/js/promo/feature-art.ts";
+import { clash, featureDays, featureOf, featuresWith, nextFree, nextRoom, plan, problemOf } from "../resources/js/promo/schedule.ts";
 import { giftBox } from "../resources/js/promo/gift.ts";
 import { backdrops } from "../resources/js/backdrop.ts";
 import { suggestion } from "../resources/js/promo/moving.ts";
@@ -295,6 +298,15 @@ test("every design moves in its own way, or not at all when that is chosen", () 
             const other = draw(live({ design: { ...one, backdrop: "hearts" } }), show);
             assert.match(other, /class="heart/, one.id);
         }
+        // A goal is only for the club that won. A club that lost sees the ball come back from the bar.
+        if (one.club) {
+            const html = popup(live({ design: one }), show);
+            const won = one.mood === "happy";
+            assert.equal(html.includes("ጎል!"), won, one.id);
+            assert.equal(html.includes('class="pp-bit"'), won, one.id);
+            assert.equal(html.includes('class="bar"'), !won, one.id);
+            for (const layer of ["near", "far", "fans"]) assert.equal(html.split(`<g class="${layer}">`).length, 2, one.id);
+        }
         // A small picture in the Studio stays still, with everything in its place.
         const small = picture(one, show.now);
         assert.equal((small.match(/<svg/g) || []).length, 1);
@@ -308,11 +320,13 @@ test("every design moves in its own way, or not at all when that is chosen", () 
 test("the moving parts ask for no motion library and move only what is cheap", () => {
     for (const file of ["backdrop.css", "promo/promo.css"]) {
         const css = fs.readFileSync("resources/js/" + file, "utf8");
-        for (const [, name, body] of css.matchAll(/@keyframes ((?:fx|act)-[\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g))
+        for (const [, name, body] of css.matchAll(/@keyframes ((?:fx|act|club|joy|sob)-[\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g))
             for (const [, property] of body.matchAll(/[{;]([a-z-]+):/g))
                 assert.ok(["transform", "opacity", "animation-timing-function"].includes(property), name + " " + property);
         assert.match(css, /prefers-reduced-motion:\s*reduce/);
         assert.match(css, /animation-play-state:\s*paused/);
+        // The build drops a short form without a name, and its parts stand still for players.
+        assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /animation:\s*0s(?![^;}]*var\()/);
     }
 });
 
@@ -365,4 +379,101 @@ test("the script reads any sum from the words of the website", () => {
     // Signs in the words of a website are only signs, and a sum can stand at the end.
     assert.equal(says({ text: "ዲፖዚት (ብር) {amount}", result: "deposit" }, "ዲፖዚት (ብር) 2,000")[2], 2000);
     assert.deepEqual(says(defaults.redeem.answers[0], "The promo code does not exist"), ["fail", "The promo code does not exist"]);
+});
+
+test("a feature for each day, in the order of the list", () => {
+    const { features } = defaults;
+    const on = features.list.filter((one) => one.enabled).map((one) => one.id);
+    const noon = (day) => at(day + "T12:00:00");
+    const ids = (from, count, now) => Array.from({ length: count }, (_, i) => featureOf(from, now + i * 24 * HOUR)?.id);
+    assert.deepEqual(ids(features, 8, noon("2027-01-01")), [...on, on[0]]);
+    // The same as on the server: tests/Feature/PromoTest.php.
+    assert.equal(featureOf(features, noon("2027-02-01")).id, "cash");
+    assert.equal(featureOf(features, noon("2026-12-31")).id, "builder");
+    assert.equal(featureOf(features, at("2027-01-01T23:59:59")).id, "partial");
+    assert.equal(featureOf(features, at("2027-01-02T00:00:00")).id, "goals");
+    const days = featureDays(features, noon("2027-01-03"));
+    assert.deepEqual([days.edit, days.cash, days.goals, days.generator], [at("2027-01-03T00:00:00"), at("2027-01-04T00:00:00"), at("2027-01-09T00:00:00"), undefined]);
+    // Another order or a switch leaves today as it is.
+    const now = noon("2027-01-03");
+    const turned = featuresWith(features, [...features.list].reverse(), now);
+    assert.deepEqual(ids(turned, 4, now), ["edit", "goals", "partial", "builder"]);
+    const less = featuresWith(features, features.list.filter((one) => one.id !== "edit"), now);
+    assert.deepEqual(ids(less, 2, now), ["cash", "auto"]);
+    const none = featuresWith(features, [], now);
+    assert.equal(featureOf(none, now), undefined);
+    assert.deepEqual(ids(featuresWith(none, [features.list[1]], now), 2, now), ["goals", "goals"]);
+});
+
+test("every feature has its words and three drawings, and words never become markup", () => {
+    const names = Object.keys(pictures);
+    for (const list of [Object.keys(tones), Object.keys(pictureNames), defaults.features.list.map((one) => one.picture)])
+        assert.deepEqual([...list].sort(), [...names].sort());
+    for (const one of defaults.features.list) {
+        const html = feature(one);
+        assert.equal((html.match(/<li>/g) || []).length, 3);
+        // Nothing depends on a domain: a short link opens on the website that the player is on.
+        assert.ok(one.url.startsWith("/en/"), one.id);
+        const on = (website) => feature(one, { website, target: "_top" });
+        assert.match(on("https://new.example"), /<a class="go" href="https:[^"]*new\.example[^"]*" target="_top"/);
+        assert.ok(!/class="go"/.test(on(null)));
+        assert.ok(!/undefined|NaN|<img|https?:\/\//.test(html), one.id);
+        // Every cut-out and color that a drawing uses is there.
+        for (const [, id] of html.matchAll(/url\(#([\w-]+)\)/g)) assert.ok(html.includes(`id="${id}"`), one.id + " " + id);
+        assert.ok(html.length < 16000, one.id + " is heavy: " + html.length);
+    }
+    const bad = `"><img src=x onerror=alert(1)>`;
+    const html = feature({ picture: "x", title: bad, text: bad, steps: [bad, bad, bad], button: bad, url: "https://x/" + bad });
+    assert.ok(!html.includes("<img src=x"));
+    const [first] = defaults.features.list;
+    assert.ok(!/class="go"/.test(feature({ ...first, url: "" })));
+    const away = feature({ ...first, url: "https://t.me/x" }, { website: "https://a.example", target: "_top" });
+    assert.match(away, /href="https:[^"]*t\.me[^"]*" target="_blank"/);
+    assert.ok(!/class="go"/.test(feature({ ...first, url: "//evil.example" }, { website: "https://a.example", target: "_top" })));
+});
+
+test("the winners: each player once, the sum rounded down, and no old list", () => {
+    const now = at("2027-01-02T00:04:00");
+    const row = (player, game, sum, time, money = "ETB") => ({ player, game, sum, time, money });
+    const rows = [
+        row("36****055", "JetX", 128353, "2027-01-01T14:45:00"),
+        row("36****836", "JetX", 173627.99, "2027-01-01T05:45:00"),
+        row("36****836", "JetX", 176498.93, "2027-01-01T05:47:17.02"),
+        row("36123456", "Bingo Star", 90000, "2027-01-01T00:18:00"),
+        row("36****099", "JetX", 9e9, "2027-01-01T05:45:00", "USD"),
+        row("36****099", "", 500, "2027-01-01T05:45:00"),
+        row("36****099", "JetX", "500", "2027-01-01T05:45:00"),
+        row("36****099", "JetX", 500, "yesterday"),
+        null,
+    ];
+    const wins = standing(rows, "day", now);
+    assert.deepEqual(wins.map((one) => [one.player, one.sum]), [["36****836", 176498.93], ["36****055", 128353], ["36****56", 90000]]);
+    const html = strip(wins, "day", "en");
+    assert.match(html, /Daily winners<small>January 1</);
+    assert.match(html, /176,498 <small>birr</);
+    assert.ok(!html.includes("36123456"));
+    assert.match(strip(wins, "month", "am"), /የወሩ አሸናፊዎች<small>ጃንዋሪ</);
+    assert.equal(when([...wins, { ...wins[0], at: Date.parse("2026-12-30T10:00:00Z") }], "month", "en"), "Dec 30 – Jan 1");
+    // The day before yesterday is not a daily list any more, and the month may be older.
+    assert.deepEqual(standing(rows, "day", now + 3 * 24 * HOUR), []);
+    assert.equal(standing(rows, "month", now + 20 * 24 * HOUR).length, 3);
+    for (const none of [null, [], "x", [{}]]) assert.deepEqual(standing(none, "day", now), []);
+    const bad = strip([{ ...wins[0], game: "<img src=x>", player: "<b>" }], "day", "en");
+    assert.ok(!/<img src=x|<b><b>/.test(bad));
+});
+
+test("the pictures of the winners are there, and the example says that it is one", () => {
+    for (const name of ["JetX", "Aviator", "Bingo Star", "Chicken Crash", "Cash Show", "Keno Express", "Hi-Lo", "JetX3", "PlinkoX", "Zeppelin", "Fortune Coins 2", "Multi Hot 5", "3 Roaring Bells", "777 Coins", "Fast Keno", "Egyptian Legends", "Fruity Wilds", "Habesha Fortune 5"])
+        assert.ok(fs.existsSync("public" + gamePicture(name)), name);
+    for (const name of ["constructor", "New Game", ""]) assert.equal(gamePicture(name), undefined);
+    for (const place of ["day", "month"]) assert.match(strip(examples(place, Date.now()), place, "en", true), /<small>Example</);
+});
+
+test("the website script passes on only what the widget shows", () => {
+    const code = fs.readFileSync("resources/js/promo/redeem-code.js", "utf8");
+    const asks = [...code.matchAll(/fetch\('([^']+)'/g)].map((found) => found[1]);
+    assert.deepEqual(asks, ["/siteapi/Statistics/GetTopWinners?dateType="], "an address without a domain");
+    assert.ok(!/documentId/.test(code));
+    // Some website editors break other letters.
+    assert.match(code, /^[\x00-\x7f]*$/);
 });

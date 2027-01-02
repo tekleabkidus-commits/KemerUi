@@ -103,6 +103,9 @@ final class Websites
     private static function promoLinks(object $doc, callable $each): void
     {
         $each($doc->redeem->url, 'Redemption page', fn ($url) => $doc->redeem->url = $url);
+        foreach ($doc->features->list as $feature) {
+            $each($feature->url, "$feature->title, button", fn ($url) => $feature->url = $url);
+        }
         foreach ($doc->notices as $notice) {
             $each($notice->url, "$notice->name, button", fn ($url) => $notice->url = $url);
             foreach ($notice->note as $line) {
