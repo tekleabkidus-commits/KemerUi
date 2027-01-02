@@ -227,11 +227,23 @@
         },
         "finished_hours": {
           "description": "So long the widget still shows a code for everyone that is over. 0 is not at all.",
-          "enum": [0, 3, 6, 12, 24]
+          "enum": [
+            0,
+            3,
+            6,
+            12,
+            24
+          ]
         },
         "redeemed_hours": {
           "description": "So long the widget still shows a player the codes that this player has redeemed. 0 is not at all.",
-          "enum": [0, 3, 6, 12, 24]
+          "enum": [
+            0,
+            3,
+            6,
+            12,
+            24
+          ]
         },
         "warn_days": {
           "description": "The Studio says so many days before a holiday that it is coming. 0 is never.",
