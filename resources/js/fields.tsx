@@ -11,6 +11,8 @@ import { useState } from "react";
 import {
     designGroup,
     promotionPresets,
+    readyLine,
+    readyLanguage,
     promotionItem,
 } from "./starter-content";
 export function Select({
@@ -127,7 +129,9 @@ function withBonus(item: Data, id: string): Data {
     next.artwork_preset = id;
     if (!from) return next;
     const old: Data = promotionItem(from), fresh: Data = promotionItem(to);
-    for (const key of ["title", "summary", "badge", "highlight_value", "highlight_unit", "highlight_prefix"]) {
+    const line = readyLanguage(item);
+    if (line) next.summary = { en: readyLine(id, line) };
+    for (const key of ["title", "badge", "highlight_value", "highlight_unit", "highlight_prefix"]) {
         if ((item[key]?.en ?? "") !== (old[key]?.en ?? "")) continue;
         if (fresh[key]) next[key] = fresh[key];
         else delete next[key];
@@ -231,6 +235,31 @@ function PromotionPresetTools({ items, change, max = 30 }: Data) {
                     Add all {promotionPresets.length} samples
                 </button>
             </div>
+            {items.some((item: Data) => item.artwork_preset) && (
+                <>
+                    <span>Short descriptions on all cards</span>
+                    <div className="k-inline">
+                        {(["en", "am"] as const).map((lang) => (
+                            <button
+                                key={lang}
+                                type="button"
+                                onClick={() =>
+                                    change(
+                                        items.map((item: Data) =>
+                                            item.artwork_preset && readyLanguage(item)
+                                                ? { ...item, summary: { en: readyLine(item.artwork_preset, lang) } }
+                                                : item,
+                                        ),
+                                    )
+                                }
+                            >
+                                {lang === "en" ? "English" : "Amharic"}
+                            </button>
+                        ))}
+                    </div>
+                    <small>A description that you wrote yourself stays.</small>
+                </>
+            )}
             <small>
                 New sample cards get this section’s design and animation.
                 Existing cards stay unchanged.
@@ -492,6 +521,7 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                         : title}
                     <textarea
                         maxLength={f.limits?.max_chars}
+                        placeholder={k === "summary" && v.artwork_preset ? readyLine(v.artwork_preset) : undefined}
                         value={x?.[lang] ?? ""}
                         onChange={(e) => {
                             const next = { ...x };
