@@ -99,6 +99,19 @@ await run("cards", async (passed, picture) => {
     await shown(changed.id).locator('[data-box="edit_stake"]').waitFor({ state: "attached" });
     passed("Big Odds becomes Edit Your Bet with one choice");
 
+    // One press gives every card its ready line in the other language.
+    await inspector.getByRole("button", { name: "Amharic", exact: true }).filter({ visible: true }).click();
+    await saved(page);
+    const lines = (await content()).items.map((c) => c.summary.en);
+    assert.equal(lines[3], "Our own words");
+    assert.ok(lines.every((line, i) => i === 3 || /[\u1200-\u137f]/.test(line)), `${lines}`);
+    await shown(changed.id).getByText("Our own words").waitFor({ state: "attached" });
+    await picture(page, "lines");
+    await inspector.getByRole("button", { name: "English", exact: true }).filter({ visible: true }).click();
+    await saved(page);
+    assert.ok((await content()).items.every((c) => !/[\u1200-\u137f]/.test(c.summary.en)));
+    passed("the short descriptions change their language together, own words stay");
+
     // The older designs have none of these settings.
     await button(inspector, "Use the design’s own").filter({ visible: true }).waitFor();
     await tab(page, "Design");

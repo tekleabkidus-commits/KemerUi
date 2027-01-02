@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "note": "Only for the Studio: the ready short descriptions of promotion_presets.json in Amharic, and the wording they had before.",
+  "am": {
+    "cashback": "በየቀኑ 10% ተመላሽ ያገኛሉ።",
+    "daily-gifts": "በየወሩ የ60 ሚሊዮን ብር ስጦታ።",
+    "two-goals": "ቡድንዎ በ2 ግብ ከመራ ውርርድዎ ያሸንፋል፤ በ18 ውድድሮች።",
+    "big-odds-classic": "ለውርርድዎ ትልቅ ኦድ።",
+    "auto-cashout": "መጠኑን ያስቀምጡ፤ እዚያ ሲደርስ በራሱ ይከፍላል።",
+    "partial-cashout": "የፈለጉትን ያህል ያውጡ፤ ቀሪው ይቀጥላል።",
+    "accumulator": "በአኩሙሌተር ውርርድ የ1000% ቦነስ።",
+    "one-game-loss": "በአንድ ጨዋታ ብቻ ከተሸነፉ ተመላሽ ያገኛሉ።",
+    "live-cashout": "ጨዋታው እየተካሄደ ገንዘብዎን ያውጡ።",
+    "big-odds-stadium": "ለውርርድዎ ትልቅ ኦድ።",
+    "single-boost": "በተመረጡ ጨዋታዎች ከፍ ያለ ኦድ።",
+    "bet-builder": "ከአንድ ጨዋታ እስከ 1000 ኦድ።",
+    "builder-boost": "ለBet Builder ውርርድዎ ቡስት።",
+    "edit-your-bet": "ትኬትዎን ከጨዋታው በፊትም ሆነ በጨዋታው ላይ ያስተካክሉ።"
+  },
+  "before": {
+    "cashback": "Cashback 10%",
+    "daily-gifts": "60 Million Birr monthly",
+    "auto-cashout": "Set the amount you want to cash out at. It pays out on its own.",
+    "partial-cashout": "Cash out half your stake, or any part you like, and let the rest run.",
+    "bet-builder": "Build up to 1000 odds from a single match."
+  }
+}
