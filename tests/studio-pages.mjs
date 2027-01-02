@@ -81,6 +81,31 @@ await run("pages", async (passed, picture) => {
     assert.deepEqual(await types(), start);
     passed("sections are added, moved, duplicated, hidden and removed");
 
+    // The quick menu comes with its words, links and animation, and both can change
+    await button(page, "Add section").first().click();
+    await dialog(page).getByRole("tab", { name: "Quick menu" }).click();
+    await dialog(page).getByLabel("Words to start with").selectOption("am");
+    await dialog(page).getByText("ዲፖዚት").first().waitFor();
+    await dialog(page).getByLabel("Words to start with").selectOption("en");
+    await dialog(page).getByLabel("Animation").selectOption("none");
+    await button(dialog(page), "Use it").click();
+    await saved(page);
+    const menu = async () => (await draft(id)).document.nodes.find((n) => n.variant === "slim_bar");
+    assert.equal((await menu()).content.animation_style, "none");
+    assert.deepEqual(
+        (await menu()).actions.map((link) => link.payload.url),
+        ["/en/sport", "/en/sport/live", "/en/lobby/fastgames", "/en/pages/3864/1"],
+    );
+    await page.locator(".k-inspector").getByRole("tab", { name: "Motion" }).click();
+    await page.locator(".k-inspector").getByLabel("Animation").selectOption("float");
+    await view.locator(".slim_bar[data-menu-motion]").waitFor();
+    await saved(page);
+    assert.equal((await menu()).content.animation_style, "float");
+    await picture(page, "quick-menu");
+    await more("Remove");
+    assert.deepEqual(await types(), start);
+    passed("the quick menu is added with its links, and its animation is turned on and off");
+
     // Every setting is reachable, and a design change shows at once
     await rows.nth(start.indexOf("promotion_collection")).getByRole("button").first().click();
     const inspector = page.locator(".k-inspector");

@@ -28,6 +28,7 @@ import {
 } from "../studio-editor";
 import { kinds, useStudio } from "./context";
 import { DraftBar } from "./draft-bar";
+import { QuickMenuSection } from "./quick-menu";
 import { useQuery } from "./hooks";
 import { cardsOf, PageSettings, SectionSettings, useLocate } from "./inspector";
 import { ItemMenu, visual } from "./item-menu";
@@ -145,7 +146,7 @@ function AddSection({
 }) {
     const { base } = useStudio();
     const [tab, setTab] = useState<
-        "sections" | "designs" | "shared" | "promo" | "features" | "winners" | "blocks"
+        "sections" | "designs" | "shared" | "menu" | "promo" | "features" | "winners" | "blocks"
     >("sections");
     const [term, setTerm] = useState("");
     const mine = useChoices(tab === "shared" ? base + "modules?picker=1" : "", "shared sections");
@@ -164,6 +165,7 @@ function AddSection({
                         ["sections", "Sections"],
                         ["designs", "Ready designs"],
                         ["shared", "Shared sections"],
+                        ["menu", "Quick menu"],
                         ["promo", "Promo code"],
                         ["features", "Features"],
                         ["winners", "Winners"],
@@ -181,6 +183,8 @@ function AddSection({
             </div>
             {tab === "sections" || tab === "designs" ? (
                 <ModulePicker filter={term} view={tab} onAdd={add} />
+            ) : tab === "menu" ? (
+                <QuickMenuSection add={add} />
             ) : tab === "promo" ? (
                 <PromoSection add={() => add({ id: crypto.randomUUID(), kind: "promo_widget" })} />
             ) : tab === "features" ? (

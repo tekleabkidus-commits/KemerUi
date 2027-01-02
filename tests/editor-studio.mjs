@@ -499,7 +499,7 @@ test("All module layouts can change and reset a background without editing their
         }
     }
     assert.equal(modules.length, 28);
-    assert.equal(layouts, 86);
+    assert.equal(layouts, 87);
 });
 
 test("Appearance & spacing retains the page color picker without duplicating the module background control", () => {

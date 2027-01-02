@@ -1,6 +1,6 @@
 import { boxAnimations, colorCard, colorDesigns, people, peopleFor, personPicture } from "./promo-cards";
 import { RichBody } from "./rich-body";
-import { bundledIcon, fastGames, glyphKeys } from "./bundled-icons";
+import { bundledIcon, fastGames, glyphKeys, menuIcons } from "./bundled-icons";
 import { LinkField } from "./links";
 import { MediaField } from "./media";
 import { BannerMode, designChoice } from "./studio-editor";
@@ -77,6 +77,7 @@ const navigationResetLabels: Record<string, string> = {
 };
 const navigationIcons = [
     ...glyphKeys,
+    ...menuIcons.map(({ key, name }) => ({ id: key, name: "Quick menu · " + name })),
     ...fastGames.map(({ key, name }, i) => ({
         id: key,
         name: `Fast Games · ${i + 1}. ${name}`,
@@ -823,6 +824,21 @@ export function Fields({ fields, v, set, ctx, prefix = "" }: Data) {
                         </small>
                     )}
                 </>
+            );
+        } else if (k === "animation_style" && navigation && ctx.node.variant === "slim_bar") {
+            // Every drawing has a movement of its own, so here it is only on or off.
+            control = (
+                <Select
+                    title="Animation"
+                    path={path}
+                    value={x && x !== "none" ? "float" : "none"}
+                    emptyLabel={null}
+                    items={[
+                        { id: "float", name: "With animation" },
+                        { id: "none", name: "No animation" },
+                    ]}
+                    onChange={change}
+                />
             );
         } else if (k === "design_preset" || k === "animation_style") {
             const group = designGroup(ctx.node?.type_key);

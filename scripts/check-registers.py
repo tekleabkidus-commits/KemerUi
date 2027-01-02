@@ -29,7 +29,7 @@ requirements = load_rows(
     "Modular_CMS_Requirements.csv", lambda row: row["requirement_id"], 232
 )
 variants = load_rows(
-    "VARIANTS.csv", lambda row: (row["family"], row["variant"]), 86
+    "VARIANTS.csv", lambda row: (row["family"], row["variant"]), 87
 )
 # The original cloud commits and their public equivalents have identical file
 # trees. The CSV keeps original evidence IDs usable in either checkout or a ZIP.
@@ -86,7 +86,7 @@ for (family, variant), row in variants.items():
         assert row["implementation"] == "IMPLEMENTED"
         log = ROOT / row["variant_evidence"].split()[0]
         assert f"{row['type_key']} {variant} PASS" in log.read_text()
-print("Verified 232 requirements, 175 cases, 28 families and 86 catalogue variants")
+print("Verified 232 requirements, 175 cases, 28 families and 87 catalogue variants")
 for label, entries, field in [
     ("Cases", cases, "status"), ("Variants", variants, "acceptance")
 ]:
