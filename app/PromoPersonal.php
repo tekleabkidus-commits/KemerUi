@@ -44,7 +44,7 @@ final class PromoPersonal
         $row = DB::table('promo_personal')->whereBrand($brand)->first();
 
         return (object) ['enabled' => $row->enabled ?? true, 'days' => $row->days ?? self::ready()->days, 'words' => json_decode($row->words ?? '{}'), 'testers' => json_decode($row->testers ?? '[]'), 'dismissed' => json_decode($row->dismissed ?? '[]'),
-            'file' => $row->file ?? null, 'uploaded_at' => $row->uploaded_at ?? null, 'version' => $row->version ?? 0];
+            'stopped_at' => $row->stopped_at ?? null, 'file' => $row->file ?? null, 'uploaded_at' => $row->uploaded_at ?? null, 'version' => $row->version ?? 0];
     }
 
     /** The moving backgrounds, as the contract of the designs lists them. */

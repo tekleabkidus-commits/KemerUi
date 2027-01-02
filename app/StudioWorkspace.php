@@ -175,6 +175,7 @@ class StudioWorkspace
         $media = DB::table('media')->whereBrand($brand)->whereState('failed')->latest()->limit(25)->get(['id', 'name', 'state', 'failed_step', 'created_at']);
         $outbox = DB::table('outbox')->join('releases', 'releases.id', 'outbox.release')->where('releases.brand', $brand);
         $result = ['jobs' => $jobs, 'counts' => $counts, 'failed_media' => $media,
+            'promo_ended' => DB::table('promo_codes')->whereBrand($brand)->whereEnabled(false)->whereNotNull('refused')->where('finished_at', '>', now()->subDay())->count(),
             'pending_markers' => (clone $outbox)->whereNull('delivered_at')->count(),
             'pending_purges' => (clone $outbox)->where('purge_required', true)->whereNull('purged_at')->count(),
             'live_release' => $scope->live,

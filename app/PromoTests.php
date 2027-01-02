@@ -35,6 +35,9 @@ final class PromoTests
     {
         DB::table('promo_tests')->whereBrand($test->brand)->whereItem($test->item)
             ->update(['result' => in_array($result, ['ok', 'deposit'], true) ? $result : 'fail', 'answered_at' => now()] + ($result === 'ok' ? ['until' => now()] : []));
+        if (in_array($result, ['ok', 'deposit'], true)) {
+            Promo::worked([$test->item]);
+        }
     }
 
     /** For the Studio: the tests of the last day. */
@@ -49,7 +52,9 @@ final class PromoTests
     public function start(string $brand, string $item)
     {
         Promo::change($brand, function () use ($brand, $item) {
-            abort_unless(PromoPersonal::of($brand)->testers, 422, 'Add your own player ID first.');
+            $saved = PromoPersonal::of($brand);
+            abort_if($saved->stopped_at, 409, 'Everything is stopped. Press Start again first.');
+            abort_unless($saved->testers, 422, 'Add your own player ID first.');
             if (Str::isUuid($item)) {
                 $code = DB::table('promo_codes')->whereBrand($brand)->whereId($item)->first() ?? abort(404);
                 abort_if(now()->gte($code->ends_at), 409, 'This code has ended. Add a new one.');

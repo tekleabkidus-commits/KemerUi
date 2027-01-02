@@ -59,9 +59,9 @@ class PromoPersonalTest extends BrandCase
 
     private function live(string ...$codes): void
     {
-        $this->postJson($this->url.'/promo/codes', ['design' => 'ticket', 'amount' => 100, 'codes' => array_map(fn ($code) => ['code' => $code, 'starts_at' => '2027-02-01T09:00:00Z', 'ends_at' => '2027-02-01T18:00:00Z'], array_slice($codes, 0, 1))])->assertOk();
+        $this->postJson($this->url.'/promo/codes', ['design' => 'ticket', 'amount' => 100, 'enabled' => true, 'codes' => array_map(fn ($code) => ['code' => $code, 'starts_at' => '2027-02-01T09:00:00Z', 'ends_at' => '2027-02-01T18:00:00Z'], array_slice($codes, 0, 1))])->assertOk();
         foreach (array_slice($codes, 1) as $code) {
-            $this->postJson($this->url.'/promo/codes', ['design' => 'ticket', 'amount' => 100, 'codes' => [['code' => $code, 'starts_at' => '2027-02-01T09:00:00Z', 'ends_at' => '2027-02-01T19:00:00Z']]])->assertOk();
+            $this->postJson($this->url.'/promo/codes', ['design' => 'ticket', 'amount' => 100, 'enabled' => true, 'codes' => [['code' => $code, 'starts_at' => '2027-02-01T09:00:00Z', 'ends_at' => '2027-02-01T19:00:00Z']]])->assertOk();
         }
     }
 
@@ -484,6 +484,144 @@ class PromoPersonalTest extends BrandCase
         $this->assertFalse($shows());
         $this->player('10000001')->assertJsonPath('tests', ['TRY1']);
         $this->player('10000002')->assertJsonPath('views', [])->assertJsonPath('over', []);
+    }
+
+    public function test_everything_stops_with_one_press_and_comes_back_as_it_was(): void
+    {
+        $this->live('ALL1');
+        $this->postJson($this->url.'/promo/codes', ['design' => 'cash', 'amount' => 10, 'codes' => [['code' => 'TRY1', 'starts_at' => '2027-02-01T09:00:00Z', 'ends_at' => '2027-02-01T18:00:00Z'], ['code' => 'LATER1', 'starts_at' => '2027-02-01T20:00:00Z', 'ends_at' => '2027-02-01T21:00:00Z']]])->assertOk();
+        $this->upload([$this->row('10000001', 'MINE1'), $this->row('10000002', 'HAD1')])->assertOk();
+        $this->report('10000002', 'HAD1')->assertNoContent();
+        $this->putJson($this->url.'/promo/testers', ['players' => ['10000001']])->assertOk();
+        $try = $this->one('TRY1')->id;
+        $this->postJson($this->url.'/promo/tests/'.$try)->assertOk();
+        $this->postJson($this->url.'/promo/codes/show', ['ids' => [$this->one('LATER1')->id]])->assertOk();
+        $now = $this->getJson($this->url.'/promo');
+        $doc = json_decode($now->getContent())->document;
+        $doc->notices[0]->enabled = true;
+        $doc->notices[0]->has_button = false;
+        $doc->notices[0]->note = [(object) ['runs' => [(object) ['t' => 'BIG NEWS']]]];
+        $this->putJson($this->url.'/promo', ['document' => $doc], ['If-Match' => $now->json('etag')])->assertOk();
+        $embed = '/embed/promo/'.$this->brand;
+        $still = ['now' => 1, 'mark' => 1];
+        $all = fn () => [array_diff_key($this->get("$embed/state")->assertOk()->json(), $still), array_diff_key($this->get("$embed/view")->assertOk()->json(), $still), array_diff_key($this->player('10000001')->assertOk()->json(), $still), array_diff_key($this->player('10000002')->assertOk()->json(), $still)];
+        $before = $all();
+        $name = $before[2]['test_notices'] ?? [];
+        $text = json_encode($before, JSON_UNESCAPED_UNICODE);
+        foreach (['ALL1', 'TRY1', 'MINE1', 'HAD1'] as $code) {
+            $this->assertStringContainsString($code, $text);
+        }
+        $this->assertSame([], $name);
+        $this->get("$embed/notice/support")->assertOk();
+        $codes = DB::table('promo_codes')->orderBy('id')->get()->all();
+
+        // It needs no number of a version, so nothing that somebody else does at that moment can hold it up.
+        $this->postJson($this->url.'/promo/stop')->assertOk()->assertJsonPath('stopped_at', '2027-02-01T10:00:00Z');
+        $text = json_encode($all(), JSON_UNESCAPED_UNICODE).$this->get("$embed/widget")->assertOk()->getContent();
+        foreach (['ALL1', 'TRY1', 'MINE1', 'HAD1', 'LATER1', 'BIG NEWS'] as $code) {
+            $this->assertStringNotContainsString($code, $text);
+        }
+        $this->get("$embed/state")->assertJsonPath('popups', [])->assertJsonPath('codes', [])->assertJsonPath('own', false);
+        // The widget stays, and still counts down to the next code.
+        $this->get("$embed/view")->assertJsonPath('view.kind', 'soon')->assertJsonPath('view.starts_at', '2027-02-01T20:00:00Z');
+        $this->get("$embed/popup")->assertStatus(410);
+        $this->get("$embed/notice/support")->assertStatus(410);
+        // A second press changes nothing, and no test starts meanwhile.
+        $this->travel(5)->minutes();
+        $this->postJson($this->url.'/promo/stop')->assertOk()->assertJsonPath('stopped_at', '2027-02-01T10:00:00Z');
+        $this->postJson($this->url.'/promo/tests/'.$try)->assertStatus(409);
+        $this->travelTo('2027-02-01T10:00:00Z');
+
+        $this->deleteJson($this->url.'/promo/stop')->assertOk()->assertJsonPath('stopped_at', null);
+        $this->assertSame($before, $all());
+        $this->assertEquals($codes, DB::table('promo_codes')->orderBy('id')->get()->all());
+        $this->deleteJson($this->url.'/promo/stop')->assertOk();
+        $this->assertSame(2, DB::table('audit')->whereBrand($this->brand)->whereIn('event', ['promo.stopped', 'promo.started'])->count());
+    }
+
+    /**
+     * Every button, one after the other, in an order that nobody has thought of:
+     * all orders of three presses on one code, and then a long walk over two
+     * codes. After each press, what players get is what the buttons say.
+     */
+    public function test_no_order_of_presses_shows_a_code_to_the_wrong_players(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        config(['cms.promo_keep' => 3]);
+        $this->putJson($this->url.'/promo/testers', ['players' => ['10000001']])->assertOk();
+        $at = ['starts_at' => '2027-02-01T09:00:00Z', 'ends_at' => '2027-02-01T18:00:00Z'];
+        $names = $state = [];
+        $stopped = false;
+        $add = function (string $slot) use (&$names, &$state, $at) {
+            static $number = 0;
+            $name = 'WALK'.++$number.'X';
+            $answer = $this->postJson($this->url.'/promo/codes', ['design' => 'cash', 'amount' => 10, 'codes' => [['code' => $name] + $at]])->assertOk();
+            $row = array_column($answer->json('codes'), null, 'code')[$name];
+            $names[$slot] = [$row['id'], $name];
+            $state[$slot] = ['on' => false, 'test' => false, 'over' => false, 'new' => true];
+        };
+        $press = function (string $slot, string $button) use (&$names, &$state, &$stopped) {
+            [$id, $name] = $names[$slot];
+            $s = &$state[$slot];
+            $row = (array) $this->one($name);
+            $put = fn (array $more) => $this->putJson($this->url.'/promo/codes/'.$id, $more + array_diff_key($row, ['enabled' => 1]), ['If-Match' => $row['etag']])->assertOk();
+            switch ($button) {
+                case 'on': $put(['enabled' => true]); $s = ['on' => true, 'test' => false, 'over' => false, 'new' => false]; break;
+                case 'off': $put(['enabled' => false]); $s['on'] = false; break;
+                case 'finished': $put(['enabled' => false, 'used_up' => true]); $s['over'] = $s['over'] || $s['on']; $s['on'] = false; break;
+                case 'show': $this->postJson($this->url.'/promo/codes/show', ['ids' => [$id]])->assertStatus($s['new'] ? 200 : 409); $s = $s['new'] ? ['on' => true, 'test' => false, 'over' => false, 'new' => false] : $s; break;
+                case 'test':
+                    $this->postJson($this->url.'/promo/tests/'.$id)->assertStatus($stopped ? 409 : 200);
+                    $s = $stopped ? $s : ['on' => false, 'test' => true] + $s;
+                    break;
+                case 'end test': $this->deleteJson($this->url.'/promo/tests/'.$id)->assertOk(); $s['test'] = false; break;
+                case 'amount': $put(['amount' => 20]); break;
+                case 'text': $put(['code' => $names[$slot][1] = $name.'Y']); $s = ['on' => false, 'test' => false, 'over' => false, 'new' => true]; break;
+                case 'stop': $this->postJson($this->url.'/promo/stop')->assertOk(); $stopped = true; break;
+                case 'start': $this->deleteJson($this->url.'/promo/stop')->assertOk(); $stopped = false; break;
+            }
+        };
+        $check = function (string $order) use (&$names, &$state, &$stopped) {
+            $are = fn (string $what) => collect($stopped ? [] : $state)->filter(fn ($s) => $s[$what])->keys()->map(fn ($slot) => $names[$slot][1])->sort()->values()->all();
+            $sorted = fn (array $codes) => collect($codes)->sort()->values()->all();
+            $embed = '/embed/promo/'.$this->brand;
+            $view = $this->get("$embed/view")->assertOk()->json();
+            $this->assertSame($are('on'), $sorted(array_column($view['views'], 'code')), "$order: everybody");
+            $this->assertSame($are('over'), $sorted(array_column($view['over'], 'code')), "$order: finished");
+            $this->assertSame($are('on'), $sorted($this->get("$embed/state")->json('codes')), "$order: the pop-up");
+            $this->assertSame($are('on'), $sorted(array_column($this->player('10000002')->json('views'), 'code')), "$order: another player");
+            $this->assertSame($sorted([...$are('on'), ...$are('test')]), $sorted(array_column($this->player('10000001')->json('views'), 'code')), "$order: the test player");
+        };
+        $buttons = ['on', 'off', 'finished', 'show', 'test', 'end test', 'amount', 'text', 'stop', 'start'];
+        foreach ($buttons as $one) {
+            foreach ($buttons as $two) {
+                foreach ($buttons as $three) {
+                    $stopped = false;
+                    DB::table('promo_personal')->update(['stopped_at' => null]);
+                    DB::table('promo_codes')->delete();
+                    DB::table('promo_tests')->delete();
+                    $add('a');
+                    foreach ([$one, $two, $three] as $button) {
+                        $press('a', $button);
+                    }
+                    $check("$one, $two, $three");
+                }
+            }
+        }
+        mt_srand(20270102);
+        $add('b');
+        $order = [];
+        for ($i = 0; $i < 400; $i++) {
+            [$slot, $button] = [['a', 'b'][mt_rand(0, 1)], $buttons[mt_rand(0, 9)]];
+            // A text grows with each change, so now and then a code begins again.
+            if (strlen($names[$slot][1]) > 20) {
+                DB::table('promo_codes')->whereId($names[$slot][0])->delete();
+                $add($slot);
+            }
+            $press($slot, $button);
+            $order[] = "$slot $button";
+            $check(implode(', ', array_slice($order, -6)));
+        }
     }
 
     public function test_an_announcement_can_be_a_test_that_nobody_can_guess(): void
