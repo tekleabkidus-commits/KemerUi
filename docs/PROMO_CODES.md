@@ -90,7 +90,7 @@ The list is visible only to people who may publish. A website gets the codes of 
 
 **How a player is known.** The Redeem script reads the ID from the `player` item that the website keeps in the browser, or from the ID that the website shows. It reads nothing else from that item: no name, no email and no sign-in. It asks again when the player signs in or out.
 
-**What this can't prevent.** A browser can claim any player ID. So an answer holds only the bonus itself, one network address may name 10,000 IDs in an hour. That leaves room for the players of a mobile network who share an address, and only slows down somebody who goes through the IDs of others. What really protects a bonus is that the betting website accepts each code once. A report about a code counts only for a code that it spells out, so nobody can remove the codes of others without knowing them.
+**What this can't prevent.** A browser can claim any player ID. So an answer holds only the bonus itself, one network address may name 20,000 IDs in an hour. That leaves room for the players of a mobile network who share an address, and only slows down somebody who goes through the IDs of others. What really protects a bonus is that the betting website accepts each code once. A report about a code counts only for a code that it spells out, so nobody can remove the codes of others without knowing them.
 
 ## A redeemed code goes away
 

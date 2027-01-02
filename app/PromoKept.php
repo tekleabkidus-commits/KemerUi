@@ -36,9 +36,9 @@ final class PromoKept
      * way, and very many players of a mobile network share an address, so the
      * first is no smaller than the second. No number here can be over 65535.
      */
-    public static int $phone = 10000;
+    public static int $phone = 20000;
 
-    public static int $address = 10000;
+    public static int $address = 20000;
 
     /** Counts from one network address in an hour. */
     public const COUNTS = 60000;

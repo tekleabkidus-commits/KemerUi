@@ -199,7 +199,7 @@ class PromoPersonalTest extends BrandCase
     private function limits(): void
     {
         [PromoKept::$phone, PromoKept::$address] = [60, 300];
-        $this->beforeApplicationDestroyed(fn () => [PromoKept::$phone, PromoKept::$address] = [10000, 10000]);
+        $this->beforeApplicationDestroyed(fn () => [PromoKept::$phone, PromoKept::$address] = [20000, 20000]);
     }
 
     public function test_very_many_players_can_share_an_address_and_a_kind_of_phone(): void
