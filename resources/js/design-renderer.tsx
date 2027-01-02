@@ -854,6 +854,9 @@ export function PromotionDesign({
   const unit = item.highlight_unit != null ? l(item.highlight_unit) : p?.unit;
   const prefix =
     item.highlight_prefix != null ? l(item.highlight_prefix) : p?.prefix;
+  // The ready description of a bonus, as long as the card still is that bonus.
+  const line =
+    summary || (item.summary == null && p && title === p.title && value === p.value && p.support);
   return (
     <DesignFrame
       family="promotion_collection"
@@ -955,7 +958,7 @@ export function PromotionDesign({
         <div className="kd-promo-copy">
           {pocket && p?.kicker && <span className="kd-promo-kicker" {...fonts.subtitle}>{p.kicker}</span>}
           <h3 {...(!action ? fonts.title : undefined)}>{action || title}</h3>
-          {summary && <p {...fonts.body}>{summary}</p>}
+          {line && <p {...fonts.body} lang={/[\u1200-\u137f]/.test(line) ? "am" : undefined}>{line}</p>}
           {expiry}
         </div>
       </article>

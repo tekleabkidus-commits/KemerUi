@@ -161,5 +161,25 @@
     "name": "Fortune Coins 2",
     "src": "/design-presets/fast-games/fortune-coins-2.webp",
     "still": "/design-presets/fast-games/fortune-coins-2-still.webp"
+  },
+  "menu_sport": {
+    "name": "Sport",
+    "src": "/design-presets/quick-menu/sport.svg",
+    "plain": true
+  },
+  "menu_live": {
+    "name": "Live sport",
+    "src": "/design-presets/quick-menu/live.svg",
+    "plain": true
+  },
+  "menu_games": {
+    "name": "Games",
+    "src": "/design-presets/quick-menu/games.svg",
+    "plain": true
+  },
+  "menu_deposit": {
+    "name": "Deposit",
+    "src": "/design-presets/quick-menu/deposit.svg",
+    "plain": true
   }
 }

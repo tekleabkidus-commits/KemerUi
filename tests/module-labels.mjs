@@ -67,7 +67,7 @@ test("editorial ordering puts the seven edited families first without modifying 
         const source = before.find((family) => family.id === choice.id);
         assert.deepEqual({ ...choice, name: source.name }, source);
     }
-    assert.equal(choices.flatMap((family) => family.variants).length, 86);
+    assert.equal(choices.flatMap((family) => family.variants).length, 87);
 });
 
 test("new module names preserve old names and useful search terms", () => {

@@ -2269,6 +2269,15 @@ body {
             height: 292px;
         }
     }
+    .k-quick-menu-start {
+        max-width: 390px;
+    }
+    .k-quick-menu {
+        margin: 14px 0;
+        overflow: hidden;
+        background: #f1f1f1;
+        border-radius: 14px;
+    }
     .k-promo-frame.k-winners-frame {
         height: 156px;
     }

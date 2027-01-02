@@ -51,7 +51,7 @@ const records = modules.flatMap((module) =>
 
 test("every registered layout creates a populated, schema-valid draft", () => {
     assert.equal(modules.length, 28);
-    assert.equal(records.length, 86);
+    assert.equal(records.length, 87);
     for (const { module, variant, draft } of records) {
         assertDraft(draft, `${module.id} ${variant}`);
         assert.equal(draft.variant, variant);
@@ -145,7 +145,7 @@ test("all fourteen bonus samples are preserved", () => {
     assert.equal(items.filter((item) => item.title.en === "Big Odds").length, 2);
     assert.equal(items[0].highlight_value.en, "10%");
     assert.equal(items[1].highlight_value.en, "2M");
-    assert.equal(items[1].summary.en, "60 Million Birr monthly");
+    assert.equal(items[1].summary.en, "60 Million Birr in gifts every month.");
     assert.equal(items[6].highlight_value.en, "1000%");
     assert.equal(items[11].highlight_prefix.en, "UP TO");
     assert.equal(items[11].highlight_value.en, "1000");

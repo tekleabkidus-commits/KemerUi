@@ -47,7 +47,7 @@ class DesignOptionsTest extends TestCase
             $this->assertStringStartsWith('1. ', $module['name']);
             $this->assertDoesNotMatchRegularExpression('/^1\. 1\. /', $module['name']);
         }
-        $this->assertSame(86, array_sum(array_map(fn ($m) => count($m['variants']), $catalogue['modules'])));
+        $this->assertSame(87, array_sum(array_map(fn ($m) => count($m['variants']), $catalogue['modules'])));
     }
 
     public function test_all_modules_accept_bounded_typography_overrides_and_inherit_unset_values(): void

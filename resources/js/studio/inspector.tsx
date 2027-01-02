@@ -187,6 +187,13 @@ export function SectionSettings({
         // Settings of one card appear when that card is chosen, not as a second list of cards.
         if (cards.length > 1 && !found.chosenCard && ["design", "motion", "more"].includes(at))
             found.activeFields = found.activeFields.filter((field: Data) => field.key !== key);
+        // A slim bar has one look, and its icons move or stand still.
+        if (navigation && n.variant === "slim_bar")
+            found.activeFields = found.activeFields.filter((field: Data) =>
+                at === "motion"
+                    ? field.key === "animation_style"
+                    : !["design_preset", "image_treatment"].includes(field.key),
+            );
         return found;
     };
     // Only offer tabs that have something in them for this section.

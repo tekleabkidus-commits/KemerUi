@@ -18,6 +18,6 @@ class CatalogueTest extends TestCase
             $this->assertEquals($keys, array_unique($keys));
             $variants += count($keys);
         }
-        $this->assertSame(86, $variants);
+        $this->assertSame(87, $variants);
     }
 }

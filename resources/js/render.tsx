@@ -618,7 +618,9 @@ function Block({ n, ctx }: Data) {
         fonts[role] && value != null && value !== ""
             ? <span {...fonts[role]}>{value}</span>
             : value;
-    const custom = hasPresentation(key, c);
+    // A slim bar has one look: designs and motions of the other layouts don't count in it.
+    const slim = key === "icon_navigation" && v === "slim_bar";
+    const custom = !slim && hasPresentation(key, c);
     const combined = activeBanner(n);
     // A ready-made banner has its own colors until the section chooses one.
     const own = combined
@@ -944,7 +946,7 @@ function Block({ n, ctx }: Data) {
                 {a.icon.media ? (
                     image(a.icon.media)
                 ) : typeof preset === "object" ? (
-                    gamePicture(preset, circles, {})
+                    gamePicture(preset, circles, {}, preset.plain ? "plain-icon " + a.icon.key : undefined)
                 ) : (
                     preset
                 )}
@@ -1293,7 +1295,7 @@ function Block({ n, ctx }: Data) {
                                     <span aria-hidden="true">{icon(x)}</span>
                                     <span {...fonts.label}>{l(x.label)}</span>
                                     {l(x.badge) && <small {...fonts.badge}>{l(x.badge)}</small>}
-                                    {x.highlight && (
+                                    {x.highlight && !slim && (
                                         <strong
                                             aria-label={t(
                                                 "Featured",
@@ -2532,6 +2534,7 @@ function Block({ n, ctx }: Data) {
             data-stacking={r.stacking}
             data-custom-design={custom ? "true" : undefined}
             data-own={own}
+            data-menu-motion={slim && presentation(key, c).motion !== "none" ? "" : undefined}
             {...sizing.data}
             data-module-background={
                 !background
@@ -2567,6 +2570,9 @@ function Block({ n, ctx }: Data) {
                     ...style({ ...n.style, ...r }),
                     ...(own?.includes("accent")
                         ? { "--kb-accent-ink": contrastingInk(n.style.accent_color) }
+                        : {}),
+                    ...(slim && n.style?.accent_color
+                        ? { "--bar-on": contrastingInk(n.style.accent_color) }
                         : {}),
                     "--item-width": r.item_width
                         ? r.item_width + "px"

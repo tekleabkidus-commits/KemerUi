@@ -11,6 +11,7 @@ A promo code is entered once, with its amount, rule, design, start and end. From
 | A code is planned | Countdown to it. The code itself stays secret | Nothing |
 | A holiday | Its wish, with the countdown when a code is planned too | Nothing, or the wish when its holiday asks for one |
 | None of these | A feature of the website | Nothing |
+| The pop-up is off: Settings › Pop-up and countdown › The pop-up opens › Never | Everything as above | Announcements and holiday wishes only |
 | Promos are off | The wish of a holiday or a feature | Announcements only |
 | The features are off | The waiting message | Nothing |
 

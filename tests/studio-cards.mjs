@@ -107,6 +107,21 @@ await run("cards", async (passed, picture) => {
     assert.equal(await inspector.locator(".k-people").filter({ visible: true }).count(), 0);
     passed("other designs show no settings that do nothing for them");
 
+    // One press gives every card its ready line in the other language.
+    await inspector.locator(".k-cards select").selectOption("");
+    await tab(page, "Content");
+    await inspector.getByRole("button", { name: "Amharic", exact: true }).filter({ visible: true }).click();
+    await saved(page);
+    const lines = (await content()).items.map((c) => c.summary.en);
+    assert.equal(lines[3], "Our own words");
+    assert.ok(lines.every((line, i) => i === 3 || /[\u1200-\u137f]/.test(line)), `${lines}`);
+    await shown(changed.id).getByText("Our own words").waitFor({ state: "attached" });
+    await picture(page, "lines");
+    await inspector.getByRole("button", { name: "English", exact: true }).filter({ visible: true }).click();
+    await saved(page);
+    assert.ok((await content()).items.every((c) => !/[\u1200-\u137f]/.test(c.summary.en)));
+    passed("the short descriptions change their language together, own words stay");
+
     // The same on a phone.
     await edit("Partial Cash Out");
     await page.setViewportSize({ width: 390, height: 844 });

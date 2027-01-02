@@ -20,6 +20,8 @@ import {
     promotionPresets,
     sampleSnapshot,
     promotionItem,
+    readyLanguage,
+    readyLine,
 } from "../resources/js/starter-content.ts";
 
 const render = (draft, props = {}) =>
@@ -166,7 +168,7 @@ test("every standalone module can show the host through its background without c
             count++;
         }
     }
-    assert.equal(count, 86);
+    assert.equal(count, 87);
 });
 
 test("explicit navigation text color overrides automatic contrast", () => {
@@ -481,6 +483,33 @@ test("Pocket Tiles presents all fourteen original cards once with each independe
     }
 });
 
+test("every promotion card has one very short description, ready or written", () => {
+    const shown = (item, design = "blocks") => {
+        const draft = node("promotion_collection", "cards_grid", design, "none");
+        draft.content.items = [item];
+        return render(draft).match(/<div class="kd-promo-copy">.*?<\/article>/s)[0];
+    };
+    for (const preset of promotionPresets) {
+        const am = readyLine(preset.id, "am");
+        assert.match(am, /[\u1200-\u137f].*።$/, preset.id);
+        for (const line of [preset.support, am]) assert.ok(line.length > 10 && line.length <= 56, line);
+        // A card saved before the lines came, in every design.
+        const { summary, ...bare } = promotionItem(preset);
+        assert.equal(summary.en, preset.support);
+        assert.ok(shown(bare).includes(`>${preset.support}</p>`), preset.id);
+        assert.ok(shown(bare, "pocket").includes(`>${preset.support}</p>`), preset.id);
+        // Another bonus or another amount than ours: the line would not be true.
+        assert.ok(!shown({ ...bare, title: { en: "Our raffle" } }).includes("<p"));
+        assert.ok(!shown({ ...bare, highlight_value: { en: "7%" } }).includes("<p"));
+        assert.match(shown({ ...bare, summary: { en: "My words" } }), /<p>My words<\/p>|<p [^>]*>My words<\/p>/);
+        assert.ok(shown({ ...bare, summary: { en: am } }).includes('lang="am"'));
+        assert.equal(readyLanguage(bare), "en");
+        assert.equal(readyLanguage({ ...bare, summary: { en: am } }), "am");
+        assert.equal(readyLanguage({ ...bare, summary: { en: "My words" } }), undefined);
+    }
+    assert.equal(readyLanguage({ artwork_preset: "cashback", summary: { en: "Cashback 10%" } }), "en");
+});
+
 test("the color designs show a person of this bonus on a drawn wall, and every card can choose its own", () => {
     for (const design of colorDesigns) {
         const draft = node("promotion_collection", "cards_carousel", design, "float");
@@ -695,7 +724,7 @@ test("only the seven most used families are numbered", () => {
     assert.equal(modules.length, 28);
     assert.equal(
         modules.reduce((sum, m) => sum + m.variants.length, 0),
-        86,
+        87,
     );
     const edited = { M03: 1, M07: 2, M14: 3, M16: 4, M28: 5, M04: 6, M15: 7 };
     for (const family of modules) {
@@ -808,7 +837,7 @@ test("Every layout exposes its own text roles and applies validated type setting
             count++;
         }
     }
-    assert.equal(count, 86);
+    assert.equal(count, 87);
     assert.deepEqual(used, names);
 });
 

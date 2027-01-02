@@ -170,7 +170,15 @@ class PromoTest extends BrandCase
         $this->open('popup')->assertOk()->assertSee('FIRST1');
         $this->assertStringNotContainsString('SECOND2', $all = $answers());
         $this->assertStringNotContainsString($later['SECOND2'], $all);
-        $this->open('state')->assertJsonPath('code', 'FIRST1')->assertJsonPath('popups', [['id' => $later['FIRST1'], 'once' => true, 'page' => '/popup', 'codes' => [$later['FIRST1']]]]);
+        $this->open('state')->assertJsonPath('code', 'FIRST1')->assertJsonPath('popups', [['id' => $later['FIRST1'], 'once' => true, 'page' => '/popup', 'codes' => [$later['FIRST1']]]])->assertJsonMissingPath('quiet');
+
+        // The pop-up alone can be off. The widget keeps the live code.
+        $this->change(fn ($doc) => $doc->settings->popup = 'never')->assertOk();
+        $this->open('state')->assertJsonPath('popups', [])->assertJsonPath('quiet', true)->assertJsonPath('code', 'FIRST1');
+        $this->open('popup')->assertStatus(410);
+        $this->open('widget')->assertOk()->assertSee('FIRST1');
+        $this->change(fn ($doc) => $doc->settings->popup = 'new_code')->assertOk();
+        $this->open('popup')->assertOk()->assertSee('FIRST1');
 
         $this->travelTo('2027-02-01T11:59:59Z');
         $this->open('view')->assertJsonPath('view.code', 'FIRST1');

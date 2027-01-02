@@ -4,13 +4,13 @@
 
 In Kemer Studio, open a page and use the module library in the editor. Each module has an illustrated thumbnail. Choose a thumbnail to open a working preview, select its layout, and choose a design and animation where available. The preview supports phone, tablet and desktop widths. **Add this module** inserts editable example copy and artwork with fresh identifiers.
 
-All 28 module families and 86 existing layouts are retained. Search accepts module names, IDs, layout names, new design names, animation names, and the original promotion references D04, D06, D08 and D09. The Module gallery also exposes the new designs.
+All 28 module families and 86 original layouts are retained. A later layout, **Slim bar**, makes 87. Search accepts module names, IDs, layout names, new design names, animation names, and the original promotion references D04, D06, D08 and D09. The Module gallery also exposes the new designs.
 
 The samples are editorial starting points. Configure destinations, uploaded media and provider resources required by a module before publishing. Sample data in picker previews does not create a provider connection or write synthetic records to a brand. Existing saved pages are not rewritten.
 
 ## Numbered customization groups
 
-All 28 original module family display names now begin with **1.** (for example, **1. Hero banner** and **1. Support/contact panel**). The prefix is used by the module picker, gallery, editor labels and module selectors. Stable module IDs, type keys and the 86 layout keys are unchanged. User-created resource names and page titles are not rewritten.
+All 28 original module family display names now begin with **1.** (for example, **1. Hero banner** and **1. Support/contact panel**). The prefix is used by the module picker, gallery, editor labels and module selectors. Stable module IDs, type keys and the 86 original layout keys are unchanged. User-created resource names and page titles are not rewritten.
 
 These are presentation presets within existing modules. They do not replace the existing module IDs and layout keys. There are 34 unique design presets and five independent animation choices in each of six groups. The Social Banners collection is also available to M15 Support/contact panel, reusing the same approved five designs and animations.
 
@@ -43,7 +43,15 @@ The ready-made versions of Payment, Countdown, Social and Floating Sticky Banner
 
 The two columns are independent choices; an animation can be used with any design in this group.
 
-**The games of every new section.** A new games row and a new games showcase start with the same fifteen games, with the same pictures and names: Sport, Live Sport, Aviator, Fast Keno, JetX, Chicken Road, Zeppelin, Maestro, 777 Coins, Bingo Star, Multi Hot 5, Egyptian Legends, Habesha Fortune 5, 3 Roaring Bells and Fruity Wilds. They are the first fifteen games in `contracts/bundled_icons.json`, so changing that order changes the start of every new section. Sections that were saved before keep their own cards. In a circle, a game whose name would be cut off uses its `round` picture. In the showcase each game has a **Game picture** in the Image tab, and an uploaded image takes its place.
+**The games of every new section.** A new games row and a new games showcase start with the same fifteen games, with the same pictures and names: Sport, Live Sport, Aviator, Fast Keno, JetX, Chicken Road, Zeppelin, Maestro, 777 Coins, Bingo Star, Multi Hot 5, Egyptian Legends, Habesha Fortune 5, 3 Roaring Bells and Fruity Wilds. They are the first fifteen games in `contracts/bundled_icons.json`, so changing that order changes the start of every new section. Each of them has its `link` there, a [short link](STUDIO_UI.md#links-that-follow-the-website) to its own page on the website, and a new section has these links from the start. Sections that were saved before keep their own cards. In a circle, a game whose name would be cut off uses its `round` picture. In the showcase each game has a **Game picture** in the Image tab, and an uploaded image takes its place.
+
+### The quick menu
+
+**Add section > Quick menu** adds one slim row of four buttons: Sport, Live sport, Games and Deposit. It is the layout **Slim bar** of the icon navigation, so its words, icons, links and sizes are edited like those of any section. It starts with English or Amharic words, and with or without animation (**Motion > Animation** changes that later). With animation every drawing has a movement of its own, one after the other, and a phone that asks for less motion keeps only the ring around the live sign.
+
+The links are short, such as `/en/sport/live`, so they follow the domain of the player. They were seen on KemerBet: for another website check them, above all the one of Deposit, which is the number of a page there.
+
+One button stands out. Turn **Highlight** on or off for a button under **More**. The accent color fills it, in Kemer green until one is chosen, and its letters turn black or white. With more buttons than fit, the row can be swiped. The drawings are four files of at most 3 KB in `public/design-presets/quick-menu`, and can be chosen as icons in the other layouts too. `resources/js/quick-menu.ts` holds the words and links, `resources/js/quick-menu.css` the look, and `tests/quick-menu.mjs` and `tests/quick-menu-browser.mjs` check them.
 
 ### 2. Payment Banners
 
@@ -114,6 +122,8 @@ The two columns are independent choices; an animation can be used with any desig
 The five approved promotion designs are numbered 1–5, with D04/D06/D08/D09/D10 retained for identification. Pocket Tiles adds the compact tile layout with a rounded artwork window. Stacked Depth and Panorama Rail remain options 3 and 4. Paper Cut-out, option 6, has a lower card on which the person stands taller than the card, with the white edge of cut paper. It uses the cut-out pictures in `public/design-presets/cutouts`, which exist for the three ready pictures with a person (10% Cashback, 2 Goals Ahead and Live Cash Out). Other ready pictures are shown whole on the lower card, and an uploaded picture stays inside it. The small label is left out on a person when it only repeats the large one. Every design works with all five animations and all 14 promotion samples; design and motion can also be chosen independently for each card.
 
 Sunburst, Color Blocks and Night Lights, options 7 to 9, are the **color cards**: a drawn background in bright colors, a person with the white paper edge who stands taller than the card, and a small box in which the bonus is played before its words appear. Each sample artwork brings its own colors, person and animation. With one of these designs a card has three more settings: **Person** in the Image tab (the six pictures made for that bonus come first, 60 in all, or no person), **Animation in the box** in the Motion tab (15, or words only), and, where the animation shows one, its word (WIN, LIVE or HALF) in the Content tab. The numbers in the animations are samples. `contracts/promo_cards.json` holds the choices, `resources/js/promo-cards.ts` the backgrounds, and `resources/js/promo-scenes.ts` the animations, which are drawn in code. The pictures are in `public/design-presets/people`, about 11 KB each as AVIF, with three pixels for each pixel of the card for sharp phones (the small one, for plain computer screens and for saving data, has one and a half), and 19 KB as WebP for the oldest phones. A picture is fetched when its card comes near, the animations when the first card comes into view, and a card out of view rests. For visitors who asked for less motion the words stand still. An uploaded picture takes the place of the background and the person. `tests/promo-cards.mjs` and `tests/studio-cards.mjs` check all this.
+
+Every sample card has a **very short description** under its name. A card without a Summary shows the ready English line of its bonus (`support` in `contracts/promotion_presets.json`) as long as its title and its large value are still those of the sample, so that the line stays true. **Short descriptions on all cards** in the Content tab (Editing: Whole section) changes all ready lines to English or Amharic (`contracts/promotion_lines.json`) with one press; words that somebody wrote stay.
 
 ## Module and card settings
 
@@ -194,7 +204,7 @@ The two Big Odds entries remain separate, matching the requested list. Sample ar
 | --- | --- | --- |
 | M01 | 1. Hero banner | Image Overlay; Image Left; Image Right; Image Only; Text Only |
 | M02 | 1. Banner slider | Full Bleed; Rounded; Split |
-| M03 | 1. Product and icon navigation | Rail; Grid; Pill |
+| M03 | 1. Product and icon navigation | Rail; Grid; Pill; Slim bar |
 | M04 | 1. Promotion collection | Cards Grid; Cards Carousel; Compact List |
 | M05 | 1. Tournament showcase | Prize Hero; Compact Card; Tier List |
 | M06 | 1. Game or provider showcase | Art Grid; Horizontal Rail; Provider Logos |

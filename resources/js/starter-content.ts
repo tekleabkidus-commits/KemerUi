@@ -27,7 +27,8 @@ import m26 from "../../contracts/examples/modules/M26_form.json";
 import m27 from "../../contracts/examples/modules/M27_popup.json";
 import m28 from "../../contracts/examples/modules/M28_sticky_actions.json";
 import presetData from "../../contracts/promotion_presets.json";
-import { defaultGames } from "./bundled-icons";
+import lineData from "../../contracts/promotion_lines.json";
+import { defaultGames, menuIcons } from "./bundled-icons";
 import catalogue from "../../contracts/module_catalogue.json";
 import { designGroup as lean } from "./design-options";
 export { designGroups, designFamilies, moduleAnimations } from "./design-options";
@@ -73,6 +74,17 @@ export function promotionItem(preset: Data) {
         ...(preset.prefix ? { highlight_prefix: localized(preset.prefix) } : {}),
         action: UNLINKED,
     };
+}
+
+const lines: Data = lineData;
+/** The ready short description of a bonus. */
+export const readyLine = (id: string, lang: "en" | "am" = "en"): string =>
+    lang === "am" ? lines.am[id] || "" : promotionPresets.find((p) => p.id === id)?.support || "";
+/** True for no description and for one of ours: nobody wrote it for this card. */
+export function readyLanguage(item: Data): "en" | "am" | undefined {
+    const text = item.summary?.en, id = item.artwork_preset;
+    if (!text || text === readyLine(id) || text === lines.before[id]) return "en";
+    return text === readyLine(id, "am") ? "am" : undefined;
 }
 
 /** Each new module receives independent content and fresh nested identifiers. */
@@ -121,9 +133,10 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
-            c.items = defaultGames.map(({ name, key }) => ({
+            c.items = (n.variant === "slim_bar" ? menuIcons : defaultGames).map(({ name, key }, i) => ({
                 ...item(localized(name), key),
-                highlight: false,
+                // The first button of a slim bar stands out.
+                highlight: n.variant === "slim_bar" && !i,
             }));
             break;
         case "promotion_collection":
