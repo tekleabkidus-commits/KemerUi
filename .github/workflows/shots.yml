@@ -18,7 +18,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
       with:
-        ref: 5e4196c95ee3cf272c6cf08e49774db42fb9f518
+        ref: b92ea8c628a12b988493d207bc9c232c7aa55b28
     - uses: shivammathur/setup-php@v2
       with:
         php-version: '8.4'
