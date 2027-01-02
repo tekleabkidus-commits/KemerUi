@@ -75,6 +75,20 @@ export function promotionItem(preset: Data) {
     };
 }
 
+/** The cards of a new games section, and the link that opens each game. */
+function games(card: (game: (typeof defaultGames)[number]) => Data) {
+    const actions: Data[] = [];
+    const items = defaultGames.map((game) => {
+        const made = { id: crypto.randomUUID(), ...card(game), action: UNLINKED };
+        if (!game.link) return made;
+        const action = { id: crypto.randomUUID(), type: "open_url", label: localized(game.name),
+            payload: { url: game.link }, target: "new_tab" };
+        actions.push(action);
+        return { ...made, action: action.id };
+    });
+    return { items, actions };
+}
+
 /** Each new module receives independent content and fresh nested identifiers. */
 export function seedNode(base: Data, now = Date.now()): Data {
     const source = examples.find((example) => example.type_key === base.type_key);
@@ -121,10 +135,11 @@ export function seedNode(base: Data, now = Date.now()): Data {
                 body: localized("Explore the latest highlights."), buttons: [] }));
             break;
         case "icon_navigation":
-            c.items = defaultGames.map(({ name, key }) => ({
-                ...item(localized(name), key),
+            ({ items: c.items, actions: n.actions } = games(({ name, key }) => ({
+                label: localized(name),
+                icon: { source: "bundled", key },
                 highlight: false,
-            }));
+            })));
             break;
         case "promotion_collection":
             c.heading = localized("Promotions");
@@ -139,7 +154,10 @@ export function seedNode(base: Data, now = Date.now()): Data {
             break;
         case "game_showcase":
             c.heading = localized("Explore the games");
-            c.items = defaultGames.map(({ name, key }) => ({ id: crypto.randomUUID(), title: localized(name), game_picture: key, action: UNLINKED }));
+            ({ items: c.items, actions: n.actions } = games(({ name, key }) => ({
+                title: localized(name),
+                game_picture: key,
+            })));
             break;
         case "payment_actions":
             c.heading = localized("Your balance. Your control.");
