@@ -151,7 +151,8 @@
     border-radius: 50%;
 }
 .cms .icon_navigation.tickets .tile a > small {
-    flex: none;
+    position: absolute;
+    inset: 5px 14px auto auto;
     max-width: 40%;
     padding: 2px 7px;
     overflow: hidden;
