@@ -65,6 +65,7 @@ number=20 bad=0
 for rate in "$@"; do
   # As after a deployment: nothing is kept yet when the visitors come.
   rm -rf storage/framework/cache/kept
+  sudo systemctl restart php8.4-fpm
   node "$here/load-home.mjs" "$data" "$rate" "$seconds" "$number" || bad=1
   number=$((number + 1))
 done
