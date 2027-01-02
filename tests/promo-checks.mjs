@@ -1109,6 +1109,7 @@ export async function checkDeposit({ browser, kemer, port, passed, picture }) {
     // A personal code, in the pop-up: it comes back with the message, and opens at the next visit.
     Object.assign(options, { popup: kemer.popup, script: "", above: 0, cashier: "ዲፖዚት" });
     options.form.answers = { "OWN-DEP": first("2000"), "DEP-ALL": first("500") };
+    await kemer.rules({ popup: "every_visit" });
     await kemer.personal([["10000013", "OWN-DEP", 750, "vip"]]);
     const visit = async () => {
         await page.goto(site);
