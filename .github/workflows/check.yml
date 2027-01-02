@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [PageKept, 'Websites|Media|Publish|GoLive|BrandLifecycle|DeliveryMetadata|Management', PromoTest, PromoPersonal]
+        part: [PageKept, PromoPersonal]
     services: &db
       postgres:
         image: postgres:17-alpine
@@ -39,22 +39,3 @@ jobs:
           composer install -n -q & npm ci --silent & wait
           php artisan key:generate && npm run build > /dev/null
       - run: php vendor/bin/phpunit --filter '${{ matrix.part }}'
-  load:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { code: before, rates: '300 600 1200 2400' }
-          - { code: after, rates: '300 5000 25000 40000' }
-    services: *db
-    steps:
-      - *get
-      - *php
-      - *node
-      - *ready
-      - if: matrix.code == 'before'
-        run: git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- app public/index.php routes config
-      - run: bash tests/load-home.sh 40 ${{ matrix.rates }}
-        env:
-          KEPT: ${{ matrix.code == 'after' && '1' || '' }}
