@@ -220,7 +220,7 @@ function draw() {
     });
     const before = past.map((one) =>
         one.kind === "own"
-            ? ownWidget(one, { now: now(), show_end: false, result: one.result }, false)
+            ? ownWidget(one, { now: now(), show_end: false, had: true }, false)
             : widget(one, show()),
     );
     if (soon) before.unshift(widget(state.idle as View, show()));

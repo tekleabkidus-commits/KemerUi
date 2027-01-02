@@ -114,6 +114,8 @@ export interface Show {
     now: number;
     show_end: boolean;
     result?: Result;
+    /** The player redeemed it before this visit. */
+    had?: boolean;
     /** With the result `deposit`: the sum that the website wants, or 0, and whether a button can lead to its deposit page. */
     deposit?: { amount: number; go: boolean };
     /** The website's own words, when it gave any. */
@@ -258,8 +260,8 @@ function claim(view: Extract<View, { kind: "live" }>, show: Show, code: string):
 }
 
 /** In place of the button: the code is over, or this player has had it. Nothing here can be pressed. */
-export function closedBox(view: View): string {
-    const all = view.kind === "over" ? money(view.taken) : "";
+export function closedBox(view: { kind: string; taken?: number | null }): string {
+    const all = view.kind === "over" ? money(view.taken ?? null) : "";
     return `<div class="acts"><p class="shut">${say(view.kind === "over" ? "over" : "had")}${all ? `<small>${say("over_all").replace("{count}", all)}</small>` : ""}</p></div>`;
 }
 
