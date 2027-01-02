@@ -235,7 +235,11 @@ class PromoTest extends BrandCase
             return $this->putJson($this->url.'/promo/codes/'.$row['id'], $more + ['enabled' => $on] + $row, ['If-Match' => $row['etag']])->assertOk();
         };
         $flip('LATER1', false);
+        // Cancelled, it is gone at once. Used up, the widget says so.
         $flip('LIVE1', false);
+        $this->open('view')->assertJsonPath('views', [])->assertJsonPath('over', []);
+        $flip('LIVE1', true);
+        $flip('LIVE1', false, ['used_up' => true]);
         $this->open('view')->assertJsonPath('views', [])->assertJsonCount(1, 'over')->assertJsonPath('over.0.code', 'LIVE1')->assertJsonPath('changes_at', '2027-02-02T10:00:00Z');
         $flip('LIVE1', true);
         $this->open('view')->assertJsonPath('over', [])->assertJsonPath('view.code', 'LIVE1');
@@ -247,7 +251,7 @@ class PromoTest extends BrandCase
         $this->open('view')->assertJsonPath('over.0.taken', 20000);
         $flip('LIVE1', true);
         $flip('LIVE1', false);
-        $this->open('view')->assertJsonPath('over.0.taken', null);
+        $this->open('view')->assertJsonPath('over', []);
     }
 
     public function test_a_code_ends_when_it_is_refused_for_many_different_players_in_a_row(): void
@@ -484,7 +488,7 @@ class PromoTest extends BrandCase
             $doc->notices[] = (object) (['id' => 'later', 'name' => 'Later', 'from' => '2027-02-02', 'to' => '2027-02-03', 'has_button' => false] + (array) $doc->notices[0]);
         })->assertOk();
         $this->open('state')->assertJsonCount(2, 'popups')->assertJsonPath('popups.0.info', 'support')->assertJsonPath('popups.1.page', '/popup')->assertJsonCount(2, 'popups.1.codes')
-            ->assertJsonPath('code', 'NOW1')->assertJsonPath('codes', ['NOW1', 'NOW2']);
+            ->assertJsonPath('code', 'NOW2')->assertJsonPath('codes', ['NOW2', 'NOW1']);
         $data = function (string $page) {
             preg_match('~<script type="application/json" id="data">(.*?)</script>~s', $this->open($page)->assertOk()->getContent(), $found);
 
@@ -492,7 +496,7 @@ class PromoTest extends BrandCase
         };
         $both = $data('popup?info=support,later,nothing');
         $this->assertSame(['support'], array_column($both->infos, 'name'));
-        $this->assertSame(['NOW1', 'NOW2'], array_column($both->views, 'code'));
+        $this->assertSame(['NOW2', 'NOW1'], array_column($both->views, 'code'));
         $this->assertSame([], $data('widget?info=support')->infos);
         $this->assertSame([], $data('popup')->infos);
         $this->open('notice?info=later')->assertStatus(410);

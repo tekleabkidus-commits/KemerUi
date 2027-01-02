@@ -217,7 +217,7 @@ final class PromoDelivery
         [$state, $live] = self::now($id, $doc);
         $saved = PromoPersonal::of($id);
         // Most players have nothing of their own here. They all get this one answer, without the database.
-        PromoKept::players($r, $id, $brand->origins, fn () => self::guard(response()->json($state + ['mine' => [], 'done' => [], 'refused' => [], 'had' => [], 'past' => []]))->header('Vary', 'Origin'),
+        PromoKept::players($r, $id, $brand->origins, fn () => self::guard(response()->json($state + ['mine' => [], 'done' => [], 'had' => [], 'past' => [], 'refused' => []]))->header('Vary', 'Origin'),
             fn () => self::known($id, $saved, array_column($live, 'id')));
         $words = PromoPersonal::words($saved);
         $iso = fn ($value) => CarbonImmutable::parse($value)->utc()->format('Y-m-d\TH:i:s\Z');
@@ -507,7 +507,9 @@ final class PromoDelivery
         if ($kind !== 'widget') {
             // A pop-up never shows a code that is over. How often it opens for one player, the frame knows: the website's script can be an old one.
             $state['over'] = [];
-            $state['views'] = $never ? [] : $state['views'];
+            if ($never) {
+                $state = ['view' => $state['idle'], 'views' => []] + $state;
+            }
             $state['opens'] = ['never' => $never] + match ($doc->settings->popup) {
                 'times' => ['times' => $doc->settings->popup_times, 'hours' => $doc->settings->popup_hours],
                 'new_code' => ['times' => 1, 'hours' => null],

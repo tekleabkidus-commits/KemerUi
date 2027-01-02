@@ -13,6 +13,7 @@ import {
 import {
     browser,
     button,
+    dialog,
     fixture,
     origin,
     place,
@@ -135,13 +136,20 @@ await run("promo-site", async (passed, picture) => {
     kemer.more = (text) => add([[text, Date.now() - 60000, Date.now() + HOUR]]);
     /** Settings of the pop-up and the widget, without another code. */
     kemer.rules = (next) => change((doc) => Object.assign(doc.settings, next));
-    /** Switch a live code off: it is over. */
+    /** Switch a live code off, as a person does, and say that it is finished. */
     kemer.stop = async (text) => {
-        const { codes } = await promo();
-        const code = codes.find((one) => one.code === text);
-        const path = api + "promo/codes/" + code.id;
-        const result = await request(page, path, "PUT", { ...code, enabled: false, used_up: true }, code.etag);
-        assert.equal(result.status, 200, JSON.stringify(result.data));
+        await page.reload();
+        await place(page, "Promo codes");
+        await page.getByLabel("Show " + text).click();
+        await dialog(page)
+            .getByText("Hide " + text + " from the site?")
+            .waitFor();
+        await picture(page, "stop");
+        await button(dialog(page), "Yes, hide it").waitFor();
+        await button(dialog(page), "No, show it as finished").click();
+        await dialog(page).waitFor({ state: "detached" });
+        const code = (await promo()).codes.find((one) => one.code === text);
+        assert.deepEqual([code.enabled, code.used_up], [false, true]);
     };
     kemer.notice = (url) =>
         change((doc) => {
@@ -193,6 +201,8 @@ await run("promo-site", async (passed, picture) => {
         return () => request(page, item, "DELETE");
     };
     const checks = { browser, kemer, passed, picture };
+    // What is over or redeemed has checks of its own. The others begin without it.
+    await kemer.rules({ finished_hours: 0, redeemed_hours: 0 });
     await checkWidget({ ...checks, port: 8591 });
     await checkPopup({ ...checks, port: 8592 });
     await checkRedeem({ ...checks, port: 8593 });
