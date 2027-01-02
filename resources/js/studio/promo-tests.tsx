@@ -35,12 +35,24 @@ const IdField = ({ value, set }: { value: string; set: (value: string) => void }
 );
 
 /** Try one code or one announcement on the real website, before everybody sees it. */
-export function TestButton({ item, name, promo }: { item: string; name: string; promo: Tests }) {
-    const { base } = useStudio();
+export function TestButton({
+    item,
+    name,
+    promo,
+    everybody,
+}: {
+    item: string;
+    name: string;
+    promo: Tests;
+    /** A code that is on. All players see it `now`, or at its time. */
+    everybody?: "now" | "later";
+}) {
+    const studio = useStudio();
+    const { base } = studio;
     const { busy, error, run } = useAction();
     const [asking, ask] = useState(false);
     const [ids, setIds] = useState("");
-    const on = testing(promo.tests, item);
+    const on = !everybody && testing(promo.tests, item);
     const start = () =>
         run(async () => {
             if (asking) await api(base + "promo/testers", "PUT", { players: idsOf(ids) });
@@ -50,6 +62,23 @@ export function TestButton({ item, name, promo }: { item: string; name: string; 
             );
             ask(false);
         });
+    /** A code that is on goes off for everybody first. */
+    const press = async () => {
+        if (
+            everybody &&
+            !(await studio.ask({
+                title: `Show ${name} only to test players?`,
+                text:
+                    everybody === "now"
+                        ? "All players see it now. It goes off for them at once, and only your test players see it for an hour."
+                        : "It is planned for all players. It goes off for them, and only your test players see it for an hour. Switch it on again after the test.",
+                action: "Only test players",
+            }))
+        )
+            return;
+        if (promo.testers.length) await start();
+        else ask(true);
+    };
     const stop = () =>
         run(async () =>
             promo.took(
@@ -63,7 +92,7 @@ export function TestButton({ item, name, promo }: { item: string; name: string; 
                 icon={FlaskConical}
                 busy={busy && !asking}
                 aria-label={(on ? "Stop the test of " : "Test ") + name}
-                onClick={() => (on ? void stop() : promo.testers.length ? void start() : ask(true))}
+                onClick={() => void (on ? stop() : press())}
             >
                 {on ? "Stop test" : "Test"}
             </Button>
@@ -101,9 +130,26 @@ export function TestButton({ item, name, promo }: { item: string; name: string; 
 }
 
 /** How a test is going. Nothing shows when there is none. */
-export function TestNote({ item, promo, code }: { item: string; promo: Tests; code?: boolean }) {
+export function TestNote({
+    item,
+    promo,
+    code,
+    everybody,
+}: {
+    item: string;
+    promo: Tests;
+    code?: boolean;
+    /** It is on, so a line about test players only would be wrong. */
+    everybody?: boolean;
+}) {
     const test = promo.tests[item];
     if (!test) return null;
+    if (everybody)
+        return testing(promo.tests, item) ? (
+            <small className="k-test">
+                All players see this {code ? "code" : "announcement"}, not only your test players.
+            </small>
+        ) : null;
     const at = test.answered_at && clock(Date.parse(test.answered_at));
     if (testing(promo.tests, item))
         return (

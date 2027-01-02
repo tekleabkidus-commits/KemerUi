@@ -547,6 +547,29 @@ await run("promo", async (passed, picture) => {
         .getByText(/only your test player sees it, until/)
         .waitFor();
     await picture(page, "test-row");
+    // The switch shows it to everybody, so it asks first, and then it is no test any more.
+    const testLine = row("TRY10").getByText(/only your test player sees it/);
+    const isOn = async () => (await promo()).codes.find((item) => item.code === "TRY10").enabled;
+    await page.getByLabel("Show TRY10").click();
+    await dialog(page)
+        .getByText(/All players will see this code .* The test ends\./)
+        .waitFor();
+    await picture(page, "test-switch");
+    await button(dialog(page), "Cancel").click();
+    await dialog(page).waitFor({ state: "detached" });
+    await testLine.waitFor();
+    assert.equal(await isOn(), false, "a slip shows a test to everybody");
+    await page.getByLabel("Show TRY10").click();
+    await button(dialog(page), "Show to all players").click();
+    await testLine.waitFor({ state: "detached" });
+    assert.equal(await isOn(), true);
+    assert.deepEqual(Object.keys((await promo()).tests), []);
+    // And back: a test takes it off for everybody.
+    await button(page, "Test TRY10").click();
+    await dialog(page).getByText("Show TRY10 only to test players?").waitFor();
+    await button(dialog(page), "Only test players").click();
+    await testLine.waitFor();
+    assert.equal(await isOn(), false);
     const tried = (await promo()).codes.find((item) => item.code === "TRY10");
     assert.equal(tried.enabled, false);
     const embed = "/embed/promo/" + fixture.brand + "/";

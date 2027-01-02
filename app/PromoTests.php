@@ -10,8 +10,9 @@ use Illuminate\Support\Str;
 /**
  * A try of one code or one announcement on the real website, before everybody
  * sees it. For an hour it shows only to the players whose IDs are saved here,
- * whatever its schedule says. A test is never needed, it doesn't count in the
- * results, and it changes nothing for other players.
+ * whatever its schedule says. A test is never needed, and it doesn't count in
+ * the results. A code is either a test or on for everybody, never both: a test
+ * takes it off for everybody, and switching it on ends the test.
  */
 final class PromoTests
 {
@@ -52,6 +53,11 @@ final class PromoTests
             if (Str::isUuid($item)) {
                 $code = DB::table('promo_codes')->whereBrand($brand)->whereId($item)->first() ?? abort(404);
                 abort_if(now()->gte($code->ends_at), 409, 'This code has ended. Add a new one.');
+                if ($code->enabled) {
+                    DB::table('promo_codes')->whereId($item)->update(['enabled' => false, 'finished_at' => null, 'refused' => null, 'used_up' => false, 'version' => $code->version + 1]);
+                    DB::table('promo_refused')->whereCode($item)->delete();
+                    Scope::audit($brand, 'promo.code_changed', $item, $code->version + 1);
+                }
             } else {
                 $notice = array_column(Promo::of($brand)->document->notices, null, 'id')[$item] ?? abort(404, 'Save the announcement first.');
                 Promo::complete($notice);

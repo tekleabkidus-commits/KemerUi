@@ -348,7 +348,11 @@ export function Notices({
                                     >
                                         Players see it
                                     </Toggle>
-                                    <TestNote item={item.id} promo={promo} />
+                                    <TestNote
+                                        item={item.id}
+                                        promo={promo}
+                                        everybody={stored?.enabled}
+                                    />
                                 </div>
                                 <div className="k-item-actions">
                                     <Button

@@ -460,6 +460,32 @@ class PromoPersonalTest extends BrandCase
         $this->player('10000001')->assertJsonPath('views', []);
     }
 
+    public function test_a_code_is_a_test_or_on_for_everybody_and_never_both(): void
+    {
+        $this->putJson($this->url.'/promo/testers', ['players' => ['10000001']])->assertOk();
+        // Added as a test, and then the switch.
+        $this->postJson($this->url.'/promo/codes', ['design' => 'cash', 'amount' => 10, 'enabled' => false, 'codes' => [['code' => 'TRY1', 'starts_at' => '2027-02-01T09:00:00Z', 'ends_at' => '2027-02-01T12:00:00Z']]])->assertOk();
+        $id = $this->one('TRY1')->id;
+        $this->postJson($this->url.'/promo/tests/'.$id)->assertOk()->assertJsonPath("tests.$id.result", null);
+        $shows = fn () => str_contains($this->get('/embed/promo/'.$this->brand.'/view')->assertOk()->getContent(), 'TRY1');
+        $put = function (array $more) use ($id) {
+            $row = (array) $this->one('TRY1');
+
+            return $this->putJson($this->url.'/promo/codes/'.$id, $more + $row, ['If-Match' => $row['etag']])->assertOk();
+        };
+        // A change of the amount leaves it a test.
+        $put(['amount' => 20])->assertJsonPath("tests.$id.result", null);
+        $this->assertFalse($shows());
+        $put(['enabled' => true])->assertJsonMissingPath("tests.$id");
+        $this->assertTrue($shows());
+        $this->player('10000001')->assertJsonMissingPath('tests')->assertJsonPath('views.0.code', 'TRY1');
+        // Test on a code that is on: gone for everybody, without a finished card, and there for the test player.
+        $this->postJson($this->url.'/promo/tests/'.$id)->assertOk()->assertJsonPath("tests.$id.result", null)->assertJsonPath('codes.0.enabled', false)->assertJsonPath('codes.0.finished_at', null);
+        $this->assertFalse($shows());
+        $this->player('10000001')->assertJsonPath('tests', ['TRY1']);
+        $this->player('10000002')->assertJsonPath('views', [])->assertJsonPath('over', []);
+    }
+
     public function test_an_announcement_can_be_a_test_that_nobody_can_guess(): void
     {
         $now = $this->getJson($this->url.'/promo');
