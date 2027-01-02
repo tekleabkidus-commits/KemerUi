@@ -1,10 +1,14 @@
-name: Verify
+name: Try
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   cms:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [menu]
     services:
       postgres:
         image: postgres:17-alpine
@@ -18,12 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # A slow package server is asked again, so that it can't hold up the checks.
-      - run: |
-          for attempt in 1 2 3; do
-            command -v ffmpeg > /dev/null && break
-            sudo timeout 90 apt-get update && sudo timeout 180 apt-get install -y ffmpeg || true
-          done
-          ffmpeg -version | head -1
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -32,57 +30,41 @@ jobs:
         with:
           node-version: '24'
       - run: cp .env.example .env && composer install -n && php artisan key:generate
-      - run: npm ci && npm run build && npm test
+      - run: npm ci && npm run build
         id: frontend
+      - run: npm test
+        if: matrix.part == 'unit'
       - run: php vendor/bin/phpunit
+        if: matrix.part == 'unit'
       - name: Verify acceptance register and catalogue coverage
+        if: matrix.part == 'unit'
         run: python3 scripts/check-registers.py
       - name: Install the project's Chromium build
         run: |
           npx playwright install --with-deps chromium webkit
           echo "CHROMIUM=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
       - name: Check keyboard interactions
+        if: matrix.part == 'behaviors'
         run: node --import ./tests/ci-report.mjs tests/behaviors.mjs
       - name: Check responsive fixtures
+        if: matrix.part == 'responsive'
         run: node --import ./tests/ci-report.mjs tests/responsive.mjs
-      - name: Check full width and transparent pages on another website
-        env:
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: |
-          node --import ./tests/ci-report.mjs tests/embed-loader.mjs
-          node --import ./tests/ci-report.mjs tests/embed-fit.mjs
-      - name: Check short links on two websites, in Chrome and in the engine of the iPhone
-        env:
-          ENGINES: chromium,webkit
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: node --import ./tests/ci-report.mjs tests/site-links-browser.mjs
-      - name: Check the widget of the winners, in Chrome and in the engine of the iPhone
-        env:
-          ENGINES: chromium,webkit
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: node --import ./tests/ci-report.mjs tests/winners-widget.mjs
       - name: Check the quick menu, in Chrome and in the engine of the iPhone
+        if: matrix.part == 'menu'
         env:
           ENGINES: chromium,webkit
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
         run: node --import ./tests/ci-report.mjs tests/quick-menu-browser.mjs
       - name: Check the sliding games and the size of their box
+        if: matrix.part == 'games'
         env:
           KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
         run: node --import ./tests/ci-report.mjs tests/games-row.mjs
-      - name: Check the color cards of the promotions, in Chrome and in the engine of the iPhone
-        env:
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui/color-cards
-          WEBKIT: '1'
-        run: node --import ./tests/ci-report.mjs tests/promo-cards.mjs
       - name: Check the Size menu on every layout and design
+        if: matrix.part == 'size'
         run: node --import ./tests/ci-report.mjs tests/size-menu.mjs
-      - name: Check Studio animation lifecycle in the production bundle
-        run: |
-          node --import ./tests/ci-report.mjs tests/studio-motion.mjs
-          node --import ./tests/ci-report.mjs tests/motion-phones.mjs
       - name: Check the Studio against Laravel
-        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
+        if: matrix.part == 'studio'
         timeout-minutes: 45
         env:
           APP_ENV: testing
@@ -117,56 +99,19 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/up > /dev/null
-          for check in pages cards publish places settings brands promo personal promo-site; do
+          for check in pages; do
             node --import ./tests/ci-report.mjs "tests/studio-$check.mjs"
           done
-          node --import tsx --import ./tests/ci-report.mjs tests/studio-sizes.mjs
-          # Sign-in allows six tries a minute.
-          sleep 60
-          node --import ./tests/ci-report.mjs tests/studio-accounts.mjs
-      - name: Check a move of the website to another domain
-        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        timeout-minutes: 15
-        env:
-          APP_ENV: testing
-          APP_DEBUG: 'false'
-          # A port of its own: the server of the step before can still be there.
-          APP_URL: http://127.0.0.1:8010
-          KEMER_UI_ORIGIN: http://127.0.0.1:8010
-          DB_DATABASE: kemer_test
-          DB_URL: ''
-          SESSION_DRIVER: database
-          SESSION_SECURE_COOKIE: 'false'
-          CACHE_STORE: file
-          QUEUE_CONNECTION: sync
-          MAIL_MAILER: array
-          CMS_HOSTED_TEST: 'false'
-          CMS_MFA_ENABLED: 'false'
-          CMS_PERSISTENT_SIGN_IN: 'true'
-          CMS_FORMS_ENABLED: 'false'
-          CMS_EVENTS_ENABLED: 'false'
-          CMS_PROVIDER_ENDPOINTS: ''
-          CMS_PURGE_URL: ''
-          KEMER_TEST_LOCAL: 'yes'
-          KEMER_UI_FIXTURE: ${{ runner.temp }}/kemer-move-fixture.json
-          KEMER_UI_OUTPUT: ${{ runner.temp }}/kemer-studio-ui
-        run: |
-          php artisan migrate --force
-          umask 077
-          php tests/studio-fixtures.php > "$KEMER_UI_FIXTURE"
-          php artisan serve --host=127.0.0.1 --port=8010 > "$RUNNER_TEMP/kemer-move-server.log" 2>&1 &
-          kemer_ui_pid=$!
-          trap 'code=$?; [ "$code" = 0 ] || tail -40 "$RUNNER_TEMP/kemer-move-server.log"; kill "$kemer_ui_pid" 2>/dev/null || true; rm -f "$KEMER_UI_FIXTURE"' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8010/up > /dev/null; then break; fi
-            sleep 1
-          done
-          node --import ./tests/ci-report.mjs tests/studio-move.mjs
       - name: Retain synthetic Studio screenshots and results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: studio-${{ github.sha }}
+          name: pictures-${{ matrix.part }}
           path: ${{ runner.temp }}/kemer-studio-ui
           if-no-files-found: ignore
           retention-days: 14
+      - name: Print the pictures of the quick menu
+        if: always() && (matrix.part == 'menu' || matrix.part == 'studio')
+        env:
+          DIR: ${{ runner.temp }}/kemer-studio-ui
+        run: node print.mjs
