@@ -131,7 +131,7 @@ await run("promo-site", async (passed, picture) => {
         await clear();
         await add([[text, Date.now() - 60000, Date.now() + HOUR]]);
     };
-    kemer.popup = (popup) => change((doc) => (doc.settings.popup = popup));
+    kemer.opens = (popup) => change((doc) => (doc.settings.popup = popup));
     kemer.notice = (url) =>
         change((doc) => {
             doc.notices = doc.notices.slice(0, 1);

@@ -359,7 +359,10 @@ final class PromoDelivery
         if ($live && ! $quiet) {
             // One pop-up for both. It opens again when a second code joins the first.
             $newest = array_reduce($live, fn ($a, $b) => $a && $a->starts_at >= $b->starts_at ? $a : $b);
-            $popups[] = ['id' => $newest->id, 'once' => $doc->settings->popup === 'new_code', 'page' => '/popup', 'codes' => array_column($live, 'id')];
+            // Three times a day: once in each eight hours. It has another name in each, which also the scripts that were pasted long ago understand.
+            $local = CarbonImmutable::now(self::ZONE);
+            $part = $doc->settings->popup === 'three_a_day' ? $local->format('-ymd').intdiv($local->hour, 8) : '';
+            $popups[] = ['id' => $newest->id.$part, 'once' => $doc->settings->popup !== 'every_visit', 'page' => '/popup', 'codes' => array_column($live, 'id')];
         }
         $redeem = $doc->redeem;
         $form = ['route' => $redeem->route, 'box' => $redeem->box, 'button' => $redeem->button, 'message' => $redeem->message, 'answers' => $redeem->answers, 'dialog' => $redeem->dialog];
