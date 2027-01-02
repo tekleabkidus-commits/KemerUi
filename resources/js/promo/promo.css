@@ -374,8 +374,10 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .bx .red{padding-inline:6px}
 .w-ticket.bx .wc{padding-right:104px}.w-ticket.bx .gx{right:10px;bottom:12px}
 /* the website wants a deposit first: the message and both buttons stay readable in less room */
-.bx .res.deposit i{display:none}.bx .res.deposit{padding:3px 8px;font-size:min(14px,3.700cqw)}.bx .acts:has([data-deposit])>*{font-size:min(15px,3.900cqw);padding-inline:4px}
-@container (max-width:345px){.bx :is(.wc,.yc):has(.deposit){padding-right:0}.w-ticket.bx .wc:has(.deposit){padding-right:14px}.bx .res.deposit~.gx{display:none}.bx .acts:has([data-deposit])>*{font-size:15px}}
+:is(.wc,.yc) .res.deposit i{display:none}:is(.wc,.yc) .res.deposit{padding:1px 8px;font-size:min(14px,4.100cqw);line-height:1.2;text-align:center}:is(.wc,.yc) .res.deposit small{font-size:11.5px}.bx .acts:has([data-deposit])>*{font-size:min(15px,3.900cqw);padding-inline:4px}
+@container (max-width:345px){.bx .acts:has([data-deposit])>*{font-size:15px}}
+@container (max-width:899px){.w.bx .wc:has(.deposit){padding-right:0}.w-ticket.bx .wc:has(.deposit){padding-right:14px}.w .res.deposit~.gx{display:none}}
+@container (max-width:1049px){.y.bx .yc:has(.deposit){padding-right:0}.y .res.deposit~.gx{display:none}}
 /* pop-up: beside the title and the amount */
 .top{display:grid;grid-template-columns:minmax(0,auto) 104px;justify-content:center;align-items:end;gap:10px}
 .top>div:first-child{display:grid;gap:9px;justify-items:center;text-align:center}.top .gx{margin-bottom:-2px}
@@ -393,7 +395,8 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .w-ticket.bx .wc{padding-right:24px}.w-ticket.bx .wc>.gx{left:-142px;bottom:52px}
 .w.bx .wt{padding-right:124px!important}
 .w.bx .amt{font-size:min(clamp(28px,3.2cqw,40px),calc((100cqw - var(--aw) - var(--cw) - 264px)/(var(--al)*1.02 + 1.9)))}
-.w.bx .res.deposit i{display:grid}.w.bx .res.deposit{font-size:15px}}
+}
+@container (min-width:700px){:is(.wc,.yc) .res.deposit small{font-size:12.5px}}
 @container (min-width:1050px){
 .y.bx{grid-template-columns:minmax(0,1fr) clamp(262px,31cqw,400px)}.y.bx .yc{padding-right:0}.y.bx .yc>.gx{width:112px;right:auto;left:-130px}.y.bx .yc .gco{font-size:min(30px,calc(28cqw/var(--cl)*1.2))}.y.bx .yt{padding-right:112px}
 .y.bx .yt .gam b{font-size:min(44px,calc((24cqw - 60px)/var(--al)))}}

@@ -22,8 +22,8 @@ export const fixed = {
     expired: "ይህ ኮድ አብቅቷል።",
     fail: "ኮዱ አልሰራም።",
     fail_line: "ከዚህ በፊት ተጠቅመውበት ሊሆን ይችላል።",
-    deposit: "መጀመሪያ {amount} ብር ዲፖዚት ያድርጉ።",
-    deposit_line: "ከዚያ ተመልሰው ቦነስዎን ይውሰዱ።",
+    deposit: "ይህ ቦነስ ለቀመር ቋሚ ደንበኞች ብቻ ነው።",
+    deposit_line: "የቀመር ደንበኛ ይሁኑ። የሚቀጥለው ቦነስ ተካፋይ እንዲሆኑ",
     deposit_go: "ዲፖዚት ያድርጉ",
     login: "መጀመሪያ ይግቡ።",
     login_line: "ከገቡ በኋላ እንደገና «ስጠኝ» ይጫኑ።",
@@ -48,7 +48,7 @@ export const fixedNames: [string, [Fixed, string][]][] = [
     ["Gift box", [["bonus", "On the box that opens"]]],
     ["Countdown", [["ends", "Before the time left"], ["starts", "After the start of the next code"], ["days", "Days"], ["hours", "Hours"], ["minutes", "Minutes"], ["seconds", "Seconds"]]],
     ["Buttons and labels", [["copy", "Copy button"], ["copy_done", "Copy button, when it worked"], ["copy_hand", "Copy button, when it did not"], ["enter", "Button to the redeem page"], ["player", "Player ID"]]],
-    ["After Redeem", [["load", "While it is sent"], ["ok", "It worked"], ["ok_line", "It worked, second line"], ["fail", "It didn’t work"], ["fail_line", "It didn’t work, second line"], ["used", "Already used"], ["expired", "Expired"], ["deposit", "Needs a deposit. {amount} turns into the money that the website asks for"], ["deposit_line", "Needs a deposit, second line"], ["deposit_go", "Button to the deposit page"], ["login", "Not signed in"], ["login_line", "Not signed in, second line"], ["site", "Another answer"], ["copied", "Code copied"], ["copied_line", "Code copied, second line"], ["manual", "Copy it by hand"]]],
+    ["After Redeem", [["load", "While it is sent"], ["ok", "It worked"], ["ok_line", "It worked, second line"], ["fail", "It didn’t work"], ["fail_line", "It didn’t work, second line"], ["used", "Already used"], ["expired", "Expired"], ["deposit", "Needs a deposit first. Write {amount} where the money that the website asks for should stand"], ["deposit_line", "Needs a deposit, second line"], ["deposit_go", "Button to the deposit page"], ["login", "Not signed in"], ["login_line", "Not signed in, second line"], ["site", "Another answer"], ["copied", "Code copied"], ["copied_line", "Code copied, second line"], ["manual", "Copy it by hand"]]],
 ];
 
 let own: Partial<Record<Fixed, string>> = {};

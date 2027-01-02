@@ -139,6 +139,8 @@ await run("promo-site", async (passed, picture) => {
     kemer.more = (text) => add([[text, Date.now() - 60000, Date.now() + HOUR]]);
     /** Settings of the pop-up and the widget, without another code. */
     kemer.rules = (next) => change((doc) => Object.assign(doc.settings, next));
+    /** The brand's own short lines. */
+    kemer.words = (next) => change((doc) => Object.assign(doc.words, next));
     kemer.code = async (text) => (await promo()).codes.find((one) => one.code === text);
     /** The button that takes everything off, and the one that brings it back. */
     kemer.halt = async (stop) =>

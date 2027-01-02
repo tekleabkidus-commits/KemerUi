@@ -355,18 +355,28 @@ test("the short lines of every card can be written anew, and never become markup
     assert.match(ownWidget({ ...own, words: premium[0].words }, show), /style="">/);
 });
 
-test("a deposit first says how much, and leads there only when the website has a way", () => {
+test("a deposit first leads there only when the website has a way, and names the sum only when the brand wants it", () => {
     const wants = (amount, go) => ({ ...show, result: "deposit", deposit: { amount, go } });
     const own = { kind: "own", id: "1", player: "1001", code: "A1", amount: 750, design: "vip", words: premium[0].words, message: null, rule: null, ends_at: "2027-01-01T10:00:00Z" };
     for (const draw of [(s) => widget(live(), s), (s) => popup(live(), s), (s) => ownWidget(own, s), (s) => ownPopup(own, s)]) {
         const full = draw(wants(1500, true));
-        assert.match(full, /መጀመሪያ 1,500 ብር ዲፖዚት ያድርጉ።<small>ከዚያ ተመልሰው/);
+        assert.ok(full.includes("<span>ይህ ቦነስ ለቀመር ቋሚ ደንበኞች ብቻ ነው።<small>የቀመር ደንበኛ ይሁኑ። የሚቀጥለው ቦነስ ተካፋይ እንዲሆኑ</small>"));
+        // Players shouldn't learn the smallest sum.
+        assert.doesNotMatch(full, /1,500/);
         assert.match(full, /data-deposit>ዲፖዚት ያድርጉ</);
         assert.match(full, /data-redeem[^>]*>(100|750) ብር ስጠኝ</);
         const bare = draw(wants(0, false));
-        assert.match(bare, /መጀመሪያ ዲፖዚት ያድርጉ።/);
+        assert.match(bare, /ይህ ቦነስ ለቀመር/);
         assert.doesNotMatch(bare, /data-deposit|\{amount\}/);
         assert.match(bare, /data-redeem/);
+        // A brand can still write a line of its own with the sum.
+        try {
+            setFixed({ deposit: "መጀመሪያ {amount} ብር ዲፖዚት ያድርጉ።" });
+            assert.match(draw(wants(1500, true)), /<span>መጀመሪያ 1,500 ብር ዲፖዚት ያድርጉ።<small>/);
+            assert.match(draw(wants(0, false)), /<span>መጀመሪያ ዲፖዚት ያድርጉ።<small>/);
+        } finally {
+            setFixed(null);
+        }
     }
 });
 
