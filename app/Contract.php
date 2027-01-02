@@ -177,7 +177,7 @@ class Contract
                         Resolver::pinnedRelease($brand, $n->shared_module_id, $n->revision_id ?? null);
                     }
                 }
-                if (in_array($n->kind, ['module', 'shared_module', 'promo_widget', 'feature_widget'])) {
+                if (in_array($n->kind, ['module', 'shared_module', 'promo_widget', 'feature_widget', 'winners_widget'])) {
                     abort_if(++$count > 100, 422, 'Maximum of 100 modules.');
                 }
                 $type = $n->type_key ?? '';

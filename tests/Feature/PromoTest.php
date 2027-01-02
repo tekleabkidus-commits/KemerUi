@@ -241,6 +241,14 @@ class PromoTest extends BrandCase
         $this->assertSame([], $own());
     }
 
+    public function test_the_widget_of_the_winners_is_an_empty_frame_for_our_websites(): void
+    {
+        $page = $this->open('winners')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->assertStringContainsString("frame-ancestors 'self' ".self::SITE, $page->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString('"now":"', $page->getContent());
+        $this->get('/embed/promo/'.Str::uuid().'/winners')->assertNotFound();
+    }
+
     public function test_a_feature_is_on_only_with_all_its_words_and_a_full_link(): void
     {
         $this->change(fn ($doc) => $doc->features->list[0]->steps[1] = ' ')->assertUnprocessable();
@@ -541,13 +549,14 @@ class PromoTest extends BrandCase
     {
         $this->add([$this->slot('NOW1', '2027-02-01T09:00:00Z', '2027-02-01T11:00:00Z')])->assertOk();
         $page = json_decode(file_get_contents(base_path('contracts/examples/page_shared_bindings.json')));
-        $page->nodes = [(object) ['id' => 'promo', 'kind' => 'promo_widget'], (object) ['id' => 'feature', 'kind' => 'feature_widget']];
+        $page->nodes = [(object) ['id' => 'promo', 'kind' => 'promo_widget'], (object) ['id' => 'feature', 'kind' => 'feature_widget'], (object) ['id' => 'winners', 'kind' => 'winners_widget']];
         $path = $this->make('pages', $page);
         $live = $this->postJson($path.'/publish', ['version' => 1], ['Idempotency-Key' => (string) Str::uuid()]);
         $live->assertOk()->assertJsonPath('status', 'published');
         $html = $this->get('/embed/pages/'.basename($path))->assertOk()->getContent();
         $this->assertStringContainsString('promo_widget', $html);
         $this->assertStringContainsString('feature_widget', $html);
+        $this->assertStringContainsString('winners_widget', $html);
         $this->assertStringContainsString($this->brand, $html);
         $this->assertStringNotContainsString('NOW1', $html);
         // The page has no way to change the widget.
