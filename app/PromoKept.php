@@ -30,13 +30,18 @@ final class PromoKept
 
     private const POST = '~^/embed/promo/([0-9a-f-]{36})/(player|count)$~D';
 
-    /** Different player IDs in an hour from one kind of browser at one network address, and from that address. */
-    public const PHONE = 60;
+    /**
+     * Different player IDs in an hour from one kind of browser at one network
+     * address, and from that address. Most phones name their browser in the same
+     * way, and very many players of a mobile network share an address, so there
+     * is room for all players of a day. No number here can be over 65535.
+     */
+    public static int $phone = 10000;
 
-    public const ADDRESS = 300;
+    public static int $address = 60000;
 
-    /** Counts from one network address in an hour. Many players can share one. */
-    public const COUNTS = 3000;
+    /** Counts from one network address in an hour. */
+    public const COUNTS = 60000;
 
     /** How long the list of marks is used, in seconds. What happens on this server changes it at once. */
     private const MARKS = 20;
@@ -186,7 +191,7 @@ final class PromoKept
             || ! self::ours($server) && ! in_array($server['HTTP_ORIGIN'], $list['origins'], true) || ! $asker = self::asker($brand, $server)) {
             return null;
         }
-        $free = self::once($brand, [[0, $asker[0], self::PHONE], [1, $asker[1], self::ADDRESS]], $who, $now);
+        $free = self::once($brand, [[0, $asker[0], self::$phone], [1, $asker[1], self::$address]], $who, $now);
         self::$over = $free === false;
         if (! $free || $now >= $list['until'] && self::makes($file) || self::marked($brand, $who)) {
             return null;

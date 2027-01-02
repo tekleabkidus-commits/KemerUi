@@ -195,8 +195,35 @@ class PromoPersonalTest extends BrandCase
         $this->player('10000001')->assertJsonCount(2, 'mine');
     }
 
+    /** Small numbers, so that a test can reach them. */
+    private function limits(): void
+    {
+        [PromoKept::$phone, PromoKept::$address] = [60, 300];
+        $this->beforeApplicationDestroyed(fn () => [PromoKept::$phone, PromoKept::$address] = [10000, 60000]);
+    }
+
+    public function test_very_many_players_can_share_an_address_and_a_kind_of_phone(): void
+    {
+        // The quick counter has sixteen bits for each number.
+        $this->assertLessThan(65535, max(PromoKept::$phone, PromoKept::$address, PromoKept::COUNTS));
+        config(['cms.promo_keep' => 3]);
+        $this->live('ALL1');
+        $this->upload([$this->row('20005000', 'MINE1')])->assertOk();
+        $this->get('/embed/promo/'.$this->brand.'/state')->assertOk();
+        $this->player('99999999')->assertOk();
+        for ($i = $stopped = 0; $i < 5000; $i++) {
+            $stopped += $this->quick('player', ['player' => (string) (20000000 + $i)], ['HTTP_USER_AGENT' => 'Phone']) === null ? 1 : 0;
+        }
+        $this->assertSame(0, $stopped);
+        $this->assertNull($this->quick('player', ['player' => '20005000'], ['HTTP_USER_AGENT' => 'Phone']));
+        $this->assertFalse(PromoKept::$over);
+        $this->player('20005000', ['User-Agent' => 'Phone'])->assertOk()->assertJsonPath('mine.0.code', 'MINE1');
+        config(['cms.promo_keep' => 0]);
+    }
+
     public function test_nobody_can_go_through_the_player_ids(): void
     {
+        $this->limits();
         $this->upload([$this->row('20000060', 'FAR1')])->assertOk();
         for ($i = 0; $i < 60; $i++) {
             $this->player((string) (20000000 + $i))->assertOk();
@@ -277,9 +304,9 @@ class PromoPersonalTest extends BrandCase
         // A report about somebody else touches only the codes that it spells out.
         $this->report('10000009', 'ALL1')->assertNoContent();
         $this->player('10000001')->assertJsonPath('mine.0.code', 'MINE1')->assertJsonPath('done', []);
-        // Guessing looks the same as knowing, and ends soon.
-        for ($i = 0; $i < 20; $i++) {
-            $this->report('10000001', 'GUESS'.$i)->assertNoContent();
+        // Guessing looks the same as knowing, and ends.
+        for ($i = 0; $i < 1000; $i++) {
+            $this->report((string) (40000000 + $i), 'GUESS'.$i)->assertNoContent();
         }
         $this->report('10000001', 'MINE1')->assertStatus(429);
         $this->player('10000001')->assertJsonPath('mine.0.code', 'MINE1');
@@ -726,6 +753,7 @@ class PromoPersonalTest extends BrandCase
 
     public function test_the_quick_answer_has_the_same_limits(): void
     {
+        $this->limits();
         config(['cms.promo_keep' => 3]);
         $this->live('ALL1');
         $this->get('/embed/promo/'.$this->brand.'/state')->assertOk();

@@ -19,8 +19,8 @@ final class PromoDelivery
     /** Holidays are days in Ethiopia, which keeps GMT+3 all year. */
     private const ZONE = '+03:00';
 
-    /** Reports in an hour about codes that are not there. */
-    private const WRONG = 20;
+    /** Reports in an hour about codes that are not there, from one kind of browser at one network address. Many players can share both. */
+    private const WRONG = 1000;
 
     /** Minutes in which the website answers a press on our button. */
     private const WAIT = 10;
@@ -208,9 +208,10 @@ final class PromoDelivery
 
     /**
      * The player ID that the website names, after two checks. Only the websites
-     * of this brand may ask. And nobody can go through the numbers of other
-     * players: a phone names only so many different IDs in an hour. Players of a
-     * mobile network share an address, so the numbers leave room for them.
+     * of this brand may ask. And an address names only so many different IDs in
+     * an hour. Players of a mobile network share an address, so the numbers
+     * leave room for all of them, and only slow down somebody who goes through
+     * the IDs of others.
      */
     private static function player(Request $r, object $brand): string
     {
@@ -223,7 +224,7 @@ final class PromoDelivery
             PromoKept::$over = false;
             self::stop($brand->id);
         }
-        foreach ([[$phone, PromoKept::PHONE], [$net, PromoKept::ADDRESS]] as [$who, $most]) {
+        foreach ([[$phone, PromoKept::$phone], [$net, PromoKept::$address]] as [$who, $most]) {
             $key = "promo-players:$brand->id:$who";
             // Asking again for the same player costs nothing.
             if (Cache::has("$key:$player")) {

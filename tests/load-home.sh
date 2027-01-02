@@ -2,11 +2,11 @@
 # How fast a published page with its pictures is when very many visitors come at
 # once: nginx and PHP as in Laravel Cloud, held to two processors. Runs only on a
 # CI computer that is thrown away. Never point it at a server that people use.
-# load-home.sh [visitors a minute] [seconds]
+# load-home.sh <seconds> <visitors a minute>...
 set -euo pipefail
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo 'Only on a disposable CI computer.'; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
-rate=${1:-20000} seconds=${2:-60}
+seconds=$1; shift
 sed -i 's/^DB_DATABASE=.*/DB_DATABASE=kemer_test/; s/^DB_PASSWORD=.*/DB_PASSWORD=ci-only/; s/^CACHE_STORE=.*/CACHE_STORE=file/; s/^SESSION_DRIVER=.*/SESSION_DRIVER=database/; s/^APP_ENV=.*/APP_ENV=production/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env
 export KEMER_TEST_LOCAL=yes
 [ -f public/build/manifest.json ] || { echo 'Build the pages first.'; exit 1; }
@@ -61,7 +61,12 @@ for one in php8.4-fpm nginx; do sudo mkdir -p /etc/systemd/system/$one.service.d
 sudo systemctl daemon-reload
 sudo systemctl restart php8.4-fpm nginx
 ulimit -n 65536 2> /dev/null || true
-# As after a deployment: nothing is kept yet when the visitors come.
-rm -rf storage/framework/cache/kept
-node "$here/load-home.mjs" "$data" "$rate" "$seconds"
+number=20 bad=0
+for rate in "$@"; do
+  # As after a deployment: nothing is kept yet when the visitors come.
+  rm -rf storage/framework/cache/kept
+  node "$here/load-home.mjs" "$data" "$rate" "$seconds" "$number" || bad=1
+  number=$((number + 1))
+done
 sort storage/logs/laravel.log 2> /dev/null | grep -o 'production\.[A-Z]*: .\{0,160\}' | sort | uniq -c | sort -rn | head -5 || true
+exit $bad
