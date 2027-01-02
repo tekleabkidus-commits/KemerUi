@@ -1302,8 +1302,15 @@ function SettingsTab({ promo }: { promo: Promo }) {
                         >
                             <option value="new_code">Once for each new code</option>
                             <option value="every_visit">Every time the website opens</option>
+                            <option value="never">Never, only the widget shows the code</option>
                         </select>
                     </label>
+                    {settings.popup === "never" && (
+                        <p>
+                            Codes for everyone and personal codes show in the widget only. An
+                            announcement or a holiday wish still opens when you turn it on.
+                        </p>
+                    )}
                     <Toggle
                         checked={settings.show_amount_before}
                         onChange={(event) => change({ show_amount_before: event.target.checked })}
