@@ -119,7 +119,7 @@
     (kemer.open ? kemer.open() : Promise.all([kemer.state(true), kemer.own()])).then(function (got) {
       var state = got[0], mine = got[1];
       from = Date.now();
-      var seen = [], done = mine ? mine.done.concat(mine.refused || []) : [], own = !!mine && !state.quiet && mine.mine.some(function (one) { return done.indexOf(one.id) < 0; }), who = kemer.player;
+      var seen = [], done = mine ? mine.done.concat(mine.refused || []) : [], own = !!mine && mine.mine.some(function (one) { return done.indexOf(one.id) < 0; }), who = kemer.player;
       try { seen = (localStorage.getItem('kemerPromoSeen') || '').split(' '); } catch (e) {}
       /* What this player still has to see: announcements first, and then the codes. */
       parts = state.popups.filter(function (p) {

@@ -354,9 +354,7 @@ final class PromoDelivery
             // Players see a changed notice again.
             $popups[] = ['id' => 'n'.substr(hash('sha256', json_encode([$name, $notice])), 0, 16), 'once' => $notice['popup'] === 'once', 'page' => "/notice/$name", 'info' => $name];
         }
-        // The owner can turn off the pop-up of the codes alone. The widget then still shows them.
-        $quiet = $doc->settings->popup === 'never';
-        if ($live && ! $quiet) {
+        if ($live) {
             // One pop-up for both. It opens again when a second code joins the first.
             $newest = array_reduce($live, fn ($a, $b) => $a && $a->starts_at >= $b->starts_at ? $a : $b);
             $popups[] = ['id' => $newest->id, 'once' => $doc->settings->popup === 'new_code', 'page' => '/popup', 'codes' => array_column($live, 'id')];
@@ -365,7 +363,7 @@ final class PromoDelivery
         $form = ['route' => $redeem->route, 'box' => $redeem->box, 'button' => $redeem->button, 'message' => $redeem->message, 'answers' => $redeem->answers, 'dialog' => $redeem->dialog];
         // `code` and `redeem` are for the scripts that were pasted before two codes could be live.
         $response = response()->json(['now' => $state['now'], 'changes_at' => $state['changes_at'], 'popups' => $popups, 'own' => $state['own'], 'mark' => $state['mark'],
-            'code' => $live[0]->code ?? null, 'codes' => array_column($live, 'code'), 'redeem' => $redeem->mode === 'site' ? $form : null, 'form' => $form] + ($quiet ? ['quiet' => true] : []));
+            'code' => $live[0]->code ?? null, 'codes' => array_column($live, 'code'), 'redeem' => $redeem->mode === 'site' ? $form : null, 'form' => $form]);
 
         return self::open($r, $brand, $response);
     }
@@ -418,7 +416,7 @@ final class PromoDelivery
             && ($name !== '' || implode(',', $names) === (string) $r->query('info')));
         // A pop-up with nothing to show never opens.
         abort_if($kind === 'notice' && ! $state['infos'], 410);
-        abort_if($kind === 'popup' && ($doc->settings->popup === 'never' || ! $state['views'] && ! $state['infos']), 410);
+        abort_if($kind === 'popup' && ! $state['views'] && ! $state['infos'], 410);
         // This one waits until the website says which player is there.
         $state['waits'] = $kind === 'own';
         // Short links open on the one of these that the player is on.

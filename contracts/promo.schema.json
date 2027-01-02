@@ -196,8 +196,7 @@
         "popup": {
           "enum": [
             "new_code",
-            "every_visit",
-            "never"
+            "every_visit"
           ]
         },
         "warn_days": {
