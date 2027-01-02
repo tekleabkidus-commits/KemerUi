@@ -90,7 +90,7 @@ The list is visible only to people who may publish. A website gets the codes of 
 
 **How a player is known.** The Redeem script reads the ID from the `player` item that the website keeps in the browser, or from the ID that the website shows. It reads nothing else from that item: no name, no email and no sign-in. It asks again when the player signs in or out.
 
-**What this can't prevent.** A browser can claim any player ID. So an answer holds only the bonus itself, one network address may name 60,000 IDs in an hour, and one kind of browser there 10,000. That leaves room for all players of a mobile network who share an address, and hardly slows down somebody who goes through the IDs of others. What really protects a bonus is that the betting website accepts each code once. A report about a code counts only for a code that it spells out, so nobody can remove the codes of others without knowing them.
+**What this can't prevent.** A browser can claim any player ID. So an answer holds only the bonus itself, one network address may name 20,000 IDs in an hour. That leaves room for the players of a mobile network who share an address, and only slows down somebody who goes through the IDs of others. What really protects a bonus is that the betting website accepts each code once. A report about a code counts only for a code that it spells out, so nobody can remove the codes of others without knowing them.
 
 ## A redeemed code goes away
 
@@ -181,7 +181,7 @@ For websites, under `/embed/promo/{brand}/`, never stored by a cache:
 - `count`: one more browser has seen a code or pressed Redeem.
 - `widget`, `feature`, `popup`, `own`, `notice/{name}`: the frames. Only allowed websites can show them.
 
-What every visitor gets (`state`, `view` and the frames) is worked out at most once in three seconds and kept in a file, which `public/index.php` gives to everybody else before the application starts (`app/PromoKept.php`). So a busy website hardly ever asks the application or the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing.
+What every visitor gets (`state`, `view` and the frames) is worked out at most once in three seconds and kept in a file, which `public/index.php` gives to everybody else before the application starts (`app/PromoKept.php`). So a busy website hardly ever asks the application or the database. A change in the Studio shows at once, or within three seconds when more than one server runs. Codes start and end on time. `CMS_PROMO_KEEP` sets the seconds, and 0 keeps nothing. Published pages and their pictures are kept in the same way: see [Operations](OPERATIONS.md#published-pages-are-kept-ready).
 
 Personal codes are never kept, and a browser uses the answer of `player` for five minutes at most, or until `mark` changes. Most players have no personal code and have redeemed nothing, and they all get one and the same answer. That one is kept too, beside a list of marks of the other players. A mark is a short number made from an ID, and the list is renewed every 20 seconds, at once after a change in the Studio, and at once for a player whose answer this server has just heard. A player with a mark is looked up in the database, as before. The limits for phones and addresses hold for both ways. They are counted in a file for each hour, which holds no address and no ID.
 

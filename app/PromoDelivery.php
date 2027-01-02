@@ -210,8 +210,8 @@ final class PromoDelivery
      * The player ID that the website names, after two checks. Only the websites
      * of this brand may ask. And an address names only so many different IDs in
      * an hour. Players of a mobile network share an address, so the numbers
-     * leave room for all of them, and only slow down somebody who goes through
-     * the IDs of others.
+     * leave room for them, and only slow down somebody who goes through the IDs
+     * of others.
      */
     private static function player(Request $r, object $brand): string
     {

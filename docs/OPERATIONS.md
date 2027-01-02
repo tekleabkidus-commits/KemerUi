@@ -23,7 +23,7 @@ For the owner-operated controlled test use [Laravel Cloud](LARAVEL_CLOUD.md). It
 
 ## Monitoring and recovery
 
-Operations should monitor /up, queue and scheduler age, failed_jobs, media in failed or processing state, operations with conflict or failed status, outbox delivery lag, database saturation, object errors and public 5xx. These are monitoring requirements. External alerts are not configured. Check php artisan queue:failed, php artisan schedule:list and Publish history. Reconcile a job by its ID before retrying. Inspect the immutable live pointer before any rollback. Pending outbox work does not imply that the release failed. Public resolution reads the database directly. No CDN service has been qualified. Check purge status independently of cache writes.
+Operations should monitor /up, queue and scheduler age, failed_jobs, media in failed or processing state, operations with conflict or failed status, outbox delivery lag, database saturation, object errors and public 5xx. These are monitoring requirements. External alerts are not configured. Check php artisan queue:failed, php artisan schedule:list and Publish history. Reconcile a job by its ID before retrying. Inspect the immutable live pointer before any rollback. Pending outbox work does not imply that the release failed. Public resolution reads the database directly, or a copy of at most a few seconds ago (see [Published pages are kept ready](#published-pages-are-kept-ready)). No CDN service has been qualified. Check purge status independently of cache writes.
 
 For a bad page, withdraw or create a pinned page rollback. For a shared change, restore an approved prior brand release. For an application regression, pause new publications, drain compatible jobs, restore the prior code and assets, restart workers and recheck retained snapshots. Do not reverse schema migrations under newer writes. In a credential incident revoke access, rotate the affected binding, invalidate sessions and investigate scoped audit history.
 
@@ -48,6 +48,17 @@ Run migrations through 000008 and restart long-lived workers after each upgrade.
 ### Lost or replaced staff device
 
 If an authenticator is lost, use one unused recovery code at sign-in. From the account page choose **Replace authenticator**. Confirm the password and a fresh code from the original device or another unused recovery code. Verify the replacement within ten minutes. Save the newly shown codes privately. Check the signed-in devices, audit the replacement and notify the security contact of any unexpected activity. The prior authenticator remains usable until confirmation. A password reset alone cannot replace MFA. If no working factor and insufficient unused recovery codes remain, suspend the exposed memberships where possible and contact the workspace owner and security administrator for verified identity recovery. There is no self-service bypass. A last-owner identity-proof procedure requires the operator's approval and rehearsal before launch.
+
+## Published pages are kept ready
+
+A published page, its state and its pictures are the same for every visitor. `app/PageKept.php` keeps them in files under `storage/framework/cache/kept`, and `public/index.php` gives them before the application starts. So hardly any visitor waits for the application, the database or the object store.
+
+- **Pages** are asked for again every three seconds (`CMS_PAGE_KEEP`; 0 keeps nothing). One visitor gets the new one, and the others get the last one meanwhile, for three more seconds at most. Taking a page offline, a changed list of websites and a closed brand count at once on the server that did it. Publishing runs on the worker, so a new version shows within six seconds.
+- **Pictures** up to 2 MB stay on the server, because their bytes never change. Every ten seconds the application says whether they are still public. All of them together take at most 200 MB, and what was not asked for the longest goes first.
+- **Never kept:** previews, drafts, pages of a placement, videos, and anything that only a signed-in person may see. Only `Delivery` and `Media` mark what is public. Each address of this server (domain) has its own copy of a page.
+- **Without a copy** (a new server, a full disk, a broken file) the application answers as before. Visitors wait at most two seconds for the first copy.
+
+`tests/load-home.sh` measures this with very many made-up visitors on a CI computer. Never point it at the live server.
 
 ## Brand withdrawal and recovery
 

@@ -396,9 +396,17 @@ class PageKeptTest extends BrandCase
             $server = ['HTTP_HOST' => $host, 'SERVER_PORT' => 80];
             $this->assertNull($this->kept($uri, $server));
             $this->get("http://$host$uri")->assertOk();
-            $this->assertStringContainsString("http://$host", $this->kept($uri, $server)[1]);
+            $this->assertStringContainsString($host, $this->kept($uri, $server)[1]);
         }
         $this->assertStringNotContainsString('two.example', $this->kept($uri, ['HTTP_HOST' => 'one.example', 'SERVER_PORT' => 80])[1]);
+        foreach (['one.example', 'two.example'] as $host) {
+            // The website may show it from either address, and nobody else may.
+            [$headers, $text] = $this->kept($uri.'?parent='.urlencode(self::SITE), ['HTTP_HOST' => $host, 'SERVER_PORT' => 80, 'HTTP_SEC_FETCH_DEST' => 'iframe']);
+            $first = $this->get("http://$host$uri");
+            $this->assertSame($this->sent($first), $this->headers($headers));
+            $this->assertSame($first->getContent(), $text);
+            $this->assertStringContainsString("frame-ancestors 'self' ".self::SITE.';', implode("\n", $headers));
+        }
         // Somebody who only says that he is the proxy can't set the address for others.
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->get("http://one.example$uri", ['X-Forwarded-Host' => 'evil.example'])->assertOk();
         $this->assertNull($this->kept($uri, ['HTTP_HOST' => 'one.example', 'SERVER_PORT' => 80, 'HTTP_X_FORWARDED_HOST' => 'evil.example']));
