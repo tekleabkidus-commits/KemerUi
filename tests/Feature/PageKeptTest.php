@@ -16,6 +16,11 @@ class PageKeptTest extends BrandCase
 
     private string $folder;
 
+    /** Where the requests of a test go. */
+    private string $host;
+
+    private array $server;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -23,6 +28,8 @@ class PageKeptTest extends BrandCase
         Storage::fake();
         $this->withoutVite();
         $this->freezeSecond();
+        $this->host = preg_replace('~^http://~', '', url('/'));
+        $this->server = ['REQUEST_METHOD' => 'GET', 'HTTP_HOST' => $this->host, 'SERVER_PORT' => parse_url(url('/'), PHP_URL_PORT) ?? 80];
         File::deleteDirectory($this->folder = storage_path('framework/cache/kept'));
         $this->allow(self::SITE);
     }
@@ -75,7 +82,7 @@ class PageKeptTest extends BrandCase
     {
         parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);
 
-        return PageKept::answer($more + ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => $uri, 'HTTP_HOST' => 'localhost', 'SERVER_PORT' => '80'], $query, now()->getTimestampMs());
+        return PageKept::answer($more + ['REQUEST_URI' => $uri] + $this->server, $query, now()->getTimestampMs());
     }
 
     /** A visit as it is in real life: the kept copy, and otherwise the application. */
@@ -207,7 +214,8 @@ class PageKeptTest extends BrandCase
     /** Somebody else is getting this ready. */
     private function hold(string $uri)
     {
-        $file = (fn () => self::file(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => $uri, 'HTTP_HOST' => 'localhost', 'SERVER_PORT' => '80'], []))->bindTo(null, PageKept::class)();
+        $server = ['REQUEST_URI' => $uri] + $this->server;
+        $file = (fn () => self::file($server, []))->bindTo(null, PageKept::class)();
         $turn = fopen((fn () => self::turn($file))->bindTo(null, PageKept::class)(), 'c+');
         // What this test asked before has ended, as a request does.
         (fn () => self::$making = null)->bindTo(null, PageKept::class)();
@@ -385,16 +393,16 @@ class PageKeptTest extends BrandCase
         [, $id] = $this->publish();
         $uri = "/embed/pages/$id";
         foreach (['one.example', 'two.example'] as $host) {
-            $server = ['HTTP_HOST' => $host];
+            $server = ['HTTP_HOST' => $host, 'SERVER_PORT' => 80];
             $this->assertNull($this->kept($uri, $server));
             $this->get("http://$host$uri")->assertOk();
             $this->assertStringContainsString("http://$host", $this->kept($uri, $server)[1]);
         }
-        $this->assertStringNotContainsString('two.example', $this->kept($uri, ['HTTP_HOST' => 'one.example'])[1]);
+        $this->assertStringNotContainsString('two.example', $this->kept($uri, ['HTTP_HOST' => 'one.example', 'SERVER_PORT' => 80])[1]);
         // Somebody who only says that he is the proxy can't set the address for others.
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->get("http://one.example$uri", ['X-Forwarded-Host' => 'evil.example'])->assertOk();
-        $this->assertNull($this->kept($uri, ['HTTP_HOST' => 'one.example', 'HTTP_X_FORWARDED_HOST' => 'evil.example']));
-        $this->assertStringNotContainsString('evil.example', $this->kept($uri, ['HTTP_HOST' => 'one.example'])[1]);
+        $this->assertNull($this->kept($uri, ['HTTP_HOST' => 'one.example', 'SERVER_PORT' => 80, 'HTTP_X_FORWARDED_HOST' => 'evil.example']));
+        $this->assertStringNotContainsString('evil.example', $this->kept($uri, ['HTTP_HOST' => 'one.example', 'SERVER_PORT' => 80])[1]);
     }
 
     public function test_a_website_outside_the_list_is_still_noted(): void
@@ -404,7 +412,7 @@ class PageKeptTest extends BrandCase
         $this->get($uri)->assertOk();
         $frame = fn ($site) => [$uri.'?parent='.urlencode($site), ['HTTP_SEC_FETCH_DEST' => 'iframe', 'HTTP_REFERER' => "$site/"]];
         $this->assertNotNull($this->kept(...$frame(self::SITE)));
-        $this->assertNotNull($this->kept(...$frame('http://localhost')));
+        $this->assertNotNull($this->kept(...$frame('http://'.$this->host)));
         $this->assertNull($this->kept(...$frame('https://forgotten.example')));
         $this->assertNotNull($this->kept(...$frame('https://forgotten.example')));
         $this->assertNull($this->kept($uri, ['HTTP_SEC_FETCH_DEST' => 'iframe', 'HTTP_REFERER' => 'https://second.example/en']));
