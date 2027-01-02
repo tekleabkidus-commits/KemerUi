@@ -605,6 +605,11 @@ export async function checkKick({ browser, kemer, port, passed, picture }) {
     await kemer.live("KICK-CODE", { popup: "every_visit" });
     for (const [design, width] of [
         ["match", 390],
+        ["ucl", 390],
+        ["ucl-tonight", 390],
+        ["ucl-week", 390],
+        ["ucl-knockout", 390],
+        ["ucl-final", 390],
         ["arsenal-happy", 390],
         ["arsenal-sad", 1280],
     ]) {
@@ -619,6 +624,7 @@ export async function checkKick({ browser, kemer, port, passed, picture }) {
         assert.ok(await opens(page), design + ": the pop-up did not open");
         await picture?.(page, "kick-" + design);
         ways.push(await travels(promo(page).locator("body")));
+        console.log("WAYS", design, JSON.stringify(ways));
         for (const way of ways) {
             assert.equal(way.length, 1, design);
             assert.ok(way[0] > 0.25, design + ": the ball stays where it is, " + way[0]);

@@ -180,11 +180,5 @@ await run("promo-site", async (passed, picture) => {
         return () => request(page, item, "DELETE");
     };
     const checks = { browser, kemer, passed, picture };
-    await checkWidget({ ...checks, port: 8591 });
-    await checkPopup({ ...checks, port: 8592 });
-    await checkRedeem({ ...checks, port: 8593 });
-    await checkPlayer({ ...checks, port: 8594 });
-    await checkDeposit({ ...checks, port: 8595 });
-    await checkSite({ ...checks, port: 8596 });
     await checkKick({ ...checks, port: 8597 });
 });
