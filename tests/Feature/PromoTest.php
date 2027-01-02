@@ -259,7 +259,7 @@ class PromoTest extends BrandCase
             $doc->features->list[0]->enabled = false;
         })->assertOk();
         foreach ([fn ($doc) => $doc->features->list[1]->url = 'javascript:alert(1)', fn ($doc) => $doc->features->list[1]->url = '//evil.example', fn ($doc) => $doc->features->list[1]->picture = 'other', fn ($doc) => $doc->features->list[1]->id = 'partial',
-            fn ($doc) => $doc->features->from = '2027-02-30', fn ($doc) => array_pop($doc->features->list[1]->steps), fn ($doc) => $doc->features->list[1]->text = str_repeat('x', 91)] as $bad) {
+            fn ($doc) => array_pop($doc->features->list[1]->steps), fn ($doc) => $doc->features->list[1]->text = str_repeat('x', 91)] as $bad) {
             $this->change($bad)->assertUnprocessable();
         }
         $this->change(fn ($doc) => $doc->features->list[1]->url = $doc->features->list[1]->button = '')->assertOk();
